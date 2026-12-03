@@ -68,9 +68,9 @@ ThemeProvider exposes tokens as CSS custom properties with the `--vl-` prefix. T
 | Text | `--vl-color-text-primary`, `--vl-color-text-secondary`, `--vl-color-text-tertiary`, `--vl-color-text-on-accent`, `--vl-color-accent-text` |
 | Semantic colors | `--vl-color-accent`, `--vl-color-success`, `--vl-color-warning`, `--vl-color-danger`, `--vl-color-info`, each with `-subtle` (a subtle background); `success`, `warning`, `danger` and `info` also with `-text` (readable as text). There are no separate hover and press colors: give clickable elements the [shared state layer](#clickable-custom-elements-data-vl-state) |
 | Charts | `--vl-color-chart-1` … `--vl-color-chart-8` (with `-on` for text on them), `--vl-color-chart-muted`, `--vl-color-chart-grid`, `--vl-color-chart-axis` |
-| Spacing | `--vl-space-0` … `--vl-space-8` (0, 4, 8, 12, 16, 24, 32, 48, 64 px) |
+| Spacing | `--vl-space-0` … `--vl-space-8` (0, 4, 8, 12, 16, 24, 32, 48, 64 px); the padding of cards is `--vl-space-5`, as Panel and ChartContainer |
 | Type | `--vl-font-size-2xs` … `--vl-font-size-4xl`, `--vl-font-weight-regular`, `-medium`, `-semibold`, `--vl-line-height-body`, `--vl-line-height-heading`, `--vl-font-family-body`, `-heading`, `-mono` |
-| Radius | `--vl-radius-sm`, `-md`, `-lg`, `-xl`, `-2xl`, `-full` |
+| Radius | `--vl-radius-sm`, `-md`, `-lg`, `-xl` (cards), `-2xl`, `-full` |
 | Shadow | `--vl-shadow-near` (cards, none in dark mode), `--vl-shadow-thumb` (the selected item in a track, none in dark mode), `--vl-shadow-float` (menus), `--vl-shadow-pop` (dialogs) |
 | Motion | `--vl-motion-ease-spring`, `--vl-motion-duration-spring` (appearing, moving, resizing), `-spring-bounce` (small indicators), `--vl-motion-duration-fast`, `-base`, `-slow`, `--vl-motion-duration-exit-fast`, `-exit`, `-exit-slow` (leaving), `--vl-motion-ease-standard`, `--vl-motion-ease-exit` |
 | Focus | `--vl-color-focus-ring`, `--vl-color-focus-halo`, `--vl-focus-ring-width`, `--vl-focus-ring-offset`, `--vl-focus-halo-width` |
@@ -157,7 +157,7 @@ with a style of its own, next to library components, see the [WorkspaceHome reci
   display: flex;
   flex-direction: column;
   gap: var(--vl-space-1);
-  padding: var(--vl-space-4);
+  padding: var(--vl-space-5);
   border: 0;
   border-radius: var(--vl-radius-xl);
   background: var(--vl-color-bg-surface);

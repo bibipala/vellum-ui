@@ -4,11 +4,12 @@
 
 # Panel
 
-Panel: a rounded surface (with a very faint contact shadow in light mode and no border), optionally with a title
-row. It holds one complete piece of content such as a table, a list or a form. The title row has the same
-horizontal padding as the content; with `flush`, it lines up with the text of the table cells.
+Panel: the card of the library, a rounded surface (with a very faint contact shadow in light mode and no border),
+optionally with a title row. It holds one complete piece of content such as a table, a list, a form or a figure,
+with 24 px of padding. The title row has the same horizontal padding as the content; with `flush`, it lines up
+with the text of the table cells.
 
-**Category**: Patterns · **Common uses**: Wrapping a table or a list; a standalone block of content on a page; one side of a split view
+**Category**: Patterns · **Common uses**: Cards; wrapping a table or a list; a standalone block of content on a page; one side of a split view
 
 ## Import
 
@@ -26,7 +27,9 @@ import { Button, Panel, Text } from 'vellum-ui'
 export function Basic() {
   return (
     <Panel title="Details" actions={<Button size="sm">Edit</Button>}>
-      <Text tone="secondary">The content of a panel has a padding of step 4 by default</Text>
+      <Text tone="secondary">
+        The content of a panel has a padding of 24 px (step 5) by default
+      </Text>
     </Panel>
   )
 }
@@ -83,7 +86,7 @@ export function Settings() {
 | `title` | `ReactNode` | Panel title; without it, the panel has no title row. | — | No |
 | `actions` | `ReactNode` | Actions on the right of the title. | — | No |
 | `flush` | `boolean` | Flush content (tables, lists, trees) without padding. | — | No |
-| `padding` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | Padding step of the content (ignored with `flush`). | `4` | No |
+| `padding` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | Padding step of the content (ignored with `flush`): 24 px by default, as ChartContainer, so that panels and charts side by side line up. The title row has the same horizontal padding. | `5` | No |
 | `fill` | `boolean` | Fills the remaining height of the parent; the content scrolls inside the panel. | — | No |
 | `children` | `ReactNode` | Contents of the panel. | — | No |
 

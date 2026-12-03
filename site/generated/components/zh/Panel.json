@@ -1,7 +1,7 @@
 {
   "name": "Panel",
   "entry": "vellum-ui",
-  "usage": "包裹表格或列表；页面中的一块独立内容；主从分栏的一侧",
+  "usage": "卡片；包裹表格或列表；页面中的一块独立内容；主从分栏的一侧",
   "signature": null,
   "props": [
     {
@@ -28,8 +28,8 @@
     {
       "name": "padding",
       "type": "0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8",
-      "description": "内容内边距档位（flush 时无效）。",
-      "default": "4",
+      "description": "内容内边距档位（flush 时无效）：默认 24px，与 ChartContainer 相同，并排时内容对齐。标题行的左右内边距与它一致。",
+      "default": "5",
       "required": false
     },
     {

@@ -311,9 +311,10 @@ export interface PanelProps extends BaseProps {
    */
   readonly flush?: boolean
   /**
-   * Padding step of the content (ignored with `flush`).
-   * @zh 内容内边距档位（flush 时无效）。
-   * @default 4
+   * Padding step of the content (ignored with `flush`): 24 px by default, as ChartContainer, so that panels and
+   * charts side by side line up. The title row has the same horizontal padding.
+   * @zh 内容内边距档位（flush 时无效）：默认 24px，与 ChartContainer 相同，并排时内容对齐。标题行的左右内边距与它一致。
+   * @default 5
    */
   readonly padding?: SpaceStep
   /**
@@ -329,14 +330,15 @@ export interface PanelProps extends BaseProps {
 }
 
 /**
- * Panel: a rounded surface (with a very faint contact shadow in light mode and no border), optionally with a title
- * row. It holds one complete piece of content such as a table, a list or a form. The title row has the same
- * horizontal padding as the content; with `flush`, it lines up with the text of the table cells.
- * @zh 面板：圆角表面（浅色模式带极淡的贴近阴影，不描边），可带标题行。承载表格、列表、表单等一块完整内容。
- * 标题行的左右内边距与内容一致；`flush` 时与表格单元格的文字对齐。
+ * Panel: the card of the library, a rounded surface (with a very faint contact shadow in light mode and no border),
+ * optionally with a title row. It holds one complete piece of content such as a table, a list, a form or a figure,
+ * with 24 px of padding. The title row has the same horizontal padding as the content; with `flush`, it lines up
+ * with the text of the table cells.
+ * @zh 面板：本库的卡片，圆角表面（浅色模式带极淡的贴近阴影，不描边），可带标题行。承载表格、列表、表单、数字等一块
+ * 完整内容，内边距 24px。标题行的左右内边距与内容一致；`flush` 时与表格单元格的文字对齐。
  * @category Patterns
- * @usage Wrapping a table or a list; a standalone block of content on a page; one side of a split view
- * @usageZh 包裹表格或列表；页面中的一块独立内容；主从分栏的一侧
+ * @usage Cards; wrapping a table or a list; a standalone block of content on a page; one side of a split view
+ * @usageZh 卡片；包裹表格或列表；页面中的一块独立内容；主从分栏的一侧
  */
 export function Panel(props: PanelProps) {
   const hasHead = props.title !== undefined || props.actions !== undefined
@@ -346,7 +348,7 @@ export function Panel(props: PanelProps) {
         <div
           className={styles.panelHead}
           // 标题与内容左对齐：非 flush 时取内容的内边距；flush 时用样式中与表格文字对齐的默认值
-          style={{ paddingInline: props.flush ? undefined : space(props.padding ?? 4) }}
+          style={{ paddingInline: props.flush ? undefined : space(props.padding ?? 5) }}
         >
           <div className={styles.panelTitle}>{props.title}</div>
           {props.actions && <div className={styles.headerActions}>{props.actions}</div>}
@@ -354,7 +356,7 @@ export function Panel(props: PanelProps) {
       )}
       <div
         className={styles.panelBody}
-        style={{ padding: props.flush ? undefined : space(props.padding ?? 4) }}
+        style={{ padding: props.flush ? undefined : space(props.padding ?? 5) }}
       >
         {props.children}
       </div>

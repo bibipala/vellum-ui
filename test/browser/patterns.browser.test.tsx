@@ -3,11 +3,23 @@
  * - Page / PageHeader：返回操作（链接或按钮、读屏名称、键盘可达、与标题第一行对齐），标题可用代码聚焦且不在 Tab 顺序中；
  * - Section：标题级别与字号和 Heading 一致，Page 的 h1 之下有三级；
  * - Grid.Item：跨越多列或整行；
- * - ListItem：链接形态（href）与当前项（current）。
+ * - ListItem：链接形态（href）与当前项（current）；
+ * - 卡片的内边距：Panel 默认 24px，标题行与内容对齐，与并排的 ChartContainer 对齐。
  */
 import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Button, Grid, Heading, ListItem, Page, PageHeader, Section } from '../../src/index.ts'
+import { ChartContainer } from '../../src/charts.ts'
+import {
+  Button,
+  Grid,
+  Heading,
+  ListItem,
+  Page,
+  PageHeader,
+  Panel,
+  Section,
+  Text,
+} from '../../src/index.ts'
 import {
   css,
   expectFocusRing,
@@ -205,5 +217,61 @@ describe('ListItem 的链接与当前项', () => {
     expect(
       page.getByText('Archived').element().closest('[aria-current]')?.getAttribute('aria-current'),
     ).toBe('true')
+  })
+})
+
+describe('卡片的内边距', () => {
+  it('Panel 默认四周 24px（space-5），标题行与内容左对齐，与并排的 ChartContainer 的文字对齐', async () => {
+    await render(
+      <Grid columns={2}>
+        <Panel title="Visits">
+          <Text>58.9K</Text>
+        </Panel>
+        <ChartContainer title="Visits per day">
+          <div style={{ height: 40 }} />
+        </ChartContainer>
+      </Grid>,
+    )
+    const pad = token('space-5')
+    expect(pad).toBe('24px')
+    const panel = page
+      .getByText('Visits', { exact: true })
+      .element()
+      .closest('section') as HTMLElement
+    const body = page.getByText('58.9K').element().parentElement as HTMLElement
+    const head = page.getByText('Visits', { exact: true }).element().parentElement as HTMLElement
+    const bodyStyle = getComputedStyle(body)
+    for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const)
+      expect(bodyStyle[`padding${side}`], `内容 padding${side}`).toBe(pad)
+    expect(getComputedStyle(head).paddingTop).toBe(pad)
+    expect(getComputedStyle(head).paddingLeft).toBe(pad)
+
+    const chart = page.getByText('Visits per day').element().closest('figure') as HTMLElement
+    const chartStyle = getComputedStyle(chart)
+    for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const)
+      expect(chartStyle[`padding${side}`], `ChartContainer padding${side}`).toBe(pad)
+
+    // 两张卡片里第一行文字距卡片左上角的距离相同
+    const inset = (text: HTMLElement, card: HTMLElement) => {
+      const t = text.getBoundingClientRect()
+      const c = card.getBoundingClientRect()
+      return [Math.round(t.left - c.left), Math.round(t.top - c.top)]
+    }
+    const panelTitle = page.getByText('Visits', { exact: true }).element() as HTMLElement
+    const chartTitle = page.getByText('Visits per day').element() as HTMLElement
+    expect(inset(panelTitle, panel)[0]).toBe(inset(chartTitle, chart)[0])
+    expect(inset(panelTitle, panel)[0]).toBe(24)
+  })
+
+  it('传入 padding 时内容与标题行的左右内边距跟随它', async () => {
+    await render(
+      <Panel title="Compact card" padding={4}>
+        <Text>Body</Text>
+      </Panel>,
+    )
+    const body = page.getByText('Body').element().parentElement as HTMLElement
+    const head = page.getByText('Compact card').element().parentElement as HTMLElement
+    expect(getComputedStyle(body).paddingLeft).toBe('16px')
+    expect(getComputedStyle(head).paddingLeft).toBe('16px')
   })
 })

@@ -184,7 +184,7 @@
 }
 .panelHead {
   align-items: center;
-  padding: var(--vl-space-4) var(--vl-space-5) var(--vl-space-2);
+  padding: var(--vl-space-5) var(--vl-space-5) var(--vl-space-2);
 }
 .panelTitle {
   font-size: var(--vl-font-size-md);

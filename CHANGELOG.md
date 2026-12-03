@@ -7,6 +7,17 @@ public API (everything exported from the package entries, recorded in `etc/vellu
 `etc/vellum-ui-charts.api.md` and `etc/vellum-ui-ai.api.md`) come only in a new
 major version, and a deprecated API is kept for at least one minor version before it is removed.
 
+## [Unreleased]
+
+### Changed
+
+- Cards have more room: Panel's content and title row have 24 px of padding by default (`padding` step 5) instead of
+  16 px, which was as small as the corner radius and put the text where the corner ends. ChartContainer has 24 px on
+  all sides (it had 16 px at the top and bottom and 24 px on the sides), so a Panel and a chart side by side line
+  up: their text starts at the same distance from the corner (in 2.0, the text of Statistic tiles in Panels was
+  8 px left of the charts next to them). Panels with `padding` or `flush` keep their padding; pass `padding={4}` to
+  keep the previous one. The custom styles guide gives cards of your own the same padding (`--vl-space-5`).
+
 ## [2.0.0] - 2026-11-27
 
 ### Breaking changes

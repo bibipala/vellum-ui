@@ -1,7 +1,7 @@
 {
   "name": "Panel",
   "entry": "vellum-ui",
-  "usage": "Wrapping a table or a list; a standalone block of content on a page; one side of a split view",
+  "usage": "Cards; wrapping a table or a list; a standalone block of content on a page; one side of a split view",
   "signature": null,
   "props": [
     {
@@ -28,8 +28,8 @@
     {
       "name": "padding",
       "type": "0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8",
-      "description": "Padding step of the content (ignored with `flush`).",
-      "default": "4",
+      "description": "Padding step of the content (ignored with `flush`): 24 px by default, as ChartContainer, so that panels and\ncharts side by side line up. The title row has the same horizontal padding.",
+      "default": "5",
       "required": false
     },
     {

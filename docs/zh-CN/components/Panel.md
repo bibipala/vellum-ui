@@ -4,9 +4,9 @@
 
 # Panel
 
-面板：圆角表面（浅色模式带极淡的贴近阴影，不描边），可带标题行。承载表格、列表、表单等一块完整内容。标题行的左右内边距与内容一致；`flush` 时与表格单元格的文字对齐。
+面板：本库的卡片，圆角表面（浅色模式带极淡的贴近阴影，不描边），可带标题行。承载表格、列表、表单、数字等一块完整内容，内边距 24px。标题行的左右内边距与内容一致；`flush` 时与表格单元格的文字对齐。
 
-**分类**：模式　**常见用途**：包裹表格或列表；页面中的一块独立内容；主从分栏的一侧
+**分类**：模式　**常见用途**：卡片；包裹表格或列表；页面中的一块独立内容；主从分栏的一侧
 
 ## 引入
 
@@ -24,7 +24,9 @@ import { Button, Panel, Text } from 'vellum-ui'
 export function Basic() {
   return (
     <Panel title="Details" actions={<Button size="sm">Edit</Button>}>
-      <Text tone="secondary">The content of a panel has a padding of step 4 by default</Text>
+      <Text tone="secondary">
+        The content of a panel has a padding of 24 px (step 5) by default
+      </Text>
     </Panel>
   )
 }
@@ -81,7 +83,7 @@ export function Settings() {
 | `title` | `ReactNode` | 面板标题；不传则没有标题行。 | — | 否 |
 | `actions` | `ReactNode` | 标题右侧的操作。 | — | 否 |
 | `flush` | `boolean` | 内容贴边（表格、列表、树），不加内边距。 | — | 否 |
-| `padding` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | 内容内边距档位（flush 时无效）。 | `4` | 否 |
+| `padding` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | 内容内边距档位（flush 时无效）：默认 24px，与 ChartContainer 相同，并排时内容对齐。标题行的左右内边距与它一致。 | `5` | 否 |
 | `fill` | `boolean` | 占满父容器的剩余高度，内容在面板内滚动。 | — | 否 |
 | `children` | `ReactNode` | 面板内容。 | — | 否 |
 

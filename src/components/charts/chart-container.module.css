@@ -9,7 +9,7 @@
   gap: var(--vl-space-3);
   min-width: 0;
   margin: 0;
-  padding: var(--vl-space-4) var(--vl-space-5) var(--vl-space-4);
+  padding: var(--vl-space-5);
   border-radius: var(--vl-radius-xl);
   background: var(--vl-color-bg-surface);
   box-shadow: var(--vl-shadow-near);

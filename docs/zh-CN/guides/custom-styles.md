@@ -68,9 +68,9 @@ ThemeProvider 通过带 `--vl-` 前缀的 CSS 自定义属性提供令牌。完�
 | 文字 | `--vl-color-text-primary`、`--vl-color-text-secondary`、`--vl-color-text-tertiary`、`--vl-color-text-on-accent`、`--vl-color-accent-text` |
 | 语义色 | `--vl-color-accent`、`--vl-color-success`、`--vl-color-warning`、`--vl-color-danger`、`--vl-color-info`，各有 `-subtle`（浅底）；`success`、`warning`、`danger`、`info` 另有 `-text`（作为文字时可读）。没有单独的悬停、按下颜色：可点击的元素用[共用的状态层](#可点击的自定义元素data-vl-state) |
 | 图表 | `--vl-color-chart-1` … `--vl-color-chart-8`（`-on` 是其上的文字色）、`--vl-color-chart-muted`、`--vl-color-chart-grid`、`--vl-color-chart-axis` |
-| 间距 | `--vl-space-0` … `--vl-space-8`（0、4、8、12、16、24、32、48、64px） |
+| 间距 | `--vl-space-0` … `--vl-space-8`（0、4、8、12、16、24、32、48、64px）；卡片的内边距用 `--vl-space-5`，与 Panel、ChartContainer 相同 |
 | 文字排版 | `--vl-font-size-2xs` … `--vl-font-size-4xl`，`--vl-font-weight-regular`、`-medium`、`-semibold`，`--vl-line-height-body`、`--vl-line-height-heading`，`--vl-font-family-body`、`-heading`、`-mono` |
-| 圆角 | `--vl-radius-sm`、`-md`、`-lg`、`-xl`、`-2xl`、`-full` |
+| 圆角 | `--vl-radius-sm`、`-md`、`-lg`、`-xl`（卡片）、`-2xl`、`-full` |
 | 阴影 | `--vl-shadow-near`（卡片，深色模式没有）、`--vl-shadow-thumb`（轨道中的选中项，深色模式没有）、`--vl-shadow-float`（菜单）、`--vl-shadow-pop`（对话框） |
 | 动效 | `--vl-motion-ease-spring`、`--vl-motion-duration-spring`（出现、移动、改变尺寸），`-spring-bounce`（小型指示），`--vl-motion-duration-fast`、`-base`、`-slow`，`--vl-motion-duration-exit-fast`、`-exit`、`-exit-slow`（离场），`--vl-motion-ease-standard`、`--vl-motion-ease-exit` |
 | 焦点 | `--vl-color-focus-ring`、`--vl-color-focus-halo`、`--vl-focus-ring-width`、`--vl-focus-ring-offset`、`--vl-focus-halo-width` |
@@ -156,7 +156,7 @@ function navigate(next: PageKey) {
   display: flex;
   flex-direction: column;
   gap: var(--vl-space-1);
-  padding: var(--vl-space-4);
+  padding: var(--vl-space-5);
   border: 0;
   border-radius: var(--vl-radius-xl);
   background: var(--vl-color-bg-surface);

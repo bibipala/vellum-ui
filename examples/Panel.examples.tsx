@@ -9,7 +9,9 @@ import { Button, DataTable, Panel, SettingRow, Switch, Text } from 'vellum-ui'
 export function Basic() {
   return (
     <Panel title="Details" actions={<Button size="sm">Edit</Button>}>
-      <Text tone="secondary">The content of a panel has a padding of step 4 by default</Text>
+      <Text tone="secondary">
+        The content of a panel has a padding of 24 px (step 5) by default
+      </Text>
     </Panel>
   )
 }
