@@ -7,7 +7,7 @@
 [文档站](https://bibipala.github.io/vellum-ui/) · [组件参考](docs/zh-CN/README.md) ·
 [贡献指南](CONTRIBUTING.md#简体中文) · [变更记录](CHANGELOG.md)
 
-1.0 起接口遵循语义化版本；0.x 应用升级见[迁移指南](MIGRATION.md#简体中文)。
+版本号以语义化版本为基础；破坏性改动列在[更新日志](CHANGELOG.md)中，升级步骤见[迁移指南](MIGRATION.md#简体中文)。
 
 ## 特性
 
@@ -253,7 +253,7 @@ pnpm api:update       # 有意修改公共接口后，重新生成接口报告 e
 pnpm check            # lint、typecheck、test（含 docs 项目）与 api:check
 ```
 
-**接口报告**：`etc/vellum-ui.api.md`（API Extractor）记录公共接口，使接口的变化在审查中可见，版本号遵循语义化版本。
+**接口报告**：`etc/vellum-ui.api.md`（API Extractor）记录公共接口，使接口的变化在审查中可见，并列入更新日志。
 报告过期，或者其中导入了 antd、`@ant-design/*`、`rc-*`、`@rc-component/*`、dayjs 的类型时，`pnpm api:check` 失败：
 公共接口由组件库自己声明。
 

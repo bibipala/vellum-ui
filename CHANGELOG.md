@@ -1,11 +1,11 @@
 # Changelog
 
 All notable changes to this project are documented in this file. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
-[Semantic Versioning](https://semver.org/). From 1.0.0 on, versions follow it strictly: breaking changes to the
-public API (everything exported from the package entries, recorded in `etc/vellum-ui.api.md`,
-`etc/vellum-ui-charts.api.md` and `etc/vellum-ui-ai.api.md`) come only in a new
-major version, and a deprecated API is kept for at least one minor version before it is removed.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are based on
+[Semantic Versioning](https://semver.org/). Breaking changes to the public API (everything exported from the
+package entries, recorded in `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.md` and `etc/vellum-ui-ai.api.md`)
+usually come in a new major version, but a minor version can contain them too: every release lists them under
+"Breaking changes", and [MIGRATION.md](MIGRATION.md) explains how to upgrade. Read them before upgrading.
 
 ## [Unreleased]
 

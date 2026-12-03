@@ -35,8 +35,8 @@
   `git tag -a vX.Y.Z -m "Release X.Y.Z"` → 推送 `main` 和 tag。tag 必须和 `package.json` 的版本一致，并且在 `main` 上。
 - 不要在源码目录直接 `npm publish`，那样入口会是错的。完整步骤见 CONTRIBUTING.md 的 Releases。
 - CI 只是偶发失败时，先确认 npm 上没有发布这个版本，然后删除并重新推送同一个 tag 重跑。
-- 1.0.0 起严格遵循语义化版本：破坏公开 API 只能出现在新的主版本，要在 `MIGRATION.md` 写迁移说明。
-  废弃的 API 至少保留一个次版本。版本号由维护者决定。
+- 版本号由维护者决定。破坏公开 API 一般放在新的主版本；维护者也可以决定放进次版本，不经过废弃期（如 2.1.0
+  删除紧凑密度）。都要在 CHANGELOG 的 Breaking changes 下列出，并在 `MIGRATION.md` 写迁移说明。
 
 ## 质量门槛
 

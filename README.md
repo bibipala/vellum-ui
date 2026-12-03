@@ -8,7 +8,7 @@ A React component library with design tokens, runtime themes and consistent inte
 [Documentation](https://bibipala.github.io/vellum-ui/) · [Component reference](docs/en-US/README.md) ·
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-The 1.0 API follows semantic versioning; see the [migration guide](MIGRATION.md) for 0.x applications.
+Versions are based on semantic versioning; breaking changes are listed in the [changelog](CHANGELOG.md), with upgrade steps in the [migration guide](MIGRATION.md).
 
 ## Features
 
@@ -303,7 +303,7 @@ pnpm check            # lint, typecheck, test (including the docs project) and a
 ```
 
 **API report:** `etc/vellum-ui.api.md` (API Extractor) records the public API, so that changes show up in reviews
-and versions follow semantic versioning. `pnpm api:check` fails when the report is out of date, or when it imports
+and are listed in the changelog. `pnpm api:check` fails when the report is out of date, or when it imports
 a type from antd, `@ant-design/*`, `rc-*`, `@rc-component/*` or dayjs: the public API is declared by the library
 itself.
 
