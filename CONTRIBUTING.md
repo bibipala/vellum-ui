@@ -289,13 +289,12 @@ export function States() {}
 
 ## Visual changes
 
-A change to styles must show the maintainer real screenshots from before and after, and a refactoring of styles
-must not change anything visible. `scripts/visual-snapshots.ts` takes the screenshots from the built
-documentation site (about 140: the overview, about 45 component pages, 4 recipes, open overlays and keyboard
-focus, in light and dark, some in compact density) and compares them pixel by pixel in Chromium
-(`CHROMIUM_PATH`, `/usr/bin/chromium` by default). Next to each screenshot it saves the computed styles of the
-page and, in light mode, those of every interactive element forced into hover, keyboard focus and press, so
-that transitions, focus rings and hover colors are compared as well.
+When a change to the look has options for the maintainer to choose from, show screenshots of the options first.
+Other style changes need no screenshot comparison: `pnpm check` is the gate.
+
+`scripts/visual-snapshots.ts` is there when a comparison is useful, such as to confirm that a large style
+refactoring changes nothing visible. It takes about 140 screenshots of the built documentation site, with their
+computed styles and hover, focus and press states, and compares two runs pixel by pixel:
 
 ```sh
 pnpm site:build && pnpm visual:shoot /tmp/vellum-visual/before
@@ -304,13 +303,7 @@ pnpm site:build && pnpm visual:shoot /tmp/vellum-visual/after
 pnpm visual:diff /tmp/vellum-visual/before /tmp/vellum-visual/after
 ```
 
-`visual:diff` prints a table (changed pixels, result, elements with different styles or states) and writes a
-diff image with the changes in red, and the style differences as text, next to the second directory. It
-exits with 1 when an image differs. A pixel counts as changed when a channel differs by more than 2/255, and
-an image as equal when at most 0.001% of its pixels changed; change them with `--tolerance` and `--threshold`
-only to compare screenshots taken on different machines. Two runs of the same build are identical; the
-threshold allows for anti-aliasing that moves when Chromium keeps a compositing layer in one build and not in the
-other (for example after an entrance animation), with the same layout and computed styles.
+`visual:diff` exits with 1 when an image differs and writes diff images next to the second directory.
 
 ## Releases
 
@@ -469,10 +462,10 @@ permissions, GitHub environment settings or provenance issuance; the first real 
 
 ### 视觉改动
 
-改动样式时要给维护者看改动前后的真实截图；样式的重构不能改变任何可见的东西。`scripts/visual-snapshots.ts`
-从构建好的文档站截图（约 140 张：总览、约 45 个组件页、4 个配方、打开的弹层与键盘焦点，浅色与深色，部分页面加
-紧凑密度），在 Chromium（`CHROMIUM_PATH`，默认 `/usr/bin/chromium`）中逐像素比较。每张截图旁另存页面的计算样式，
-浅色下还逐个强制可交互元素的悬停、键盘焦点与按下并记录样式变化：过渡、焦点环、悬停色也在比较之内。
+外观改动有几种方案需要维护者选择时，先给出各方案的截图。其他样式改动不需要截图比对，以 `pnpm check` 为准。
+
+需要比对时（如确认大规模样式重构没有改变可见的东西）可以用 `scripts/visual-snapshots.ts`：它从构建好的文档站截图
+约 140 张，同时记录计算样式和悬停、焦点、按下状态，逐像素比较两次的结果：
 
 ```sh
 pnpm site:build && pnpm visual:shoot /tmp/vellum-visual/before
@@ -481,11 +474,7 @@ pnpm site:build && pnpm visual:shoot /tmp/vellum-visual/after
 pnpm visual:diff /tmp/vellum-visual/before /tmp/vellum-visual/after
 ```
 
-`visual:diff` 输出一张表（变化的像素、结果、样式或状态不同的元素数），并在第二个目录旁写出差异图（变化处标红）与
-文字形式的样式差异；有不同的截图时退出码为 1。任一通道相差超过 2/255 的像素算变化，变化的像素不超过全图的 0.001%
-算相同；只在比较不同机器拍的截图时用 `--tolerance`、`--threshold` 调整。同一构建连拍两次逐像素相同；阈值留给
-抗锯齿的变化：Chromium 在一个构建中保留了合成层（如进场动画之后）而另一个没有时，布局与计算样式相同，文字边缘仍会差
-几个像素。
+有不同的截图时 `visual:diff` 退出码为 1，并在第二个目录旁写出差异图。
 
 ### 发布
 
