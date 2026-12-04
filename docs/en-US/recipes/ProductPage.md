@@ -948,8 +948,8 @@ export function ProductPage() {
 ```css
 /*
  * Product page: the look of a storefront. Every value is a token (var(--vl-...)), a relative unit or 0 / 1px, so
- * the page follows the color mode, the accent color and the density with no extra rule. Hover, press and focus
- * come from the shared state layer (data-vl-state); ::before is left to the library.
+ * the page follows the color mode and the accent color with no extra rule. Hover, press and focus come from the
+ * shared state layer (data-vl-state); ::before is left to the library.
  *
  * What makes it a store rather than an admin tool: the largest type steps for the name, the price and the
  * figures, the largest radius for photos, wide gaps and almost no lines. Tints use color-mix(in oklab, ...):

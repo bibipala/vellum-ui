@@ -2,7 +2,7 @@
  * 主题编译：把三层令牌编译成 CSS 变量（`--vl-…`）。纯函数，无需构建步骤，可在浏览器或 Node 中运行。
  */
 import type { ThemeDefinition } from '../themes/index.ts'
-import { componentTokens, type Density } from '../tokens/component.ts'
+import { componentTokens } from '../tokens/component.ts'
 import { contrastRatio, formatOklch, type Oklch } from '../tokens/oklch.ts'
 import { primitiveColors } from '../tokens/primitive.ts'
 import {
@@ -74,10 +74,10 @@ export interface ThemeOverrides {
   readonly scale?: Partial<SemanticScale>
   /**
    * Compiled tokens to override directly, by name without the `--vl-` prefix (such as `color-accent` or
-   * `viewer-bg-dark`), in both modes. Component tokens (control heights and other sizes that depend on the density)
+   * `viewer-bg-dark`), in both modes. Component tokens (control heights and other sizes maintained by the library)
    * are not affected by overrides.
    * @zh 直接覆盖编译后的令牌，键是不含 `--vl-` 前缀的名称（如 `color-accent`、`viewer-bg-dark`），两种模式都生效。
-   * 组件令牌（控件高度等随密度变化的尺寸）不受覆盖影响。
+   * 组件令牌（控件高度等由组件库维护的尺寸）不受覆盖影响。
    */
   readonly tokens?: Readonly<Record<string, string>>
 }
@@ -415,32 +415,18 @@ function scaleTokens(
 }
 
 /**
- * Options of compileTheme.
- * @zh compileTheme 的选项。
- */
-export interface CompileOptions {
-  /**
-   * Density of the component tokens (control heights, table cell padding and other sizes).
-   * @zh 组件令牌（控件高度、表格单元格内边距等尺寸）使用的密度。
-   * @default 'comfortable'
-   */
-  readonly density?: Density
-}
-
-/**
  * Compiles a resolved theme into CSS variables. In order: the primitive tokens (such as `--vl-neutral-50`), the
  * semantic tokens with their derived states (`-hover`, `-active`, `-disabled`, `-subtle`, and readable `-text`
  * variants of the status colors), the viewer stage tokens, the theme's token overrides, and last the component
- * tokens for `options.density` (`comfortable` by default), which overrides cannot change. Returns an object of
- * variable names (with the `--vl-` prefix) → values; turn it into a style sheet with toCssText. A pure function: it
- * runs in the browser or in Node.
+ * tokens (componentTokens), which overrides cannot change. Returns an object of variable names (with the `--vl-`
+ * prefix) → values; turn it into a style sheet with toCssText. A pure function: it runs in the browser or in Node.
  * @zh 把解析后的主题编译为 CSS 变量。依次为：原始令牌（如 `--vl-neutral-50`）、语义令牌及其派生状态（`-hover`、
- * `-active`、`-disabled`、`-subtle`，以及状态色用作文字时的 `-text`）、看图背景令牌、主题的令牌覆盖，最后是按
- * `options.density`（默认 `comfortable`）生成的组件令牌，覆盖改变不了它们。返回变量名（含 `--vl-` 前缀）→ 值的对象；
- * 用 toCssText 转成样式文本。纯函数，可以在浏览器或 Node 中运行。
+ * `-active`、`-disabled`、`-subtle`，以及状态色用作文字时的 `-text`）、看图背景令牌、主题的令牌覆盖，最后是组件令牌
+ * （componentTokens），覆盖改变不了它们。返回变量名（含 `--vl-` 前缀）→ 值的对象；用 toCssText 转成样式文本。纯函数，
+ * 可以在浏览器或 Node 中运行。
  * @group Theme
  */
-export function compileTheme(theme: Theme, options: CompileOptions = {}): CssVars {
+export function compileTheme(theme: Theme): CssVars {
   const t = theme
   const raw: Record<string, string> = {}
   for (const [palette, steps] of Object.entries(primitiveColors)) {
@@ -453,7 +439,7 @@ export function compileTheme(theme: Theme, options: CompileOptions = {}): CssVar
     scaleTokens(t.scale, t.colors.shadow, t.mode),
     viewerStageTokens,
     t.tokenOverrides,
-    componentTokens(options.density ?? 'comfortable'),
+    componentTokens(),
   )
   const out: Record<string, string> = {}
   for (const [k, val] of Object.entries(raw)) out[`${CSS_VAR_PREFIX}${k}`] = val

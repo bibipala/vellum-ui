@@ -487,19 +487,11 @@ describe('DataTable：底部', () => {
   })
 })
 
-describe('DataTable：密度', () => {
-  it('紧凑密度：单元格内边距与行高变小，表格数字等宽', async () => {
-    const view = await render(<Table />)
+describe('DataTable：单元格', () => {
+  it('单元格上内边距 12px，表格数字等宽', async () => {
+    await render(<Table />)
     const cell = () => page.getByRole('cell', { name: 'Alex Kim' }).element() as HTMLElement
-    const comfortable = cell().getBoundingClientRect().height
     expect(css(cell()).paddingTop).toBe('12px')
     expect(css(table()).fontVariantNumeric).toBe('tabular-nums')
-    await view.unmount()
-    await render(<Table />, { density: 'compact' })
-    expect(css(cell()).paddingTop).toBe('4px')
-    expect(css(cell()).paddingLeft).toBe('8px')
-    const compact = cell().getBoundingClientRect().height
-    expect(compact).toBeLessThan(comfortable - 12)
-    expect(compact).toBeGreaterThanOrEqual(28)
   })
 })

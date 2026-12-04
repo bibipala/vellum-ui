@@ -106,7 +106,7 @@ function readPx(el: HTMLElement, name: string, fallback: number): number {
   return Number.isFinite(v) ? v : fallback
 }
 
-/** 列数与格子尺寸来自组件令牌 `image-grid-min-column` / `image-grid-gap`，随密度变化。 */
+/** 列数与格子尺寸来自组件令牌 `image-grid-min-column` / `image-grid-gap`。 */
 function measure(el: HTMLElement): Layout {
   // 内容宽度 = clientWidth 减去左右内边距（容器可以留出边距，给悬停上浮与选中环留空间）
   const style = getComputedStyle(el)

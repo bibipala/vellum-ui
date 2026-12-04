@@ -21,7 +21,6 @@ import {
   Skeleton,
   StatusDot,
   ThemeProvider,
-  useTheme,
 } from '../src/index.ts'
 
 // 组件不接受 className（ADR 0016），但 Dropdown、Tooltip 等通过 cloneElement 注入的类名必须与组件自身的类合并
@@ -304,29 +303,6 @@ describe('LinkButton', () => {
     // @ts-expect-error 强调色文字链接改用 LinkButton
     const el = <Button type="link">旧写法</Button>
     expect(el).toBeTruthy()
-  })
-})
-
-// 外壳把密度保存在本机：ThemeProvider 受控时，useTheme().setDensity 通过 onDensityChange 通知外部
-let probed: ReturnType<typeof useTheme> | undefined
-function Probe() {
-  probed = useTheme()
-  return null
-}
-
-describe('ThemeProvider 密度', () => {
-  it('受控密度：编译出对应的控件高度，setDensity 触发 onDensityChange', () => {
-    const changes: string[] = []
-    renderToStaticMarkup(
-      <ThemeProvider density="compact" onDensityChange={(d) => changes.push(d)}>
-        <Probe />
-      </ThemeProvider>,
-    )
-    const ctx = probed
-    expect(ctx?.density).toBe('compact')
-    expect(ctx?.cssVars['--vl-control-height-md']).toBe('30px')
-    ctx?.setDensity('comfortable')
-    expect(changes).toEqual(['comfortable'])
   })
 })
 

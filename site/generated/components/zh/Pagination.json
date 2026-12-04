@@ -56,8 +56,8 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
-      "description": "尺寸：`sm` 用于表格下方与面板中。省略时随密度。",
-      "default": null,
+      "description": "尺寸：`sm` 用于表格下方与面板中。",
+      "default": "'md'",
       "required": false
     }
   ],

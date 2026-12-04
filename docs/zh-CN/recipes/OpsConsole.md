@@ -850,8 +850,8 @@ export function OpsConsole() {
 /*
  * Operations console: a dense "control room" look. Small type, monospace figures with tabular digits, compact
  * spacing and hairline-edged decks on a faint graph-paper canvas. Every value is a token (var(--vl-...)), a
- * calc() of tokens, a relative unit or 0 / 1px, so the screen follows the color mode, the accent color and the
- * density: in dark mode the sunken canvas and the hairlines make it a control room, in light mode it stays a
+ * calc() of tokens, a relative unit or 0 / 1px, so the screen follows the color mode and the accent color: in
+ * dark mode the sunken canvas and the hairlines make it a control room, in light mode it stays a
  * clean, quiet sheet. Hover, press and focus come from the shared state layer (data-vl-state); ::before is
  * left to the library, ::after is used for the pulse rings.
  *

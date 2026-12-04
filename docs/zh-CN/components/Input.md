@@ -101,7 +101,7 @@ export function States() {
 | `defaultValue` | `string` | 初始文字（非受控）。 | — | 否 |
 | `onChange` | `(event: ChangeEvent<HTMLInputElement>) => void` | 文字每次变化时调用，参数是原生的变更事件（`e.target.value`）。 | — | 否 |
 | `onPressEnter` | `(event: KeyboardEvent<HTMLInputElement>) => void` | 按下 `Enter` 时调用。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置：`error`、`warning` 时输入框显示对应的颜色。 | — | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边），`borderless` 无底色（用于命令面板等其他表面内部）。 | `'filled'` | 否 |
 | `allowClear` | `boolean` | 有文字时显示清除按钮。 | — | 否 |
@@ -127,7 +127,7 @@ export function States() {
 | `defaultValue` | `string` | 初始文字（非受控）。 | — | 否 |
 | `onChange` | `(event: ChangeEvent<HTMLInputElement>) => void` | 文字每次变化时调用，参数是原生的变更事件（`e.target.value`）。 | — | 否 |
 | `onPressEnter` | `(event: KeyboardEvent<HTMLInputElement>) => void` | 按下 `Enter` 时调用。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置：`error`、`warning` 时输入框显示对应的颜色。 | — | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边），`borderless` 无底色（用于命令面板等其他表面内部）。 | `'filled'` | 否 |
 | `allowClear` | `boolean` | 有文字时显示清除按钮。 | — | 否 |
@@ -156,7 +156,7 @@ export function States() {
 | `defaultValue` | `string` | 初始文字（非受控）。 | — | 否 |
 | `onChange` | `(event: ChangeEvent<HTMLInputElement>) => void` | 文字每次变化时调用，参数是原生的变更事件（`e.target.value`）。 | — | 否 |
 | `onPressEnter` | `(event: KeyboardEvent<HTMLInputElement>) => void` | 按下 `Enter` 时调用。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置：`error`、`warning` 时输入框显示对应的颜色。 | — | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边），`borderless` 无底色（用于命令面板等其他表面内部）。 | `'filled'` | 否 |
 | `allowClear` | `boolean` | 有文字时显示清除按钮。 | — | 否 |

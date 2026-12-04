@@ -1,13 +1,11 @@
 /*
  * 展示组件（Divider、Timeline、Descriptions）：原生标记，只引用令牌。
- * 紧凑密度收紧的间距写成模块内的变量，按 <html> 上的 data-vl-density 切换：它们与 1.x 中 antd 的紧凑算法给出的间距
- * 相同（antd 的紧凑间距也由 ThemeProvider 的密度决定），不是公开的组件令牌。
  */
 
 /* —— Divider —— */
 
 .divider {
-  /* 没有文字的线上下各 24px，带文字的 16px；紧凑密度为 16px 与 8px */
+  /* 没有文字的线上下各 24px，带文字的 16px */
   --divider-margin: var(--vl-space-5);
   --divider-margin-text: var(--vl-space-4);
   box-sizing: border-box;
@@ -24,11 +22,6 @@
   color: var(--vl-color-text-primary);
   font-size: var(--vl-font-size-md);
   line-height: var(--vl-line-height-body);
-}
-
-:global(:root[data-vl-density="compact"]) .divider {
-  --divider-margin: var(--vl-space-4);
-  --divider-margin-text: var(--vl-space-2);
 }
 
 /* 带文字：文字居中，两侧各一段线（各占一半宽度，随文字收缩），线在文字的垂直中线上 */
@@ -65,8 +58,8 @@
 
 .timeline {
   /*
-   * 圆点：直径为大号控件高度的 1/4（舒适 11px、紧凑 9px），在第一行 24px 的高度内垂直居中；圆点与内容之间、
-   * 相邻事件之间的距离随密度收紧。每个事件至少 1.5 个控件高，竖线从圆点下沿连到下一个圆点的上沿
+   * 圆点：直径为大号控件高度的 1/4（11px），在第一行 24px 的高度内垂直居中。每个事件至少 1.5 个控件高，竖线从
+   * 圆点下沿连到下一个圆点的上沿
    */
   --timeline-dot-size: calc(var(--vl-control-height-lg) / 4);
   --timeline-dot-offset: calc((24px - var(--timeline-dot-size)) / 2);
@@ -78,11 +71,6 @@
   color: var(--vl-color-text-primary);
   font-size: var(--vl-font-size-md);
   line-height: var(--vl-line-height-body);
-}
-
-:global(:root[data-vl-density="compact"]) .timeline {
-  --timeline-gap: var(--vl-space-2);
-  --timeline-spacing: var(--vl-space-2);
 }
 
 .event {
@@ -156,7 +144,7 @@
 
 /*
  * 等宽的列（默认随窗口宽度：手机 1 列，576px 起 2 列，768px 起 3 列，1920px 起 4 列），一行排不满时最后一个字段
- * 占满余下的列。行距随尺寸变化，列距与行距随密度收紧
+ * 占满余下的列。行距随尺寸变化
  */
 .descriptions {
   --descriptions-columns: 1;
@@ -177,15 +165,6 @@
 
 .descriptions[data-size="sm"] {
   --descriptions-gap-y: var(--vl-space-2);
-}
-
-:global(:root[data-vl-density="compact"]) .descriptions {
-  --descriptions-gap-x: var(--vl-space-2);
-  --descriptions-gap-y: var(--vl-space-2);
-}
-
-:global(:root[data-vl-density="compact"]) .descriptions[data-size="sm"] {
-  --descriptions-gap-y: var(--vl-space-1);
 }
 
 @media (width >= 576px) and (width < 768px) {

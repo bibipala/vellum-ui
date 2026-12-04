@@ -339,7 +339,6 @@ export {
   zhCN,
 } from './i18n/index.ts'
 export {
-  type CompileOptions,
   CSS_VAR_PREFIX,
   type CssVars,
   compileTheme,
@@ -367,7 +366,7 @@ export {
   defaultTheme,
   type ThemeDefinition,
 } from './themes/index.ts'
-export { componentTokens, type Density } from './tokens/component.ts'
+export { componentTokens } from './tokens/component.ts'
 export {
   contrastRatio,
   deriveStates,

@@ -4,7 +4,7 @@
 
 # 移动钱包
 
-为手机屏幕设计的个人理财应用：鲜艳的渐变余额卡片用主题中最大的字号，圆形快捷操作、支出概览、按天分组的交易与底部标签栏；宽屏上显示为居中的设备式窄栏，窄屏上铺满宽度。转账打开一个面板：联系人头像行、自己的数字键盘与带加载状态的确认；点击交易查看详情；标签栏切换到卡片（冻结与额度）、支出环形图与个人资料。自定义的颜色、圆角与尺寸都取自令牌，因此随颜色模式、强调色与密度变化。
+为手机屏幕设计的个人理财应用：鲜艳的渐变余额卡片用主题中最大的字号，圆形快捷操作、支出概览、按天分组的交易与底部标签栏；宽屏上显示为居中的设备式窄栏，窄屏上铺满宽度。转账打开一个面板：联系人头像行、自己的数字键盘与带加载状态的确认；点击交易查看详情；标签栏切换到卡片（冻结与额度）、支出环形图与个人资料。自定义的颜色、圆角与尺寸都取自令牌，因此随颜色模式与强调色变化。
 
 **难度**：场景　**用到的组件**：[Avatar](../components/Avatar.md), [Button](../components/Button.md), [CopyButton](../components/CopyButton.md), [Descriptions](../components/Descriptions.md), [DonutChart](../components/DonutChart.md), [Heading](../components/Heading.md), [Icon](../components/Icon.md), [IconButton](../components/IconButton.md), [Inline](../components/Inline.md), [Input](../components/Input.md), [LinkButton](../components/LinkButton.md), [ListItem](../components/ListItem.md), [Modal](../components/Modal.md), [Panel](../components/Panel.md), [Pill](../components/Pill.md), [Progress](../components/Progress.md), [Segmented](../components/Segmented.md), [SegmentedBar](../components/SegmentedBar.md), [SettingRow](../components/SettingRow.md), [Stack](../components/Stack.md), [Switch](../components/Switch.md), [Text](../components/Text.md), [useMessage](../components/useMessage.md)
 
@@ -771,7 +771,7 @@ export function MobileWallet() {
 ```css
 /*
  * Mobile wallet: a phone app with a bold, rounded look. Every value is a token (var(--vl-...)), a calc() of
- * tokens, a relative unit or 0 / 1px, so the screen follows the color mode, the accent color and the density.
+ * tokens, a relative unit or 0 / 1px, so the screen follows the color mode and the accent color.
  * Hover, press and focus come from the shared state layer (data-vl-state); ::before is left to the library.
  *
  * Tints mix a token into another with color-mix(in oklab, ...): neutral tokens carry no real hue, and oklch

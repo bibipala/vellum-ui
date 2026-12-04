@@ -77,8 +77,8 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
-      "description": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-      "default": null,
+      "description": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+      "default": "'md'",
       "required": false
     },
     {
@@ -248,8 +248,8 @@
         {
           "name": "size",
           "type": "'sm' | 'md' | 'lg'",
-          "description": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "default": null,
+          "description": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "default": "'md'",
           "required": false
         },
         {

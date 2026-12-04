@@ -111,8 +111,9 @@ interface FieldOwnProps {
    */
   readonly onPressEnter?: (event: KeyboardEvent<HTMLInputElement>) => void
   /**
-   * Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.
-   * @zh 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。
+   * Size: `sm` in table rows and toolbars, `lg` for prominent forms.
+   * @zh 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。
+   * @default 'md'
    */
   readonly size?: ControlSize
   /**
@@ -591,8 +592,9 @@ interface InputNumberCommonProps {
    */
   readonly controls?: boolean
   /**
-   * Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.
-   * @zh 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。
+   * Size: `sm` in table rows and toolbars, `lg` for prominent forms.
+   * @zh 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。
+   * @default 'md'
    */
   readonly size?: ControlSize
   /**

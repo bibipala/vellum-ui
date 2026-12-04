@@ -203,16 +203,6 @@ describe('SelectionBar：在原位替换工具栏', () => {
     expect(clearButton().getBoundingClientRect().left).toBe(frame.getBoundingClientRect().left)
   })
 
-  it('紧凑密度：同样与工具栏同高（30px），浅底伸出得更少', async () => {
-    await render(<Harness initial={['a']} />, { defaultDensity: 'compact' })
-    expect(token('control-height-md')).toBe('30px')
-    expect(token('selection-bar-bleed-x')).toBe('4px')
-    const height = layer('toolbar').getBoundingClientRect().height
-    expect(height).toBeCloseTo(30, 0)
-    expect(layer('bar').getBoundingClientRect().height).toBe(height)
-    expect(root().getBoundingClientRect().height).toBe(height)
-  })
-
   it('动效：出现时淡入（200ms，标准曲线）并沿弹簧从下方 4px 上移；离开淡出并下移，用离开曲线，时长为 0.7 × 200ms', async () => {
     await render(<Harness />)
     const bar = layer('bar')

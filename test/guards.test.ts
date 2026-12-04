@@ -128,18 +128,16 @@ describe('自研组件样式只引用令牌', () => {
           'm',
         ).exec(css)?.[1],
       )
-    for (const density of ['comfortable', 'compact'] as const) {
-      const { fieldPaddingInline } = controlGeometry(density)
-      expect(padding('.ant-select')).toBe(fieldPaddingInline.md)
-      expect(padding('.ant-select-sm')).toBe(fieldPaddingInline.sm)
-      expect(padding('.ant-select-lg')).toBe(fieldPaddingInline.lg)
-      const input = toAntdTheme(resolveTheme(defaultTheme, 'light'), { density }).components?.Input
-      expect([input?.paddingInlineSM, input?.paddingInline, input?.paddingInlineLG]).toEqual([
-        fieldPaddingInline.sm,
-        fieldPaddingInline.md,
-        fieldPaddingInline.lg,
-      ])
-    }
+    const { fieldPaddingInline } = controlGeometry
+    expect(padding('.ant-select')).toBe(fieldPaddingInline.md)
+    expect(padding('.ant-select-sm')).toBe(fieldPaddingInline.sm)
+    expect(padding('.ant-select-lg')).toBe(fieldPaddingInline.lg)
+    const input = toAntdTheme(resolveTheme(defaultTheme, 'light')).components?.Input
+    expect([input?.paddingInlineSM, input?.paddingInline, input?.paddingInlineLG]).toEqual([
+      fieldPaddingInline.sm,
+      fieldPaddingInline.md,
+      fieldPaddingInline.lg,
+    ])
     const mix = (color: string) =>
       [
         ...css.matchAll(

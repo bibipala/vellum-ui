@@ -5,7 +5,7 @@
 # 工作区首页
 
 在组件库之上用 CSS Modules 与设计令牌做出自有视觉风格的首页。自己的元素（带强调色调的问候横幅、快捷操作磁贴、自适应的最近工作卡片网格）的颜色、间距、圆角、阴影与字体只取 `var(--vl-…)` 令牌，悬停、按下与焦点用
-`data-vl-state`，因此随颜色模式、强调色与密度变化；旁边的 Statistic、Progress 与 Panel 中 ListItem 组成的动态保持组件库原样。
+`data-vl-state`，因此随颜色模式与强调色变化；旁边的 Statistic、Progress 与 Panel 中 ListItem 组成的动态保持组件库原样。
 
 **难度**：场景　**用到的组件**：[Avatar](../components/Avatar.md), [Button](../components/Button.md), [Grid](../components/Grid.md), [Icon](../components/Icon.md), [Inline](../components/Inline.md), [LinkButton](../components/LinkButton.md), [ListItem](../components/ListItem.md), [Panel](../components/Panel.md), [Pill](../components/Pill.md), [Progress](../components/Progress.md), [Section](../components/Section.md), [Stack](../components/Stack.md), [Statistic](../components/Statistic.md), [Text](../components/Text.md), [useMessage](../components/useMessage.md)
 
@@ -274,8 +274,8 @@ export function WorkspaceHome() {
 ```css
 /*
  * Workspace home: the custom look of a start page. Every value is a token (var(--vl-...)), a relative unit or
- * 0 / 1px, so the page follows the color mode, the accent color and the density with no extra rule. Hover,
- * press and focus come from the shared state layer (data-vl-state); ::before is left to the library.
+ * 0 / 1px, so the page follows the color mode and the accent color with no extra rule. Hover, press and focus
+ * come from the shared state layer (data-vl-state); ::before is left to the library.
  *
  * Tints mix a token into another with color-mix(in oklab, ...). Mix in oklab rather than oklch: neutral tokens
  * such as the white surface have no real hue, and oklch would pull the accent towards a hue of 0 (pink).
@@ -428,7 +428,7 @@ export function WorkspaceHome() {
 
 /*
  * Icon chip: a wash of the tone, and the icon in the tone moved towards the text color, which keeps it readable
- * in both modes. Its size is a control height, so it shrinks with the compact density.
+ * in both modes. Its size is a control height.
  */
 .chip {
   display: grid;

@@ -228,17 +228,13 @@ describe('Kbd 的 Mod 映射', () => {
     expect(caps(page.getByTestId('fixed').element())).toEqual(['⌘', 'K'])
   })
 
-  it('外观：中性填充、无描边、等宽字体，高度取令牌；紧凑密度更矮', async () => {
-    const first = await render(<Kbd keys={['Esc']} testId="kbd" />)
+  it('外观：中性填充、无描边、等宽字体，高度取令牌', async () => {
+    await render(<Kbd keys={['Esc']} testId="kbd" />)
     const cap = page.getByTestId('kbd').element().querySelector('kbd') as HTMLElement
     const s = getComputedStyle(cap)
     expect(s.borderStyle === 'none' || s.borderWidth === '0px').toBe(true)
     expect(s.fontFamily).toMatch(/JetBrains Mono|mono/i)
     expect(s.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
     expect(cap.getBoundingClientRect().height).toBe(20)
-    await first.unmount()
-    await render(<Kbd keys={['Esc']} testId="kbd-compact" />, { defaultDensity: 'compact' })
-    const small = page.getByTestId('kbd-compact').element().querySelector('kbd') as HTMLElement
-    await expect.poll(() => small.getBoundingClientRect().height).toBe(18)
   })
 })

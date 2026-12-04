@@ -9,7 +9,7 @@ round quick actions, a spending summary, transactions grouped by day and a botto
 column on wide screens that fills the width on narrow ones. Sending money opens a sheet with a contact row,
 a keypad of its own and a confirmation that loads; a transaction opens its details; the tabs switch to the
 card with its controls and limit, a donut of spending, and the profile. Every custom color, radius and size
-is a token, so it follows the color mode, the accent color and the density.
+is a token, so it follows the color mode and the accent color.
 
 **Level**: Scenarios · **Components used**: [Avatar](../components/Avatar.md), [Button](../components/Button.md), [CopyButton](../components/CopyButton.md), [Descriptions](../components/Descriptions.md), [DonutChart](../components/DonutChart.md), [Heading](../components/Heading.md), [Icon](../components/Icon.md), [IconButton](../components/IconButton.md), [Inline](../components/Inline.md), [Input](../components/Input.md), [LinkButton](../components/LinkButton.md), [ListItem](../components/ListItem.md), [Modal](../components/Modal.md), [Panel](../components/Panel.md), [Pill](../components/Pill.md), [Progress](../components/Progress.md), [Segmented](../components/Segmented.md), [SegmentedBar](../components/SegmentedBar.md), [SettingRow](../components/SettingRow.md), [Stack](../components/Stack.md), [Switch](../components/Switch.md), [Text](../components/Text.md), [useMessage](../components/useMessage.md)
 
@@ -776,7 +776,7 @@ export function MobileWallet() {
 ```css
 /*
  * Mobile wallet: a phone app with a bold, rounded look. Every value is a token (var(--vl-...)), a calc() of
- * tokens, a relative unit or 0 / 1px, so the screen follows the color mode, the accent color and the density.
+ * tokens, a relative unit or 0 / 1px, so the screen follows the color mode and the accent color.
  * Hover, press and focus come from the shared state layer (data-vl-state); ::before is left to the library.
  *
  * Tints mix a token into another with color-mix(in oklab, ...): neutral tokens carry no real hue, and oklch

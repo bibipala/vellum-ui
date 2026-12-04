@@ -1,8 +1,8 @@
 /**
  * The documentation site of vellum-ui, built with vellum-ui: an AppShell with a top bar (search, language, color
- * mode, density), a Nav in the sidebar and the page. The route is in the hash, with the language first (see routes.ts).
+ * mode), a Nav in the sidebar and the page. The route is in the hash, with the language first (see routes.ts).
  *
- * Color mode, density and language are saved on this device (`localStorage`); the language of a link always wins,
+ * Color mode and language are saved on this device (`localStorage`); the language of a link always wins,
  * so a shared link opens in the language it was copied in.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -13,7 +13,6 @@ import {
   type ColorModePreference,
   CommandPalette,
   type CommandPaletteItem,
-  type Density,
   type DocLanguage,
   Dropdown,
   Icon,
@@ -86,7 +85,6 @@ function saveSetting(name: string, value: string) {
 
 const COLOR_MODES: readonly ColorModePreference[] = ['light', 'dark', 'system']
 const MODE_ICONS = { light: 'sun', dark: 'moon', system: 'monitor' } as const
-const DENSITIES: readonly Density[] = ['comfortable', 'compact']
 
 /** The language of a link without one: the saved choice, else the language of the browser. */
 function preferredLanguage(): DocLanguage {
@@ -341,7 +339,7 @@ function PageFor(props: { readonly route: Route }) {
   }
 }
 
-/** Switches between light and dark in one click (the appearance menu also offers "System" and the density). */
+/** Switches between light and dark in one click (the appearance menu also offers "System"). */
 function ModeToggle(props: {
   readonly lang: DocLanguage
   readonly onColorModeChange: (mode: ColorModePreference) => void
@@ -445,8 +443,6 @@ function Shell(props: {
   readonly route: Route
   readonly colorMode: ColorModePreference
   readonly onColorModeChange: (mode: ColorModePreference) => void
-  readonly density: Density
-  readonly onDensityChange: (density: Density) => void
 }) {
   const { route } = props
   const { lang } = route
@@ -513,8 +509,9 @@ function Shell(props: {
           />
           <ModeToggle lang={lang} onColorModeChange={props.onColorModeChange} />
           {/*
-            Color mode and density in one menu. Not a Segmented with icons: the icons of a Segmented have no
-            accessible name (the `title` of an option ends up on an inner element, not on its radio button)
+            The color mode preference, including "System", in a menu. Not a Segmented with icons: the icons of a
+            Segmented have no accessible name (the `title` of an option ends up on an inner element, not on its radio
+            button)
           */}
           <Dropdown
             trigger={['click']}
@@ -524,22 +521,17 @@ function Shell(props: {
                 { key: 'light', label: t.light, icon: 'sun' },
                 { key: 'dark', label: t.dark, icon: 'moon' },
                 { key: 'system', label: t.system, icon: 'monitor' },
-                { type: 'divider' },
-                { key: 'comfortable', label: t.comfortable, icon: 'rows' },
-                { key: 'compact', label: t.compact, icon: 'list' },
               ],
-              selectedKeys: [props.colorMode, props.density],
+              selectedKeys: [props.colorMode],
               onClick: ({ key }) => {
                 const mode = COLOR_MODES.find((m) => m === key)
                 if (mode) props.onColorModeChange(mode)
-                const density = DENSITIES.find((d) => d === key)
-                if (density) props.onDensityChange(density)
               },
             }}
           >
             <IconButton
               icon={MODE_ICONS[props.colorMode]}
-              label={`${t.appearance}: ${t[props.colorMode]}, ${t[props.density]}`}
+              label={`${t.appearance}: ${t[props.colorMode]}`}
             />
           </Dropdown>
           <Button
@@ -576,27 +568,14 @@ export function SiteRoot() {
   const [colorMode, setColorMode] = useState(() =>
     readSetting<ColorModePreference>('color-mode', COLOR_MODES, 'system'),
   )
-  const [density, setDensity] = useState(() =>
-    readSetting<Density>('density', DENSITIES, 'comfortable'),
-  )
   const changeColorMode = (mode: ColorModePreference) => {
     setColorMode(mode)
     saveSetting('color-mode', mode)
   }
-  const changeDensity = (next: Density) => {
-    setDensity(next)
-    saveSetting('density', next)
-  }
   return (
-    <ThemeProvider colorMode={colorMode} density={density} locale={languageOf(route.lang).locale}>
+    <ThemeProvider colorMode={colorMode} locale={languageOf(route.lang).locale}>
       <App>
-        <Shell
-          route={route}
-          colorMode={colorMode}
-          onColorModeChange={changeColorMode}
-          density={density}
-          onDensityChange={changeDensity}
-        />
+        <Shell route={route} colorMode={colorMode} onColorModeChange={changeColorMode} />
       </App>
     </ThemeProvider>
   )

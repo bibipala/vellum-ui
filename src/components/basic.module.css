@@ -26,19 +26,14 @@
   font-size: var(--button-icon-size);
 }
 
-/* 内置的空状态（下拉选项、选择器没有数据时）：插画在上、说明在下，居中；两侧的边距随密度收紧 */
+/* 内置的空状态（下拉选项、选择器没有数据时）：插画在上、说明在下，居中 */
 .empty {
-  --empty-margin: var(--vl-space-2);
-  margin-inline: var(--empty-margin);
+  margin-inline: var(--vl-space-2);
   padding-block: var(--vl-space-6);
   color: var(--vl-color-text-tertiary);
   font-size: var(--vl-font-size-sm);
   line-height: var(--vl-line-height-body);
   text-align: center;
-}
-
-:global(:root[data-vl-density="compact"]) .empty {
-  --empty-margin: var(--vl-space-1);
 }
 
 .emptyArt {

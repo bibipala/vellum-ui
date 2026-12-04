@@ -58,7 +58,6 @@ const THRESHOLD = 0.001
 // —— 拍摄清单 ——
 
 type Mode = 'light' | 'dark'
-type Density = 'comfortable' | 'compact'
 
 /** 拍摄前的交互：在某个示例（data-testid="example-<名字>"）里点击、悬停或用键盘聚焦第一个匹配的元素。 */
 interface Action {
@@ -79,7 +78,6 @@ interface Shot {
   readonly name: string
   readonly hash: string
   readonly mode: Mode
-  readonly density: Density
   readonly action?: Action
   readonly sweep?: SweepScope
 }
@@ -132,8 +130,6 @@ const COMPONENTS = [
   'ToolCalls',
 ] as const
 const RECIPES = ['Dashboard', 'SettingsPage', 'ListPage', 'ChatPage'] as const
-/** 另在紧凑密度下拍一次的页面（浅色）。 */
-const COMPACT = ['Button', 'Input', 'Select', 'Form', 'Radio', 'DataTable'] as const
 
 const click = (target: string, waitFor: string): Action => ({
   kind: 'click',
@@ -179,42 +175,20 @@ const FOCUS: Record<string, string> = {
 
 function shots(): Shot[] {
   const list: Shot[] = []
-  const add = (
-    name: string,
-    path: string,
-    mode: Mode,
-    density: Density,
-    action?: Action,
-    sweep?: SweepScope,
-  ) => list.push({ name, hash: `#/en${path ? `/${path}` : ''}`, mode, density, action, sweep })
+  const add = (name: string, path: string, mode: Mode, action?: Action, sweep?: SweepScope) =>
+    list.push({ name, hash: `#/en${path ? `/${path}` : ''}`, mode, action, sweep })
   for (const mode of ['light', 'dark'] as const) {
     const sweep = (scope: SweepScope) => (mode === 'light' ? scope : undefined)
-    add(`overview-${mode}`, '', mode, 'comfortable', undefined, sweep('all'))
+    add(`overview-${mode}`, '', mode, undefined, sweep('all'))
     for (const c of COMPONENTS)
-      add(
-        `component-${c}-${mode}`,
-        `components/${c}`,
-        mode,
-        'comfortable',
-        undefined,
-        sweep('main'),
-      )
+      add(`component-${c}-${mode}`, `components/${c}`, mode, undefined, sweep('main'))
     for (const r of RECIPES)
-      add(`recipe-${r}-${mode}`, `recipes/${r}`, mode, 'comfortable', undefined, sweep('main'))
+      add(`recipe-${r}-${mode}`, `recipes/${r}`, mode, undefined, sweep('main'))
     for (const [c, action] of Object.entries(OVERLAYS))
-      add(
-        `component-${c}-open-${mode}`,
-        `components/${c}`,
-        mode,
-        'comfortable',
-        action,
-        sweep('portals'),
-      )
+      add(`component-${c}-open-${mode}`, `components/${c}`, mode, action, sweep('portals'))
   }
-  for (const c of COMPACT)
-    add(`component-${c}-compact-light`, `components/${c}`, 'light', 'compact')
   for (const [c, target] of Object.entries(FOCUS))
-    add(`component-${c}-focus-light`, `components/${c}`, 'light', 'comfortable', {
+    add(`component-${c}-focus-light`, `components/${c}`, 'light', {
       kind: 'focus',
       example: 'Basic',
       target,
@@ -286,7 +260,7 @@ async function serve(root: string) {
 // —— 页面里运行的函数（序列化后传入页面，只能用自身的变量） ——
 
 /** 固定「今天」与 Math.random：每次加载页面的日期与随机数相同。 */
-function pageInit(args: { now: string; mode: Mode; density: Density }) {
+function pageInit(args: { now: string; mode: Mode }) {
   const RealDate = Date
   const offset = new RealDate(args.now).getTime() - RealDate.now()
   class FixedDate extends RealDate {
@@ -310,7 +284,6 @@ function pageInit(args: { now: string; mode: Mode; density: Density }) {
   // about:blank 上读写 localStorage 会报 SecurityError
   try {
     localStorage.setItem('vellum-ui-docs:color-mode', args.mode)
-    localStorage.setItem('vellum-ui-docs:density', args.density)
     localStorage.setItem('vellum-ui-docs:lang', 'en')
   } catch {}
 }
@@ -671,9 +644,8 @@ async function waitForPage(page: Page, shot: Shot) {
   await page.waitForFunction(
     (s) =>
       document.documentElement.dataset.vlMode === s.mode &&
-      document.documentElement.dataset.vlDensity === s.density &&
       document.querySelector('main h1') !== null,
-    { mode: shot.mode, density: shot.density },
+    { mode: shot.mode },
     { timeout: 20000 },
   )
   await page.waitForLoadState('networkidle')
@@ -768,11 +740,7 @@ async function shoot(outDir: string, siteDir: string, only: string | undefined) 
         timezoneId: 'UTC',
       })
       try {
-        await context.addInitScript(pageInit, {
-          now: FIXED_NOW,
-          mode: shot.mode,
-          density: shot.density,
-        })
+        await context.addInitScript(pageInit, { now: FIXED_NOW, mode: shot.mode })
         const page = await context.newPage()
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))

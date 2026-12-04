@@ -119,7 +119,7 @@ export function DisabledReason() {
 | --- | --- | --- | --- | --- |
 | `variant` | `'primary' \| 'default' \| 'dashed' \| 'text'` | 外观：`primary` 主操作（强调色实心，每个区域最多一个），`default` 次要操作（中性填充），`dashed` 向列表添加内容，`text` 中性文字按钮（悬停出现底色）。强调色的文字链接用 LinkButton。 | `'default'` | 否 |
 | `tone` | `'danger'` | 语义色：`danger` 用于删除等危险操作，可以与任意 `variant` 组合。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `icon` | `IconName \| IconComponent` | 文字前的图标：图标名，或 Lucide 的 `Plus` 这样的图标组件（与 IconButton、LinkButton、菜单项一致），大小随 `size`。只有图标的按钮用 IconButton。 | — | 否 |
 | `loading` | `boolean` | 显示加载指示并忽略点击，宽度不变。 | — | 否 |
 | `block` | `boolean` | 占满容器的宽度。 | — | 否 |

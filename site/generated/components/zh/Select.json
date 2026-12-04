@@ -70,8 +70,8 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
-      "description": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。",
-      "default": null,
+      "description": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。",
+      "default": "'md'",
       "required": false
     },
     {

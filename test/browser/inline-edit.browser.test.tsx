@@ -689,83 +689,80 @@ describe('InlineEdit：尺寸与动效', () => {
     { value: 'paused', label: 'Paused' },
   ]
 
-  for (const density of ['comfortable', 'compact'] as const)
-    it(`显示与编辑同高、文字不移位；放在表格行中切换时行高与列宽不变（${density}）`, async () => {
-      const rows = [{ id: '1', name: 'Atlas', price: '1250.50', status: 'active' }]
-      await render(
-        <DataTable
-          aria-label="Orders"
-          rowKey={(r) => r.id}
-          rows={rows}
-          columns={[
-            { key: 'id', title: 'Plain' },
-            {
-              key: 'name',
-              title: 'Name',
-              render: (r) => <Field initial={r.name} testId="name" />,
-            },
-            {
-              key: 'price',
-              title: 'Price',
-              render: (r) => (
-                <Field
-                  type="number"
-                  decimal
-                  label="Price"
-                  precision={2}
-                  initial={r.price}
-                  testId="price"
-                />
-              ),
-            },
-            {
-              key: 'status',
-              title: 'Status',
-              render: (r) => (
-                <Field
-                  type="select"
-                  label="Status"
-                  options={statuses}
-                  initial={r.status}
-                  testId="status"
-                />
-              ),
-            },
-          ]}
-        />,
-        { defaultDensity: density },
-      )
-      const row = () => document.querySelector('tbody tr') as HTMLElement
-      const widths = () =>
-        [...row().querySelectorAll('td')].map((td) => td.getBoundingClientRect().width)
-      const height = token('control-height-md')
-      expect(height).toBe(density === 'compact' ? '30px' : '36px')
-      const before = row().getBoundingClientRect().height
-      const columns = widths()
-      for (const id of ['name', 'price', 'status']) {
-        const m = await measure(id)
-        expect(m.shown.height, id).toBe(Number.parseFloat(height))
-        expect(m.frame.height, id).toBe(m.shown.height)
-        expect(m.frame.top, id).toBeCloseTo(m.shown.top, 1)
-        expect(m.frame.width, id).toBeCloseTo(m.shown.width, 1)
-        expect(m.inputTextStart, id).toBeCloseTo(m.textStart, 0)
-        expect(row().getBoundingClientRect().height, id).toBe(before)
-        expect(widths(), id).toEqual(columns)
-        await userEvent.keyboard('{Escape}')
-        expect(row().getBoundingClientRect().height, id).toBe(before)
-      }
-      // 与只有文字的单元格一样高：控件伸出行高的部分用负外边距抵消
-      const plainCell = row().querySelector('td') as HTMLElement
-      const textLine = Number.parseFloat(css(plainCell).lineHeight)
-      const padding =
-        Number.parseFloat(css(plainCell).paddingTop) +
-        Number.parseFloat(css(plainCell).paddingBottom)
-      // DataTable 的行分隔不占单元格的盒子（边框宽度为 0）；照实际的边框宽度计算，不写死
-      const border =
-        Number.parseFloat(css(plainCell).borderTopWidth) +
-        Number.parseFloat(css(plainCell).borderBottomWidth)
-      expect(before).toBeCloseTo(textLine + padding + border, 0)
-    })
+  it('显示与编辑同高、文字不移位；放在表格行中切换时行高与列宽不变', async () => {
+    const rows = [{ id: '1', name: 'Atlas', price: '1250.50', status: 'active' }]
+    await render(
+      <DataTable
+        aria-label="Orders"
+        rowKey={(r) => r.id}
+        rows={rows}
+        columns={[
+          { key: 'id', title: 'Plain' },
+          {
+            key: 'name',
+            title: 'Name',
+            render: (r) => <Field initial={r.name} testId="name" />,
+          },
+          {
+            key: 'price',
+            title: 'Price',
+            render: (r) => (
+              <Field
+                type="number"
+                decimal
+                label="Price"
+                precision={2}
+                initial={r.price}
+                testId="price"
+              />
+            ),
+          },
+          {
+            key: 'status',
+            title: 'Status',
+            render: (r) => (
+              <Field
+                type="select"
+                label="Status"
+                options={statuses}
+                initial={r.status}
+                testId="status"
+              />
+            ),
+          },
+        ]}
+      />,
+    )
+    const row = () => document.querySelector('tbody tr') as HTMLElement
+    const widths = () =>
+      [...row().querySelectorAll('td')].map((td) => td.getBoundingClientRect().width)
+    const height = token('control-height-md')
+    expect(height).toBe('36px')
+    const before = row().getBoundingClientRect().height
+    const columns = widths()
+    for (const id of ['name', 'price', 'status']) {
+      const m = await measure(id)
+      expect(m.shown.height, id).toBe(Number.parseFloat(height))
+      expect(m.frame.height, id).toBe(m.shown.height)
+      expect(m.frame.top, id).toBeCloseTo(m.shown.top, 1)
+      expect(m.frame.width, id).toBeCloseTo(m.shown.width, 1)
+      expect(m.inputTextStart, id).toBeCloseTo(m.textStart, 0)
+      expect(row().getBoundingClientRect().height, id).toBe(before)
+      expect(widths(), id).toEqual(columns)
+      await userEvent.keyboard('{Escape}')
+      expect(row().getBoundingClientRect().height, id).toBe(before)
+    }
+    // 与只有文字的单元格一样高：控件伸出行高的部分用负外边距抵消
+    const plainCell = row().querySelector('td') as HTMLElement
+    const textLine = Number.parseFloat(css(plainCell).lineHeight)
+    const padding =
+      Number.parseFloat(css(plainCell).paddingTop) + Number.parseFloat(css(plainCell).paddingBottom)
+    // DataTable 的行分隔不占单元格的盒子（边框宽度为 0）；照实际的边框宽度计算，不写死
+    const border =
+      Number.parseFloat(css(plainCell).borderTopWidth) +
+      Number.parseFloat(css(plainCell).borderBottomWidth)
+    expect(before).toBeCloseTo(textLine + padding + border, 0)
+  })
 
   it('出错时错误显示在字段下方，表格的列宽不变', async () => {
     await render(

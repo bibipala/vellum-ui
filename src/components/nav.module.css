@@ -70,7 +70,7 @@
 
 /*
  * 导航项：悬停、按下用统一状态层（data-vl-state，见 base.css），选中与 ListItem 相同的强调色浅底。
- * 高度随密度（控件高度）。
+ * 高度为控件高度。
  */
 .item {
   display: flex;

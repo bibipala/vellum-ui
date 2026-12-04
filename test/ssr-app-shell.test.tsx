@@ -72,7 +72,7 @@ describe('服务端渲染（AppShell、Nav）', () => {
   })
 
   it('窄布局的断点：窄页面加最窄的侧栏，JS 与 CSS 一致', () => {
-    const tokens = componentTokens('comfortable')
+    const tokens = componentTokens()
     const px = (name: string) => Number.parseFloat(tokens[name] ?? '')
     expect(APP_SHELL_NARROW_BELOW).toBe(px('page-width-narrow') + px('split-aside-sm'))
     const css = readFileSync(

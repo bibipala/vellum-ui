@@ -7,8 +7,8 @@
 A start page with a visual style of its own, built with CSS Modules and design tokens on top of the library
 components. Its own elements (an accent-tinted greeting band, quick-action tiles and a responsive grid of recent
 work) take colors, spacing, radii, shadows and type only from `var(--vl-…)` tokens and use `data-vl-state` for
-hover, press and focus, so they follow the color mode, the accent color and the density; a Statistic, a
-Progress and an activity feed of ListItems in Panels sit next to them unchanged.
+hover, press and focus, so they follow the color mode and the accent color; a Statistic, a Progress and an
+activity feed of ListItems in Panels sit next to them unchanged.
 
 **Level**: Scenarios · **Components used**: [Avatar](../components/Avatar.md), [Button](../components/Button.md), [Grid](../components/Grid.md), [Icon](../components/Icon.md), [Inline](../components/Inline.md), [LinkButton](../components/LinkButton.md), [ListItem](../components/ListItem.md), [Panel](../components/Panel.md), [Pill](../components/Pill.md), [Progress](../components/Progress.md), [Section](../components/Section.md), [Stack](../components/Stack.md), [Statistic](../components/Statistic.md), [Text](../components/Text.md), [useMessage](../components/useMessage.md)
 
@@ -277,8 +277,8 @@ export function WorkspaceHome() {
 ```css
 /*
  * Workspace home: the custom look of a start page. Every value is a token (var(--vl-...)), a relative unit or
- * 0 / 1px, so the page follows the color mode, the accent color and the density with no extra rule. Hover,
- * press and focus come from the shared state layer (data-vl-state); ::before is left to the library.
+ * 0 / 1px, so the page follows the color mode and the accent color with no extra rule. Hover, press and focus
+ * come from the shared state layer (data-vl-state); ::before is left to the library.
  *
  * Tints mix a token into another with color-mix(in oklab, ...). Mix in oklab rather than oklch: neutral tokens
  * such as the white surface have no real hue, and oklch would pull the accent towards a hue of 0 (pink).
@@ -431,7 +431,7 @@ export function WorkspaceHome() {
 
 /*
  * Icon chip: a wash of the tone, and the icon in the tone moved towards the text color, which keeps it readable
- * in both modes. Its size is a control height, so it shrinks with the compact density.
+ * in both modes. Its size is a control height.
  */
 .chip {
   display: grid;

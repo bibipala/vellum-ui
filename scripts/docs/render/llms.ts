@@ -11,7 +11,7 @@ export function llmsTxt(d: OverviewInput): string {
   const lines = [
     '# vellum-ui',
     '',
-    '> A React component library with design tokens, light and dark modes, accent colors and density settings. Compose interfaces with semantic props and a shared theme.',
+    '> A React component library with design tokens, light and dark modes and accent colors. Compose interfaces with semantic props and a shared theme.',
     '',
     'Usage conventions:',
     '',

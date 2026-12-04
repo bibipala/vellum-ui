@@ -805,15 +805,15 @@ export function CalendarWeek() {
 ```css
 /*
  * Calendar: the week grid of a team calendar. Every value is a token (var(--vl-...)), a relative unit or
- * 0 / 1px, so the grid follows the color mode, the accent color and the density. Clickable elements are native
- * buttons with data-vl-state for hover, press and focus; ::before is left to the library.
+ * 0 / 1px, so the grid follows the color mode and the accent color. Clickable elements are native buttons with
+ * data-vl-state for hover, press and focus; ::before is left to the library.
  *
  * Tints mix a token into another with color-mix(in oklab, ...): neutral tokens have no real hue, and oklch would
  * pull the mix towards a hue of 0 (pink).
  */
 
 .calendar {
-  /* The height of one hour follows the control height, so the grid is denser in the compact density */
+  /* The height of one hour follows the control height */
   --hour: calc(var(--vl-control-height-md) * 1.5);
   --gutter: var(--vl-space-8);
   --column-min: calc(var(--vl-space-8) * 1.5);

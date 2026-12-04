@@ -60,7 +60,7 @@ export function Variants() {
 | `format` | `string` | 框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。不改变值的格式。 | — | 否 |
 | `allowClear` | `boolean` | 有值时显示清除按钮。 | `true` | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边）或 `borderless` 无底色。 | `'filled'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置。 | — | 否 |
 | `block` | `boolean` | 占满容器的宽度。 | — | 否 |
@@ -95,7 +95,7 @@ DatePicker 相同（`picker`、`showTime` 对两端都生效）；为空时是 `
 | `format` | `string` | 框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。不改变值的格式。 | — | 否 |
 | `allowClear` | `boolean` | 有值时显示清除按钮。 | `true` | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边）或 `borderless` 无底色。 | `'filled'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置。 | — | 否 |
 | `block` | `boolean` | 占满容器的宽度。 | — | 否 |

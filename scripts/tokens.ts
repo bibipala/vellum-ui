@@ -1,6 +1,6 @@
 /**
  * Design token reference: the CSS variables the theme compiles to, grouped into sections with a bilingual
- * description, and their values in the default theme (light and dark, comfortable and compact). Used by
+ * description, and their values in the default theme (light and dark). Used by
  * scripts/docs.ts to write `docs/<language>/tokens.md`.
  *
  * Every compiled token must belong to a section; a new token without a section is reported as a problem, so the
@@ -10,8 +10,8 @@ import type { DocText } from '../src/docs.ts'
 import { compileTheme, resolveTheme } from '../src/theme/compile.ts'
 import { defaultTheme } from '../src/themes/index.ts'
 
-/** How the values of a section are shown: by color mode, by density, or one value. */
-export type TokenColumns = 'mode' | 'density' | 'single'
+/** How the values of a section are shown: by color mode, or one value. */
+export type TokenColumns = 'mode' | 'single'
 
 export interface TokenSection {
   id: string
@@ -177,12 +177,12 @@ export const TOKEN_SECTIONS: readonly TokenSection[] = [
     id: 'component',
     title: { en: 'Component sizes', zh: '组件尺寸' },
     intro: {
-      en: 'Sizes that the components use, many of them depending on the density (comfortable or compact). Applications rarely need them; they are listed so that custom elements can line up with the components, such as `control-height-md`.',
-      zh: '组件使用的尺寸，其中很多随密度（舒适或紧凑）变化。应用很少需要；列在这里是为了让自定义元素能与组件对齐，如 `control-height-md`。',
+      en: 'Sizes that the components use. Applications rarely need them; they are listed so that custom elements can line up with the components, such as `control-height-md`.',
+      zh: '组件使用的尺寸。应用很少需要；列在这里是为了让自定义元素能与组件对齐，如 `control-height-md`。',
     },
     // 颜色令牌必须归入上面的某一节，不能落到这里
     match: /^(?!color-)/,
-    columns: 'density',
+    columns: 'single',
   },
 ]
 
@@ -190,7 +190,6 @@ export interface TokenRow {
   name: string
   light: string
   dark: string
-  compact: string
 }
 
 /** The compiled tokens of the default theme, without the `--vl-` prefix, by section; `unmatched` must be empty. */
@@ -202,7 +201,6 @@ export function tokenRows(): {
     Object.fromEntries(Object.entries(vars).map(([k, v]) => [k.replace(/^--vl-/, ''), v]))
   const light = strip(compileTheme(resolveTheme(defaultTheme, 'light')))
   const dark = strip(compileTheme(resolveTheme(defaultTheme, 'dark')))
-  const compact = strip(compileTheme(resolveTheme(defaultTheme, 'light'), { density: 'compact' }))
   const sections = TOKEN_SECTIONS.map((section) => ({ section, rows: [] as TokenRow[] }))
   const unmatched: string[] = []
   for (const name of Object.keys(light)) {
@@ -212,7 +210,6 @@ export function tokenRows(): {
       name,
       light: light[name] ?? '',
       dark: dark[name] ?? '',
-      compact: compact[name] ?? '',
     })
   }
   return { sections: sections.filter((s) => s.rows.length), unmatched }

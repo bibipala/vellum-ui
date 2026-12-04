@@ -4,15 +4,13 @@
  * - 边缘：内容是否滚到了固定列下面（data-scrolled-start / end）、是否横向溢出；滚动时同时关闭截断提示。
  * - 表头高度：虚拟滚动时行的位置从表头下方开始（scrollMargin）。
  * - 虚拟滚动：行的键只在数据变化时重新计算；焦点所在的行滚出可见区域时也保持挂载（键盘用户不失去位置）。
- * 估计行高按密度（只订阅主题中的密度）。
  */
 import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual'
 import { type FocusEvent, type RefObject, useLayoutEffect, useRef, useState } from 'react'
-import { useDensity } from '../../theme/context.ts'
 import { useItemKey, useRetainedFocus, useRetainedRange } from '../virtual.ts'
 
 /** 估计行高（像素）：一行文字加单元格上下内边距（table-cell-padding-y），实际行高渲染后测量。 */
-const ROW_ESTIMATE = { comfortable: 46, compact: 30 } as const
+const ROW_ESTIMATE = 46
 /** 虚拟滚动时可见区域外额外渲染的行数。 */
 const OVERSCAN = 8
 
@@ -44,11 +42,9 @@ export interface TableViewport {
 
 export function useTableViewport<T>(o: TableViewportOptions<T>): TableViewport {
   const { rows, rowKey, virtual, onScroll } = o
-  const density = useDensity()
   const scroller = useRef<HTMLDivElement>(null)
   const thead = useRef<HTMLTableSectionElement>(null)
-  const estimate = ROW_ESTIMATE[density ?? 'comfortable']
-  const [headHeight, setHeadHeight] = useState<number>(estimate)
+  const [headHeight, setHeadHeight] = useState<number>(ROW_ESTIMATE)
   const [edges, setEdges] = useState({ start: false, end: false, overflow: false })
 
   useLayoutEffect(() => {
@@ -105,7 +101,7 @@ export function useTableViewport<T>(o: TableViewportOptions<T>): TableViewport {
     enabled: virtual,
     rangeExtractor,
     getScrollElement: () => scroller.current,
-    estimateSize: () => estimate,
+    estimateSize: () => ROW_ESTIMATE,
     overscan: OVERSCAN,
     scrollMargin: headHeight,
     getItemKey,

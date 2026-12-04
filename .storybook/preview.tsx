@@ -8,7 +8,6 @@ import {
   App,
   type ColorModePreference,
   type ComponentDocsJson,
-  type Density,
   type DocLanguage,
   type LocaleName,
   Stack,
@@ -72,15 +71,13 @@ const withExampleDoc: Decorator = (Story, context) => {
 }
 
 const withTheme: Decorator = (Story, context) => {
-  // 明暗与密度受工具栏控制；故事中调用 useTheme().setColorMode / setDensity（如 AppFrame 配方的账户菜单）时写回工具栏
+  // 明暗受工具栏控制；故事中调用 useTheme().setColorMode（如 AppFrame 配方的账户菜单）时写回工具栏
   const [, updateGlobals] = useGlobals()
   return (
     <ThemeProvider
       colorMode={context.globals.mode as ColorModePreference}
-      density={context.globals.density as Density}
       locale={context.globals.locale as LocaleName}
       onColorModeChange={(mode) => updateGlobals({ mode })}
-      onDensityChange={(density) => updateGlobals({ density })}
     >
       {/* 与文档站一样放在 App 中：示例可以直接调用 useMessage、useConfirmDanger；自带 App 的示例与配方嵌套其中 */}
       <App>
@@ -91,11 +88,11 @@ const withTheme: Decorator = (Story, context) => {
 }
 
 const preview: Preview = {
-  // 后面的装饰器包在外层：说明在 ThemeProvider 之内，跟随明暗、密度与语言
+  // 后面的装饰器包在外层：说明在 ThemeProvider 之内，跟随明暗与语言
   decorators: [withExampleDoc, withTheme],
   // 语言默认 en-US（库的默认语言）：示例中的数据是英文，组件内置文本随之用英文，画面一致。切换为 zh-CN 时，
   // 组件内置文本与示例上方的标题、说明一起切换为中文（示例数据本身只有英文一份）
-  initialGlobals: { mode: 'light', density: 'comfortable', locale: 'en-US' },
+  initialGlobals: { mode: 'light', locale: 'en-US' },
   globalTypes: {
     mode: {
       description: 'Color mode',
@@ -118,18 +115,6 @@ const preview: Preview = {
         items: [
           { value: 'en-US', title: 'English' },
           { value: 'zh-CN', title: '简体中文' },
-        ],
-        dynamicTitle: true,
-      },
-    },
-    density: {
-      description: 'Density',
-      toolbar: {
-        title: 'Density',
-        icon: 'component',
-        items: [
-          { value: 'comfortable', title: 'Comfortable' },
-          { value: 'compact', title: 'Compact' },
         ],
         dynamicTitle: true,
       },

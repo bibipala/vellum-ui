@@ -7,9 +7,9 @@
 The frame that wraps every page of an application: AppShell with a collapsible Nav in the sidebar, a Breadcrumb,
 a search button and an account menu in the header, and the current page in the main area. `Mod+K` (useHotkeys)
 opens a CommandPalette that goes to the pages and runs actions; the account menu and the palette switch the color
-mode and the density with useTheme. Three small pages are switched in memory, where a router would plug in.
+mode with useTheme. Three small pages are switched in memory, where a router would plug in.
 
-**Level**: Advanced · **Components used**: [AppShell](../components/AppShell.md), [Avatar](../components/Avatar.md), [Breadcrumb](../components/Breadcrumb.md), [Button](../components/Button.md), [CommandPalette](../components/CommandPalette.md), [Dropdown](../components/Dropdown.md), [Grid](../components/Grid.md), [Kbd](../components/Kbd.md), [ListItem](../components/ListItem.md), [Nav](../components/Nav.md), [Page](../components/Page.md), [Panel](../components/Panel.md), [Pill](../components/Pill.md), [Segmented](../components/Segmented.md), [SettingRow](../components/SettingRow.md), [Spacer](../components/Spacer.md), [Stack](../components/Stack.md), [Statistic](../components/Statistic.md), [Switch](../components/Switch.md), [useHotkeys](../components/useHotkeys.md), [useMessage](../components/useMessage.md)
+**Level**: Advanced · **Components used**: [AppShell](../components/AppShell.md), [Avatar](../components/Avatar.md), [Breadcrumb](../components/Breadcrumb.md), [Button](../components/Button.md), [CommandPalette](../components/CommandPalette.md), [Dropdown](../components/Dropdown.md), [Grid](../components/Grid.md), [Kbd](../components/Kbd.md), [ListItem](../components/ListItem.md), [Nav](../components/Nav.md), [Page](../components/Page.md), [Panel](../components/Panel.md), [Pill](../components/Pill.md), [Segmented](../components/Segmented.md), [SettingRow](../components/SettingRow.md), [Spacer](../components/Spacer.md), [Stack](../components/Stack.md), [Statistic](../components/Statistic.md), [useHotkeys](../components/useHotkeys.md), [useMessage](../components/useMessage.md)
 
 ```tsx
 import { type Ref, useEffect, useRef, useState } from 'react'
@@ -21,7 +21,6 @@ import {
   type ColorModePreference,
   CommandPalette,
   type CommandPaletteItem,
-  type Density,
   Dropdown,
   type DropdownMenuItem,
   Grid,
@@ -40,7 +39,6 @@ import {
   Spacer,
   Stack,
   Statistic,
-  Switch,
   useHotkeys,
   useMessage,
   useTheme,
@@ -193,7 +191,7 @@ function ProjectsPage({ titleRef }: PageProps) {
 
 function SettingsPage({ titleRef }: PageProps) {
   // The same theme state as the account menu: both places stay in sync
-  const { colorMode, setColorMode, density, setDensity } = useTheme()
+  const { colorMode, setColorMode } = useTheme()
   return (
     <Page
       title="Settings"
@@ -213,16 +211,6 @@ function SettingsPage({ titleRef }: PageProps) {
             />
           }
         />
-        <SettingRow
-          title="Compact density"
-          description="Smaller controls and rows, to see more at once."
-          control={
-            <Switch
-              checked={density === 'compact'}
-              onChange={(on) => setDensity(on ? 'compact' : 'comfortable')}
-            />
-          }
-        />
       </Panel>
     </Page>
   )
@@ -230,7 +218,7 @@ function SettingsPage({ titleRef }: PageProps) {
 
 export function AppFrame() {
   const message = useMessage()
-  const { mode, colorMode, setColorMode, density, setDensity } = useTheme()
+  const { mode, colorMode, setColorMode } = useTheme()
   // A real application reads the page from its router and navigates with the router's function instead
   const [page, setPage] = useState<PageKey>('overview')
   const [collapsed, setCollapsed] = useState(false)
@@ -282,14 +270,6 @@ export function AppFrame() {
       onSelect: () => setColorMode(nextMode),
     },
     {
-      id: 'density',
-      title: density === 'compact' ? 'Use comfortable density' : 'Use compact density',
-      group: 'Actions',
-      icon: 'rows',
-      keywords: ['spacing', 'appearance'],
-      onSelect: () => setDensity(density === 'compact' ? 'comfortable' : 'compact'),
-    },
-    {
       id: 'sidebar',
       title: collapsed ? 'Expand sidebar' : 'Collapse sidebar',
       group: 'Actions',
@@ -304,15 +284,11 @@ export function AppFrame() {
     { type: 'divider' },
     ...COLOR_MODES.map((m) => ({ key: `mode:${m.value}`, label: m.label, icon: m.icon })),
     { type: 'divider' },
-    { key: 'density:comfortable', label: 'Comfortable density', icon: 'list' },
-    { key: 'density:compact', label: 'Compact density', icon: 'rows' },
-    { type: 'divider' },
     { key: 'sign-out', label: 'Sign out', icon: 'logout', danger: true },
   ]
   const onAccount = ({ key }: { readonly key: string }) => {
     const [kind, value] = key.split(':')
     if (kind === 'mode') setColorMode(value as ColorModePreference)
-    else if (kind === 'density') setDensity(value as Density)
     else if (kind === 'settings') go('settings')
     else if (kind === 'sign-out') signOut()
   }
@@ -342,7 +318,7 @@ export function AppFrame() {
             menu={{
               items: accountItems,
               onClick: onAccount,
-              selectedKeys: [`mode:${colorMode}`, `density:${density}`],
+              selectedKeys: [`mode:${colorMode}`],
             }}
           >
             <Button variant="text">

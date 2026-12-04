@@ -107,7 +107,7 @@ export function States() {
 | `defaultValue` | `string` | Initial text (uncontrolled). | — | No |
 | `onChange` | `(event: ChangeEvent<HTMLInputElement>) => void` | Called on every change of the text, with the native change event (`e.target.value`). | — | No |
 | `onPressEnter` | `(event: KeyboardEvent<HTMLInputElement>) => void` | Called when `Enter` is pressed. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item: `error` or `warning` colors the field. | — | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless` (no background, for fields inside other surfaces such as a command palette). | `'filled'` | No |
 | `allowClear` | `boolean` | Shows a clear button while the field has text. | — | No |
@@ -134,7 +134,7 @@ Password input: the text is masked, and a button at the end of the field shows i
 | `defaultValue` | `string` | Initial text (uncontrolled). | — | No |
 | `onChange` | `(event: ChangeEvent<HTMLInputElement>) => void` | Called on every change of the text, with the native change event (`e.target.value`). | — | No |
 | `onPressEnter` | `(event: KeyboardEvent<HTMLInputElement>) => void` | Called when `Enter` is pressed. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item: `error` or `warning` colors the field. | — | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless` (no background, for fields inside other surfaces such as a command palette). | `'filled'` | No |
 | `allowClear` | `boolean` | Shows a clear button while the field has text. | — | No |
@@ -164,7 +164,7 @@ screen readers announce a search field.
 | `defaultValue` | `string` | Initial text (uncontrolled). | — | No |
 | `onChange` | `(event: ChangeEvent<HTMLInputElement>) => void` | Called on every change of the text, with the native change event (`e.target.value`). | — | No |
 | `onPressEnter` | `(event: KeyboardEvent<HTMLInputElement>) => void` | Called when `Enter` is pressed. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item: `error` or `warning` colors the field. | — | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless` (no background, for fields inside other surfaces such as a command palette). | `'filled'` | No |
 | `allowClear` | `boolean` | Shows a clear button while the field has text. | — | No |

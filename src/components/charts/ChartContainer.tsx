@@ -10,7 +10,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n/index.ts'
-import { useDensity } from '../../theme/context.ts'
 import { EmptyState, ErrorState, Loading } from '../feedback.tsx'
 import type { ChartColorSlot } from '../format.ts'
 import { Segmented } from '../inputs.tsx'
@@ -261,7 +260,7 @@ function Legend(props: {
 /** 超过这个行数时表格只渲染可见的行（与 DataTable 自动开启虚拟滚动的行数相同）。 */
 const WINDOW_MIN_ROWS = 100
 /** 估计行高（像素）：一行文字加单元格上下内边距（chart-table-cell-padding-y）与分隔线，实际行高渲染后测量。 */
-const ROW_ESTIMATE = { comfortable: 38, compact: 30 } as const
+const ROW_ESTIMATE = 38
 /** 可见区域外额外渲染的行数。 */
 const OVERSCAN = 8
 
@@ -282,12 +281,11 @@ function ChartTable(props: {
   const { getTable } = props
   const { columns, rows } = useMemo(() => getTable(), [getTable])
   const windowed = rows.length > WINDOW_MIN_ROWS
-  const density = useDensity()
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
     count: windowed ? rows.length : 0,
     enabled: windowed,
     getScrollElement: () => props.scroller.current,
-    estimateSize: () => ROW_ESTIMATE[density ?? 'comfortable'],
+    estimateSize: () => ROW_ESTIMATE,
     overscan: OVERSCAN,
   })
   const row = (i: number, measure?: (el: HTMLTableRowElement | null) => void) => {

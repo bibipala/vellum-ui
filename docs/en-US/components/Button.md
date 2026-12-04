@@ -129,7 +129,7 @@ export function DisabledReason() {
 | --- | --- | --- | --- | --- |
 | `variant` | `'primary' \| 'default' \| 'dashed' \| 'text'` | Appearance: `primary` for the main action (solid accent color, at most one per area), `default` for secondary actions (neutral fill), `dashed` for adding something to a list, `text` for a neutral text button (a background appears on hover). For accent-colored text links, use LinkButton. | `'default'` | No |
 | `tone` | `'danger'` | Semantic color: `danger` for destructive actions such as deleting; combine it with any `variant`. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `icon` | `IconName \| IconComponent` | Icon before the text: a name, or an icon component such as Lucide's `Plus` (like IconButton, LinkButton and menu items); its size follows `size`. For a button with only an icon, use IconButton. | — | No |
 | `loading` | `boolean` | Shows a loading indicator and ignores clicks; the width stays the same. | — | No |
 | `block` | `boolean` | Stretches the button to the width of its container. | — | No |

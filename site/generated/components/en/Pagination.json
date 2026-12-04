@@ -56,8 +56,8 @@
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
-      "description": "Size: `sm` under tables and in panels. Without it, the size follows the density.",
-      "default": null,
+      "description": "Size: `sm` under tables and in panels.",
+      "default": "'md'",
       "required": false
     }
   ],

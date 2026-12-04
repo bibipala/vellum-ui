@@ -164,7 +164,7 @@ describe('documentation site', () => {
       .toBe('extendTheme')
   })
 
-  it('color mode and density are chosen in the appearance menu and saved on this device', async () => {
+  it('the color mode is chosen in the appearance menu and saved on this device', async () => {
     await openSite('#/en')
     await expect.element(pageTitle('Components')).toBeVisible()
     await userEvent.hover(page.getByRole('button', { name: /^Appearance/ }))
@@ -176,11 +176,6 @@ describe('documentation site', () => {
     await userEvent.click(page.getByRole('menuitem', { name: 'Dark' }))
     await expect.poll(() => document.documentElement.dataset.vlMode).toBe('dark')
     expect(localStorage.getItem('vellum-ui-docs:color-mode')).toBe('dark')
-    await userEvent.click(page.getByRole('button', { name: /^Appearance/ }))
-    await expect.poll(visibleTooltips, { timeout: 3000 }).toEqual([])
-    await userEvent.click(page.getByRole('menuitem', { name: 'Compact' }))
-    await expect.poll(() => document.documentElement.dataset.vlDensity).toBe('compact')
-    expect(localStorage.getItem('vellum-ui-docs:density')).toBe('compact')
   })
 
   it('a guide: its group above the title, "On this page" with links to its sections, and the next page', async () => {

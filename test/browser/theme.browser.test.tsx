@@ -1,5 +1,5 @@
 /**
- * 主题在真实浏览器中的运行时切换（ThemeProvider）：明暗、密度、「减少动态效果」切换后无需刷新即生效，
+ * 主题在真实浏览器中的运行时切换（ThemeProvider）：明暗、「减少动态效果」切换后无需刷新即生效，
  * 组件的实际样式随之变化。另含 CodeBlock：内容超出时可以用键盘聚焦并滚动。
  */
 import { describe, expect, it } from 'vitest'
@@ -27,13 +27,11 @@ describe('ThemeProvider 运行时切换', () => {
     await expect.poll(() => css(btn).color).not.toBe(lightText)
   })
 
-  it('密度：紧凑时控件高度 30px，舒适时 36px', async () => {
+  it('控件高度 36px；根元素不带密度标记（2.1 起只有一种密度）', async () => {
     await render(<Probe />)
     const btn = page.getByRole('button', { name: 'Save' }).element()
     expect(btn.getBoundingClientRect().height).toBe(36)
-    theme.setDensity('compact')
-    await expect.poll(() => btn.getBoundingClientRect().height).toBe(30)
-    expect(document.documentElement.dataset.vlDensity).toBe('compact')
+    expect(document.documentElement.hasAttribute('data-vl-density')).toBe(false)
   })
 
   it('减少动态效果：动效时长令牌（含离场时长）为 0，消息条的进出场没有过渡', async () => {

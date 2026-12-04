@@ -17,11 +17,10 @@ const CSS_VAR_PREFIX: "--vl-"
 ## compileTheme
 
 把解析后的主题编译为 CSS 变量。依次为：原始令牌（如 `--vl-neutral-50`）、语义令牌及其派生状态（`-hover`、
-`-active`、`-disabled`、`-subtle`，以及状态色用作文字时的 `-text`）、看图背景令牌、主题的令牌覆盖，最后是按
-`options.density`（默认 `comfortable`）生成的组件令牌，覆盖改变不了它们。返回变量名（含 `--vl-` 前缀）→ 值的对象；用 toCssText 转成样式文本。纯函数，可以在浏览器或 Node 中运行。
+`-active`、`-disabled`、`-subtle`，以及状态色用作文字时的 `-text`）、看图背景令牌、主题的令牌覆盖，最后是组件令牌（componentTokens），覆盖改变不了它们。返回变量名（含 `--vl-` 前缀）→ 值的对象；用 toCssText 转成样式文本。纯函数，可以在浏览器或 Node 中运行。
 
 ```ts
-compileTheme(theme: Theme, options?: CompileOptions): CssVars
+compileTheme(theme: Theme): CssVars
 ```
 
 ## cssVar
@@ -62,8 +61,7 @@ toCssText(vars: CssVars, selector?: string): string
 ## ThemeProvider
 
 设计系统的根组件：在应用最外层、App 之外包一次。它把主题编译为 CSS 变量（`--vl-*`），写入文档头部的
-`<style id="vl-theme-vars">` 元素；在 `<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-density`、
-`data-vl-reduced-motion`；用同一个主题配置封装的 Ant Design 组件；并提供内置文本的语言。明暗模式、密度、看图背景与语言都可以在运行时切换，无需刷新；用 useTheme 读取与切换。组件的样式仍需导入一次（`vellum-ui/styles.css`）。
+`<style id="vl-theme-vars">` 元素；在 `<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-reduced-motion`；用同一个主题配置封装的 Ant Design 组件；并提供内置文本的语言。明暗模式、看图背景与语言都可以在运行时切换，无需刷新；用 useTheme 读取与切换。组件的样式仍需导入一次（`vellum-ui/styles.css`）。
 
 Ant Design 在运行时生成的样式放在级联层 `antd` 里：不在层里的样式（组件库的与你自己的）总是优先于它，与选择器的优先级、先后顺序无关；使用自己的级联层时见自定义样式指南。
 
@@ -76,21 +74,18 @@ Ant Design 在运行时生成的样式放在级联层 `antd` 里：不在层里�
 | `theme` | `ThemeDefinition \| ExtendedThemeDefinition` | 主题，含浅色与深色两套颜色：默认为 `defaultTheme`，或用 extendTheme 生成的自定义主题。运行时更换会重新编译 CSS 变量。 | `defaultTheme` | 否 |
 | `colorMode` | `ColorModePreference` | 明暗偏好（受控）：`light`、`dark` 或 `system`。偏好保存在别处（如用户设置）时与 `onColorModeChange` 一起使用；省略时由内部保存，初值为 `defaultColorMode`。 | — | 否 |
 | `defaultColorMode` | `ColorModePreference` | 初始的明暗偏好（非受控）；`system` 跟随操作系统。 | `'light'` | 否 |
-| `density` | `'comfortable' \| 'compact'` | 密度（受控）：`comfortable` 或 `compact`。与 `onDensityChange` 一起使用，如密度来自本机的设置时。 | — | 否 |
-| `defaultDensity` | `'comfortable' \| 'compact'` | 初始密度（非受控）。 | `'comfortable'` | 否 |
 | `defaultViewerStage` | `'mid' \| 'dark' \| 'black'` | FilePreview 与 Lightbox 看图背景的初始档位：`mid`、`dark` 或 `black`。用户可以在它们的工具栏中切换，代码中用 `useTheme().setViewerStage` 切换。 | `'dark'` | 否 |
 | `reducedMotion` | `boolean` | 应用内的「减少动态效果」开关：`true` 时关闭过渡与动画（动效时长变为 0ms）。操作系统的设置同样始终生效。会设置 `<html>` 的 `data-vl-reduced-motion`。 | `false` | 否 |
 | `locale` | `LocaleName \| Messages` | 语言：内置的 `en-US`、`zh-CN`，或自定义语言的文本表（缺少的键用 en-US 补齐）。同时切换内部 antd 组件的语言包与 dayjs 的全局语言（自定义文本表时两者为英文）。 | `'en-US'` | 否 |
 | `messages` | `Messages` | 在 `locale` 的基础上覆盖或补充个别文本，如 `{ 'empty.description': '还没有项目' }`。 | — | 否 |
 | `onColorModeChange` | `(mode: ColorModePreference) => void` | 调用 `useTheme().setColorMode` 时调用，参数是新的偏好；受控的 `colorMode` 要在这里更新。 | — | 否 |
-| `onDensityChange` | `(density: Density) => void` | 调用 `useTheme().setDensity` 时调用，参数是新的密度；受控的 `density` 要在这里更新。 | — | 否 |
 | `children` | `ReactNode` | 应用的内容。 | — | 否 |
 
 ## useTheme
 
 读取与切换当前主题的 hook。返回 ThemeContextValue：解析后的 `theme`、实际生效的明暗模式 `mode` 与偏好
-`colorMode`、`density`、`viewerStage`、编译出的 `cssVars`，以及设置函数 `setColorMode`、`setDensity`、
-`setViewerStage`。必须在 ThemeProvider 之内使用，否则抛出错误。用于主题、明暗模式与密度的切换控件。
+`colorMode`、`viewerStage`、编译出的 `cssVars`，以及设置函数 `setColorMode`、`setViewerStage`。必须在
+ThemeProvider 之内使用，否则抛出错误。用于主题与明暗模式的切换控件。
 
 ```ts
 useTheme(): ThemeContextValue
@@ -123,11 +118,11 @@ const defaultTheme: ThemeDefinition
 
 ## componentTokens
 
-某种密度下的组件令牌：由组件库维护的尺寸，如 `control-height-md`（舒适 36px、紧凑 30px）、表格单元格内边距、面板宽度。它们是随密度变化、几个组件共用、使用方的布局可能需要对齐，或同时传给 Ant Design 主题的尺寸；组件的其他尺寸写在组件自己的样式中。`density` 是 `comfortable` 或 `compact`。返回新对象：不含 `--vl-` 前缀的令牌名 → CSS
-值，其中一些引用语义令牌（`var(--vl-space-2)`）。compileTheme 最后写入它们，所以主题覆盖改变不了；自己调用只用于查看取值。
+组件令牌：由组件库维护的尺寸，如 `control-height-md`（36px）、表格单元格内边距、面板宽度。它们是几个组件共用、使用方的布局可能需要对齐，或同时传给 Ant Design 主题的尺寸；组件的其他尺寸写在组件自己的样式中。返回新对象：不含
+`--vl-` 前缀的令牌名 → CSS 值，其中一些引用语义令牌（`var(--vl-space-2)`）。compileTheme 最后写入它们，所以主题覆盖改变不了；自己调用只用于查看取值。
 
 ```ts
-componentTokens(density: Density): Record<string, string>
+componentTokens(): Record<string, string>
 ```
 
 ## primitives
@@ -225,14 +220,6 @@ const viewerStageTokens: Readonly<Record<string, string>>
 | `scale` | `SemanticScale` | 非颜色的语义令牌。 | — | 是 |
 | `tokenOverrides` | `Readonly<Record<string, string>>` | 要覆盖的编译后令牌，键不含 `--vl-` 前缀；没有经过 extendTheme 的主题为空对象。 | — | 是 |
 
-### CompileOptions
-
-compileTheme 的选项。
-
-| 字段 | 类型 | 说明 | 默认值 | 必填 |
-| --- | --- | --- | --- | --- |
-| `density` | `'comfortable' \| 'compact'` | 组件令牌（控件高度、表格单元格内边距等尺寸）使用的密度。 | `'comfortable'` | 否 |
-
 ### CssVars
 
 编译出的 CSS 变量（compileTheme 的返回值）：完整的变量名（含 `--vl-` 前缀）→ 值，如
@@ -280,7 +267,7 @@ extendTheme 生成的主题定义：ThemeDefinition 加上对编译后令牌的�
 | `light` | `Partial<SemanticColors>` | 只用于浅色模式的语义颜色；在 `colors` 之后叠加。 | — | 否 |
 | `dark` | `Partial<SemanticColors>` | 只用于深色模式的语义颜色；在 `colors` 之后叠加。 | — | 否 |
 | `scale` | `Partial<SemanticScale>` | 要替换的非颜色语义令牌（字体、字号、间距、圆角、动效）。给出的字段整体替换，如整个 `radius` 对象。 | — | 否 |
-| `tokens` | `Readonly<Record<string, string>>` | 直接覆盖编译后的令牌，键是不含 `--vl-` 前缀的名称（如 `color-accent`、`viewer-bg-dark`），两种模式都生效。组件令牌（控件高度等随密度变化的尺寸）不受覆盖影响。 | — | 否 |
+| `tokens` | `Readonly<Record<string, string>>` | 直接覆盖编译后的令牌，键是不含 `--vl-` 前缀的名称（如 `color-accent`、`viewer-bg-dark`），两种模式都生效。组件令牌（控件高度等由组件库维护的尺寸）不受覆盖影响。 | — | 否 |
 
 ### ColorMode
 
@@ -314,14 +301,6 @@ type Messages = Readonly<Partial<Record<MessageKey, string>>> &
   Readonly<Record<string, string>>
 ```
 
-### Density
-
-界面密度：`comfortable` 舒适适合日常，`compact` 紧凑适合数据密集、频繁使用表格的场景。只影响组件令牌：控件高度、表格单元格内边距等尺寸。
-
-```ts
-type Density = 'comfortable' | 'compact'
-```
-
 ### ThemeContextValue
 
 useTheme 返回的当前主题及其设置函数。
@@ -331,11 +310,9 @@ useTheme 返回的当前主题及其设置函数。
 | `theme` | `Theme` | 当前的主题，已按当前的明暗模式解析。 | — | 是 |
 | `mode` | `Theme['mode']` | 实际生效的明暗模式，`light` 或 `dark`（`system` 已按操作系统的设置解析）。 | — | 是 |
 | `colorMode` | `ColorModePreference` | 用户的明暗偏好：`light`、`dark` 或 `system`。 | — | 是 |
-| `density` | `'comfortable' \| 'compact'` | 当前的密度。 | — | 是 |
 | `viewerStage` | `'mid' \| 'dark' \| 'black'` | FilePreview 与 Lightbox 当前的看图背景。 | — | 是 |
-| `cssVars` | `CssVars` | 按当前主题与密度编译出的 CSS 变量。 | — | 是 |
+| `cssVars` | `CssVars` | 按当前主题编译出的 CSS 变量。 | — | 是 |
 | `setColorMode` | `(mode: ColorModePreference) => void` | 修改明暗偏好并调用 `onColorModeChange`。`colorMode` 受控时，新的值传回后才生效。 | — | 是 |
-| `setDensity` | `(density: Density) => void` | 修改密度并调用 `onDensityChange`。`density` 受控时，新的值传回后才生效。 | — | 是 |
 | `setViewerStage` | `(stage: ViewerStage) => void` | 修改 FilePreview 与 Lightbox 的看图背景。不会保存：只在 ThemeProvider 挂载期间有效。 | — | 是 |
 
 ### BuiltinThemeId

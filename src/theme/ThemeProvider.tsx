@@ -1,6 +1,6 @@
 /**
  * ThemeProvider：把主题编译成 CSS 变量注入文档根，同时为 antd 提供映射后的 ConfigProvider。
- * 明暗模式（浅色 / 深色 / 跟随系统）、密度、看图背景档位、语言都可在运行时切换，无需刷新。
+ * 明暗模式（浅色 / 深色 / 跟随系统）、看图背景档位、语言都可在运行时切换，无需刷新。
  */
 import { StyleProvider } from '@ant-design/cssinjs'
 import { ConfigProvider } from 'antd'
@@ -21,13 +21,11 @@ import {
   MessagesContext,
 } from '../i18n/index.ts'
 import { type ColorModePreference, defaultTheme, type ThemeDefinition } from '../themes/index.ts'
-import type { Density } from '../tokens/component.ts'
 import type { ViewerStage } from '../tokens/viewer-stage.ts'
 import { toAntdTheme } from './antd.ts'
 import { compileTheme, type ExtendedThemeDefinition, resolveTheme, toCssText } from './compile.ts'
 import {
   CssVarsContext,
-  DensityContext,
   type ThemeBase,
   ThemeBaseContext,
   ViewerStageContext,
@@ -65,18 +63,6 @@ export interface ThemeProviderProps {
    */
   readonly defaultColorMode?: ColorModePreference
   /**
-   * Density (controlled): `comfortable` or `compact`. Use it with `onDensityChange`, such as when the density is
-   * read from a setting of the device.
-   * @zh 密度（受控）：`comfortable` 或 `compact`。与 `onDensityChange` 一起使用，如密度来自本机的设置时。
-   */
-  readonly density?: Density
-  /**
-   * Initial density (uncontrolled).
-   * @zh 初始密度（非受控）。
-   * @default 'comfortable'
-   */
-  readonly defaultDensity?: Density
-  /**
    * Initial viewer background of FilePreview and Lightbox: `mid`, `dark` or `black`. Users can switch it in their
    * toolbar, and code with `useTheme().setViewerStage`.
    * @zh FilePreview 与 Lightbox 看图背景的初始档位：`mid`、`dark` 或 `black`。用户可以在它们的工具栏中切换，代码中用
@@ -112,11 +98,6 @@ export interface ThemeProviderProps {
    * @zh 调用 `useTheme().setColorMode` 时调用，参数是新的偏好；受控的 `colorMode` 要在这里更新。
    */
   readonly onColorModeChange?: (mode: ColorModePreference) => void
-  /**
-   * Called with the new density when `useTheme().setDensity` is called; with a controlled `density`, update it here.
-   * @zh 调用 `useTheme().setDensity` 时调用，参数是新的密度；受控的 `density` 要在这里更新。
-   */
-  readonly onDensityChange?: (density: Density) => void
   /**
    * The application.
    * @zh 应用的内容。
@@ -181,18 +162,18 @@ function useLocaleMessages(
 /**
  * Root component of the design system: wrap the application once, outside App. It compiles the theme into CSS
  * variables (`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`,
- * `data-vl-mode`, `data-vl-density` and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design
- * components from the same theme, and provides the language of the built-in texts. Color mode, density, viewer
- * background and language can be switched at runtime without reloading; useTheme reads and changes them. The styles
- * of the components still have to be imported once (`vellum-ui/styles.css`).
+ * `data-vl-mode` and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design components from the
+ * same theme, and provides the language of the built-in texts. Color mode, viewer background and language can be
+ * switched at runtime without reloading; useTheme reads and changes them. The styles of the components still have
+ * to be imported once (`vellum-ui/styles.css`).
  *
  * The CSS that Ant Design generates at runtime goes into the cascade layer `antd`. CSS outside any layer, the
  * library's and yours, therefore takes precedence over it regardless of selector specificity or order; see the
  * custom styles guide for using your own layers.
  * @zh 设计系统的根组件：在应用最外层、App 之外包一次。它把主题编译为 CSS 变量（`--vl-*`），写入文档头部的
- * `<style id="vl-theme-vars">` 元素；在 `<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-density`、
- * `data-vl-reduced-motion`；用同一个主题配置封装的 Ant Design 组件；并提供内置文本的语言。明暗模式、密度、看图背景与
- * 语言都可以在运行时切换，无需刷新；用 useTheme 读取与切换。组件的样式仍需导入一次（`vellum-ui/styles.css`）。
+ * `<style id="vl-theme-vars">` 元素；在 `<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-reduced-motion`；
+ * 用同一个主题配置封装的 Ant Design 组件；并提供内置文本的语言。明暗模式、看图背景与语言都可以在运行时切换，无需
+ * 刷新；用 useTheme 读取与切换。组件的样式仍需导入一次（`vellum-ui/styles.css`）。
  *
  * Ant Design 在运行时生成的样式放在级联层 `antd` 里：不在层里的样式（组件库的与你自己的）总是优先于它，与选择器的
  * 优先级、先后顺序无关；使用自己的级联层时见自定义样式指南。
@@ -200,18 +181,16 @@ function useLocaleMessages(
  */
 export function ThemeProvider(props: ThemeProviderProps) {
   const [innerMode, setInnerMode] = useState<ColorModePreference>(props.defaultColorMode ?? 'light')
-  const [innerDensity, setInnerDensity] = useState<Density>(props.defaultDensity ?? 'comfortable')
   const [viewerStage, setViewerStage] = useState<ViewerStage>(props.defaultViewerStage ?? 'dark')
   const prefersDark = usePrefersDark()
   const colorMode = props.colorMode ?? innerMode
-  const density = props.density ?? innerDensity
   const definition = props.theme ?? defaultTheme
-  const { onColorModeChange, onDensityChange } = props
+  const { onColorModeChange } = props
   const mode = colorMode === 'system' ? (prefersDark ? 'dark' : 'light') : colorMode
 
   const theme = useMemo(() => resolveTheme(definition, mode), [definition, mode])
-  const cssVars = useMemo(() => compileTheme(theme, { density }), [theme, density])
-  const antdConfig = useMemo(() => toAntdTheme(theme, { density }), [theme, density])
+  const cssVars = useMemo(() => compileTheme(theme), [theme])
+  const antdConfig = useMemo(() => toAntdTheme(theme), [theme])
 
   useInsertionEffect(() => {
     let el = document.getElementById(STYLE_ELEMENT_ID)
@@ -224,27 +203,22 @@ export function ThemeProvider(props: ThemeProviderProps) {
     const root = document.documentElement
     root.dataset.vlTheme = theme.id
     root.dataset.vlMode = theme.mode
-    root.dataset.vlDensity = density
     root.dataset.vlReducedMotion = String(props.reducedMotion ?? false)
-  }, [cssVars, theme.id, theme.mode, density, props.reducedMotion])
+  }, [cssVars, theme.id, theme.mode, props.reducedMotion])
 
   // 设置函数在挂载期间身份不变：回调通过 ref 读取最新的一个，使用方每次传入新的回调时不必换新上下文
-  const callbacks = useRef({ onColorModeChange, onDensityChange })
-  callbacks.current = { onColorModeChange, onDensityChange }
+  const callbacks = useRef({ onColorModeChange })
+  callbacks.current = { onColorModeChange }
   const setters = useMemo(
     () => ({
       setColorMode: (m: ColorModePreference) => {
         setInnerMode(m)
         callbacks.current.onColorModeChange?.(m)
       },
-      setDensity: (d: Density) => {
-        setInnerDensity(d)
-        callbacks.current.onDensityChange?.(d)
-      },
     }),
     [],
   )
-  // 各部分分别提供：只切换看图背景时，读取密度或 CSS 变量的组件不重新渲染
+  // 各部分分别提供：只切换看图背景时，读取 CSS 变量的组件不重新渲染
   const base = useMemo<ThemeBase>(
     () => ({ theme, colorMode, ...setters }),
     [theme, colorMode, setters],
@@ -261,29 +235,27 @@ export function ThemeProvider(props: ThemeProviderProps) {
 
   return (
     <ThemeBaseContext.Provider value={base}>
-      <DensityContext.Provider value={density}>
-        <CssVarsContext.Provider value={cssVars}>
-          <ViewerStageContext.Provider value={viewer}>
-            <MessagesContext.Provider value={messages}>
-              {/* antd 的运行时样式放进级联层 antd（不在层里的样式总是优先，见 base.css 开头） */}
-              <StyleProvider layer>
-                <ConfigProvider
-                  theme={antdConfig}
-                  locale={platform.antd}
-                  // 全局的 variant 为 filled：输入类组件是不描边的「凹槽」（底色与内阴影见 theme/antd.ts 的 field 与 base.css），
-                  // antd 的 Steps、Tag、Timeline、Alert、Pagination 等也读取它，同样是填充式外观
-                  variant="filled"
-                  button={ANTD_BUTTON}
-                  wave={ANTD_WAVE}
-                  renderEmpty={renderEmpty}
-                >
-                  {props.children}
-                </ConfigProvider>
-              </StyleProvider>
-            </MessagesContext.Provider>
-          </ViewerStageContext.Provider>
-        </CssVarsContext.Provider>
-      </DensityContext.Provider>
+      <CssVarsContext.Provider value={cssVars}>
+        <ViewerStageContext.Provider value={viewer}>
+          <MessagesContext.Provider value={messages}>
+            {/* antd 的运行时样式放进级联层 antd（不在层里的样式总是优先，见 base.css 开头） */}
+            <StyleProvider layer>
+              <ConfigProvider
+                theme={antdConfig}
+                locale={platform.antd}
+                // 全局的 variant 为 filled：输入类组件是不描边的「凹槽」（底色与内阴影见 theme/antd.ts 的 field 与 base.css），
+                // antd 的 Steps、Tag、Timeline、Alert、Pagination 等也读取它，同样是填充式外观
+                variant="filled"
+                button={ANTD_BUTTON}
+                wave={ANTD_WAVE}
+                renderEmpty={renderEmpty}
+              >
+                {props.children}
+              </ConfigProvider>
+            </StyleProvider>
+          </MessagesContext.Provider>
+        </ViewerStageContext.Provider>
+      </CssVarsContext.Provider>
     </ThemeBaseContext.Provider>
   )
 }
@@ -314,13 +286,13 @@ export interface LocaleProviderProps {
 
 /**
  * Switches the language of part of the page: the built-in texts of the components inside it and the locale of
- * the wrapped Ant Design components. Theme, color mode and density stay those of the surrounding
- * ThemeProvider, and the global locale of dayjs is not changed (the date pickers inside still follow `locale`).
- * Use it to preview components in a language other than the application's, for example in documentation;
- * the language of the application itself is set on ThemeProvider.
- * @zh 切换页面中一部分的语言：其中组件的内置文本与内部 antd 组件的语言包。主题、明暗与密度沿用外层的
- * ThemeProvider，也不改变 dayjs 的全局语言（其中的日期选择器仍按 `locale` 显示）。用于以不同于应用的语言
- * 预览组件，如组件文档；应用本身的语言在 ThemeProvider 上设置。
+ * the wrapped Ant Design components. Theme and color mode stay those of the surrounding ThemeProvider, and the
+ * global locale of dayjs is not changed (the date pickers inside still follow `locale`). Use it to preview
+ * components in a language other than the application's, for example in documentation; the language of the
+ * application itself is set on ThemeProvider.
+ * @zh 切换页面中一部分的语言：其中组件的内置文本与内部 antd 组件的语言包。主题与明暗沿用外层的 ThemeProvider，
+ * 也不改变 dayjs 的全局语言（其中的日期选择器仍按 `locale` 显示）。用于以不同于应用的语言预览组件，如组件文档；
+ * 应用本身的语言在 ThemeProvider 上设置。
  * @group Localization
  */
 export function LocaleProvider(props: LocaleProviderProps) {

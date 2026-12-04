@@ -1185,10 +1185,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -2314,10 +2314,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -2806,10 +2806,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -4427,10 +4427,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -4670,10 +4670,10 @@
             "name": "size",
             "type": "'sm' | 'md' | 'lg'",
             "description": {
-              "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-              "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+              "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+              "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
             },
-            "default": null,
+            "default": "'md'",
             "required": false
           },
           {
@@ -6777,10 +6777,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -6920,10 +6920,10 @@
             "name": "size",
             "type": "'sm' | 'md' | 'lg'",
             "description": {
-              "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-              "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+              "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+              "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
             },
-            "default": null,
+            "default": "'md'",
             "required": false
           },
           {
@@ -7073,10 +7073,10 @@
             "name": "size",
             "type": "'sm' | 'md' | 'lg'",
             "description": {
-              "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-              "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+              "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+              "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
             },
-            "default": null,
+            "default": "'md'",
             "required": false
           },
           {
@@ -7506,10 +7506,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -9698,10 +9698,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -11223,10 +11223,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -11446,10 +11446,10 @@
             "name": "size",
             "type": "'sm' | 'md' | 'lg'",
             "description": {
-              "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-              "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+              "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+              "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
             },
-            "default": null,
+            "default": "'md'",
             "required": false
           },
           {
@@ -11829,10 +11829,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。"
+          "en": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "zh": "尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -14567,10 +14567,10 @@
         "name": "size",
         "type": "'sm' | 'md' | 'lg'",
         "description": {
-          "en": "Size: `sm` under tables and in panels. Without it, the size follows the density.",
-          "zh": "尺寸：`sm` 用于表格下方与面板中。省略时随密度。"
+          "en": "Size: `sm` under tables and in panels.",
+          "zh": "尺寸：`sm` 用于表格下方与面板中。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       }
     ],

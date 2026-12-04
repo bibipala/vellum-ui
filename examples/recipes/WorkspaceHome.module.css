@@ -1,7 +1,7 @@
 /*
  * Workspace home: the custom look of a start page. Every value is a token (var(--vl-...)), a relative unit or
- * 0 / 1px, so the page follows the color mode, the accent color and the density with no extra rule. Hover,
- * press and focus come from the shared state layer (data-vl-state); ::before is left to the library.
+ * 0 / 1px, so the page follows the color mode and the accent color with no extra rule. Hover, press and focus
+ * come from the shared state layer (data-vl-state); ::before is left to the library.
  *
  * Tints mix a token into another with color-mix(in oklab, ...). Mix in oklab rather than oklch: neutral tokens
  * such as the white surface have no real hue, and oklch would pull the accent towards a hue of 0 (pink).
@@ -154,7 +154,7 @@
 
 /*
  * Icon chip: a wash of the tone, and the icon in the tone moved towards the text color, which keeps it readable
- * in both modes. Its size is a control height, so it shrinks with the compact density.
+ * in both modes. Its size is a control height.
  */
 .chip {
   display: grid;

@@ -78,9 +78,5 @@ describe('主题上下文', () => {
       await frames(2)
     }
     expect(commits).toEqual({ table: 0, chart: 0 })
-
-    await inAct(() => theme.setDensity('compact'))
-    expect(theme.density).toBe('compact')
-    expect(commits.table).toBeGreaterThan(0)
   })
 })

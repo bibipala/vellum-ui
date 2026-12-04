@@ -20,12 +20,11 @@ const CSS_VAR_PREFIX: "--vl-"
 Compiles a resolved theme into CSS variables. In order: the primitive tokens (such as `--vl-neutral-50`), the
 semantic tokens with their derived states (`-hover`, `-active`, `-disabled`, `-subtle`, and readable `-text`
 variants of the status colors), the viewer stage tokens, the theme's token overrides, and last the component
-tokens for `options.density` (`comfortable` by default), which overrides cannot change. Returns an object of
-variable names (with the `--vl-` prefix) → values; turn it into a style sheet with toCssText. A pure function: it
-runs in the browser or in Node.
+tokens (componentTokens), which overrides cannot change. Returns an object of variable names (with the `--vl-`
+prefix) → values; turn it into a style sheet with toCssText. A pure function: it runs in the browser or in Node.
 
 ```ts
-compileTheme(theme: Theme, options?: CompileOptions): CssVars
+compileTheme(theme: Theme): CssVars
 ```
 
 ## cssVar
@@ -75,10 +74,10 @@ toCssText(vars: CssVars, selector?: string): string
 
 Root component of the design system: wrap the application once, outside App. It compiles the theme into CSS
 variables (`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`,
-`data-vl-mode`, `data-vl-density` and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design
-components from the same theme, and provides the language of the built-in texts. Color mode, density, viewer
-background and language can be switched at runtime without reloading; useTheme reads and changes them. The styles
-of the components still have to be imported once (`vellum-ui/styles.css`).
+`data-vl-mode` and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design components from the
+same theme, and provides the language of the built-in texts. Color mode, viewer background and language can be
+switched at runtime without reloading; useTheme reads and changes them. The styles of the components still have
+to be imported once (`vellum-ui/styles.css`).
 
 The CSS that Ant Design generates at runtime goes into the cascade layer `antd`. CSS outside any layer, the
 library's and yours, therefore takes precedence over it regardless of selector specificity or order; see the
@@ -93,22 +92,19 @@ custom styles guide for using your own layers.
 | `theme` | `ThemeDefinition \| ExtendedThemeDefinition` | The theme, with its light and dark colors: `defaultTheme` by default, or your own created with extendTheme. Changing it at runtime recompiles the CSS variables. | `defaultTheme` | No |
 | `colorMode` | `ColorModePreference` | Color mode preference (controlled): `light`, `dark` or `system`. Use it with `onColorModeChange` when the preference is stored elsewhere, such as in the user settings; without it, the preference is kept inside and starts at `defaultColorMode`. | — | No |
 | `defaultColorMode` | `ColorModePreference` | Initial color mode preference (uncontrolled); `system` follows the operating system. | `'light'` | No |
-| `density` | `'comfortable' \| 'compact'` | Density (controlled): `comfortable` or `compact`. Use it with `onDensityChange`, such as when the density is read from a setting of the device. | — | No |
-| `defaultDensity` | `'comfortable' \| 'compact'` | Initial density (uncontrolled). | `'comfortable'` | No |
 | `defaultViewerStage` | `'mid' \| 'dark' \| 'black'` | Initial viewer background of FilePreview and Lightbox: `mid`, `dark` or `black`. Users can switch it in their toolbar, and code with `useTheme().setViewerStage`. | `'dark'` | No |
 | `reducedMotion` | `boolean` | The in-app "reduce motion" switch: `true` turns off transitions and animations (the motion durations become 0 ms). The setting of the operating system always applies as well. Sets `data-vl-reduced-motion` on `<html>`. | `false` | No |
 | `locale` | `LocaleName \| Messages` | Language: the built-in `en-US` or `zh-CN`, or the text table of a custom language (missing keys fall back to en-US). Also switches the locale of the wrapped Ant Design components and the global locale of dayjs (both are English for a custom text table). | `'en-US'` | No |
 | `messages` | `Messages` | Overrides or adds individual texts on top of `locale`, such as `{ 'empty.description': 'No projects' }`. | — | No |
 | `onColorModeChange` | `(mode: ColorModePreference) => void` | Called with the new preference when `useTheme().setColorMode` is called; with a controlled `colorMode`, update it here. | — | No |
-| `onDensityChange` | `(density: Density) => void` | Called with the new density when `useTheme().setDensity` is called; with a controlled `density`, update it here. | — | No |
 | `children` | `ReactNode` | The application. | — | No |
 
 ## useTheme
 
 Hook that reads and changes the current theme. Returns a ThemeContextValue: the resolved `theme`, the color mode
-in effect (`mode`) and the preference (`colorMode`), `density`, `viewerStage`, the compiled `cssVars`, and the
-setters `setColorMode`, `setDensity` and `setViewerStage`. Must be used inside ThemeProvider; throws otherwise.
-Use it for theme, color mode and density switchers.
+in effect (`mode`) and the preference (`colorMode`), `viewerStage`, the compiled `cssVars`, and the setters
+`setColorMode` and `setViewerStage`. Must be used inside ThemeProvider; throws otherwise. Use it for theme and
+color mode switchers.
 
 ```ts
 useTheme(): ThemeContextValue
@@ -142,16 +138,15 @@ const defaultTheme: ThemeDefinition
 
 ## componentTokens
 
-The component tokens for a density: sizes maintained by the library, such as `control-height-md` (36 px
-comfortable, 30 px compact), table cell padding and the widths of panels. They are the sizes that change with
-the density, that several components share, that your own layouts may need to line up with, or that are also
-given to Ant Design's theme; the other sizes of a component are in its own styles. `density` is `comfortable` or
-`compact`. Returns a new object of token names without the `--vl-` prefix → CSS values, some of which reference
-semantic tokens (`var(--vl-space-2)`). compileTheme adds them last, so theme overrides do not change them; call it
-yourself only to inspect the values.
+The component tokens: sizes maintained by the library, such as `control-height-md` (36 px), table cell padding
+and the widths of panels. They are the sizes that several components share, that your own layouts may need to
+line up with, or that are also given to Ant Design's theme; the other sizes of a component are in its own styles.
+Returns a new object of token names without the `--vl-` prefix → CSS values, some of which reference semantic
+tokens (`var(--vl-space-2)`). compileTheme adds them last, so theme overrides do not change them; call it yourself
+only to inspect the values.
 
 ```ts
-componentTokens(density: Density): Record<string, string>
+componentTokens(): Record<string, string>
 ```
 
 ## primitives
@@ -263,14 +258,6 @@ one.
 | `scale` | `SemanticScale` | The non-color semantic tokens. | — | Yes |
 | `tokenOverrides` | `Readonly<Record<string, string>>` | Compiled tokens to override, by name without the `--vl-` prefix; empty for a theme that was not extended. | — | Yes |
 
-### CompileOptions
-
-Options of compileTheme.
-
-| Field | Type | Description | Default | Required |
-| --- | --- | --- | --- | --- |
-| `density` | `'comfortable' \| 'compact'` | Density of the component tokens (control heights, table cell padding and other sizes). | `'comfortable'` | No |
-
 ### CssVars
 
 Compiled CSS variables, as returned by compileTheme: full variable names (with the `--vl-` prefix) → values,
@@ -320,7 +307,7 @@ given stays as in the base theme.
 | `light` | `Partial<SemanticColors>` | Semantic colors for light mode only; applied after `colors`. | — | No |
 | `dark` | `Partial<SemanticColors>` | Semantic colors for dark mode only; applied after `colors`. | — | No |
 | `scale` | `Partial<SemanticScale>` | Non-color semantic tokens to replace (fonts, sizes, spacing, radius, motion). Each field given replaces that field as a whole, such as the whole `radius` object. | — | No |
-| `tokens` | `Readonly<Record<string, string>>` | Compiled tokens to override directly, by name without the `--vl-` prefix (such as `color-accent` or `viewer-bg-dark`), in both modes. Component tokens (control heights and other sizes that depend on the density) are not affected by overrides. | — | No |
+| `tokens` | `Readonly<Record<string, string>>` | Compiled tokens to override directly, by name without the `--vl-` prefix (such as `color-accent` or `viewer-bg-dark`), in both modes. Component tokens (control heights and other sizes maintained by the library) are not affected by overrides. | — | No |
 
 ### ColorMode
 
@@ -356,15 +343,6 @@ type Messages = Readonly<Partial<Record<MessageKey, string>>> &
   Readonly<Record<string, string>>
 ```
 
-### Density
-
-Density of the interface: `comfortable` for everyday use, `compact` for data-dense screens that use tables a lot.
-It changes the component tokens only: control heights, table cell padding and similar sizes.
-
-```ts
-type Density = 'comfortable' | 'compact'
-```
-
 ### ThemeContextValue
 
 The current theme and its setters, returned by useTheme.
@@ -374,11 +352,9 @@ The current theme and its setters, returned by useTheme.
 | `theme` | `Theme` | The current theme, resolved for the current color mode. | — | Yes |
 | `mode` | `Theme['mode']` | The color mode in effect, `light` or `dark` (`system` resolved from the setting of the operating system). | — | Yes |
 | `colorMode` | `ColorModePreference` | The color mode preference of the user: `light`, `dark` or `system`. | — | Yes |
-| `density` | `'comfortable' \| 'compact'` | The current density. | — | Yes |
 | `viewerStage` | `'mid' \| 'dark' \| 'black'` | The current viewer background of FilePreview and Lightbox. | — | Yes |
-| `cssVars` | `CssVars` | The CSS variables compiled for the current theme and density. | — | Yes |
+| `cssVars` | `CssVars` | The CSS variables compiled for the current theme. | — | Yes |
 | `setColorMode` | `(mode: ColorModePreference) => void` | Changes the color mode preference and calls `onColorModeChange`. With a controlled `colorMode`, the change takes effect when the new value is passed back. | — | Yes |
-| `setDensity` | `(density: Density) => void` | Changes the density and calls `onDensityChange`. With a controlled `density`, the change takes effect when the new value is passed back. | — | Yes |
 | `setViewerStage` | `(stage: ViewerStage) => void` | Changes the viewer background of FilePreview and Lightbox. The choice is not stored: it lasts while ThemeProvider is mounted. | — | Yes |
 
 ### BuiltinThemeId

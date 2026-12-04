@@ -7,47 +7,23 @@
  * 层次靠底色，阴影只给浮层。
  */
 import { theme as antdTheme, type ThemeConfig } from 'antd'
-import { controlGeometry, type Density, switchGeometry } from '../tokens/component.ts'
+import { controlGeometry, switchGeometry } from '../tokens/component.ts'
 import { type Oklch, toHex } from '../tokens/oklch.ts'
 import { fixedGeometry } from '../tokens/semantic.ts'
 import { cssVar, type Theme } from './compile.ts'
 import { antdCssVarClass } from './context.ts'
 import { deriveColors } from './derive.ts'
 
-/** antd 的主题算法：(种子令牌, 上一个算法的映射令牌) → 映射令牌。 */
-type Algorithm = Extract<NonNullable<ThemeConfig['algorithm']>, (...args: never[]) => unknown>
-
-/**
- * 紧凑密度：只取 antd 紧凑算法收紧后的间距档位（size*，内外边距由它派生）。
- * antd 的紧凑算法还会以小号字（12px）作为基准字号、把控件高度再减 4px，而 fontSize、controlHeight 是种子令牌，
- * 不能在 token 里覆盖回来：正文会变成 12px、控件变成 24px，不符合字号与控件尺寸的规范（密度只改变组件尺寸，
- * 紧凑控件高度 ≥ 28px）。字号与控件高度沿用前一个算法按 toAntdTheme 设定的种子计算的结果。
- */
-const compactSpacing: Algorithm = (seed, map) => {
-  const base = map ?? antdTheme.defaultAlgorithm(seed)
-  const spacing = Object.fromEntries(
-    Object.entries(antdTheme.compactAlgorithm(seed, base)).filter(([k]) => k.startsWith('size')),
-  )
-  return { ...base, ...spacing }
-}
-
 /**
  * 生成 antd 主题配置。这里只做映射：派生的颜色来自 deriveColors、控件尺寸来自 controlGeometry，与本库 CSS 变量的
  * 取值是同一份（两边不一致的几处，用 deriveColors 中 antd 前缀的那一份）。
  */
-export function toAntdTheme(
-  theme: Theme,
-  options: { readonly density?: Density } = {},
-): ThemeConfig {
+export function toAntdTheme(theme: Theme): ThemeConfig {
   const t = theme
   const c = t.colors
   const s = t.scale
   const dark = t.mode === 'dark'
-  const compact = options.density === 'compact'
-  const algorithm: Algorithm[] = [dark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm]
-  if (compact) algorithm.push(compactSpacing)
   const d = deriveColors(c, t.mode)
-  const geometry = controlGeometry(options.density ?? 'comfortable')
   // 两种写法：
   // - 全局令牌（种子、映射令牌，包括写在某个组件里的同名覆盖，如输入框的 colorFillTertiary）给十六进制：antd 的主题
   //   算法与组件的 prepareComponentToken 会对它们做颜色运算（如 InputNumber 由 colorFillSecondary 算出按钮底色，
@@ -85,13 +61,12 @@ export function toAntdTheme(
     warningActiveShadow: statusHalo(d.antdStatusHalo.warning),
   }
   const fieldPadding = {
-    paddingInline: geometry.fieldPaddingInline.md,
-    paddingInlineSM: geometry.fieldPaddingInline.sm,
-    paddingInlineLG: geometry.fieldPaddingInline.lg,
+    paddingInline: controlGeometry.fieldPaddingInline.md,
+    paddingInlineSM: controlGeometry.fieldPaddingInline.sm,
+    paddingInlineLG: controlGeometry.fieldPaddingInline.lg,
   }
-  const switchSize = switchGeometry(options.density ?? 'comfortable')
   return {
-    algorithm,
+    algorithm: [dark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm],
     cssVar: { prefix: 'vl-ant', key: antdCssVarClass(t) },
     hashed: false,
     token: {
@@ -158,9 +133,9 @@ export function toAntdTheme(
       borderRadiusLG: s.radius.lg,
       borderRadiusXS: fixedGeometry.radiusXs,
       borderRadiusOuter: s.radius.md,
-      controlHeight: geometry.height.md,
-      controlHeightSM: geometry.height.sm,
-      controlHeightLG: geometry.height.lg,
+      controlHeight: controlGeometry.height.md,
+      controlHeightSM: controlGeometry.height.sm,
+      controlHeightLG: controlGeometry.height.lg,
       wireframe: false,
       motionDurationFast: motionDuration('motion-duration-fast'),
       motionDurationMid: motionDuration('motion-duration-base'),
@@ -196,9 +171,9 @@ export function toAntdTheme(
         textTextHoverColor: cssVar('color-text-primary'),
         // 按钮的左右内边距为高度的一半（36px → 18px），中文按钮两侧留白充足，不显得局促；
         // antd 默认的小号按钮只有 7px
-        paddingInline: compact ? 14 : 18,
-        paddingInlineSM: compact ? 10 : 14,
-        paddingInlineLG: compact ? 18 : 24,
+        paddingInline: 18,
+        paddingInlineSM: 14,
+        paddingInlineLG: 24,
         iconGap: 8,
       },
       // 输入类控件左右的内边距一致（14 / 12 / 16px）：表单里上下相邻的输入框、数字输入、日期，文字的起点对齐。
@@ -243,7 +218,7 @@ export function toAntdTheme(
         itemSelectedColor: cssVar('color-accent-text'),
         itemActiveBg: cssVar('color-fill-active'),
         itemBorderRadius: s.radius.md,
-        itemHeight: compact ? 32 : 36,
+        itemHeight: 36,
         itemMarginInline: 8,
         itemMarginBlock: 2,
         groupTitleColor: cssVar('color-text-tertiary'),
@@ -304,13 +279,13 @@ export function toAntdTheme(
       Badge: { dotSize: 8, statusSize: 8 },
       // 开关的尺寸与本库的组件令牌 switch-* 同一份取值（base.css 由它们算出手柄的平移距离）
       Switch: {
-        trackHeight: switchSize.trackHeight,
-        trackMinWidth: switchSize.trackWidth,
-        handleSize: switchSize.handleSize,
-        trackPadding: switchSize.trackPadding,
-        trackHeightSM: switchSize.trackHeightSm,
-        trackMinWidthSM: switchSize.trackWidthSm,
-        handleSizeSM: switchSize.handleSizeSm,
+        trackHeight: switchGeometry.trackHeight,
+        trackMinWidth: switchGeometry.trackWidth,
+        handleSize: switchGeometry.handleSize,
+        trackPadding: switchGeometry.trackPadding,
+        trackHeightSM: switchGeometry.trackHeightSm,
+        trackMinWidthSM: switchGeometry.trackWidthSm,
+        handleSizeSM: switchGeometry.handleSizeSm,
         colorTextQuaternary: toHex(c.fillStrong),
         colorTextTertiary: toHex(d.switchTrackHover),
       },

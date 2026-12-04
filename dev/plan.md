@@ -4,13 +4,7 @@
 
 ## 当前
 
-- 2.0.0 已发布（2026-11-27）。
-- 未发布：Panel 默认内边距 24px，ChartContainer 与它对齐（CHANGELOG `[Unreleased]`）。
-
-## 待决定
-
-- 只保留舒适密度。紧凑密度是公开 API（`Density`、ThemeProvider 的 `density` / `defaultDensity` / `onDensityChange`、
-  `useTheme().setDensity`、`componentTokens(density)`），按 AGENTS.md 要先在次版本废弃、下一个主版本删除。
+- 2.1.0（2026-12-04）：删除紧凑密度，Panel 默认内边距 24px。
 
 ## 待办
 
@@ -18,6 +12,7 @@
 
 ## 仍然有效的决定
 
+- 只有一种密度（舒适）。ListItem 自己的 `density` 属性保留。
 - 卡片内边距 24px：Panel、ChartContainer，自定义卡片用 `--vl-space-5`。
 - antd 与本库 CSS 的悬停、按下色不统一，保持现状；统一的补丁在 `dev/review/unify-derived-colors.patch`。
 - AppShell 宽布局收起：列宽立即变化，主区域沿弹簧滑回。

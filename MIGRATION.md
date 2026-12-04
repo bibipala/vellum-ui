@@ -1,3 +1,21 @@
+# Upgrading to 2.1
+
+**English** | [简体中文](#升级到-21)
+
+2.1 removes the compact density; the comfortable density, the default, is the only one. TypeScript reports each use
+of the removed API. Delete it:
+
+| Removed | Instead |
+| --- | --- |
+| ThemeProvider `density`, `defaultDensity`, `onDensityChange` | Nothing: delete the props |
+| `useTheme().density`, `useTheme().setDensity` | Nothing: delete the code that reads or changes the density, such as a density switch |
+| `Density` | Nothing |
+| `compileTheme(theme, { density })`, `CompileOptions` | `compileTheme(theme)` |
+| `componentTokens(density)` | `componentTokens()` |
+| `[data-vl-density="compact"]` in your CSS | Delete these rules: the attribute is no longer set |
+
+ListItem's own `density` prop, which makes one list denser, is unchanged.
+
 # Upgrading to 2.0
 
 **English** | [简体中文](#升级到-20)
@@ -378,6 +396,23 @@ message.success('Saved')
 
 For confirmations, use useConfirmDanger. If a part of the application must keep Ant Design's services, wrap that part
 in Ant Design's `App` yourself.
+
+## 升级到 2.1
+
+[English](#upgrading-to-21) | **简体中文**
+
+2.1 删除了紧凑密度，只保留舒适密度（原来的默认值）。TypeScript 会对每一处用到已删除接口的地方报错，删除它们即可：
+
+| 删除的接口 | 替代 |
+| --- | --- |
+| ThemeProvider 的 `density`、`defaultDensity`、`onDensityChange` | 无：删除这些属性 |
+| `useTheme().density`、`useTheme().setDensity` | 无：删除读取或切换密度的代码，例如密度开关 |
+| `Density` | 无 |
+| `compileTheme(theme, { density })`、`CompileOptions` | `compileTheme(theme)` |
+| `componentTokens(density)` | `componentTokens()` |
+| 样式表中的 `[data-vl-density="compact"]` | 删除这些规则：根元素不再带这个属性 |
+
+ListItem 自己的 `density` 属性（让单个列表更紧凑）不变。
 
 ## 升级到 2.0
 

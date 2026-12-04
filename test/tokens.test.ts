@@ -111,14 +111,6 @@ describe('compileTheme', () => {
     }
   })
 
-  it('密度只影响组件令牌', () => {
-    const comfortable = compileTheme(light, { density: 'comfortable' })
-    const compact = compileTheme(light, { density: 'compact' })
-    expect(comfortable['--vl-control-height-md']).toBe('36px')
-    expect(compact['--vl-control-height-md']).toBe('30px')
-    expect(compact['--vl-color-accent']).toBe(comfortable['--vl-color-accent'])
-  })
-
   it('浅色与深色编译出相同的令牌集合', () => {
     const keys = Object.keys(compileTheme(light)).sort()
     for (const v of variants) expect(Object.keys(compileTheme(v)).sort()).toEqual(keys)
@@ -186,7 +178,7 @@ describe('看图背景令牌', () => {
     expect(vars['--vl-viewer-bg-black']).toBe('white')
   })
 
-  it('组件令牌不受令牌级覆盖影响（随密度编译）', () => {
+  it('组件令牌不受令牌级覆盖影响', () => {
     const vars = compileTheme({ ...light, tokenOverrides: { 'control-height-md': '99px' } })
     expect(vars['--vl-control-height-md']).toBe('36px')
   })
@@ -288,36 +280,27 @@ describe('内置主题对比度（WCAG AA）', () => {
   }
 })
 
-describe('antd 主题映射的密度', () => {
-  it('紧凑密度：控件高度 30px、间距收紧，正文字号保持 14px（antd 的紧凑算法会缩到 12px、24px）', () => {
+describe('antd 主题映射的控件尺寸', () => {
+  it('控件高度 36px，正文字号 14px', () => {
     for (const theme of variants) {
-      const comfortable = antdTheme.getDesignToken(toAntdTheme(theme))
-      const compact = antdTheme.getDesignToken(toAntdTheme(theme, { density: 'compact' }))
-      expect(comfortable.controlHeight).toBe(36)
-      expect(compact.controlHeight).toBe(30)
-      expect(compact.fontSize).toBe(comfortable.fontSize)
-      expect(compact.fontSize).toBe(14)
-      expect(compact.fontSizeSM).toBe(comfortable.fontSizeSM)
-      expect(compact.lineHeight).toBe(comfortable.lineHeight)
-      // 间距随紧凑算法收紧
-      expect(compact.padding).toBeLessThan(comfortable.padding)
+      const token = antdTheme.getDesignToken(toAntdTheme(theme))
+      expect(token.controlHeight).toBe(36)
+      expect(token.fontSize).toBe(14)
     }
   })
 
   it('控件高度与组件令牌 control-height-* 出自同一份取值（controlGeometry）', () => {
-    for (const density of ['comfortable', 'compact'] as const) {
-      const { height } = controlGeometry(density)
-      const token = toAntdTheme(light, { density }).token ?? {}
-      expect([token.controlHeightSM, token.controlHeight, token.controlHeightLG]).toEqual([
-        height.sm,
-        height.md,
-        height.lg,
-      ])
-      const vars = compileTheme(light, { density })
-      expect(vars['--vl-control-height-md']).toBe(`${height.md}px`)
-      expect(vars['--vl-control-height-sm']).toBe(`${height.sm}px`)
-      expect(vars['--vl-control-height-lg']).toBe(`${height.lg}px`)
-    }
+    const { height } = controlGeometry
+    const token = toAntdTheme(light).token ?? {}
+    expect([token.controlHeightSM, token.controlHeight, token.controlHeightLG]).toEqual([
+      height.sm,
+      height.md,
+      height.lg,
+    ])
+    const vars = compileTheme(light)
+    expect(vars['--vl-control-height-md']).toBe(`${height.md}px`)
+    expect(vars['--vl-control-height-sm']).toBe(`${height.sm}px`)
+    expect(vars['--vl-control-height-lg']).toBe(`${height.lg}px`)
   })
 })
 

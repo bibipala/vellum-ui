@@ -109,12 +109,12 @@ const longDate = new Intl.DateTimeFormat('en-US', {
  * A start page with a visual style of its own, built with CSS Modules and design tokens on top of the library
  * components. Its own elements (an accent-tinted greeting band, quick-action tiles and a responsive grid of recent
  * work) take colors, spacing, radii, shadows and type only from `var(--vl-…)` tokens and use `data-vl-state` for
- * hover, press and focus, so they follow the color mode, the accent color and the density; a Statistic, a
- * Progress and an activity feed of ListItems in Panels sit next to them unchanged.
+ * hover, press and focus, so they follow the color mode and the accent color; a Statistic, a Progress and an
+ * activity feed of ListItems in Panels sit next to them unchanged.
  * @zh 工作区首页
  * 在组件库之上用 CSS Modules 与设计令牌做出自有视觉风格的首页。自己的元素（带强调色调的问候横幅、快捷操作磁贴、
  * 自适应的最近工作卡片网格）的颜色、间距、圆角、阴影与字体只取 `var(--vl-…)` 令牌，悬停、按下与焦点用
- * `data-vl-state`，因此随颜色模式、强调色与密度变化；旁边的 Statistic、Progress 与 Panel 中 ListItem 组成的动态
+ * `data-vl-state`，因此随颜色模式与强调色变化；旁边的 Statistic、Progress 与 Panel 中 ListItem 组成的动态
  * 保持组件库原样。
  * @level scenario
  */

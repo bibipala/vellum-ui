@@ -1,8 +1,7 @@
 /*
  * Kanban board: the custom look of a dense work tool. Every value is a token (var(--vl-...)), a relative unit or
- * 0 / 1px, so the board follows the color mode, the accent color and the density with no extra rule. Hover,
- * press and focus of the cards and buttons come from the shared state layer (data-vl-state); ::before is left
- * to the library.
+ * 0 / 1px, so the board follows the color mode and the accent color with no extra rule. Hover, press and focus
+ * of the cards and buttons come from the shared state layer (data-vl-state); ::before is left to the library.
  *
  * Tints mix a token into another with color-mix(in oklab, ...): neutral tokens have no real hue, and oklch
  * would pull the mix towards a hue of 0.

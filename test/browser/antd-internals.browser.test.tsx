@@ -120,12 +120,6 @@ describe('开关', () => {
     await expectOnSide('Small', '-sm')
   })
 
-  it('紧凑密度的小号开关', async () => {
-    await render(<Switch aria-label="Small" size="sm" defaultChecked />, { density: 'compact' })
-    expect(token('switch-track-width-sm')).toBe('26px')
-    await expectOnSide('Small', '-sm')
-  })
-
   it('从右到左的页面中手柄向左平移', async () => {
     await render(
       <div dir="rtl">

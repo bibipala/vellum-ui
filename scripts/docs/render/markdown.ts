@@ -351,23 +351,13 @@ export function tokensPage(tokens: readonly TokenGroup[], lang: DocLanguage): st
   ]
   for (const { section, rows } of tokens) {
     lines.push(`## ${section.title[lang]}`, '', section.intro[lang], '')
-    const head =
-      section.columns === 'mode'
-        ? [ui.light, ui.dark]
-        : section.columns === 'density'
-          ? [ui.comfortable, ui.compact]
-          : [ui.value]
+    const head = section.columns === 'mode' ? [ui.light, ui.dark] : [ui.value]
     lines.push(
       `| ${ui.token} | ${head.join(' | ')} |`,
       `| --- |${head.map(() => ' --- |').join('')}`,
     )
     for (const r of rows) {
-      const values =
-        section.columns === 'mode'
-          ? [r.light, r.dark]
-          : section.columns === 'density'
-            ? [r.light, r.compact]
-            : [r.light]
+      const values = section.columns === 'mode' ? [r.light, r.dark] : [r.light]
       lines.push(`| \`${r.name}\` | ${values.map((v) => `\`${cell(v)}\``).join(' | ')} |`)
     }
     lines.push('')

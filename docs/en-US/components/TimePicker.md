@@ -72,7 +72,7 @@ export function Disabled() {
 | `minuteStep` | `number` | Step of the minute column, such as `15` for quarter hours. | `1` | No |
 | `allowClear` | `boolean` | Shows a clear button while there is a value. | `true` | No |
 | `disabled` | `boolean` | Disables the field. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless`. | `'filled'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
 | `block` | `boolean` | Fills the width of the container. | — | No |
@@ -106,7 +106,7 @@ seconds); `null` when empty.
 | `minuteStep` | `number` | Step of the minute column, such as `15` for quarter hours. | `1` | No |
 | `allowClear` | `boolean` | Shows a clear button while there is a value. | `true` | No |
 | `disabled` | `boolean` | Disables the field. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. Without it, the size follows the density. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless`. | `'filled'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
 | `block` | `boolean` | Fills the width of the container. | — | No |

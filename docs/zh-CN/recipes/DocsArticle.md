@@ -756,9 +756,9 @@ export function DocsArticle() {
  * one bright reading surface, a column limited to a comfortable measure in ch, a large title and body, hairlines
  * instead of panels, and chrome (top bar, navigation, table of contents) kept quiet in the secondary text color.
  *
- * Every value is a token (var(--vl-...)), a relative unit or 0 / 1px, so the page follows the color mode, the
- * accent color and the density. Hover, press and focus of our own buttons come from the shared state layer
- * (data-vl-state); ::before is left to the library.
+ * Every value is a token (var(--vl-...)), a relative unit or 0 / 1px, so the page follows the color mode and the
+ * accent color. Hover, press and focus of our own buttons come from the shared state layer (data-vl-state);
+ * ::before is left to the library.
  */
 
 /*

@@ -1,6 +1,6 @@
 /*
  * Mobile wallet: a phone app with a bold, rounded look. Every value is a token (var(--vl-...)), a calc() of
- * tokens, a relative unit or 0 / 1px, so the screen follows the color mode, the accent color and the density.
+ * tokens, a relative unit or 0 / 1px, so the screen follows the color mode and the accent color.
  * Hover, press and focus come from the shared state layer (data-vl-state); ::before is left to the library.
  *
  * Tints mix a token into another with color-mix(in oklab, ...): neutral tokens carry no real hue, and oklch

@@ -42,6 +42,6 @@ export function Basic() {
 | `onChange` | `(page: number, pageSize: number) => void` | Called with the new page and page size when the page or the page size changes. | — | No |
 | `showSizeChanger` | `boolean` | Shows the page size selector. By default it is shown when `total` is more than 50. | — | No |
 | `showTotal` | `(total: number) => ReactNode` | Text before the page numbers, built from the total number of items, such as "128 items". | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` under tables and in panels. Without it, the size follows the density. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` under tables and in panels. | `'md'` | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

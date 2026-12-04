@@ -68,7 +68,7 @@ export function InSetting() {
 | --- | --- | --- | --- | --- |
 | `precision` | `number` | 显示并保留的小数位数。 | — | 否 |
 | `controls` | `boolean` | 显示步进按钮。 | `true` | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。省略时随密度。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置。 | — | 否 |
 | `suffix` | `ReactNode` | 数字后面、框内的内容，如单位。输入框随后缀加宽，数字的可用宽度与没有后缀时相同。 | — | 否 |
 | `block` | `boolean` | 占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与后缀。 | — | 否 |

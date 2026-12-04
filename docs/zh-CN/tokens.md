@@ -317,46 +317,46 @@ Lightbox 与 ImageGrid 图片说明的中性无彩背景。它不随强调色与
 
 ## 组件尺寸
 
-组件使用的尺寸，其中很多随密度（舒适或紧凑）变化。应用很少需要；列在这里是为了让自定义元素能与组件对齐，如 `control-height-md`。
+组件使用的尺寸。应用很少需要；列在这里是为了让自定义元素能与组件对齐，如 `control-height-md`。
 
-| 令牌 | 舒适 | 紧凑 |
-| --- | --- | --- |
-| `control-height-sm` | `30px` | `26px` |
-| `control-height-md` | `36px` | `30px` |
-| `control-height-lg` | `44px` | `36px` |
-| `table-cell-padding-y` | `var(--vl-space-3)` | `var(--vl-space-1)` |
-| `table-cell-padding-x` | `var(--vl-space-4)` | `var(--vl-space-2)` |
-| `image-grid-gap` | `var(--vl-space-2)` | `var(--vl-space-1)` |
-| `image-grid-min-column` | `200px` | `140px` |
-| `page-width-form` | `400px` | `400px` |
-| `page-width-narrow` | `720px` | `720px` |
-| `page-width-default` | `1280px` | `1280px` |
-| `split-aside-sm` | `240px` | `240px` |
-| `split-aside-md` | `280px` | `280px` |
-| `split-aside-lg` | `320px` | `320px` |
-| `badge-size` | `18px` | `16px` |
-| `switch-track-width` | `36px` | `36px` |
-| `switch-track-width-sm` | `32px` | `26px` |
-| `switch-handle-size` | `16px` | `16px` |
-| `switch-handle-size-sm` | `14px` | `11px` |
-| `switch-track-padding` | `2px` | `2px` |
-| `toolbar-field-width` | `280px` | `280px` |
-| `grid-column-sm` | `160px` | `160px` |
-| `grid-column-md` | `240px` | `240px` |
-| `grid-column-lg` | `320px` | `320px` |
-| `popup-padding` | `var(--vl-space-1)` | `var(--vl-space-1)` |
-| `popup-item-radius` | `calc(var(--vl-radius-lg) - var(--vl-space-1))` | `calc(var(--vl-radius-lg) - var(--vl-space-1))` |
-| `kbd-height` | `20px` | `18px` |
-| `splitter-handle-size` | `var(--vl-space-2)` | `var(--vl-space-2)` |
-| `command-palette-icon-size` | `26px` | `22px` |
-| `sparkline-height-sm` | `20px` | `20px` |
-| `sparkline-height-md` | `32px` | `32px` |
-| `chart-table-cell-padding-y` | `var(--vl-space-2)` | `var(--vl-space-1)` |
-| `chart-table-cell-padding-x` | `var(--vl-space-3)` | `var(--vl-space-2)` |
-| `stream-cursor-width` | `0.45em` | `0.45em` |
-| `stream-cursor-gap` | `0.1em` | `0.1em` |
-| `stream-cursor-radius` | `0.1em` | `0.1em` |
-| `citation-size` | `18px` | `16px` |
-| `chat-max-width` | `768px` | `768px` |
-| `selection-bar-bleed-x` | `var(--vl-space-2)` | `var(--vl-space-1)` |
-| `data-table-selection-width` | `56px` | `40px` |
+| 令牌 | 取值 |
+| --- | --- |
+| `control-height-sm` | `30px` |
+| `control-height-md` | `36px` |
+| `control-height-lg` | `44px` |
+| `table-cell-padding-y` | `var(--vl-space-3)` |
+| `table-cell-padding-x` | `var(--vl-space-4)` |
+| `image-grid-gap` | `var(--vl-space-2)` |
+| `image-grid-min-column` | `200px` |
+| `page-width-form` | `400px` |
+| `page-width-narrow` | `720px` |
+| `page-width-default` | `1280px` |
+| `split-aside-sm` | `240px` |
+| `split-aside-md` | `280px` |
+| `split-aside-lg` | `320px` |
+| `badge-size` | `18px` |
+| `switch-track-width` | `36px` |
+| `switch-track-width-sm` | `32px` |
+| `switch-handle-size` | `16px` |
+| `switch-handle-size-sm` | `14px` |
+| `switch-track-padding` | `2px` |
+| `toolbar-field-width` | `280px` |
+| `grid-column-sm` | `160px` |
+| `grid-column-md` | `240px` |
+| `grid-column-lg` | `320px` |
+| `popup-padding` | `var(--vl-space-1)` |
+| `popup-item-radius` | `calc(var(--vl-radius-lg) - var(--vl-space-1))` |
+| `kbd-height` | `20px` |
+| `splitter-handle-size` | `var(--vl-space-2)` |
+| `command-palette-icon-size` | `26px` |
+| `sparkline-height-sm` | `20px` |
+| `sparkline-height-md` | `32px` |
+| `chart-table-cell-padding-y` | `var(--vl-space-2)` |
+| `chart-table-cell-padding-x` | `var(--vl-space-3)` |
+| `stream-cursor-width` | `0.45em` |
+| `stream-cursor-gap` | `0.1em` |
+| `stream-cursor-radius` | `0.1em` |
+| `citation-size` | `18px` |
+| `chat-max-width` | `768px` |
+| `selection-bar-bleed-x` | `var(--vl-space-2)` |
+| `data-table-selection-width` | `56px` |

@@ -539,8 +539,9 @@ interface PaginationOwnProps {
    */
   readonly showTotal?: (total: number) => ReactNode
   /**
-   * Size: `sm` under tables and in panels. Without it, the size follows the density.
-   * @zh 尺寸：`sm` 用于表格下方与面板中。省略时随密度。
+   * Size: `sm` under tables and in panels.
+   * @zh 尺寸：`sm` 用于表格下方与面板中。
+   * @default 'md'
    */
   readonly size?: ControlSize
 }

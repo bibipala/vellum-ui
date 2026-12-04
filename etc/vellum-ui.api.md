@@ -427,12 +427,7 @@ export interface CommandPaletteProps extends Pick<BaseProps, 'testId'> {
 }
 
 // @public
-export interface CompileOptions {
-    readonly density?: Density;
-}
-
-// @public
-export function compileTheme(theme: Theme, options?: CompileOptions): CssVars;
+export function compileTheme(theme: Theme): CssVars;
 
 // @public
 export interface ComponentDoc {
@@ -491,7 +486,7 @@ export interface ComponentPropDoc {
 }
 
 // @public
-export function componentTokens(density: Density): Record<string, string>;
+export function componentTokens(): Record<string, string>;
 
 // @public
 export interface ComponentTypeDoc {
@@ -696,9 +691,6 @@ export interface DelayedPendingOptions {
     readonly delay?: number;
     readonly minDuration?: number;
 }
-
-// @public
-export type Density = 'comfortable' | 'compact';
 
 // @public
 export function deriveStates(base: Oklch, mode: 'light' | 'dark'): StateColors;
@@ -2423,10 +2415,8 @@ export interface Theme {
 export interface ThemeContextValue {
     readonly colorMode: ColorModePreference;
     readonly cssVars: CssVars;
-    readonly density: Density;
     readonly mode: Theme['mode'];
     readonly setColorMode: (mode: ColorModePreference) => void;
-    readonly setDensity: (density: Density) => void;
     readonly setViewerStage: (stage: ViewerStage) => void;
     readonly theme: Theme;
     readonly viewerStage: ViewerStage;
@@ -2460,13 +2450,10 @@ export interface ThemeProviderProps {
     readonly children?: ReactNode;
     readonly colorMode?: ColorModePreference;
     readonly defaultColorMode?: ColorModePreference;
-    readonly defaultDensity?: Density;
     readonly defaultViewerStage?: ViewerStage;
-    readonly density?: Density;
     readonly locale?: LocaleName | Messages;
     readonly messages?: Messages;
     readonly onColorModeChange?: (mode: ColorModePreference) => void;
-    readonly onDensityChange?: (density: Density) => void;
     readonly reducedMotion?: boolean;
     readonly theme?: ThemeDefinition | ExtendedThemeDefinition;
 }

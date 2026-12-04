@@ -315,33 +315,31 @@ describe('DataTable：列宽', () => {
       el.scrollLeft = 0
       return max
     }
-    for (const density of ['comfortable', 'compact'] as const) {
-      for (const selectable of [false, true]) {
-        const view = await render(<Table columns={basic} selectable={selectable} />, { density })
-        const selection = css(table()).getPropertyValue('--vl-data-table-selection-width')
-        expect(selection).toBe(density === 'compact' ? '40px' : '56px')
-        const min = 680 + (selectable ? Number.parseFloat(selection) : 0)
-        expect(Number.parseFloat(css(table()).minWidth)).toBe(min)
-        const frame = page.getByTestId('frame').element() as HTMLElement
-        const root = scroller().parentElement?.parentElement as HTMLElement
-        for (const extra of [0, 0.25, 0.5, 0.75, 33.4]) {
-          frame.style.width = `${min + extra}px`
-          await frames(2)
-          const state = { density, selectable, extra }
-          expect({ ...state, max: scrollable() }).toEqual({ ...state, max: 0 })
-          expect(scroller().scrollWidth).toBeLessThanOrEqual(scroller().clientWidth)
-          expect(root.hasAttribute('data-overflow')).toBe(false)
-        }
-        // 正好是最小宽度时，弹性列就是它的最小宽度
-        frame.style.width = `${min}px`
+    for (const selectable of [false, true]) {
+      const view = await render(<Table columns={basic} selectable={selectable} />)
+      const selection = css(table()).getPropertyValue('--vl-data-table-selection-width')
+      expect(selection).toBe('56px')
+      const min = 680 + (selectable ? Number.parseFloat(selection) : 0)
+      expect(Number.parseFloat(css(table()).minWidth)).toBe(min)
+      const frame = page.getByTestId('frame').element() as HTMLElement
+      const root = scroller().parentElement?.parentElement as HTMLElement
+      for (const extra of [0, 0.25, 0.5, 0.75, 33.4]) {
+        frame.style.width = `${min + extra}px`
         await frames(2)
-        expect(width('Name')).toBe(120)
-        frame.style.width = `${min - 1}px`
-        await frames(2)
-        expect(scrollable()).toBe(1)
-        await expect.poll(() => root.hasAttribute('data-overflow')).toBe(true)
-        await view.unmount()
+        const state = { selectable, extra }
+        expect({ ...state, max: scrollable() }).toEqual({ ...state, max: 0 })
+        expect(scroller().scrollWidth).toBeLessThanOrEqual(scroller().clientWidth)
+        expect(root.hasAttribute('data-overflow')).toBe(false)
       }
+      // 正好是最小宽度时，弹性列就是它的最小宽度
+      frame.style.width = `${min}px`
+      await frames(2)
+      expect(width('Name')).toBe(120)
+      frame.style.width = `${min - 1}px`
+      await frames(2)
+      expect(scrollable()).toBe(1)
+      await expect.poll(() => root.hasAttribute('data-overflow')).toBe(true)
+      await view.unmount()
     }
   })
 })

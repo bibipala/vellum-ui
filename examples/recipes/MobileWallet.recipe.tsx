@@ -361,12 +361,12 @@ function SendSheet(props: {
  * column on wide screens that fills the width on narrow ones. Sending money opens a sheet with a contact row,
  * a keypad of its own and a confirmation that loads; a transaction opens its details; the tabs switch to the
  * card with its controls and limit, a donut of spending, and the profile. Every custom color, radius and size
- * is a token, so it follows the color mode, the accent color and the density.
+ * is a token, so it follows the color mode and the accent color.
  * @zh 移动钱包
  * 为手机屏幕设计的个人理财应用：鲜艳的渐变余额卡片用主题中最大的字号，圆形快捷操作、支出概览、按天分组的交易与
  * 底部标签栏；宽屏上显示为居中的设备式窄栏，窄屏上铺满宽度。转账打开一个面板：联系人头像行、自己的数字键盘与带加载
  * 状态的确认；点击交易查看详情；标签栏切换到卡片（冻结与额度）、支出环形图与个人资料。自定义的颜色、圆角与尺寸都取
- * 自令牌，因此随颜色模式、强调色与密度变化。
+ * 自令牌，因此随颜色模式与强调色变化。
  * @level scenario
  */
 export function MobileWallet() {

@@ -55,7 +55,7 @@ export function useCollapseMotion(
   const detach = useRef<(() => void) | null>(null)
   const previous = useRef(collapsed)
 
-  // 记下静止的位置：开始时，以及布局因为别的原因变化时（密度、侧栏宽度、宽窄布局切换、窗口尺寸）
+  // 记下静止的位置：开始时，以及布局因为别的原因变化时（侧栏宽度、宽窄布局切换、窗口尺寸）
   useIsoLayoutEffect(() => {
     const main = mainRef.current
     const root = rootRef.current

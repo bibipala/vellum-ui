@@ -51,8 +51,6 @@ const en = {
   light: 'Light',
   dark: 'Dark',
   system: 'System',
-  comfortable: 'Comfortable',
-  compact: 'Compact',
   repository: 'GitHub',
   markdownSource: 'Markdown',
   // Component pages
@@ -137,8 +135,6 @@ const zh: SiteText = {
   light: '浅色',
   dark: '深色',
   system: '跟随系统',
-  comfortable: '舒适',
-  compact: '紧凑',
   repository: 'GitHub',
   markdownSource: 'Markdown',
   category: '分类',

@@ -196,8 +196,6 @@ export const TOKENS_UI = {
     light: 'Light',
     dark: 'Dark',
     value: 'Value',
-    comfortable: 'Comfortable',
-    compact: 'Compact',
   },
   zh: {
     title: '设计令牌',
@@ -207,7 +205,5 @@ export const TOKENS_UI = {
     light: '浅色',
     dark: '深色',
     value: '取值',
-    comfortable: '舒适',
-    compact: '紧凑',
   },
 } as const

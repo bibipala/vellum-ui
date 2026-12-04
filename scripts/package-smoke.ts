@@ -383,7 +383,7 @@ createRoot(container).render(
   const created = full.chunks.flatMap((chunk) =>
     [...chunk.code.matchAll(CONTEXT)].map((m) => (m[1] as string).replace(/\$\d+$/, '')),
   )
-  for (const name of ['ThemeBaseContext', 'DensityContext', 'CssVarsContext', 'MessagesContext'])
+  for (const name of ['ThemeBaseContext', 'CssVarsContext', 'MessagesContext'])
     assert.equal(created.filter((c) => c === name).length, 1, `打包结果中 ${name} 不止一个`)
   console.log('全部入口的使用方通过：类型检查与打包通过，每个上下文只创建一次')
   console.log(`tarball 使用方冒烟测试通过：${path.resolve(tarball)}`)
