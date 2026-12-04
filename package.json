@@ -1,6 +1,6 @@
 {
   "name": "vellum-ui",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "packageManager": "pnpm@12.14.0",
   "engines": {

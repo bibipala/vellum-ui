@@ -7,7 +7,18 @@ package entries, recorded in `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.m
 usually come in a new major version, but a minor version can contain them too: every release lists them under
 "Breaking changes", and [MIGRATION.md](MIGRATION.md) explains how to upgrade. Read them before upgrading.
 
-## [Unreleased]
+## [2.1.0] - 2026-12-04
+
+### Breaking changes
+
+See "Upgrading to 2.1" in [MIGRATION.md](MIGRATION.md).
+
+- The compact density is removed: the library has one density, the comfortable one it always had by default. Removed:
+  the `density`, `defaultDensity` and `onDensityChange` props of ThemeProvider, `density` and `setDensity` of
+  `useTheme()`, the `Density` type, `CompileOptions` and the `options` parameter of `compileTheme`, the parameter of
+  `componentTokens` (now `componentTokens()`), and the `data-vl-density` attribute on the root element with the
+  styles that depended on it. Delete these props and calls. ListItem's own `density` prop, which makes one list
+  denser, stays.
 
 ### Changed
 
