@@ -36,7 +36,7 @@ Backgrounds from the page to overlays, neutral fills of controls (`color-fill-fi
 
 ## Accent and status colors
 
-The single accent color and the status colors (`danger`, `warning`, `success`, `info`), each with derived states: `-hover`, `-active`, `-disabled`, `-subtle` (a light background, such as a selected row) and `-text` (the color as text or icon on the canvas, more readable than the base color). `color-accent-fill` is the solid accent of primary buttons and checked checkboxes.
+The single accent color and the status colors (`danger`, `warning`, `success`, `info`), each with `-subtle` (a light background, such as a selected row) and `-text` (the color as text or icon on the canvas, more readable than the base color). `color-accent-fill` is the solid accent of primary buttons and checked checkboxes; `color-accent-text-hover`, `color-accent-text-active` and `color-danger-text-hover` are for text links and danger actions.
 
 | Token | Light | Dark |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ The spacing steps `0`–`8` that the `gap`, `padding` and similar props of the c
 
 ## Corner radius
 
-Corner radius steps. `radius-xs` is for small squares such as checkboxes; it is not part of the theme scale (change it with `tokenOverrides`).
+Corner radius steps. `radius-xs` is for small squares such as checkboxes; it is not part of the theme scale (change it with `tokens`).
 
 | Token | Value |
 | --- | --- |

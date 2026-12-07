@@ -193,7 +193,7 @@ export function States() {
 | `suffix` | `string` | A unit after the value, smaller and in the secondary text color, such as "items" or "ms". | — | No |
 | `delta` | `StatisticDelta` | The change compared with an earlier period: `{ value, period, format?, goodWhen? }`. It is shown with an arrow and a sign (+12.5%), never by color alone; its color is the success color when the change is good, the danger color when it is bad, and the secondary text color with `goodWhen: 'none'` or no change. | — | No |
 | `trend` | `readonly (number \| null)[]` | Recent values, oldest first, drawn as a Sparkline under the value (about 12 points): the history in the de-emphasis color, the current value as an accent dot. | — | No |
-| `loading` | `boolean` | Shows a skeleton in place of the value (and of the change and trend, when given) while the data loads; the size does not change when the data arrives. | — | No |
+| `loading` | `boolean` | Shows a skeleton in place of the value (and of the change and trend, when given) while the data loads; the size does not change when the data arrives. | `false` | No |
 | `size` | `'md' \| 'lg'` | Size of the value: `md` (24 px) for KPI rows, `lg` (32 px) for the main figure of an area. | `'md'` | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.

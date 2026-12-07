@@ -86,9 +86,9 @@ export function DisabledReason() {
 | --- | --- | --- | --- | --- |
 | `icon` | `IconName \| IconComponent` | 图标：图标名，或 Lucide 的 `Plus` 这样的图标组件。 | — | 是 |
 | `label` | `string` | 文字说明：作为提示与读屏名称（必填，图标按钮必须可理解）。 | — | 是 |
-| `variant` | `'ghost' \| 'soft' \| 'accent'` | `accent`：强调色实心（如发送）；`ghost`：透明底（默认）；`soft`：中性填充底。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：sm 用于列表行内，md 用于工具栏，lg 用于输入框旁的主操作（如发送）。 | — | 否 |
-| `tooltip` | `boolean` | 是否显示悬停提示，默认显示。 | — | 否 |
+| `variant` | `'ghost' \| 'soft' \| 'accent'` | `accent`：强调色实心（如发送）；`ghost`：透明底（默认）；`soft`：中性填充底。 | `'ghost'` | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：sm 用于列表行内，md 用于工具栏，lg 用于输入框旁的主操作（如发送）。 | `'md'` | 否 |
+| `tooltip` | `boolean` | 是否显示悬停提示，默认显示。 | `true` | 否 |
 | `active` | `boolean` | 按下态（切换按钮）。 | — | 否 |
 | `disabledReason` | `string` | 禁用原因：`disabled` 时悬停或键盘聚焦显示「说明：原因」，如「没有下载权限」。提供后按钮仍可用 Tab 聚焦（`aria-disabled`），读屏通过 `aria-describedby` 读出原因，点击与回车不生效；即使 `tooltip={false}` 也会显示原因。 | — | 否 |
 

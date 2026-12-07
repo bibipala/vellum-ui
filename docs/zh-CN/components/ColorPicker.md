@@ -87,7 +87,7 @@ export function Disabled() {
 | `showText` | `boolean` | 在色块旁以文字显示取值。 | — | 否 |
 | `disabledAlpha` | `boolean` | 隐藏透明度滑块：颜色总是不透明。 | — | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 色块的尺寸。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 色块的尺寸。 | `'md'` | 否 |
 | `open` | `boolean` | 面板是否打开（受控）。 | — | 否 |
 | `onOpenChange` | `(open: boolean) => void` | 面板打开或关闭时调用。 | — | 否 |
 | `aria-label` | `string` | 内置触发块的读屏名称，默认为内置文本（「颜色」）。用 `children` 自定义触发元素时不使用。 | — | 否 |

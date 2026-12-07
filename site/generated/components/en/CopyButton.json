@@ -22,7 +22,7 @@
       "name": "showLabel",
       "type": "boolean",
       "description": "Shows the label next to the icon (a Button); by default only the icon is shown (an IconButton with a\ntooltip).",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

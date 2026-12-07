@@ -37,6 +37,7 @@ export interface SparklineProps extends Pick<BaseProps, 'testId'> {
   /**
    * Fills the area under the line with a wash of the line color (about 10% opacity).
    * @zh 在线下方填充线的颜色（约 10% 不透明度）。
+   * @default false
    */
   readonly area?: boolean
   /**

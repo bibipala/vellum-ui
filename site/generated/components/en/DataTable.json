@@ -57,7 +57,7 @@
       "name": "selectable",
       "type": "boolean",
       "description": "Adds a selection column with a checkbox in each row and a \"select all\" checkbox in the header.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -99,7 +99,7 @@
       "name": "columnSettings",
       "type": "boolean",
       "description": "Shows the column settings button on the right of the toolbar: users can show and hide columns, change their\norder, pin them, and restore the defaults.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -300,7 +300,7 @@
           "name": "defaultHidden",
           "type": "boolean",
           "description": "Hidden at first; users can show it in the column settings.",
-          "default": null,
+          "default": "false",
           "required": false
         },
         {

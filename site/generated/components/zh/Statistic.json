@@ -57,7 +57,7 @@
       "name": "loading",
       "type": "boolean",
       "description": "数据加载时，数值（以及传入的增减与趋势）的位置显示骨架；数据到来时尺寸不变。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

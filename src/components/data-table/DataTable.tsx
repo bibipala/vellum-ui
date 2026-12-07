@@ -128,6 +128,7 @@ export interface DataTableColumn<T> {
   /**
    * Hidden at first; users can show it in the column settings.
    * @zh 默认隐藏；用户可以在列设置中显示。
+   * @default false
    */
   readonly defaultHidden?: boolean
   /**
@@ -192,6 +193,7 @@ export interface DataTableProps<T> extends Pick<BaseProps, 'testId'> {
   /**
    * Adds a selection column with a checkbox in each row and a "select all" checkbox in the header.
    * @zh 增加选择列：每行一个复选框，表头一个「全选」复选框。
+   * @default false
    */
   readonly selectable?: boolean
   /**
@@ -229,6 +231,7 @@ export interface DataTableProps<T> extends Pick<BaseProps, 'testId'> {
    * Shows the column settings button on the right of the toolbar: users can show and hide columns, change their
    * order, pin them, and restore the defaults.
    * @zh 在工具栏右侧显示「列设置」按钮：用户可以显示、隐藏列，调整顺序，固定列，恢复默认。
+   * @default false
    */
   readonly columnSettings?: boolean
   /**

@@ -275,14 +275,14 @@ export function Conversation() {
 | `defaultValue` | `string` | Initial text (uncontrolled); the text is cleared after each submission. | — | No |
 | `onChange` | `(value: string) => void` | Called when the text changes. | — | No |
 | `onSubmit` | `(message: PromptInputSubmit) => void` | Called with the text and the files when `Enter` or the send button is pressed. Not called while `generating`, while disabled, or when there is neither text nor a file. | — | No |
-| `generating` | `boolean` | A reply is being generated: the send button turns into "Stop generating" (`onStop`, also on `Esc`) and `Enter` does not submit. Typing is still possible. | — | No |
+| `generating` | `boolean` | A reply is being generated: the send button turns into "Stop generating" (`onStop`, also on `Esc`) and `Enter` does not submit. Typing is still possible. | `false` | No |
 | `onStop` | `() => void` | Called when the stop button or `Esc` is pressed while `generating`. | — | No |
 | `placeholder` | `string` | Placeholder; "Type a message" by default. | — | No |
 | `aria-label` | `string` | Accessible name of the text field; "Message" by default. | — | No |
 | `disabled` | `boolean` | Disables typing, attaching and sending. | — | No |
 | `disabledReason` | `string` | Disabled reason, shown on hover or keyboard focus while `disabled` (as on Button). With a reason, the text field can still be focused (`aria-disabled`, read-only) and screen readers read the reason. | — | No |
 | `maxRows` | `number` | Maximum number of visible lines; longer text scrolls inside the field. | `8` | No |
-| `allowFiles` | `boolean` | Allows attaching files: the attach button, dropping files on the field and pasting files. | — | No |
+| `allowFiles` | `boolean` | Allows attaching files: the attach button, dropping files on the field and pasting files. | `false` | No |
 | `files` | `readonly File[]` | The attached files (controlled). | — | No |
 | `defaultFiles` | `readonly File[]` | Initial files (uncontrolled); the files are cleared after each submission. | — | No |
 | `onFilesChange` | `(files: readonly File[]) => void` | Called when files are added or removed. | — | No |

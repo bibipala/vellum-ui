@@ -13,10 +13,10 @@ export const Basic: StoryObj = {
   parameters: { example: { name: 'Basic' } },
   render: () => <ex.Basic />,
 }
-export const StringMode: StoryObj = {
+export const Decimal: StoryObj = {
   name: 'Exact values',
-  parameters: { example: { name: 'StringMode' } },
-  render: () => <ex.StringMode />,
+  parameters: { example: { name: 'Decimal' } },
+  render: () => <ex.Decimal />,
 }
 export const InSetting: StoryObj = {
   name: 'In a setting',

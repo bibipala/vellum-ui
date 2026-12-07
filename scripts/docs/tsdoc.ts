@@ -127,12 +127,33 @@ export function signatureNodes(decl: ts.Declaration): ts.Node[] {
 }
 
 /**
- * 命名空间导出（`export * as primitives from './tokens/primitive.ts'`）的说明：模块文件开头的 TSDoc。它挂在文件的
- * 第一条语句上，带 `@group` 时才算模块的说明（否则是第一条语句自己的说明）。
+ * 命名空间导出（`export * as primitives from './tokens/primitive.ts'`）的说明：模块文件开头的 TSDoc。
+ * 即使文件开头有多条 import（或格式化工具重排了 import 的顺序），或者模块说明前还有许可证等其他注释，
+ * 也能找到带 `@group` 的模块级 JSDoc；不会误取后续导出声明自己的文档。
  */
 export function moduleDoc(sf: ts.SourceFile): { doc: DocText; group: string | null } | null {
-  const first = sf.statements[0]
-  const jsdoc = first ? ts.getJSDocCommentsAndTags(first).find(ts.isJSDoc) : undefined
+  const candidates: ts.JSDoc[] = []
+  for (let i = 0; i < sf.statements.length; i++) {
+    const st = sf.statements[i]
+    if (!st) continue
+    const jsdocs = ts.getJSDocCommentsAndTags(st).filter(ts.isJSDoc)
+    if (i === 0 || ts.isImportDeclaration(st)) {
+      candidates.push(...jsdocs)
+      if (!ts.isImportDeclaration(st)) break
+      continue
+    }
+    // 第一条非 import 语句：若前面有多个 JSDoc 块，较早的块是独立的模块说明；
+    // 若非导出语句，或最后一个 JSDoc 与语句之间有空行，同样视为模块说明。
+    const exported =
+      ts.canHaveModifiers(st) &&
+      ts.getModifiers(st)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    const last = jsdocs.at(-1)
+    const detached =
+      last !== undefined && /\n[ \t]*\n/.test(sf.text.slice(last.end, st.getStart(sf)))
+    candidates.push(...(exported && !detached ? jsdocs.slice(0, -1) : jsdocs))
+    break
+  }
+  const jsdoc = candidates.find((j) => j.tags?.some((t) => t.tagName.text === 'group'))
   const tag = (name: string) => jsdoc?.tags?.find((t) => t.tagName.text === name)
   const group = tag('group')
   if (!jsdoc || !group) return null
@@ -176,9 +197,9 @@ export function valueSignature(
     const heritage = decl.heritageClauses?.map((h) => h.getText()).join(' ')
     const ctor = decl.members.find(ts.isConstructorDeclaration)
     const head = `class ${name}${typeParamsText(decl.typeParameters)}${heritage ? ` ${heritage}` : ''}`
-    return ctor
-      ? `${head}\nnew ${signatureText(checker, name, ctor).replace(/: [^:]*$/, '')}`
-      : head
+    if (!ctor) return head
+    const params = ctor.parameters.map((p) => paramText(checker, p)).join(', ')
+    return `${head}\nnew ${name}(${params})`
   }
   if (ts.isVariableDeclaration(decl)) {
     const init = decl.initializer

@@ -52,8 +52,8 @@ export function Basic() {
 
 ### Checking several nodes
 
-`treeCheckable` checks several nodes; with `showCheckedStrategy={TreeSelect.SHOW_PARENT}`, only the parent is
-filled in when all of its children are checked.
+`multiple` with `checkable` checks several nodes; with `showChecked="parent"`, only the parent is filled in when
+all of its children are checked.
 
 ```tsx
 import { TreeSelect } from 'vellum-ui'

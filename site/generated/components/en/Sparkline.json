@@ -22,7 +22,7 @@
       "name": "area",
       "type": "boolean",
       "description": "Fills the area under the line with a wash of the line color (about 10% opacity).",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

@@ -36,14 +36,14 @@
       "name": "stacked",
       "type": "boolean",
       "description": "堆叠：每个类别一根柱，柱端是总和；否则各系列并排分组。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
       "name": "showValues",
       "type": "boolean",
       "description": "在柱端写出数值（堆叠时为总和）。放不下的不写，仍可在提示与表格中读到。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -99,7 +99,7 @@
       "name": "loading",
       "type": "boolean",
       "description": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -134,7 +134,7 @@
       "name": "plain",
       "type": "boolean",
       "description": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。",
-      "default": null,
+      "default": "false",
       "required": false
     }
   ],

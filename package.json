@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "license": "MIT",
-  "description": "A React component library on top of Ant Design: design tokens, a runtime theme engine (light / dark, accent, density) and built-in interaction guidelines.",
+  "description": "A React component library on top of Ant Design: design tokens, a runtime theme engine (light / dark, accent) and built-in interaction guidelines.",
   "keywords": [
     "react",
     "react-components",
@@ -52,7 +52,6 @@
     "dist",
     "docs",
     "examples",
-    "stories/sample.ts",
     "llms.txt",
     "README.md",
     "README.zh-CN.md",
@@ -93,7 +92,7 @@
   "scripts": {
     "build": "node scripts/build.ts",
     "prepack": "node scripts/build.ts",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.build.json --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "pnpm test:node && pnpm test:browser",
@@ -107,7 +106,6 @@
     "site:dev": "vite --config site/vite.config.ts",
     "site:build": "vite build --config site/vite.config.ts",
     "site:preview": "vite preview --config site/vite.config.ts",
-    "screenshots": "node scripts/screenshot-themes.ts",
     "visual:shoot": "node scripts/visual-snapshots.ts shoot",
     "visual:diff": "node scripts/visual-snapshots.ts diff",
     "docs:gen": "node scripts/docs-gen.ts",

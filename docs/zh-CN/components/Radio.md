@@ -83,7 +83,7 @@ export function Buttons() {
 | `onChange` | `(value: V) => void` | 选中的选项变化时调用，参数是新选中的选项的值。 | — | 否 |
 | `disabled` | `boolean` | 禁用全部选项。 | — | 否 |
 | `variant` | `'default' \| 'button'` | 以按钮的样式显示 `options`（与 Radio.Button 相同）。切换视图优先用 Segmented。 | `'default'` | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 按钮样式的选项的尺寸。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 按钮样式的选项的尺寸。 | `'md'` | 否 |
 | `name` | `string` | 原生单选框的 name，用于表单提交。 | — | 否 |
 | `children` | `ReactNode` | 不用 `options` 时，作为子元素的 Radio 或 Radio.Button。 | — | 否 |
 

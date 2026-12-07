@@ -31,13 +31,13 @@ export function Basic() {
 
 ### Exact values
 
-Use `stringMode` for amounts and quantities: the value is passed as a string and never goes through
+Use `decimal` for amounts and quantities: the value is passed as a decimal string and never goes through
 floating-point numbers.
 
 ```tsx
 import { InputNumber } from 'vellum-ui'
 
-export function StringMode() {
+export function Decimal() {
   return <InputNumber decimal step="0.01" min="0" defaultValue="1280.50" />
 }
 ```
@@ -73,7 +73,7 @@ export function InSetting() {
 | `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
 | `suffix` | `ReactNode` | Content after the number, inside the field, such as a unit. The field grows by the width of the suffix, so the number keeps the room it has without one. | — | No |
-| `block` | `boolean` | Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a number of about eight digits and its suffix. | — | No |
+| `block` | `boolean` | Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a number of about eight digits and its suffix. | `false` | No |
 | `ref` | `Ref<InputNumberRef>` | Handle of the field. | — | No |
 
 Also accepts the attributes of the native element (`InputHTMLAttributes`), such as `disabled` and `onClick`.
@@ -113,7 +113,7 @@ never goes through floating point.
 | `onChange` | `(value: string \| null) => void` | Called with the new value as a decimal string; `null` when the field is emptied. | — | No |
 | `min` | `string` | Smallest value, as a decimal string. | — | No |
 | `max` | `string` | Largest value, as a decimal string. | — | No |
-| `step` | `string` | Step, as a decimal string such as `"0.01"`. | — | No |
+| `step` | `string` | Step, as a decimal string such as `"0.01"`. | `'1'` | No |
 
 ## Types
 

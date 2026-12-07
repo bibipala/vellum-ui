@@ -415,7 +415,7 @@
     {
       "name": "Checkable",
       "title": "Checking several nodes",
-      "description": "`treeCheckable` checks several nodes; with `showCheckedStrategy={TreeSelect.SHOW_PARENT}`, only the parent is\nfilled in when all of its children are checked.",
+      "description": "`multiple` with `checkable` checks several nodes; with `showChecked=\"parent\"`, only the parent is filled in when\nall of its children are checked.",
       "section": "Variants"
     }
   ],

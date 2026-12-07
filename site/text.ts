@@ -41,8 +41,6 @@ const en = {
   searchEmpty: 'No pages match',
   language: 'Language',
   appearance: 'Appearance',
-  toDark: 'Switch to dark mode',
-  toLight: 'Switch to light mode',
   onThisPage: 'On this page',
   pager: 'Previous and next pages',
   previous: 'Previous',
@@ -71,6 +69,7 @@ const en = {
           .map(([entry, names]) => `${listEn(names)} with \`import type { … } from '${entry}'\``)
           .join(', and ')}.`,
   values: 'Values',
+  valuesOn: (n: number): readonly [string, string] => [`${n} values, listed on the `, ' page.'],
   colName: 'Prop',
   colOption: 'Option',
   colField: 'Field',
@@ -125,8 +124,6 @@ const zh: SiteText = {
   searchEmpty: '没有匹配的页面',
   language: '语言',
   appearance: '外观',
-  toDark: '切换到深色模式',
-  toLight: '切换到浅色模式',
   onThisPage: '本页目录',
   pager: '上一页与下一页',
   previous: '上一页',
@@ -156,6 +153,7 @@ const zh: SiteText = {
           )
           .join('，')}。`,
   values: '取值',
+  valuesOn: (n: number): readonly [string, string] => [`共 ${n} 个取值，列在 `, ' 页中。'],
   colName: '属性',
   colOption: '选项',
   colField: '字段',

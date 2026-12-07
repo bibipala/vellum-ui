@@ -98,8 +98,8 @@ export function Language() {
 | --- | --- | --- | --- | --- |
 | `code` | `string` | Code text; convert objects with `JSON.stringify(value, null, 2)` first. | — | Yes |
 | `maxHeight` | `'sm' \| 'md' \| 'lg' \| 'none'` | Maximum height step: `sm` 160 px, `md` 320 px, `lg` 560 px; `none` for no limit. | `'md'` | No |
-| `wrap` | `boolean` | Wraps long lines (by default they scroll horizontally). | — | No |
-| `copyable` | `boolean` | Shows a copy button (CopyButton) in the top right corner that copies `code`. The code leaves room for the button, so the button does not cover the end of the first lines. | — | No |
+| `wrap` | `boolean` | Wraps long lines (by default they scroll horizontally). | `false` | No |
+| `copyable` | `boolean` | Shows a copy button (CopyButton) in the top right corner that copies `code`. The code leaves room for the button, so the button does not cover the end of the first lines. | `false` | No |
 | `language` | `string` | Name of the language, such as `ts` or `json`, shown in a header row above the code (with the copy button of `copyable` on the right). It is only a label: the code is not highlighted. | — | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.

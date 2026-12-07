@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Button, Lightbox } from 'vellum-ui'
-import { sampleImages } from '../stories/sample.ts'
+import { sampleImages } from './_sample.ts'
 
 /**
  * Basic usage

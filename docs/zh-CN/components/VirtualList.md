@@ -46,8 +46,8 @@ export function Basic() {
 | `items` | `readonly T[]` | 数据。 | — | 是 |
 | `getKey` | `(item: T, index: number) => string` | 行的稳定键（如消息 ID）。 | — | 是 |
 | `renderItem` | `(item: T, index: number) => ReactNode` | 渲染一行。 | — | 是 |
-| `estimateSize` | `number` | 估计行高（像素），默认 48。 | — | 否 |
-| `overscan` | `number` | 可视区域外额外渲染的行数，默认 6。 | — | 否 |
+| `estimateSize` | `number` | 估计行高（像素），默认 48。 | `48` | 否 |
+| `overscan` | `number` | 可视区域外额外渲染的行数，默认 6。 | `6` | 否 |
 | `onReachStart` | `() => void` | 滚动到顶部附近时回调（加载更早的数据）。 | — | 否 |
 | `onReachEnd` | `() => void` | 滚动到底部附近时回调。 | — | 否 |
 | `empty` | `ReactNode` | 内容为空时显示。 | — | 否 |

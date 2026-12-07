@@ -90,9 +90,9 @@ export function DisabledReason() {
 | --- | --- | --- | --- | --- |
 | `icon` | `IconName \| IconComponent` | Icon: a name, or an icon component such as Lucide's `Plus`. | — | Yes |
 | `label` | `string` | Text label, used as the tooltip and the accessible name (required: an icon button must be understandable). | — | Yes |
-| `variant` | `'ghost' \| 'soft' \| 'accent'` | `accent`: solid accent color (such as Send); `ghost`: transparent background (default); `soft`: neutral fill. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` inside list items, `md` in toolbars, `lg` for the primary action next to an input (such as Send). | — | No |
-| `tooltip` | `boolean` | Whether to show the tooltip on hover; shown by default. | — | No |
+| `variant` | `'ghost' \| 'soft' \| 'accent'` | `accent`: solid accent color (such as Send); `ghost`: transparent background (default); `soft`: neutral fill. | `'ghost'` | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` inside list items, `md` in toolbars, `lg` for the primary action next to an input (such as Send). | `'md'` | No |
+| `tooltip` | `boolean` | Whether to show the tooltip on hover; shown by default. | `true` | No |
 | `active` | `boolean` | Pressed state (for toggle buttons). | — | No |
 | `disabledReason` | `string` | Disabled reason: while `disabled`, hover or keyboard focus shows "label: reason", such as "You don't have permission to download". With a reason, the button can still be focused with `Tab` (`aria-disabled`), screen readers read the reason through `aria-describedby`, and clicks and `Enter` have no effect; the reason is shown even with `tooltip={false}`. | — | No |
 

@@ -37,8 +37,8 @@ export const TOKEN_SECTIONS: readonly TokenSection[] = [
     id: 'accent',
     title: { en: 'Accent and status colors', zh: '强调色与状态色' },
     intro: {
-      en: 'The single accent color and the status colors (`danger`, `warning`, `success`, `info`), each with derived states: `-hover`, `-active`, `-disabled`, `-subtle` (a light background, such as a selected row) and `-text` (the color as text or icon on the canvas, more readable than the base color). `color-accent-fill` is the solid accent of primary buttons and checked checkboxes.',
-      zh: '唯一的强调色与状态色（`danger`、`warning`、`success`、`info`），各有派生状态：`-hover`、`-active`、`-disabled`、`-subtle`（浅底，如选中的行）与 `-text`（在画布上作为文字或图标时的颜色，比基础色更易读）。`color-accent-fill` 是主按钮、已勾选的复选框用的实心强调色。',
+      en: 'The single accent color and the status colors (`danger`, `warning`, `success`, `info`), each with `-subtle` (a light background, such as a selected row) and `-text` (the color as text or icon on the canvas, more readable than the base color). `color-accent-fill` is the solid accent of primary buttons and checked checkboxes; `color-accent-text-hover`, `color-accent-text-active` and `color-danger-text-hover` are for text links and danger actions.',
+      zh: '唯一的强调色与状态色（`danger`、`warning`、`success`、`info`），各有 `-subtle`（浅底，如选中的行）与 `-text`（在画布上作为文字或图标时的颜色，比基础色更易读）。`color-accent-fill` 是主按钮、已勾选的复选框用的实心强调色；`color-accent-text-hover`、`color-accent-text-active` 与 `color-danger-text-hover` 用于文字链接与危险操作。',
     },
     match: /^color-(accent|danger|warning|success|info)(-|$)/,
     columns: 'mode',
@@ -107,8 +107,8 @@ export const TOKEN_SECTIONS: readonly TokenSection[] = [
     id: 'radius',
     title: { en: 'Corner radius', zh: '圆角' },
     intro: {
-      en: 'Corner radius steps. `radius-xs` is for small squares such as checkboxes; it is not part of the theme scale (change it with `tokenOverrides`).',
-      zh: '圆角档位。`radius-xs` 用于复选框这类小方块，不在主题的 scale 里（用 `tokenOverrides` 修改）。',
+      en: 'Corner radius steps. `radius-xs` is for small squares such as checkboxes; it is not part of the theme scale (change it with `tokens`).',
+      zh: '圆角档位。`radius-xs` 用于复选框这类小方块，不在主题的 scale 里（用 `tokens` 修改）。',
     },
     match: /^radius-/,
     columns: 'single',

@@ -10,6 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { CJK, HAN } from '../scripts/docs.ts'
+import { slugify } from '../site/routes.ts'
 
 const docsDir = fileURLToPath(new URL('../docs/', import.meta.url))
 const LANGS = [
@@ -35,17 +36,9 @@ const read = (lang: string, file: string) =>
 /** 指南中必须有的页面（新增指南时加在这里）。 */
 const GUIDES = ['building-pages.md', 'conventions.md', 'custom-styles.md', 'motion.md']
 
-/** 去掉代码块：其中的 `#`、`[…](…)` 不是标题与链接。 */
-const prose = (md: string) => md.replace(/```[\s\S]*?```/g, '')
-
-/** GitHub 为标题生成的锚点：小写，去掉标点（保留字母、数字、汉字、空格与连字符），空格换成连字符。 */
-const slug = (heading: string) =>
-  heading
-    .trim()
-    .toLowerCase()
-    .replace(/`/g, '')
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .replace(/\s/g, '-')
+/** 去掉代码块（支持 ``` 与 ~~~）：其中的 `#`、`[…](…)` 不是标题与链接。 */
+const prose = (md: string) =>
+  md.replace(/^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[^\n]*$/gm, '')
 
 const headings = (md: string) =>
   [...prose(md).matchAll(/^(#{1,6})\s+(.+)$/gm)].map((m) => ({
@@ -111,7 +104,7 @@ describe('使用指南', () => {
             continue
           }
           if (anchor && target.endsWith('.md')) {
-            const slugs = headings(readFileSync(target, 'utf8')).map((h) => slug(h.text))
+            const slugs = headings(readFileSync(target, 'utf8')).map((h) => slugify(h.text))
             if (!slugs.includes(decodeURIComponent(anchor)))
               problems.push(`${lang.dir}/${f}: ${href}（没有这个标题）`)
           }
@@ -121,10 +114,11 @@ describe('使用指南', () => {
   })
 
   it('能为标题生成 GitHub 的锚点', () => {
-    expect(slug('If you know Ant Design')).toBe('if-you-know-ant-design')
-    expect(slug('如果你熟悉 Ant Design')).toBe('如果你熟悉-ant-design')
-    expect(slug('Clickable custom elements: `data-vl-state`')).toBe(
+    expect(slugify('If you know Ant Design')).toBe('if-you-know-ant-design')
+    expect(slugify('如果你熟悉 Ant Design')).toBe('如果你熟悉-ant-design')
+    expect(slugify('Clickable custom elements: `data-vl-state`')).toBe(
       'clickable-custom-elements-data-vl-state',
     )
+    expect(slugify('snake_case heading')).toBe('snake_case-heading')
   })
 })

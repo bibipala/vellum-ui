@@ -7,9 +7,9 @@
 A text link button: accent-colored text without background or underline, with the font size of its context.
 Use it for actions in table rows (edit, archive), clickable names in lists and "View" on cards.
 
-Compared with Button: `type="text"` on Button is a neutral text button (a background appears on hover) that
+Compared with Button: `variant="text"` on Button is a neutral text button (a background appears on hover) that
 suits toolbars; LinkButton is accent-colored text for actions that appear next to body text or table content.
-Button does not offer antd's `type="link"`; all accent-colored text actions use LinkButton.
+Button has no link variant; all accent-colored text actions use LinkButton.
 
 **Interaction**: the text darkens on hover and darkens further immediately on press (recovering 120 ms after
 release), without scaling or a background; the click area extends 4 px beyond the text on every side; `Tab`

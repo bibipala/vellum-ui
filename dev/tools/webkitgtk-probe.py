@@ -1,7 +1,7 @@
 """Drive WebKitGTK (WebKit2 4.1) on the built docs site and run an async JS function in the page.
 
 Usage: xvfb-run -a python3 -I dev/tools/webkitgtk-probe.py --site DIR --hash '#/en/components/DataTable' --js FILE
-         [--mode light] [--density compact] [--width 1280] [--height 800]
+         [--mode light] [--width 1280] [--height 800]
          [--focus] [--snapshot out.png] [--arg JSON]
 The JS file holds an async arrow function `async (arg) => {...}`; its JSON result is printed on stdout.
 A static server for DIR runs in a thread of this process (only needs loopback).
@@ -24,7 +24,6 @@ p.add_argument('--site', required=True)
 p.add_argument('--hash', required=True)
 p.add_argument('--js', required=True)
 p.add_argument('--mode', default='light')
-p.add_argument('--density', default='comfortable')
 p.add_argument('--width', type=int, default=1280)
 p.add_argument('--height', type=int, default=800)
 p.add_argument('--focus', action='store_true')
@@ -53,7 +52,6 @@ ucm = WebKit2.UserContentManager()
 init = f"""
 try {{
   localStorage.setItem('vellum-ui-docs:color-mode', {json.dumps(a.mode)});
-  localStorage.setItem('vellum-ui-docs:density', {json.dumps(a.density)});
   localStorage.setItem('vellum-ui-docs:lang', 'en');
 }} catch (e) {{}}
 """

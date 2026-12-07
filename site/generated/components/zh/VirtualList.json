@@ -29,14 +29,14 @@
       "name": "estimateSize",
       "type": "number",
       "description": "估计行高（像素），默认 48。",
-      "default": null,
+      "default": "48",
       "required": false
     },
     {
       "name": "overscan",
       "type": "number",
       "description": "可视区域外额外渲染的行数，默认 6。",
-      "default": null,
+      "default": "6",
       "required": false
     },
     {

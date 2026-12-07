@@ -156,7 +156,7 @@ export function ShortcutHelp() {
 | --- | --- | --- | --- | --- |
 | `enabled` | `boolean` | Whether the hotkey is active. A disabled hotkey stays registered (it is still listed by useRegisteredHotkeys, with `enabled: false`) but does not fire. | `true` | No |
 | `preventDefault` | `boolean` | Calls `preventDefault()` on the key event before the handler runs, so the browser does not also act on it (such as `Ctrl+K` focusing the address bar). | `true` | No |
-| `allowInInputs` | `boolean` | Also fires while the focus is in a text input, a text area, a select or an editable area. Off by default, so that typing `?` or `[` in a field does not trigger anything. Keys pressed while an input method is composing text never fire. | — | No |
-| `repeat` | `boolean` | Fires again while the key is held down (auto-repeat), such as moving through a list. Off by default. | — | No |
+| `allowInInputs` | `boolean` | Also fires while the focus is in a text input, a text area, a select or an editable area. Off by default, so that typing `?` or `[` in a field does not trigger anything. Keys pressed while an input method is composing text never fire. | `false` | No |
+| `repeat` | `boolean` | Fires again while the key is held down (auto-repeat), such as moving through a list. Off by default. | `false` | No |
 | `description` | `string` | What the hotkey does, shown in shortcut help. Hotkeys without a description are not listed by useRegisteredHotkeys. | — | No |
 | `scope` | `string` | Scope of the hotkey, used to group the list of registered hotkeys and to detect conflicts: registering the same combination twice in one scope logs a warning in development. | `'global'` | No |

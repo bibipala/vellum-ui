@@ -22,14 +22,14 @@
       "name": "wrap",
       "type": "boolean",
       "description": "长行自动换行（默认横向滚动）。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
       "name": "copyable",
       "type": "boolean",
       "description": "在右上角显示复制按钮（CopyButton），复制 `code`。代码为按钮留出位置，按钮不会盖住前几行的末尾。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

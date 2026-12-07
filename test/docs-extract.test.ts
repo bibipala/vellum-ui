@@ -17,6 +17,8 @@ const DEPENDENCY = 'native-attrs'
 const NATIVE = `
 export interface HTMLAttributes {
   id?: string
+  className?: string
+  style?: Record<string, string>
   onClick?: () => void
 }
 export interface ButtonHTMLAttributes extends HTMLAttributes {
@@ -50,8 +52,6 @@ interface PressOwnProps {
    * @default 'plain'
    */
   readonly variant?: PressVariant
-  /** Kept for internal use; not documented. */
-  readonly className?: string
 }
 
 /** The base interface comes before the more specific one, so the first owner met is not the one to name. */
@@ -553,5 +553,130 @@ describe('documentation extraction (fixtures in memory)', () => {
     ],
   ])('reports %s', (_, files, expected) => {
     expect(extract(files).problems).toEqual(expected)
+  })
+
+  it('reports own className / style declarations while ignoring inherited HTMLAttributes', () => {
+    const withOwnStyle = changed(
+      'src/index.ts',
+      '  readonly variant?: PressVariant\n}',
+      '  readonly variant?: PressVariant\n  readonly className?: string\n  readonly style?: Record<string, string>\n}',
+    )
+    expect(extract(withOwnStyle).problems).toEqual([
+      'Press: 自有属性声明了 className、style，公开组件不接受外部样式，请移除',
+    ])
+  })
+
+  it('recursively reports leaked implementation types in arrays, tuples, callbacks and promises', () => {
+    const implPkg = 'dayjs'
+    const leakedFiles: Readonly<Record<string, string>> = {
+      ...FILES,
+      [`node_modules/${implPkg}/index.d.ts`]: 'export interface Dayjs { readonly year: number }\n',
+      'src/index.ts': `import type { Dayjs } from '${implPkg}'\n${INDEX}\n
+export interface LeakedProps {
+  /**
+   * Dates list.
+   * @zh 日期列表。
+   */
+  readonly dates?: readonly Dayjs[]
+  /**
+   * Date range tuple.
+   * @zh 日期区间。
+   */
+  readonly range?: readonly [Dayjs, Dayjs]
+  /**
+   * Async callback.
+   * @zh 异步回调。
+   */
+  readonly load?: (from: Dayjs) => Promise<Dayjs>
+}
+/**
+ * A leaked component.
+ * @zh 泄漏实现类型的组件。
+ * @category Data
+ * @usage Tests
+ * @usageZh 测试
+ */
+export function Leaked(props: LeakedProps) {
+  return props.dates ?? null
+}
+`,
+      'examples/Leaked.examples.tsx': example(),
+    }
+    expect(extract(leakedFiles).problems).toEqual([
+      'Leaked: 属性的类型来自实现库（dates: Dayjs、range: Dayjs、load: Dayjs），公共接口要用本库的类型（ADR 0021）',
+    ])
+  })
+
+  it('extracts arrow-function hook declarations, module docs after imports, and constructor signatures with colons', () => {
+    const extraFiles: Readonly<Record<string, string>> = {
+      ...FILES,
+      'src/tokens.ts': `import type { PickerTag } from './index.ts'
+
+/**
+ * Token palette module.
+ * @zh 令牌调色板模块。
+ * @group Theme
+ */
+import type { PickedItem } from './index.ts'
+
+export const sampleToken: PickerTag = { text: 'a' }
+export const sampleItem: PickedItem = { id: '1', tags: [sampleToken] }
+`,
+      'src/index.ts': `${INDEX}
+export * as tokenPalette from './tokens.ts'
+
+export interface UseArrowOptions {
+  /**
+   * Initial count.
+   * @zh 初始数量。
+   */
+  readonly count?: number
+}
+
+/**
+ * Arrow hook.
+ * @zh 箭头函数钩子。
+ * @category Data
+ * @usage State
+ * @usageZh 状态
+ */
+export const useArrow = (options: UseArrowOptions = {}): PickerState => ({
+  picked: options.count ? [] : [],
+})
+
+/**
+ * Error with object constructor parameter.
+ * @zh 带对象构造参数的错误类。
+ * @group Utilities
+ */
+export class CustomError extends Error {
+  /**
+   * Error code.
+   * @zh 错误码。
+   */
+  readonly code: number
+  constructor(opts: { code: number; detail: string }) {
+    super(opts.detail)
+    this.code = opts.code
+  }
+}
+`,
+      'examples/useArrow.examples.tsx': example(),
+    }
+    const result = extract(extraFiles)
+    expect(result.problems).toEqual([])
+    const arrow = result.components.find((c) => c.name === 'useArrow')
+    expect(arrow?.signature).toBe('useArrow(options?: UseArrowOptions): PickerState')
+    expect(arrow?.props.map((p) => p.name)).toEqual(['count'])
+    expect(arrow?.types.map((t) => t.name)).toEqual(['PickerState', 'PickedItem', 'PickerTag'])
+    const themeGroup = result.api.find((g) => g.slug === 'theme')
+    expect(themeGroup?.entries.find((e) => e.name === 'tokenPalette')?.summary).toEqual({
+      en: 'Token palette module.',
+      zh: '令牌调色板模块。',
+    })
+    const utilGroup = result.api.find((g) => g.slug === 'utilities')
+    expect(utilGroup?.entries.find((e) => e.name === 'CustomError')?.signature).toBe(
+      'class CustomError extends Error\nnew CustomError(opts: { code: number; detail: string })',
+    )
   })
 })

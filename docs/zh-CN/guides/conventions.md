@@ -8,7 +8,7 @@ vellum-ui 使用独立的公共 API，包括内部基于 Ant Design 实现的组
 
 ### 尺寸：`sm`、`md`、`lg`
 
-控件接收 `size: 'sm' | 'md' | 'lg'`（类型 `ControlSize`）：Button、IconButton、Input 及其变体、InputNumber、Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker、ColorPicker、Radio.Group（按钮样式）、Segmented、Pagination、Descriptions、Progress。省略 `size` 时控件随 ThemeProvider 的密度（舒适或紧凑）变化。表格行内、工具栏、面板标题行中用 `sm`，醒目的表单用 `lg`。
+控件接收 `size: 'sm' | 'md' | 'lg'`（类型 `ControlSize`）：Button、IconButton、Input 及其变体、InputNumber、Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker、ColorPicker、Radio.Group（按钮样式）、Segmented、Pagination、Descriptions、Progress。省略 `size` 时控件默认为 `md`（高 36px）。表格行内、工具栏、面板标题行中用 `sm`，醒目的表单用 `lg`。
 
 有些组件的档位更少：Switch、Steps、CopyButton、Sparkline、EmptyState、ErrorState 取 `sm` 或 `md`；Statistic 取 `md` 或 `lg`。Text 取字号档位（`2xs`、`xs`、`sm`、`md`、`lg`、`xl`）。Avatar 与 Icon 的尺寸是像素数。
 
@@ -39,7 +39,7 @@ vellum-ui 使用独立的公共 API，包括内部基于 Ant Design 实现的组
 | --- | --- |
 | Button | `primary`（每个区域一个）、`default`、`dashed`、`text` |
 | IconButton | `ghost`（默认）、`soft`、`accent` |
-| Input、InputNumber、Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker | `filled`（默认）、`outlined`、`borderless` |
+| Input、Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker | `filled`（默认）、`outlined`、`borderless` |
 | Radio.Group | `default`、`button` |
 | Progress | `line`（默认）、`circle` |
 | PageSkeleton | `list`、`detail`、`split` |
@@ -149,7 +149,7 @@ Tooltip 与 Popconfirm 是非受控的。
   | 组件 | 原生属性来自 | ref |
   | --- | --- | --- |
   | Button | `<button>` | `HTMLButtonElement`（有 `href` 时是 `HTMLAnchorElement`） |
-  | IconButton、LinkButton | `<button>` | |
+  | IconButton、LinkButton | `<button>` | `HTMLButtonElement` |
   | Input、Input.Password、Input.Search | `<input>` | `InputRef`：`focus({ cursor })`、`blur()`、`select()`、`input` |
   | Input.TextArea | `<textarea>` | `TextAreaRef`：`focus()`、`blur()`、`textarea` |
   | InputNumber | `<input>` | `InputNumberRef`：`focus()`、`blur()`、`nativeElement` |
@@ -159,7 +159,7 @@ Tooltip 与 Popconfirm 是非受控的。
   | Checkbox.Group、Radio.Group | `<div>` | |
   | Form | `<form>` | `HTMLFormElement` |
 
-- **复合输入组件**（Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker）只接收 `id`、`aria-label`、`aria-labelledby`、`aria-describedby`、`data-testid`、`autoFocus`、`onFocus`、`onBlur`、`onKeyDown`（类型 `FieldAttributes`）。Select 与 TreeSelect 接收 `SelectRef` 类型的 ref（`focus()`、`blur()`），其他的不接收 ref。
+- **复合输入组件**（Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker）只接收 `id`、`aria-label`、`aria-labelledby`、`aria-describedby`、`testId`（输出为 `data-testid`）、`autoFocus`、`onFocus`、`onBlur`、`onKeyDown`（类型 `FieldAttributes`）。Select 与 TreeSelect 接收 `SelectRef` 类型的 ref（`focus()`、`blur()`），其他的不接收 ref。
 - **布局组件、模式组件与大多数展示组件**（Stack、Page、Panel、DataTable、EmptyState、ListItem、图表等）接收 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 - **弹层与容器**（Modal、Drawer、Dropdown、Tooltip、Popover、Popconfirm、Alert、Descriptions、Tabs、Pagination、Timeline、Steps、Breadcrumb、App、Image）不接收原生属性，也不接收 ref。Drawer 与 Tree 接收 `testId`；Modal 的确认按钮用 `okTestId`，没有标题时用 `aria-label`。测试中按角色与读屏名称查找其他组件，或者用带 `testId` 的 Box 包住它们。
 
@@ -175,7 +175,7 @@ Tooltip 与 Popconfirm 是非受控的。
 
 | Ant Design API | vellum-ui API |
 | --- | --- |
-| `import { … } from 'antd'`、`@ant-design/icons`、`lucide-react` | 全部从 `vellum-ui` 导入；图标按名称引用：`<Icon name="trash" />`，凡是有 `icon` 属性的组件（Button、IconButton、LinkButton、Pill、EmptyState、Avatar、Segmented 的选项、菜单项）都写 `icon="trash"`；也可以用同样的方式传 Lucide 的图标组件（`icon={Trash2}`，见[图标](building-pages.md#图标名称或组件)） |
+| `import { … } from 'antd'`、`@ant-design/icons`、`lucide-react` | 从 `vellum-ui` 导入（图表从 `vellum-ui/charts`，AI 组件从 `vellum-ui/ai`）；图标按名称引用：`<Icon name="trash" />`，凡是有 `icon` 属性的组件（Button、IconButton、LinkButton、Pill、EmptyState、Avatar、Segmented 的选项、菜单项）都写 `icon="trash"`；也可以用同样的方式传 Lucide 的图标组件（`icon={Trash2}`，见[图标](building-pages.md#图标名称或组件)） |
 | `<ConfigProvider theme={…}>` | `<ThemeProvider theme={extendTheme(defaultTheme, { … })}>` |
 | 静态调用 `message.success()`、`Modal.confirm()`；`App.useApp()` | 在 `<App>` 之内用 `useMessage()` 与 `useConfirmDanger()` |
 | `style`、`className`、`classNames`、`styles` | 语义参数；用 Stack、Inline、Grid、Box 排版 |

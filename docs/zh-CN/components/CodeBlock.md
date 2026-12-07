@@ -94,8 +94,8 @@ export function Language() {
 | --- | --- | --- | --- | --- |
 | `code` | `string` | 代码文本；对象请先 `JSON.stringify(value, null, 2)`。 | — | 是 |
 | `maxHeight` | `'sm' \| 'md' \| 'lg' \| 'none'` | 最大高度档位：sm 160px、md 320px、lg 560px；none 不限高。 | `'md'` | 否 |
-| `wrap` | `boolean` | 长行自动换行（默认横向滚动）。 | — | 否 |
-| `copyable` | `boolean` | 在右上角显示复制按钮（CopyButton），复制 `code`。代码为按钮留出位置，按钮不会盖住前几行的末尾。 | — | 否 |
+| `wrap` | `boolean` | 长行自动换行（默认横向滚动）。 | `false` | 否 |
+| `copyable` | `boolean` | 在右上角显示复制按钮（CopyButton），复制 `code`。代码为按钮留出位置，按钮不会盖住前几行的末尾。 | `false` | 否 |
 | `language` | `string` | 语言名称，如 `ts`、`json`，显示在代码上方的标题行中（`copyable` 的复制按钮在同一行右侧）。只是标签，不做语法高亮。 | — | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。

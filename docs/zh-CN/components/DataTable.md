@@ -784,13 +784,13 @@ export function LargeData() {
 | `sort` | `DataTableSort \| null` | 当前排序（受控），不排序时为 `null`。与 `onSortChange` 一起使用，如由服务端排序。 | — | 否 |
 | `defaultSort` | `DataTableSort \| null` | 初始排序（非受控）。 | — | 否 |
 | `onSortChange` | `(sort: DataTableSort \| null) => void` | 点击可排序的表头时调用：不排序 → 升序 → 降序 → 不排序。 | — | 否 |
-| `selectable` | `boolean` | 增加选择列：每行一个复选框，表头一个「全选」复选框。 | — | 否 |
+| `selectable` | `boolean` | 增加选择列：每行一个复选框，表头一个「全选」复选框。 | `false` | 否 |
 | `selectedKeys` | `readonly string[]` | 已选行的键（受控），与 `onSelectionChange` 一起使用。不在 `rows` 中的键（其他页）会保留。 | — | 否 |
 | `defaultSelectedKeys` | `readonly string[]` | 初始选中的行（非受控）。 | — | 否 |
 | `onSelectionChange` | `(keys: readonly string[]) => void` | 选择变化时调用，参数是新的键。 | — | 否 |
 | `isRowSelectable` | `(row: T) => boolean` | 行能否被选择；不能选择的行复选框禁用，「全选」时跳过。这个函数变化时重新判断全部行：内联函数在每次渲染时判断一遍，多数表格没有问题。行很多时传稳定的函数（`useCallback`），在它读取的内容变化时随之变化。 | — | 否 |
 | `rowLabel` | `(row: T) => string` | 行的读屏名称，如标题：复选框读作「选择 Alex Morgan」。省略时用第一列的内容。 | — | 否 |
-| `columnSettings` | `boolean` | 在工具栏右侧显示「列设置」按钮：用户可以显示、隐藏列，调整顺序，固定列，恢复默认。 | — | 否 |
+| `columnSettings` | `boolean` | 在工具栏右侧显示「列设置」按钮：用户可以显示、隐藏列，调整顺序，固定列，恢复默认。 | `false` | 否 |
 | `storageKey` | `string` | 把列宽、顺序、显示与固定保存在本机（`localStorage` 中，键名即此值），下次打开时恢复。键名在应用内要唯一，如 `'files.table'`。保存的数据中已经不存在的列被忽略，新增的列按定义显示。 | — | 否 |
 | `height` | `number` | 表格区域的高度（像素，不含工具栏与表尾）：行在其中滚动，表头吸顶。 | — | 否 |
 | `fill` | `boolean` | 占满父元素的高度（纵向弹性容器或有高度的元素）：行在其中滚动，表头吸顶。 | — | 否 |
@@ -832,7 +832,7 @@ DataTable 的一列。
 | `sortable` | `boolean` | 可以点击表头按这一列排序。只有提供了 `compare` 才在本地排序；否则由使用方（如服务端）根据 `onSortChange` 排序。 | — | 否 |
 | `compare` | `(a: T, b: T) => number` | 本地排序的比较函数（升序；降序自动取反）。提供它就意味着可以排序。它只对 `rows` 中传入的行排序：表格只显示较长列表中的一页时，要先自己对整个列表排序（受控的 `sort` 与 `onSortChange`）再取出这一页，或者在服务端排序。 | — | 否 |
 | `hideable` | `boolean` | 用户能否在列设置中隐藏这一列。主列（如名称）设为 `false`，始终显示。 | `true` | 否 |
-| `defaultHidden` | `boolean` | 默认隐藏；用户可以在列设置中显示。 | — | 否 |
+| `defaultHidden` | `boolean` | 默认隐藏；用户可以在列设置中显示。 | `false` | 否 |
 | `truncate` | `boolean` | 单元格内容超出时省略为一行；只有文字真的被截断时，才用提示显示完整内容。 | — | 否 |
 | `resizable` | `boolean` | 能否拖动表头边缘或用键盘调整列宽。 | `true` | 否 |
 

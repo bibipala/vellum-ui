@@ -108,7 +108,7 @@ export function Truncate() {
 | `mono` | `boolean` | Monospace font: IDs, code, API names, paths. | — | No |
 | `numeric` | `boolean` | Tabular numbers (without changing the font), so that amounts, quantities and times line up vertically. | — | No |
 | `truncate` | `boolean \| 2 \| 3` | Truncates overflowing text: `true` for a single line, a number for the maximum number of lines. | — | No |
-| `overline` | `boolean` | Overline style for group headings (small, secondary color, wider letter spacing). | — | No |
+| `overline` | `boolean` | Overline style for group headings (small, tertiary color, wider letter spacing). | — | No |
 | `as` | `'span' \| 'p' \| 'div' \| 'label' \| 'time' \| 'strong' \| 'code'` | HTML element to render: `p` for paragraphs, `label` for form labels. | `'span'` | No |
 | `htmlFor` | `string` | ID of the associated form control when `as="label"`. | — | No |
 | `dateTime` | `string` | Machine-readable time when `as="time"`. | — | No |

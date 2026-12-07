@@ -14,9 +14,10 @@
  */
 export interface MotionSpring {
   /**
-   * Time of one swing of the spring without damping, in milliseconds: smaller is faster. The duration of the
-   * motion is about 1.3–1.6 times this.
-   * @zh 无阻尼时弹簧摆动一周的时间（毫秒），越小越快。动效的时长约为它的 1.3–1.6 倍。
+   * Time of one swing of the spring without damping, in milliseconds: smaller is faster. Together with `damping`,
+   * it determines how long the spring takes to settle (about 0.9–1.5 times `response` for typical damping in
+   * 0.7–1).
+   * @zh 无阻尼时弹簧摆动一周的时间（毫秒），越小越快。与 `damping` 共同决定落定时长（阻尼在 0.7–1 之间时约为它的 0.9–1.5 倍）。
    */
   readonly response: number
   /**

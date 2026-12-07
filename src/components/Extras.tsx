@@ -43,16 +43,19 @@ export interface IconButtonProps
    * `accent`: solid accent color (such as Send); `ghost`: transparent background (default); `soft`: neutral
    * fill.
    * @zh `accent`：强调色实心（如发送）；`ghost`：透明底（默认）；`soft`：中性填充底。
+   * @default 'ghost'
    */
   readonly variant?: 'ghost' | 'soft' | 'accent'
   /**
    * Size: `sm` inside list items, `md` in toolbars, `lg` for the primary action next to an input (such as Send).
    * @zh 尺寸：sm 用于列表行内，md 用于工具栏，lg 用于输入框旁的主操作（如发送）。
+   * @default 'md'
    */
   readonly size?: 'sm' | 'md' | 'lg'
   /**
    * Whether to show the tooltip on hover; shown by default.
    * @zh 是否显示悬停提示，默认显示。
+   * @default true
    */
   readonly tooltip?: boolean
   /**
@@ -199,9 +202,9 @@ export interface LinkButtonProps
  * A text link button: accent-colored text without background or underline, with the font size of its context.
  * Use it for actions in table rows (edit, archive), clickable names in lists and "View" on cards.
  *
- * Compared with Button: `type="text"` on Button is a neutral text button (a background appears on hover) that
+ * Compared with Button: `variant="text"` on Button is a neutral text button (a background appears on hover) that
  * suits toolbars; LinkButton is accent-colored text for actions that appear next to body text or table content.
- * Button does not offer antd's `type="link"`; all accent-colored text actions use LinkButton.
+ * Button has no link variant; all accent-colored text actions use LinkButton.
  *
  * **Interaction**: the text darkens on hover and darkens further immediately on press (recovering 120 ms after
  * release), without scaling or a background; the click area extends 4 px beyond the text on every side; `Tab`
@@ -210,8 +213,8 @@ export interface LinkButtonProps
  * @zh 文字链接按钮：强调色文字、无底色、无下划线，字号跟随所在位置。用于表格行内操作（编辑、归档）、
  * 列表中可点击的名称、卡片上的「查看」。
  *
- * 与 Button 的区别：Button 的 `type="text"` 是中性色的文字按钮（悬停出现底色），适合工具栏；
- * LinkButton 是强调色文字，适合与正文、表格内容并排出现的操作。Button 不再提供 antd 的 `type="link"`，
+ * 与 Button 的区别：Button 的 `variant="text"` 是中性色的文字按钮（悬停出现底色），适合工具栏；
+ * LinkButton 是强调色文字，适合与正文、表格内容并排出现的操作。Button 不提供链接外观，
  * 强调色的文字操作统一用 LinkButton。
  *
  * **交互**：悬停文字加深、按下立即再加深（松开 120ms 恢复），不缩放、不出现底色；点击区域比文字四周各大 4px；

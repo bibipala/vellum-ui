@@ -92,10 +92,10 @@ export function Empty() {
 | --- | --- | --- | --- | --- |
 | `items` | `readonly ImageGridItem[]` | 图片列表。 | — | 是 |
 | `onOpen` | `(index: number, item: ImageGridItem) => void` | 点击或回车打开某一项，通常在 FilePreview 或 Lightbox 中打开（条目标识相同时，图片从格子中飞出、关闭时飞回）。 | — | 否 |
-| `overscan` | `number` | 预渲染的视口外行数，默认 3。 | — | 否 |
+| `overscan` | `number` | 预渲染的视口外行数，默认 3。 | `3` | 否 |
 | `onHover` | `(index: number, item: ImageGridItem) => void` | 鼠标悬停或获得焦点时调用，可用来预取大图或提前准备拖拽数据。 | — | 否 |
 | `onTileDragStart` | `(index: number, item: ImageGridItem, event: DragEvent) => void` | 设置后格子可拖动，在 dragstart 中回调（在这里写入拖拽数据或发起自定义拖拽）。 | — | 否 |
-| `captionPlacement` | `'below' \| 'overlay'` | 说明文字的位置：`below`（默认）在格子下方；`overlay` 悬停时以渐变浮层叠在图片底部，网格更干净、图片更突出（浮层使用中性的看图背景令牌）。 | — | 否 |
+| `captionPlacement` | `'below' \| 'overlay'` | 说明文字的位置：`below`（默认）在格子下方；`overlay` 悬停时以渐变浮层叠在图片底部，网格更干净、图片更突出（浮层使用中性的看图背景令牌）。 | `'below'` | 否 |
 | `selectedIds` | `ReadonlySet<string>` | 选中的格子 ID（显示强调色选中环）。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。

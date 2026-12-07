@@ -53,7 +53,12 @@ export function checkPacked(manifest: ReleaseManifest, hasFile: (file: string) =
     assert.equal(manifest.exports?.[`./${style}.css`], `./dist/${style}.css`)
   }
   for (const file of [
-    ...PACKED_ENTRIES.flatMap(([, file]) => [`dist/${file}.js`, `dist/${file}.d.ts`]),
+    ...PACKED_ENTRIES.flatMap(([, file]) => [
+      `dist/${file}.js`,
+      `dist/${file}.js.map`,
+      `dist/${file}.d.ts`,
+      `dist/${file}.d.ts.map`,
+    ]),
     ...PACKED_STYLES.map((style) => `dist/${style}.css`),
     'llms.txt',
     'docs/components.json',
@@ -62,8 +67,8 @@ export function checkPacked(manifest: ReleaseManifest, hasFile: (file: string) =
     'examples/Image.examples.tsx',
     'examples/ImageGrid.examples.tsx',
     'examples/Lightbox.examples.tsx',
+    'examples/_sample.ts',
     'examples/_stream.ts',
-    'stories/sample.ts',
     'LICENSE',
   ])
     assert(hasFile(file), `Missing packed file: ${file}`)

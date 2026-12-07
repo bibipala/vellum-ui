@@ -31,12 +31,12 @@ export function InSetting() {
 
 /**
  * Exact values
- * Use `stringMode` for amounts and quantities: the value is passed as a string and never goes through
+ * Use `decimal` for amounts and quantities: the value is passed as a decimal string and never goes through
  * floating-point numbers.
  * @zh 精确数值
- * 金额、数量用 `stringMode`，值以字符串传递，不经过浮点。
+ * 金额、数量用 `decimal`，值以十进制字符串传递，不经过浮点。
  * @section Variants
  */
-export function StringMode() {
+export function Decimal() {
   return <InputNumber decimal step="0.01" min="0" defaultValue="1280.50" />
 }

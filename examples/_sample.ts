@@ -1,4 +1,4 @@
-/** 示例与 Storybook 用的占位图：程序生成的 SVG，不含任何真实图片。 */
+/** Placeholder images for examples and Storybook: procedurally generated SVGs with no real photos. */
 export interface SampleImage {
   readonly id: string
   readonly src: string
@@ -21,7 +21,7 @@ export function sampleImages(count: number): SampleImage[] {
   })
 }
 
-/** 示例用的文件：不同宽高比的图片，以及 JSON、Markdown、日志、表格与一个不能预览的 PDF。 */
+/** Sample files for examples: images with varied aspect ratios, plus JSON, Markdown, a log file and an unpreviewable PDF. */
 export interface SampleFile {
   readonly id: string
   readonly name: string

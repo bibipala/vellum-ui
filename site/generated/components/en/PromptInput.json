@@ -36,7 +36,7 @@
       "name": "generating",
       "type": "boolean",
       "description": "A reply is being generated: the send button turns into \"Stop generating\" (`onStop`, also on `Esc`) and\n`Enter` does not submit. Typing is still possible.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -85,7 +85,7 @@
       "name": "allowFiles",
       "type": "boolean",
       "description": "Allows attaching files: the attach button, dropping files on the field and pasting files.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

@@ -153,8 +153,8 @@ function typecheck(dir: string, file: string): void {
       config,
       JSON.stringify({
         compilerOptions: {
-          target: 'ES2022',
-          lib: ['ES2022', 'DOM', 'DOM.Iterable'],
+          target: 'ES2023',
+          lib: ['ES2023', 'DOM', 'DOM.Iterable'],
           module: resolution === 'NodeNext' ? 'NodeNext' : 'ESNext',
           moduleResolution: resolution,
           jsx: 'react-jsx',
@@ -190,7 +190,7 @@ async function bundle(dir: string, file: string, out: string, quiet = false) {
     logLevel: quiet ? 'silent' : 'warn',
     build: {
       outDir: path.join(dir, out),
-      target: 'es2022',
+      target: 'es2023',
       minify: false,
       rolldownOptions: {
         input: path.join(dir, file),
@@ -263,9 +263,10 @@ try {
   const css = (name: string) => readFileSync(path.join(packedRoot, 'dist', `${name}.css`), 'utf8')
   assert.equal(
     css('styles'),
-    css('core') + css('charts') + css('ai'),
-    'styles.css 不等于 core.css、charts.css、ai.css 依次合并',
+    '@import "./core.css";\n@import "./charts.css";\n@import "./ai.css";\n',
+    'styles.css 应通过 @import 引用 core.css、charts.css、ai.css',
   )
+  for (const name of ['core', 'charts', 'ai']) assert(css(name).length > 0, `${name}.css 不能为空`)
 
   // —— 只用核心入口：可选依赖不安装 ——
   const consumerRequire = createRequire(path.join(temp, 'package.json'))
@@ -368,6 +369,13 @@ createRoot(container).render(
   typecheck(temp, 'full.tsx')
   const full = await bundle(temp, 'full.tsx', 'bundle-full')
   assert(full.css > 0, '全部入口时没有输出样式')
+  // 验证 styles.css 的相对 @import 可以由使用方打包器解析出完整样式
+  writeFileSync(path.join(temp, 'styles-entry.ts'), "import 'vellum-ui/styles.css'\n")
+  const stylesBundle = await bundle(temp, 'styles-entry.ts', 'bundle-styles')
+  assert(
+    stylesBundle.css > core.css,
+    '导入 vellum-ui/styles.css 未通过 @import 解析出 charts.css 与 ai.css',
+  )
   assert(
     full.chunks.some((chunk) => chunk.dynamicImports.length > 0),
     '没有输出懒加载引用',

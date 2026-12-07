@@ -45,6 +45,7 @@ export interface CopyButtonProps extends Pick<BaseProps, 'testId'> {
    * Shows the label next to the icon (a Button); by default only the icon is shown (an IconButton with a
    * tooltip).
    * @zh 在图标旁显示文字（Button 外观）；默认只显示图标（带提示的 IconButton 外观）。
+   * @default false
    */
   readonly showLabel?: boolean
   /**

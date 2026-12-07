@@ -14,7 +14,13 @@ usually come in a new major version, but a minor version can contain them too: e
 - AI (`safeLink`, `safeImageSrc`, `hostOf`): reject backslash protocol-relative URL bypasses (`/\evil.com`, `\/evil.com`, `\\evil.com`) and ASCII control characters, validating parsed origins against WHATWG URL resolution so untrusted AI links cannot navigate the host window or bypass image allowlists.
 - Upload: filter unsafe URL schemes (`javascript:`, `data:`, `vbscript:`) on file links.
 
+### Changed
+
+- Packaging: strip bilingual JSDoc comments from emitted runtime `dist/**/*.js` (full TSDoc stays in `dist/**/*.d.ts`), emit JS sourcemaps and `.d.ts.map` declaration maps, replace the duplicated 223 KB `dist/styles.css` with `@import` of `core.css`, `charts.css` and `ai.css`, move `stories/sample.ts` to `examples/_sample.ts`, drop unused `docs/assets/themes/` PNGs, and align build target to `es2023`.
+
 ### Fixed
+
+- Documentation & site: remove stale compact-density and 0.x prop references across READMEs, guides, examples, `tokens.md` and `llms.txt`; fix `llms.txt` `lucide-react` import guidance, `README.zh-CN.md` migration anchor, `MIGRATION.md` heading hierarchy, and add 37 missing `@default` annotations; fix the documentation site's live `onColorModeChange` wiring, remove the duplicate top-bar color-mode button, preserve anchors on redirect, clear stale anchors on language switch, exclude `[data-toc-skip]` headings, deduplicate TOC slugs/keys, collapse long `IconName` value lists on component pages, fix static-member `Modes` heading levels, add `CHANGELOG.md`/`CONTRIBUTING.md` static files, and fix mobile top-bar overflow and TOC clipping.
 
 - CSS & layout: scope `[data-grow]` and `[data-scroll]` in `layout.module.css` so they no longer leak globally; add `box-sizing: border-box` to AppShell header/sidebar, CountBadge, ringed Avatar, CodeBlock header and Center; add list reset for `<Grid as="ul"|"ol">`; stop `Box` from dropping horizontal padding when clearing `paddingX`/`paddingY`; declare `@layer vellum-defaults, antd;` explicitly and fix state-layer specificity, dark-mode ColorPicker active background, pagination focus-visible selector, and View Transitions reduced-motion attribute support.
 - Hotkeys & focus: fix `useHotkeys` LIFO precedence when `enabled` toggles `false -> true`, innermost-first dispatch for nested `HotkeysProvider`, non-QWERTY layouts (`e.code` fallback only when `e.key` is not ASCII alphanumeric), `splitCombo` for `' '` and empty lists, explicit `shift` on symbol combos, browser ESM `process` guard, and WebKitGTK post-`compositionend` IME `Enter` protection; fix `FocusScope` / `focus.ts` for media controls, radio groups, positive `tabIndex`, `role="alertdialog"`, and antd popup Tab closing.

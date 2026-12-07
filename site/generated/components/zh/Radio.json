@@ -88,7 +88,7 @@
           "name": "size",
           "type": "'sm' | 'md' | 'lg'",
           "description": "按钮样式的选项的尺寸。",
-          "default": null,
+          "default": "'md'",
           "required": false
         },
         {

@@ -12,7 +12,7 @@ const EMPTY: readonly never[] = Object.freeze([])
 /** antd 的尺寸名称。本库对外统一用 `sm` / `md` / `lg`（ADR 0021），在这里换算。 */
 type AntSize = 'small' | 'middle' | 'large'
 
-/** 把本库的尺寸换算为 antd 的尺寸；省略时交给 antd 的默认值（随 ThemeProvider 的组件尺寸）。 */
+/** 把本库的尺寸换算为 antd 的尺寸；省略时交给 antd 的默认值（`middle`，即 `md`）。 */
 export function toAntSize(size: 'sm' | 'md' | 'lg' | undefined): AntSize | undefined {
   return size === 'sm' ? 'small' : size === 'lg' ? 'large' : size === 'md' ? 'middle' : undefined
 }

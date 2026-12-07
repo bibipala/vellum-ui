@@ -18,6 +18,7 @@ import {
   css,
   expectFocusRing,
   focused,
+  MOD_KEY,
   page,
   parkPointer,
   pseudo,
@@ -443,7 +444,7 @@ describe('InlineEdit：数字', () => {
     await userEvent.click(display('Price'))
     await userEvent.keyboard('-1{Enter}')
     expect(page.getByRole('alert').element().textContent).toBe('Enter a number of at least 0')
-    await userEvent.keyboard('{Control>}a{/Control}1250.5{Enter}')
+    await userEvent.keyboard(`{${MOD_KEY}>}a{/${MOD_KEY}}1250.5{Enter}`)
     expect(onSave).not.toHaveBeenCalled()
     expect(stateOf()).toBe('view')
     await userEvent.click(display('Price'))
@@ -501,7 +502,7 @@ describe('InlineEdit：数字', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith('12')
     expect(shownText()).toBe('12.00')
     await userEvent.click(display('Amount'))
-    await userEvent.keyboard('{Control>}a{/Control}12345678901234567890.12{Enter}')
+    await userEvent.keyboard(`{${MOD_KEY}>}a{/${MOD_KEY}}12345678901234567890.12{Enter}`)
     // 作为 number 会变成 12345678901234567000
     expect(onSave).toHaveBeenLastCalledWith('12345678901234567890.12')
     expect(shownText()).toBe('12,345,678,901,234,567,890.12')

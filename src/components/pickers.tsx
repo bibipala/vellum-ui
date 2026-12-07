@@ -291,6 +291,7 @@ interface ColorPickerOwnProps {
   /**
    * Size of the swatch.
    * @zh 色块的尺寸。
+   * @default 'md'
    */
   readonly size?: ControlSize
   /**

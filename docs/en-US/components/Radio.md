@@ -84,7 +84,7 @@ A group of mutually exclusive options; its value is the value of the selected op
 | `onChange` | `(value: V) => void` | Called with the value of the newly selected option. | — | No |
 | `disabled` | `boolean` | Disables all options. | — | No |
 | `variant` | `'default' \| 'button'` | Shows `options` as buttons (like Radio.Button). For switching views, prefer Segmented. | `'default'` | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size of button-style options. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size of button-style options. | `'md'` | No |
 | `name` | `string` | Name of the native radios, for form submission. | — | No |
 | `children` | `ReactNode` | Radio or Radio.Button elements, when `options` is not used. | — | No |
 

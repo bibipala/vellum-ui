@@ -22,7 +22,7 @@
       "name": "overscan",
       "type": "number",
       "description": "Number of rows rendered outside the viewport (overscan), 3 by default.",
-      "default": null,
+      "default": "3",
       "required": false
     },
     {
@@ -43,7 +43,7 @@
       "name": "captionPlacement",
       "type": "'below' | 'overlay'",
       "description": "Position of the caption: `below` (default) under the tile; `overlay` on hover, as a gradient overlay at the\nbottom of the image, which keeps the grid cleaner and the images more prominent (the overlay uses the neutral\nviewer background tokens).",
-      "default": null,
+      "default": "'below'",
       "required": false
     },
     {

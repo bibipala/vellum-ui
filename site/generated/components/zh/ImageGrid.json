@@ -22,7 +22,7 @@
       "name": "overscan",
       "type": "number",
       "description": "预渲染的视口外行数，默认 3。",
-      "default": null,
+      "default": "3",
       "required": false
     },
     {
@@ -43,7 +43,7 @@
       "name": "captionPlacement",
       "type": "'below' | 'overlay'",
       "description": "说明文字的位置：`below`（默认）在格子下方；`overlay` 悬停时以渐变浮层叠在图片底部，网格更干净、图片更突出（浮层使用中性的看图背景令牌）。",
-      "default": null,
+      "default": "'below'",
       "required": false
     },
     {

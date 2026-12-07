@@ -29,14 +29,14 @@
       "name": "estimateSize",
       "type": "number",
       "description": "Estimated row height in pixels, 48 by default.",
-      "default": null,
+      "default": "48",
       "required": false
     },
     {
       "name": "overscan",
       "type": "number",
       "description": "Number of extra rows rendered outside the visible area (overscan), 6 by default.",
-      "default": null,
+      "default": "6",
       "required": false
     },
     {

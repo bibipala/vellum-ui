@@ -8,7 +8,7 @@
  */
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { type DocLanguage, Icon } from 'vellum-ui'
-import { hrefOf, type SitePage, slugify } from './routes.ts'
+import { createSlugger, hrefOf, parseHash, type SitePage } from './routes.ts'
 import styles from './site.module.css'
 import { TEXT } from './text.ts'
 
@@ -34,11 +34,48 @@ export const NO_CONTEXT: PageContext = { group: null, prev: null, next: null }
  */
 export type ArticleWidth = 'prose' | 'reference' | 'wide'
 
-interface OutlineEntry {
+/** A section heading of the page (`h2`, `h3`, `h4`) outside `[data-toc-skip]`, with its deduplicated slug. */
+export interface PageHeading {
   readonly slug: string
   readonly text: string
-  readonly level: 2 | 3
+  readonly level: 2 | 3 | 4
   readonly element: HTMLElement
+}
+
+interface OutlineEntry extends PageHeading {
+  readonly level: 2 | 3
+}
+
+/**
+ * The section headings (`h2`, `h3`, `h4`) inside `root` outside `[data-toc-skip]`, with deduplicated slugs
+ * (`props`, `props-2`, `props-3`). Both the table of contents (`h2`, `h3`) and anchor navigation read from this so
+ * their slugs always agree.
+ */
+export function pageHeadings(root: HTMLElement): PageHeading[] {
+  const nextSlug = createSlugger()
+  const out: PageHeading[] = []
+  for (const h of root.querySelectorAll<HTMLElement>('h2, h3, h4')) {
+    if (h.closest('[data-toc-skip]')) continue
+    const text = (h.textContent ?? '').trim()
+    if (!text) continue
+    const level: 2 | 3 | 4 = h.tagName === 'H2' ? 2 : h.tagName === 'H3' ? 3 : 4
+    out.push({ slug: nextSlug(text), text, level, element: h })
+  }
+  return out
+}
+
+/** Focuses a heading without scrolling the page twice (headings are not focusable by themselves). */
+export function focusHeading(el: HTMLElement) {
+  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1')
+  el.focus({ preventScroll: true })
+}
+
+/** Scrolls `main` so `el` sits below its top padding, and moves keyboard focus to `el`. */
+export function scrollToHeading(main: HTMLElement, el: HTMLElement) {
+  // Leave the padding of the page above the heading, so that its focus ring is not cut off
+  const gap = Number.parseFloat(getComputedStyle(main).paddingTop) || 0
+  main.scrollTop += el.getBoundingClientRect().top - main.getBoundingClientRect().top - gap
+  focusHeading(el)
 }
 
 /** The `h2` and `h3` of the body, read again whenever its content changes. */
@@ -48,19 +85,17 @@ function useOutline(body: RefObject<HTMLDivElement | null>): OutlineEntry[] {
     const root = body.current
     if (!root) return
     const read = () => {
-      const next = [...root.querySelectorAll<HTMLElement>('h2, h3')]
-        .filter((h) => !h.closest('[data-toc-skip]') && h.textContent?.trim())
-        .map((h) => {
-          const text = (h.textContent ?? '').trim()
-          return {
-            slug: slugify(text),
-            text,
-            level: h.tagName === 'H2' ? 2 : 3,
-            element: h,
-          } as const
-        })
+      const headings = pageHeadings(root)
+      for (const h of headings) {
+        if (h.element.id !== h.slug) h.element.id = h.slug
+      }
+      const next = headings.filter((h): h is OutlineEntry => h.level === 2 || h.level === 3)
       setOutline((prev) =>
-        prev.length === next.length && prev.every((e, i) => e.element === next[i]?.element)
+        prev.length === next.length &&
+        prev.every(
+          (e, i) =>
+            e.element === next[i]?.element && e.slug === next[i]?.slug && e.text === next[i]?.text,
+        )
           ? prev
           : next,
       )
@@ -199,18 +234,41 @@ export function Article(props: {
             {t.onThisPage}
           </p>
           <ul className={styles.tocList}>
-            {outline.map((e) => (
-              <li key={`${e.slug}-${e.level}`}>
-                <a
-                  className={styles.tocLink}
-                  data-level={e.level}
-                  aria-current={active === e.slug ? 'location' : undefined}
-                  href={hrefOf({ lang: props.lang, page: props.page, anchor: e.slug })}
-                >
-                  {e.text}
-                </a>
-              </li>
-            ))}
+            {outline.map((e) => {
+              const href = hrefOf({ lang: props.lang, page: props.page, anchor: e.slug })
+              return (
+                <li key={e.slug}>
+                  <a
+                    className={styles.tocLink}
+                    data-level={e.level}
+                    aria-current={active === e.slug ? 'location' : undefined}
+                    href={href}
+                    onClick={(event) => {
+                      if (
+                        event.defaultPrevented ||
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      ) {
+                        return
+                      }
+                      const main = body.current?.closest('main')
+                      if (!main) return
+                      // Clicking an already-active anchor leaves the hash unchanged (no hashchange): scroll directly
+                      const current = parseHash(globalThis.location.hash)
+                      if (current && hrefOf(current) === href) {
+                        event.preventDefault()
+                        scrollToHeading(main, e.element)
+                      }
+                    }}
+                  >
+                    {e.text}
+                  </a>
+                </li>
+              )
+            })}
           </ul>
         </aside>
       )}

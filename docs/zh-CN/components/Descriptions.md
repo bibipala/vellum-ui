@@ -82,7 +82,7 @@ export function Conditional() {
 | --- | --- | --- | --- | --- |
 | `items` | `readonly DescriptionsItem[]` | 各个字段：名称 `label` 与值 `children`。按条件显示的字段，不满足条件时不放进数组。 | — | 是 |
 | `column` | `number` | 列数，各列等宽。默认随窗口宽度变化：576px 以下 1 列，576px 起 2 列，768px 起 3 列，1920px 起 4 列。最后一行排不满时，其中最后一个字段占满余下的列。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于抽屉与面板中，字段排得更紧凑。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于抽屉与面板中，字段排得更紧凑。 | `'lg'` | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 

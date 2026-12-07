@@ -12,8 +12,8 @@ import {
   Text,
 } from 'vellum-ui'
 import { Markdown } from 'vellum-ui/ai'
-import { sampleFiles } from '../stories/sample.ts'
 import { DemoFrame } from './_frame.tsx'
+import { sampleFiles } from './_sample.ts'
 
 /**
  * Basic usage

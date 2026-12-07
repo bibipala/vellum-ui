@@ -52,7 +52,7 @@ export function Basic() {
 
 ### 勾选多个
 
-`treeCheckable` 勾选多个节点；`showCheckedStrategy={TreeSelect.SHOW_PARENT}` 在子节点全选时只回填父节点。
+`multiple` 配合 `checkable` 勾选多个节点；`showChecked="parent"` 在子节点全选时只回填父节点。
 
 ```tsx
 import { TreeSelect } from 'vellum-ui'

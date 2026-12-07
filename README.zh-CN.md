@@ -7,12 +7,12 @@
 [文档站](https://bibipala.github.io/vellum-ui/) · [组件参考](docs/zh-CN/README.md) ·
 [贡献指南](CONTRIBUTING.md#简体中文) · [变更记录](CHANGELOG.md)
 
-版本号以语义化版本为基础；破坏性改动列在[更新日志](CHANGELOG.md)中，升级步骤见[迁移指南](MIGRATION.md#简体中文)。
+版本号以语义化版本为基础；破坏性改动列在[更新日志](CHANGELOG.md)中，升级步骤见[迁移指南](MIGRATION.md#升级到-21)。
 
 ## 特性
 
 - **三层设计令牌**：原始 → 语义 → 组件。每个令牌都输出为 `--vl-` 前缀的 CSS 变量；组件只引用语义令牌。
-- **运行时主题引擎**：浅色 / 深色 / 跟随系统、强调色、舒适或紧凑两种密度、「减少动态效果」，都可以在运行时切换，无需
+- **运行时主题引擎**：浅色 / 深色 / 跟随系统、强调色、「减少动态效果」，都可以在运行时切换，无需
   刷新。状态色（悬停、按下、浅底）在 OKLCH 色彩空间派生，并按 WCAG AA 校验文字对比度。
 - **组件**：应用布局、表单、导航、数据表格、图表、AI 对话、流式内容与媒体查看器。完整清单见[组件参考](docs/zh-CN/README.md)。
 - **内置交互规范**：悬停与按下使用统一的状态层，键盘焦点环一致，加载指示延迟出现、不闪，动效时长来自令牌。
@@ -53,7 +53,7 @@ pnpm install --frozen-lockfile
 pnpm pack --pack-destination release
 
 # 在应用中，将路径替换为生成的 tarball
-pnpm add /path/to/vellum-ui-1.0.1.tgz react react-dom
+pnpm add /path/to/vellum-ui-<version>.tgz react react-dom
 ```
 
 `pnpm pack` 会自动构建。
@@ -91,7 +91,7 @@ export function Root() {
 
 在应用最外层包一次 `ThemeProvider`；用到 `useMessage` 或 `useConfirmDanger` 时再包一层 `App`。`App` 是组件库的组件，
 应用自己的根组件请换个名字（如上例的 `Root`），或者换个名字引入（`import { App as VellumApp } from 'vellum-ui'`）。
-`ThemeProvider` 将编译后的令牌写入 `<style>` 元素，并在文档根元素上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-density` 与
+`ThemeProvider` 将编译后的令牌写入 `<style>` 元素，并在文档根元素上设置 `data-vl-theme`、`data-vl-mode` 与
 `data-vl-reduced-motion`。
 
 ### ThemeProvider 属性
@@ -100,13 +100,12 @@ export function Root() {
 | --- | --- |
 | `theme` | 主题定义，默认 `defaultTheme`。用 `extendTheme` 定制自己的主题。 |
 | `colorMode` / `defaultColorMode` / `onColorModeChange` | `'light'`、`'dark'` 或 `'system'`（受控或非受控）。 |
-| `density` / `defaultDensity` / `onDensityChange` | `'comfortable'` 或 `'compact'`。 |
 | `locale` | `'en-US'`（默认）、`'zh-CN'`，或自定义的文本表（缺少的键用英文补齐）。 |
 | `messages` | 在 `locale` 的基础上覆盖个别文本。 |
 | `reducedMotion` | 应用内的「减少动态效果」开关；系统设置始终生效。 |
 | `defaultViewerStage` | `FilePreview` 与 `Lightbox` 中图片的默认背景：`'mid'`、`'dark'` 或 `'black'`。 |
 
-`useTheme()` 在运行时读取并切换当前的明暗模式、密度与看图背景。
+`useTheme()` 在运行时读取并切换当前的明暗模式与看图背景。
 
 ### 语言
 
@@ -121,7 +120,7 @@ export function Root() {
 dayjs 的全局语言（`en` 或 `zh-cn`）一起切换。
 
 要让页面中的一部分以另一种语言显示（例如文档中的预览），用 `LocaleProvider` 包住它。它切换其中的内置文本与封装的
-Ant Design 组件的语言包，主题、明暗与密度沿用外层的 `ThemeProvider`，也不改变 dayjs 的全局语言：
+Ant Design 组件的语言包，主题与明暗沿用外层的 `ThemeProvider`，也不改变 dayjs 的全局语言：
 
 ```tsx
 <LocaleProvider locale="en-US">{preview}</LocaleProvider>
@@ -168,7 +167,7 @@ export const brandTheme = extendTheme(defaultTheme, {
 ```
 
 - 颜色用 OKLCH 定义；悬停、按下、禁用与浅底等变体在两种模式下自动派生。
-- `tokens` 直接覆盖编译后的令牌。组件令牌（控件高度等随密度变化的尺寸）不受覆盖影响。
+- `tokens` 直接覆盖编译后的令牌。组件令牌（控件高度、页面宽度等组件共用的尺寸）不受覆盖影响。
 - **看图背景**（`viewer-*` 令牌，即看图舞台）：`FilePreview`、`Lightbox` 与 `ImageGrid` 的说明浮层默认使用中性、无彩度的背景，不随
   强调色和明暗模式变化，因为带色调的背景会改变人对图片颜色的感知。默认值导出为 `viewerStageTokens`；主题可以通过
   `tokens` 覆盖它们（应用可以在自己的封装中禁止这样做）。
@@ -226,12 +225,12 @@ for (const c of docs) console.log(c.name, c.category[lang], c.summary[lang])
   `description`，以及每个示例的 `title`、`description`、`section`。`category`（`Primitives`、`Basic`、`Data`、
   `Charts`、`AI`、`Feedback`、`Patterns`、`Media`）与 `section`（`Basic usage`、`Variants`、`States`、`Advanced`）的 `en` 同时作为
   标识。
-- 其他字段不翻译：`name`；属性的 `name`、`type`、`default`（源代码或 `null`）与 `required`；示例的 `name`（导出的
+- 其他字段不翻译：`name` 与 `entry`（`'vellum-ui'`、`'vellum-ui/charts'` 或 `'vellum-ui/ai'`）；属性的 `name`、`type`、`default`（源代码或 `null`）与 `required`；示例的 `name`（导出的
   函数名）与 `code`；以及 `base` 与 `native`，说明组件在自有属性之外还接受哪些属性（所有原语共有的属性、原生元素的
   属性）。组件的每个自有属性都列在 `props` 中。
 - 组件的属性是联合类型时，`props` 是各用法共有的属性，其余的按用法列在 `modes` 中（`title`、`description`、
   `props`）。`members` 是静态成员（`Form.Item` 带属性，`Form.useForm` 带 `signature`），`types` 是属性引用的本库类型
-  （带 `fields`，类型别名带 `definition`），`signature` 是 hook 的签名（组件为 `null`）。这些类型都已导出：
+  （带 `entry`、`fields`，类型别名带 `definition`，解析为字面量联合的类型别名如 `IconName` 带 `values`），`signature` 是 hook 的签名（组件为 `null`）。这些类型都已导出：
   `ComponentModeDoc`、`ComponentMemberDoc`、`ComponentTypeDoc`。
 
 结构示例见[英文版 README](README.md#documentation-data)。
@@ -242,25 +241,25 @@ for (const c of docs) console.log(c.name, c.category[lang], c.summary[lang])
 `pnpm install --frozen-lockfile`，再运行以下命令。
 
 ```sh
-pnpm storybook        # 组件演示，http://127.0.0.1:3620（工具栏：明暗、密度、语言）
+pnpm storybook        # 组件演示，http://127.0.0.1:3620（工具栏：明暗、语言）
 pnpm docs:gen         # 重新生成 docs/（en-US、zh-CN、components.json）、stories/generated/ 与 site/generated/
 pnpm docs:check       # 检查文档完整、最新（也包含在 pnpm test 中）
 pnpm test             # 全部测试：node、docs 与 browser 三组（见下文）
 pnpm typecheck
 pnpm build            # 构建到 dist/
 pnpm pack             # 按发布时的文件结构生成安装包
-pnpm api:update       # 有意修改公共接口后，重新生成接口报告 etc/vellum-ui.api.md
+pnpm api:update       # 有意修改公共接口后，重新生成接口报告（etc/vellum-ui*.api.md）
 pnpm check            # lint、typecheck、test（含 docs 项目）与 api:check
 ```
 
-**接口报告**：`etc/vellum-ui.api.md`（API Extractor）记录公共接口，使接口的变化在审查中可见，并列入更新日志。
-报告过期，或者其中导入了 antd、`@ant-design/*`、`rc-*`、`@rc-component/*`、dayjs 的类型时，`pnpm api:check` 失败：
+**接口报告**：`etc/vellum-ui.api.md`、`etc/vellum-ui-charts.api.md` 与 `etc/vellum-ui-ai.api.md`（API Extractor）分别记录三个入口的公共接口，使接口的变化在审查中可见，并列入更新日志。
+任一报告过期，或者其中导入了 antd、`@ant-design/*`、`rc-*`、`@rc-component/*`、dayjs 的类型时，`pnpm api:check` 失败：
 公共接口由组件库自己声明。
 
 ### 文档站
 
 文档同时是一个网站，用 vellum-ui 自己搭建（`site/`）：每个组件页带实时示例，以及指南、页面配方、API 参考与令牌，
-英文与简体中文，带搜索（`Mod+K`）、明暗模式与密度。
+英文与简体中文，带搜索（`Mod+K`）与明暗模式。
 
 ```sh
 pnpm site:dev         # http://127.0.0.1:3621

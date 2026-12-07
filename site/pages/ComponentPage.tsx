@@ -27,10 +27,17 @@ import {
   Text,
 } from 'vellum-ui'
 import { Article, type PageContext } from '../article.tsx'
-import { codeLoaders, componentDocLoader, type ExampleModule, exampleLoaders } from '../content.ts'
+import {
+  codeLoaders,
+  componentDocLoader,
+  components,
+  type ExampleModule,
+  exampleLoaders,
+} from '../content.ts'
 import type { Localized, SiteComponentDoc, SiteComponentInfo } from '../manifest.ts'
 import { download, ExampleBoundary, inline, Prose, WithModule } from '../parts.tsx'
-import { docFileOf, languageOf } from '../routes.ts'
+import { docFileOf, hrefOf, languageOf, slugify } from '../routes.ts'
+import styles from '../site.module.css'
 import { TEXT, typeImports } from '../text.ts'
 
 type Lang = { readonly lang: DocLanguage }
@@ -123,14 +130,15 @@ function ExampleView(
   )
 }
 
-/** A block of the page with an `h2` title; the examples, modes and types inside it use `h3`. */
+/** A block of the page with an `h2` title by default; nested blocks (such as modes of a member) demote `level`. */
 function Block(props: {
   readonly title: ReactNode
   readonly description?: ReactNode
+  readonly level?: 2 | 3 | 4
   readonly children?: ReactNode
 }) {
   return (
-    <Section title={props.title} description={props.description} gap={4}>
+    <Section title={props.title} description={props.description} level={props.level} gap={4}>
       {props.children}
     </Section>
   )
@@ -271,47 +279,90 @@ function PropsBlock(
 }
 
 function Modes(
-  props: Lang & { readonly name: string; readonly modes: readonly Localized<ComponentModeDoc>[] },
+  props: Lang & {
+    readonly name: string
+    readonly modes: readonly Localized<ComponentModeDoc>[]
+    readonly level?: 2 | 3
+  },
 ) {
   const t = TEXT[props.lang]
-  const { lang } = props
+  const { lang, level = 2 } = props
   if (!props.modes.length) return null
+  const itemLevel = level === 2 ? 3 : 4
   return (
-    <Block title={t.modes} description={t.modesIntro(props.name)}>
+    <Block title={t.modes} description={t.modesIntro(props.name)} level={level}>
       {props.modes.map((m) => (
         <Stack key={m.title} gap={3}>
-          <Heading level={3}>{inline(m.title)}</Heading>
+          <Heading level={itemLevel}>{inline(m.title)}</Heading>
           {m.description && <Prose text={m.description} tone="secondary" size="sm" />}
-          <PropsTable rows={m.props} lang={lang} label={m.title} nameTitle={t.colName} />
+          {m.props.length > 0 && (
+            <PropsTable rows={m.props} lang={lang} label={m.title} nameTitle={t.colName} />
+          )}
         </Stack>
       ))}
     </Block>
   )
 }
 
-function Types(props: Lang & { readonly types: readonly Localized<ComponentTypeDoc>[] }) {
+/** Unions with more values than this are listed only on their owning component's page (such as IconName on Icon). */
+const LONG_VALUES = 20
+
+/** The component that owns a type: the longest component name that prefixes the type name (`IconName` → `Icon`). */
+function ownerOf(typeName: string): string | null {
+  const base = typeName.replace(/<.*$/, '')
+  return (
+    components
+      .filter((c) => base.startsWith(c.name))
+      .sort((a, b) => b.name.length - a.name.length)[0]?.name ?? null
+  )
+}
+
+function Types(
+  props: Lang & { readonly page: string; readonly types: readonly Localized<ComponentTypeDoc>[] },
+) {
   const t = TEXT[props.lang]
   const { lang } = props
   if (!props.types.length) return null
   return (
     <Block title={t.types} description={inline(t.typesIntro(typeImports(props.types)))}>
-      {props.types.map((type) => (
-        <Stack key={type.name} gap={3} testId={`type-${type.name.replace(/<.*/, '')}`}>
-          <Heading level={3}>{type.name}</Heading>
-          {type.summary && <Prose text={type.summary} tone="secondary" size="sm" />}
-          {type.definition !== null && (
-            <CodeBlock language="ts" code={type.definition} maxHeight="md" />
-          )}
-          {type.values.length > 0 && (
-            <Text as="p" tone="secondary" size="sm">
-              {t.values}: {inline(type.values.map((v) => `\`${v}\``).join(', '))}
-            </Text>
-          )}
-          {type.fields.length > 0 && (
-            <PropsTable rows={type.fields} lang={lang} label={type.name} nameTitle={t.colField} />
-          )}
-        </Stack>
-      ))}
+      {props.types.map((type) => {
+        const owner = type.values.length > LONG_VALUES ? ownerOf(type.name) : null
+        const linkOwner = owner !== null && owner !== props.page ? owner : null
+        const [before, after] = linkOwner ? t.valuesOn(type.values.length) : ['', '']
+        return (
+          <Stack key={type.name} gap={3} testId={`type-${type.name.replace(/<.*/, '')}`}>
+            <Heading level={3}>{type.name}</Heading>
+            {type.summary && <Prose text={type.summary} tone="secondary" size="sm" />}
+            {type.definition !== null && (
+              <CodeBlock language="ts" code={type.definition} maxHeight="md" />
+            )}
+            {type.values.length > 0 &&
+              (linkOwner ? (
+                <Text as="p" tone="secondary" size="sm">
+                  {before}
+                  <a
+                    className={styles.inlineLink}
+                    href={hrefOf({
+                      lang,
+                      page: { kind: 'component', name: linkOwner },
+                      anchor: slugify(t.types),
+                    })}
+                  >
+                    {linkOwner}
+                  </a>
+                  {after}
+                </Text>
+              ) : (
+                <Text as="p" tone="secondary" size="sm">
+                  {t.values}: {inline(type.values.map((v) => `\`${v}\``).join(', '))}
+                </Text>
+              ))}
+            {type.fields.length > 0 && (
+              <PropsTable rows={type.fields} lang={lang} label={type.name} nameTitle={t.colField} />
+            )}
+          </Stack>
+        )
+      })}
     </Block>
   )
 }
@@ -376,12 +427,12 @@ function ComponentBody(props: Lang & { readonly doc: SiteComponentDoc }) {
                 nameTitle={t.colName}
                 lang={lang}
               />
-              <Modes name={m.name} modes={m.modes} lang={lang} />
+              <Modes name={m.name} modes={m.modes} lang={lang} level={3} />
             </>
           )}
         </Block>
       ))}
-      <Types types={doc.types} lang={lang} />
+      <Types page={doc.name} types={doc.types} lang={lang} />
     </Stack>
   )
 }
@@ -409,7 +460,14 @@ export function ComponentPage(
       lede={<Prose text={info.summary[lang]} />}
       actions={
         markdown && (
-          <Button variant="text" size="sm" icon="file-text" href={markdown}>
+          <Button
+            variant="text"
+            size="sm"
+            icon="file-text"
+            href={markdown}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {t.markdownSource}
           </Button>
         )

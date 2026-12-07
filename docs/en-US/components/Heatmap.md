@@ -109,12 +109,12 @@ export function Diverging() {
 | `title` | `string` | Title of the chart: what is plotted. It is also the accessible name of the graphic. | — | No |
 | `description` | `string` | A short description under the title, such as the period or the unit. | — | No |
 | `height` | `number` | Height of the graphic in pixels, axis labels included. The states take the same height. The table view starts at this height and grows with its rows up to 480 px (or this height when it is taller); only longer tables scroll. | `240` | No |
-| `loading` | `boolean` | Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous graphic stays at reduced opacity until the new data arrives. | — | No |
+| `loading` | `boolean` | Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous graphic stays at reduced opacity until the new data arrives. | `false` | No |
 | `error` | `ReactNode` | Error: `true` shows the default error state; a node is shown as the message of the error state. | — | No |
 | `onRetry` | `() => void` | Retry after an error; shows a "Retry" button in the error state. | — | No |
 | `emptyDescription` | `ReactNode` | Text of the empty state when there is no data, "No data" by default (follows `locale`). | — | No |
 | `actions` | `ReactNode` | Actions in the top-right corner, before the view switch (for example a menu or a time range). | — | No |
-| `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | — | No |
+| `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | `false` | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 

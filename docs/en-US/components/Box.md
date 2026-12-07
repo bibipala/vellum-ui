@@ -56,7 +56,7 @@ export function Surfaces() {
 | `padding` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | Padding on all sides, as a spacing step. | — | No |
 | `paddingX` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | Horizontal padding, as a spacing step (overrides the left and right of `padding`). | — | No |
 | `paddingY` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | Vertical padding, as a spacing step (overrides the top and bottom of `padding`). | — | No |
-| `surface` | `'none' \| 'canvas' \| 'surface' \| 'sunken' \| 'elevated'` | Background surface: `canvas`, `surface` (panel), `sunken` (input backgrounds, table headers) or `elevated` (overlays). | `'none'` | No |
+| `surface` | `'none' \| 'canvas' \| 'surface' \| 'sunken' \| 'elevated'` | Background surface: `canvas`, `surface` (panel), `sunken` (recessed areas such as code blocks and tracks) or `elevated` (overlays). | `'none'` | No |
 | `radius` | `'none' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | Corner radius step. | `'none'` | No |
 | `border` | `boolean` | Shows a hairline border. Hierarchy comes from backgrounds: separate blocks with `surface`, and use a border only where an outline is really needed, such as drop zones and placeholders. | — | No |
 | `grow` | `boolean` | Takes up the remaining space in a parent Stack or Inline. | — | No |

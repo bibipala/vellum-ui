@@ -148,7 +148,7 @@ export function ShortcutHelp() {
 | --- | --- | --- | --- | --- |
 | `enabled` | `boolean` | 是否生效。不生效的快捷键仍在注册表中（useRegisteredHotkeys 照样列出，`enabled` 为 false），但不会触发。 | `true` | 否 |
 | `preventDefault` | `boolean` | 在调用处理函数之前对按键事件调用 `preventDefault()`，浏览器不再执行默认操作（如 `Ctrl+K` 聚焦地址栏）。 | `true` | 否 |
-| `allowInInputs` | `boolean` | 焦点在文字输入框、文本域、下拉框或可编辑区域内时也触发。默认关闭，在输入框中键入 `?`、`[` 不会触发任何操作。输入法组字期间的按键始终不触发。 | — | 否 |
-| `repeat` | `boolean` | 按住不放时重复触发（自动重复），如在列表中移动。默认关闭。 | — | 否 |
+| `allowInInputs` | `boolean` | 焦点在文字输入框、文本域、下拉框或可编辑区域内时也触发。默认关闭，在输入框中键入 `?`、`[` 不会触发任何操作。输入法组字期间的按键始终不触发。 | `false` | 否 |
+| `repeat` | `boolean` | 按住不放时重复触发（自动重复），如在列表中移动。默认关闭。 | `false` | 否 |
 | `description` | `string` | 快捷键的作用，显示在快捷键帮助中。没有说明的快捷键不会被 useRegisteredHotkeys 列出。 | — | 否 |
 | `scope` | `string` | 作用域：用于给已注册的快捷键分组，以及检查冲突：同一作用域内重复注册同一组合时，开发模式下在控制台警告。 | `'global'` | 否 |

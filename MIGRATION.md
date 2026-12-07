@@ -362,8 +362,8 @@ elements the same transition:
 /* 2.0 */
 .card {
   transition:
-    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-standard),
-    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-standard);
+    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-spring),
+    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-spring);
 }
 
 @starting-style {
@@ -397,7 +397,11 @@ message.success('Saved')
 For confirmations, use useConfirmDanger. If a part of the application must keep Ant Design's services, wrap that part
 in Ant Design's `App` yourself.
 
-## 升级到 2.1
+---
+
+<a id="简体中文"></a>
+
+# 升级到 2.1
 
 [English](#upgrading-to-21) | **简体中文**
 
@@ -414,7 +418,7 @@ in Ant Design's `App` yourself.
 
 ListItem 自己的 `density` 属性（让单个列表更紧凑）不变。
 
-## 升级到 2.0
+# 升级到 2.0
 
 [English](#upgrading-to-20) | **简体中文**
 
@@ -425,7 +429,7 @@ Ant Design 的 `App.useApp()`（见[App 不再提供 Ant Design App 的服务](#
 Ant Design 的样式放进了级联层，删除了一些 CSS 变量与关键帧 `vl-rise`，请在样式表中搜索它们。除了多列的
 Descriptions 的列宽，组件的外观不变。完整发布说明见[变更记录](CHANGELOG.md)（英文）。
 
-### 图表与 AI 组件有了自己的入口
+## 图表与 AI 组件有了自己的入口
 
 图表与 AI 组件不再从 `vellum-ui` 导出，改从 `vellum-ui/charts` 与 `vellum-ui/ai` 导入。每个组件页都写明了导入语句。
 
@@ -461,7 +465,7 @@ CSS 不需要改：`vellum-ui/styles.css` 仍然包含全部组件的样式。�
 `vellum-ui/core.css`，再按用到的入口加上 `vellum-ui/charts.css`、`vellum-ui/ai.css`（`styles.css` 就是这三个文件依次
 合并的结果，两种方式选一种），见[组件库的样式表](docs/zh-CN/guides/custom-styles.md#组件库的样式表)。
 
-### 自己安装 ECharts 与 Markdown 解析器
+## 自己安装 ECharts 与 Markdown 解析器
 
 `echarts` 与 `@ant-design/x-markdown` 从依赖改为可选的 peer 依赖，只用 `vellum-ui` 的应用不再安装它们（这样的应用全新
 安装：75 个包、125 MiB，原来是 97 个包、201 MiB）。按用到的入口安装：
@@ -474,7 +478,7 @@ pnpm add @ant-design/x-markdown # for vellum-ui/ai
 打包器会为整个入口解析它们，所以即使不渲染 Markdown，用 `vellum-ui/ai` 也需要安装 `@ant-design/x-markdown`。缺少时
 TypeScript 不报错，打包器会报错（例如 Vite：`"CustomChart" is not exported by "__vite-optional-peer-dep:echarts/charts:vellum-ui"`）。
 
-### FilePreview 用 `renderMarkdown` 渲染 Markdown 文件
+## FilePreview 用 `renderMarkdown` 渲染 Markdown 文件
 
 FilePreview 在 `vellum-ui` 中，而需要 `@ant-design/x-markdown` 的 Markdown 现在在 `vellum-ui/ai` 中，所以 FilePreview 不再
 自己渲染 Markdown 文件：不传新增的 `renderMarkdown` 时，`.md` 文件与 `.txt` 文件一样显示原文（自动换行，带复制按钮）。
@@ -490,7 +494,7 @@ import { Markdown } from 'vellum-ui/ai'
 
 PromptInput 预览附件时自己会传入它。
 
-### Ant Design 的样式在级联层里
+## Ant Design 的样式在级联层里
 
 ThemeProvider 现在把 Ant Design 在运行时生成的样式放进级联层（cascade layer）`antd`。
 不在层里的样式（包括 vellum-ui 的，通常也包括你的）总是优先于层里的，与选择器的优先级、样式加载的先后无关。
@@ -510,7 +514,7 @@ vellum-ui（以及 `global.css`）默认的键盘焦点环在层 `vellum-default
 
 见自定义样式指南的[与 Ant Design 的优先级](docs/zh-CN/guides/custom-styles.md#与-ant-design-的优先级级联层)。
 
-### Select、TreeSelect、Cascader 的值是字符串或数字
+## Select、TreeSelect、Cascader 的值是字符串或数字
 
 Select、TreeSelect、Cascader 选项的值现在只能是字符串或数字，即新的类型 `SelectValue`。Ant Design 的选择引擎把对象值
 当作「文字与值」的记录读取，所以对象值会丢失：框中什么都不显示，`onChange` 收到 `null`。现在 TypeScript 会拒绝对象值。
@@ -535,7 +539,7 @@ Select、TreeSelect、Cascader 选项的值现在只能是字符串或数字，�
 自己写的、对值泛型的组件（如 `function Field<V>(props: SelectProps<V>)`）也要加同样的约束：
 `function Field<V extends SelectValue>(props: SelectProps<V>)`。
 
-### InlineEdit 显式声明数字的传递方式
+## InlineEdit 显式声明数字的传递方式
 
 `type="number"` 的 InlineEdit 以前按当前的值决定怎样保存数字：值是 number 时保存 number，是十进制字符串时保存字符串，
 所以字段被清空（`null`）之后，下一次保存的就变成了字符串。现在由用法声明，与 InputNumber 一致：`type="number"` 传
@@ -557,7 +561,7 @@ number，`type="number"` 加 `decimal` 传十进制字符串。`value`、`min`�
 `max` 只用于 `type="number"`。InlineEdit 与 InlineEditOption 的类型参数现在只是选项的值，即 `SelectValue`。
 `InlineEditValue` 不再推荐使用：选项请用 `SelectValue`。
 
-### MessageList 用 `getAnnouncement` 播报完成的回复
+## MessageList 用 `getAnnouncement` 播报完成的回复
 
 `streaming` 时，MessageList 以前读取页面中最后一行的文字来播报完成的回复。用户在阅读上方的消息时，这一行没有渲染
 （列表是虚拟化的），什么都不会播报；与上一条完全相同的回复也不会播报。现在文字来自你的数据：`getAnnouncement`
@@ -580,7 +584,7 @@ number，`type="number"` 加 `decimal` 传十进制字符串。`value`、`min`�
 Markdown 格式的回复，有不带标记的文字时返回它，否则读屏可能读出标记符号。返回 `undefined` 时不播报。Message
 不再给内容加没有文档的 `data-vl-announce` 属性。
 
-### ChartContainer 按需生成表格视图：`getTable`
+## ChartContainer 按需生成表格视图：`getTable`
 
 ChartContainer 的 `table` 属性换成 `getTable`：一个返回同样的 `ChartTableData` 的函数。它只在显示表格视图时调用，
 函数变化时再调用，所以图表每次更新时不再生成表格；很长的表格只渲染可见的行。数据不变时函数的身份也要不变：
@@ -602,7 +606,7 @@ const getTable = useCallback(() => ({ columns, rows: quotas.map(toRow) }), [quot
 
 组件库自己的图表（LineChart、BarChart、ScatterChart、PieChart、Heatmap 等）已经这样做，使用它们的代码不用改。
 
-### 测试定位改用 `testId`
+## 测试定位改用 `testId`
 
 不接受原生属性的组件用 `testId` 作为测试定位，输出为 `data-testid`。2.0 起，原来声明了 `data-testid` 属性的组件也改用
 它：Slider、Select、TreeSelect、Cascader、AutoComplete、DatePicker、DatePicker.RangePicker、TimePicker、
@@ -631,7 +635,7 @@ TimePicker.RangePicker、VirtualList、Upload 与 Upload.Dropzone。TypeScript �
 `display: contents` 的元素没有自己的盒子：在它里面查找输入框，如 `getByTestId('period').getByRole('textbox').first()`，
 不要点击它本身。Slider 的 `id`、`aria-label`、`aria-labelledby`、`aria-describedby` 照旧，读屏名称放在手柄上。
 
-### Descriptions 用 `items` 给出字段
+## Descriptions 用 `items` 给出字段
 
 删除了 `Descriptions.Item`。Descriptions 读取直接子元素的属性，由其他组件渲染、或包在其他组件里的 Item 会被悄悄丢掉。
 请用 `items` 给出字段，它现在是必填的；只在某些情况下显示的字段，不满足条件时不放进数组。类型
@@ -659,7 +663,7 @@ Descriptions 现在是原生的描述列表（`dl`，每个字段一组 `dt` 与
 对应的值。多于一列时各列等宽；Ant Design 的表格按内容分配列宽。Divider、Timeline 以及 Select 等选择器的空状态也改为
 原生元素，外观不变。
 
-### 删除了一些 CSS 变量
+## 删除了一些 CSS 变量
 
 2.0 删除了没有组件使用的 CSS 变量，以及只有一个组件使用、又不随密度变化的 CSS 变量。请在样式表与行内样式中搜索
 下面的名称。
@@ -718,7 +722,7 @@ Descriptions 现在是原生的描述列表（`dl`，每个字段一组 `dt` 与
 `--vl-page-width-default`、`--vl-split-aside-md`、`--vl-grid-column-md`、`--vl-chat-max-width`、`--vl-status-dot-size`。
 完整的列表见[设计令牌](docs/zh-CN/tokens.md)。
 
-### 进场改用过渡：删除了 `vl-rise`
+## 进场改用过渡：删除了 `vl-rise`
 
 删除了 `styles.css` 中的关键帧 `vl-rise`。Page 与 MessageList 的胶囊现在用从 `@starting-style` 开始的过渡进场，元素
 进场途中又发生变化时可以折返。自己的元素用同样的过渡：
@@ -732,8 +736,8 @@ Descriptions 现在是原生的描述列表（`dl`，每个字段一组 `dt` 与
 /* 2.0 */
 .card {
   transition:
-    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-standard),
-    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-standard);
+    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-spring),
+    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-spring);
 }
 
 @starting-style {
@@ -748,7 +752,7 @@ Descriptions 现在是原生的描述列表（`dl`，每个字段一组 `dt` 与
 （`view-transition-name: vl-main`）不变：View Transitions 只接受关键帧动画，它的关键帧 `vl-fade-in` 与 `vl-fade-out`
 保留。
 
-### App 不再提供 Ant Design App 的服务
+## App 不再提供 Ant Design App 的服务
 
 App 以前在内部渲染 Ant Design 的 `App`，现在只提供本库自己的服务：根元素不再有 `ant-app` 类名，在其中调用
 Ant Design 的 `App.useApp()` 得到的 `message`、`notification`、`modal` 是空的。TypeScript 不会报告这一点，请在代码中
@@ -770,7 +774,7 @@ message.success('Saved')
 
 # Migrating to 1.0
 
-**English** | [简体中文](#简体中文)
+**English** | [简体中文](#迁移到-10)
 
 Migrate applications using vellum-ui 0.x to the independent public API in 1.0. Component props no longer expose
 Ant Design types. For the complete release notes, see the [changelog](CHANGELOG.md).
@@ -1336,14 +1340,14 @@ These changes are not type errors. Search your code and tests for them.
 
 ---
 
-## 简体中文
+# 迁移到 1.0
 
 [English](#migrating-to-10) | **简体中文**
 
 本指南帮助 vellum-ui 0.x 应用迁移到 1.0 的独立公共 API。组件属性不再暴露 Ant Design 类型，完整发布说明见
 [变更记录](CHANGELOG.md)（英文）。
 
-### 开始之前
+## 开始之前
 
 - 使用 TypeScript 时，本指南中的几乎所有变化都会表现为类型错误：每个组件只接受其文档页上列出的属性。升级后运行类型检查，
   对照下面的表格逐个修改。
@@ -1351,7 +1355,7 @@ These changes are not type errors. Search your code and tests for them.
 - 如果应用导入 antd 或 dayjs 的类型只是为了给 vellum-ui 的属性标注类型（如 DatePicker 用的 `Dayjs`、Dropdown 用的
   `MenuProps`），删掉这些导入。
 
-### 原则
+## 原则
 
 0.x 中许多组件直接透传 antd 的属性：属性类型就是 antd 的类型去掉 `style` 与 `className`。1.0 中每个组件都声明自己的属性。
 
@@ -1375,9 +1379,9 @@ These changes are not type errors. Search your code and tests for them.
 | 没有值 | `null`，`value` 与 `onChange` 中都是（Select、TreeSelect、Cascader、DatePicker、TimePicker、InputNumber）；文本输入用 `''` | 按组件不同，是 `undefined` 或 `null` |
 | 测试定位 | 不接收原生属性的组件用 `testId` | `data-testid` |
 
-### 常见情况
+## 常见情况
 
-#### Button
+### Button
 
 ```tsx
 // 0.x
@@ -1389,7 +1393,7 @@ These changes are not type errors. Search your code and tests for them.
 <Button tone="danger" icon="trash">Delete</Button>
 ```
 
-#### 多选的 Select
+### 多选的 Select
 
 ```tsx
 const labels = [
@@ -1404,7 +1408,7 @@ const labels = [
 <Select multiple value={selected} onChange={setSelected} options={labels} />
 ```
 
-#### DatePicker 的值
+### DatePicker 的值
 
 ```tsx
 // 0.x
@@ -1419,7 +1423,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 <DatePicker value={dueDate} onChange={setDueDate} />
 ```
 
-#### Form.Item 的状态与自定义规则
+### Form.Item 的状态与自定义规则
 
 ```tsx
 // 0.x
@@ -1450,7 +1454,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 </Form.Item>
 ```
 
-#### Modal 的确认按钮
+### Modal 的确认按钮
 
 ```tsx
 // 0.x
@@ -1483,11 +1487,11 @@ import dayjs, { type Dayjs } from 'dayjs'
 </Modal>
 ```
 
-### 逐个组件
+## 逐个组件
 
 每张表列出变化的部分；没有提到的属性名称与含义不变。「不再提供」列出最常用、已经去掉的 antd 属性。
 
-#### Button
+### Button
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1500,7 +1504,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 
 不再提供：`color`、`shape`、`ghost`、`iconPosition`。强调色的文字链接用 LinkButton，只有图标的按钮用 IconButton。
 
-#### Form 与 Form.Item
+### Form 与 Form.Item
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1524,7 +1528,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 变化时不会重新校验）、`shouldUpdate`、`noStyle`、`normalize`、`getValueFromEvent`、`tooltip`、`hasFeedback`；实例方法
 `getFieldError`、`setFields`、`isFieldTouched`。
 
-#### Input、Input.Password、Input.Search、Input.TextArea
+### Input、Input.Password、Input.Search、Input.TextArea
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1544,7 +1548,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 凹槽；要保留描边外观时显式设置 `variant="outlined"`；
 参见当前的 [API 约定](docs/zh-CN/guides/conventions.md#外观variant)。
 
-#### InputNumber
+### InputNumber
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1555,7 +1559,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 
 框为空时值是 `null`，与以前相同。
 
-#### Select
+### Select
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1575,7 +1579,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker 在自有属性之外只接受这些属性（`FieldAttributes`）：
 `id`、`aria-label`、`aria-labelledby`、`aria-describedby`、`data-testid`、`autoFocus`、`onFocus`、`onBlur`、`onKeyDown`。
 
-#### TreeSelect
+### TreeSelect
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1589,7 +1593,7 @@ Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker 在自�
 `showSearch` 按节点的 `title` 筛选。不再提供：`loadData`、`treeLine`、`treeExpandedKeys`、`fieldNames`、
 `labelInValue`、`treeCheckStrictly`。
 
-#### Cascader
+### Cascader
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1600,7 +1604,7 @@ Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker 在自�
 
 不再提供：`changeOnSelect`、`expandTrigger`、`displayRender`、`loadData`、`fieldNames`、对象形式的 `showSearch`。
 
-#### AutoComplete
+### AutoComplete
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1609,7 +1613,7 @@ Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker 在自�
 | `filterOption(input, option)` | `filterOption`：`true`（包含输入的文字，不区分大小写），或 `(text, option) => boolean` |
 | `ref`（`AutoCompleteRef`）、以子元素自定义输入框 | 不再提供 |
 
-#### Checkbox、Radio、Switch、Segmented
+### Checkbox、Radio、Switch、Segmented
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1628,7 +1632,7 @@ Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker 在自�
 
 ref 指向原生元素：Checkbox 与 Radio 指向 `<input>`，Switch 指向 `<button role="switch">`，Segmented 指向根元素。
 
-#### DatePicker 与 TimePicker
+### DatePicker 与 TimePicker
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1645,7 +1649,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 输出也改为 `HH:mm`；否则使用 `HH:mm:ss`。
 不再提供：`presets`、`minDate`、`maxDate`、`disabledTime`、`renderExtraFooter`、`needConfirm`、`ref`。
 
-#### Slider 与 ColorPicker
+### Slider 与 ColorPicker
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1659,7 +1663,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 
 不再提供：ColorPicker 的 `format`、`onChangeComplete`、`allowClear`、`trigger`、`placement`、`ref`。
 
-#### Upload
+### Upload
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1672,7 +1676,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 
 不再提供：`listType`、`itemRender`、`iconRender`、`directory`、`openFileDialogOnClick`。
 
-#### Modal
+### Modal
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1687,7 +1691,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 保留：`open`、`title`、`okText`、`footer`、`closable`、`maskClosable`、`width`、`flush`、`aria-label`。不再提供：
 `cancelText`、`cancelButtonProps`、`centered`、`afterClose`、`afterOpenChange`、`keyboard`、`getContainer`、`zIndex`。
 
-#### Drawer
+### Drawer
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1697,7 +1701,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 | `footer`、`extra` | 不再提供：把操作放在内容中 |
 | `destroyOnHidden` | 不再提供：关闭后内容保留 |
 
-#### Dropdown
+### Dropdown
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1728,7 +1732,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 </Dropdown>
 ```
 
-#### Tooltip、Popover、Popconfirm
+### Tooltip、Popover、Popconfirm
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1739,7 +1743,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 | Popconfirm 的 `cancelText`、`icon`、`showCancel`、`placement`、`open` | 不再提供 |
 | 三者的 `ref` | 不再提供 |
 
-#### Alert
+### Alert
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1748,7 +1752,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 | `closable={{ onClose }}` | `closable` 与 `onClose` |
 | `action`、`banner`、`icon` | 不再提供 |
 
-#### Descriptions、Tabs、Pagination、Divider、Skeleton
+### Descriptions、Tabs、Pagination、Divider、Skeleton
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1765,7 +1769,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 | Divider 的 `type="vertical"`、`orientation`、`titlePlacement`、`dashed` | 不再提供；保留 `children` 与 `plain` |
 | Skeleton 的 `avatar={{ … }}`、`round` | `avatar`（布尔值）；保留 `active`、`title`、`paragraph`、`loading`、`children` |
 
-#### Timeline
+### Timeline
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1773,7 +1777,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 | 事件的 `color="green"` | `tone="success"`：`neutral`、`accent`（默认）、`info`、`success`、`warning`、`danger` |
 | 事件的 `label`、`dot`、`icon`；`mode`、`pending`、`reverse` | 不再提供 |
 
-#### Tree
+### Tree
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1787,7 +1791,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 不再提供：`defaultExpandedKeys`、`showLine`、`showIcon`、`titleRender`、`loadData`、`checkStrictly`、`multiple`、
 `height`、`fieldNames`。
 
-#### Steps 与 Breadcrumb
+### Steps 与 Breadcrumb
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1798,7 +1802,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 | Breadcrumb 菜单项的 `path` | 不再提供：在 `menu.onClick` 中跳转 |
 | Breadcrumb 的 `separator`、`itemRender`、`params`、项的 `path`、`BreadcrumbProps` 的类型参数 | 不再提供 |
 
-#### Progress
+### Progress
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1811,7 +1815,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 | | `tone="accent"`、`"success"`、`"warning"`、`"danger"`，用于存储用量等量表 |
 | `format`、`steps`、`strokeLinecap`、`percentPosition` | 不再提供 |
 
-#### App、Image、LineChart
+### App、Image、LineChart
 
 | 0.x | 1.0 |
 | --- | --- |
@@ -1819,7 +1823,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 | Image：antd 的图片属性（`onClick`、`crossOrigin`、`srcSet` 等） | 只有 `src`、`alt`、`placeholder`、`fallback`、`preview`、`fit`、`radius`、`width`、`height`、`loading` |
 | LineChart 的数值轴总是从 0 开始 | 按数据范围；需要包含 0 时加 `includeZero` |
 
-### 删除的导出
+## 删除的导出
 
 | 删除 | 改用 |
 | --- | --- |
@@ -1848,7 +1852,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 `DropdownMenu`、`DropdownMenuItem`、`DropdownMenuAction`、`DropdownMenuDivider`、`DescriptionsItem`、`TabsItem`、
 `TimelineItem`、`TreeDropInfo`、`LineAreaChartProps`。
 
-### ref 与测试定位
+## ref 与测试定位
 
 - 渲染一个主要元素的组件（Button、Input 及其变体、InputNumber、Checkbox、Radio、Switch、Segmented、Form）接收这个
   元素的原生属性，如 `id`、`aria-*`、`data-*` 与事件处理函数。它们的 ref 指向原生元素，或者组件库声明的句柄
@@ -1857,7 +1861,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
   Timeline、Tree、Steps、Breadcrumb、App、Image）不接收原生属性，也不接收 ref。Drawer、Tree 与 Pill 有 `testId`，Modal 的
   确认按钮用 `okTestId`。其他组件在测试中按角色与读屏名称查找元素，或者用带 `testId` 的 Box 包住组件。
 
-### 行为变化
+## 行为变化
 
 这些变化不会表现为类型错误，请在代码与测试中查找。
 
@@ -1880,7 +1884,7 @@ DatePicker 的 `format` 只改变框中显示的格式。TimePicker 及其 Range
 - **CopyButton 失败时的图标** 类名变了：lucide-react 1.69 把 `circle-alert` 改名为 `circle-exclamation-point`（图形
   相同）。按类名选取这个图标的测试需要更新。
 
-### 检查清单
+## 检查清单
 
 1. 升级 vellum-ui，删掉只为 vellum-ui 属性而导入的 antd 与 dayjs 类型。
 2. 运行类型检查，对照上面的表格修正所有错误。

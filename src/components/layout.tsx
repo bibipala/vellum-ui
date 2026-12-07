@@ -369,9 +369,9 @@ export interface BoxProps extends BaseProps {
    */
   readonly paddingY?: SpaceStep
   /**
-   * Background surface: `canvas`, `surface` (panel), `sunken` (input backgrounds, table headers) or `elevated`
-   * (overlays).
-   * @zh 背景表面：canvas 画布、surface 面板、sunken 凹陷（输入底、表头）、elevated 浮层。
+   * Background surface: `canvas`, `surface` (panel), `sunken` (recessed areas such as code blocks and tracks) or
+   * `elevated` (overlays).
+   * @zh 背景表面：canvas 画布、surface 面板、sunken 凹陷（代码块、轨道等凹陷区域）、elevated 浮层。
    * @default 'none'
    */
   readonly surface?: 'none' | 'canvas' | 'surface' | 'sunken' | 'elevated'

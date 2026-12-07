@@ -120,16 +120,16 @@ export function Legend() {
 | `hiddenKeys` | `readonly string[]` | Keys of the legend items that are hidden (controlled). With `onHiddenKeysChange`, the legend items become toggle buttons. | — | No |
 | `onHiddenKeysChange` | `(keys: readonly string[]) => void` | Called with the new hidden keys when a legend item is toggled. | — | No |
 | `getTable` | `() => ChartTableData` | Builds the same data as a table: when given, a "Chart / Table" switch appears in the top-right corner. It is called only while the table view is shown, once, and again when this function changes: pass a stable function (`useCallback`) that changes with the data. Long tables render only the rows in view. | — | No |
-| `empty` | `boolean` | There is no data: shows the empty state (or the loading indicator while `loading`). | — | No |
+| `empty` | `boolean` | There is no data: shows the empty state (or the loading indicator while `loading`). | `false` | No |
 | `title` | `string` | Title of the chart: what is plotted. It is also the accessible name of the graphic. | — | No |
 | `description` | `string` | A short description under the title, such as the period or the unit. | — | No |
 | `height` | `number` | Height of the graphic in pixels, axis labels included. The states take the same height. The table view starts at this height and grows with its rows up to 480 px (or this height when it is taller); only longer tables scroll. | `240` | No |
-| `loading` | `boolean` | Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous graphic stays at reduced opacity until the new data arrives. | — | No |
+| `loading` | `boolean` | Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous graphic stays at reduced opacity until the new data arrives. | `false` | No |
 | `error` | `ReactNode` | Error: `true` shows the default error state; a node is shown as the message of the error state. | — | No |
 | `onRetry` | `() => void` | Retry after an error; shows a "Retry" button in the error state. | — | No |
 | `emptyDescription` | `ReactNode` | Text of the empty state when there is no data, "No data" by default (follows `locale`). | — | No |
 | `actions` | `ReactNode` | Actions in the top-right corner, before the view switch (for example a menu or a time range). | — | No |
-| `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | — | No |
+| `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | `false` | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 

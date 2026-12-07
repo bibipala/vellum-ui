@@ -637,6 +637,7 @@ interface InputNumberCommonProps {
    * Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a
    * number of about eight digits and its suffix.
    * @zh 占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与后缀。
+   * @default false
    */
   readonly block?: boolean
   /**
@@ -737,6 +738,7 @@ interface InputNumberAsDecimal extends InputNumberCommonProps {
   /**
    * Step, as a decimal string such as `"0.01"`.
    * @zh 步长，十进制字符串，如 `"0.01"`。
+   * @default '1'
    */
   readonly step?: string
 }

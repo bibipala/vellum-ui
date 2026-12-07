@@ -13,7 +13,7 @@ import {
   useHotkeys,
   useRegisteredHotkeys,
 } from '../../src/index.ts'
-import { page, render, userEvent } from './render.tsx'
+import { MOD_KEY, page, render, userEvent } from './render.tsx'
 
 // userEvent.keyboard 中 `[` 与 `{` 是按键描述的开头，按键本身要写两次：`[[` 即按下 `[`
 
@@ -178,7 +178,7 @@ describe('useHotkeys：输入框与输入法', () => {
       expect(bare).not.toHaveBeenCalled()
     }
     await userEvent.click(page.getByRole('textbox', { name: 'Name' }))
-    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    await userEvent.keyboard(`{${MOD_KEY}>}{Enter}{/${MOD_KEY}}`)
     expect(anywhere).toHaveBeenCalledTimes(1)
     await userEvent.click(page.getByRole('checkbox', { name: 'Done' }))
     await userEvent.keyboard('[[')
@@ -273,12 +273,12 @@ describe('HotkeysProvider 的优先级', () => {
         </HotkeysProvider>
       </>,
     )
-    await userEvent.keyboard('{Control>}k{/Control}')
+    await userEvent.keyboard(`{${MOD_KEY}>}k{/${MOD_KEY}}`)
     expect(inner).toHaveBeenCalledTimes(1)
     expect(outer).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()
     await view.rerender(<Hotkey keys="mod+k" onFire={outer} />)
-    await userEvent.keyboard('{Control>}k{/Control}')
+    await userEvent.keyboard(`{${MOD_KEY}>}k{/${MOD_KEY}}`)
     expect(outer).toHaveBeenCalledTimes(1)
     expect(inner).toHaveBeenCalledTimes(1)
   })

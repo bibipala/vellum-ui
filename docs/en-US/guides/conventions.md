@@ -8,7 +8,7 @@ vellum-ui defines its own public API, including for components implemented with 
 
 ### Size: `sm`, `md`, `lg`
 
-Controls take `size: 'sm' | 'md' | 'lg'` (the type `ControlSize`): Button, IconButton, Input and its variants, InputNumber, Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker, ColorPicker, Radio.Group (button style), Segmented, Pagination, Descriptions, Progress. Without `size`, controls follow the density of ThemeProvider (comfortable or compact). Use `sm` in table rows, toolbars and panel headers, `lg` for prominent forms.
+Controls take `size: 'sm' | 'md' | 'lg'` (the type `ControlSize`): Button, IconButton, Input and its variants, InputNumber, Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker, ColorPicker, Radio.Group (button style), Segmented, Pagination, Descriptions, Progress. Without `size`, controls default to `md` (36 px high). Use `sm` in table rows, toolbars and panel headers, `lg` for prominent forms.
 
 Some components have fewer steps: Switch, Steps, CopyButton, Sparkline, EmptyState and ErrorState take `sm` or `md`; Statistic takes `md` or `lg`. Text takes font steps (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`). Avatar and Icon take a size in pixels.
 
@@ -39,7 +39,7 @@ Menu items and other data objects may use boolean fields such as `danger: true`;
 | --- | --- |
 | Button | `primary` (one per area), `default`, `dashed`, `text` |
 | IconButton | `ghost` (default), `soft`, `accent` |
-| Input, InputNumber, Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker | `filled` (default), `outlined`, `borderless` |
+| Input, Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker | `filled` (default), `outlined`, `borderless` |
 | Radio.Group | `default`, `button` |
 | Progress | `line` (default), `circle` |
 | PageSkeleton | `list`, `detail`, `split` |
@@ -149,7 +149,7 @@ Tooltip and Popconfirm are uncontrolled.
   | Component | Native attributes of | Ref |
   | --- | --- | --- |
   | Button | `<button>` | `HTMLButtonElement` (or `HTMLAnchorElement` with `href`) |
-  | IconButton, LinkButton | `<button>` | |
+  | IconButton, LinkButton | `<button>` | `HTMLButtonElement` |
   | Input, Input.Password, Input.Search | `<input>` | `InputRef`: `focus({ cursor })`, `blur()`, `select()`, `input` |
   | Input.TextArea | `<textarea>` | `TextAreaRef`: `focus()`, `blur()`, `textarea` |
   | InputNumber | `<input>` | `InputNumberRef`: `focus()`, `blur()`, `nativeElement` |
@@ -159,7 +159,7 @@ Tooltip and Popconfirm are uncontrolled.
   | Checkbox.Group, Radio.Group | `<div>` | |
   | Form | `<form>` | `HTMLFormElement` |
 
-- **Composite inputs** (Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker) accept only `id`, `aria-label`, `aria-labelledby`, `aria-describedby`, `data-testid`, `autoFocus`, `onFocus`, `onBlur` and `onKeyDown` (the type `FieldAttributes`). Select and TreeSelect take a ref of type `SelectRef` (`focus()`, `blur()`); the others take no ref.
+- **Composite inputs** (Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker) accept only `id`, `aria-label`, `aria-labelledby`, `aria-describedby`, `testId` (rendered as `data-testid`), `autoFocus`, `onFocus`, `onBlur` and `onKeyDown` (the type `FieldAttributes`). Select and TreeSelect take a ref of type `SelectRef` (`focus()`, `blur()`); the others take no ref.
 - **Layout components, patterns and most display components** (Stack, Page, Panel, DataTable, EmptyState, ListItem, charts, …) accept `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`.
 - **Overlays and containers** (Modal, Drawer, Dropdown, Tooltip, Popover, Popconfirm, Alert, Descriptions, Tabs, Pagination, Timeline, Steps, Breadcrumb, App, Image) accept no native attributes and no refs. Drawer and Tree take `testId`; Modal takes `okTestId` for its OK button and `aria-label` when it has no title. In tests, find the others by role and accessible name, or wrap them in a Box with `testId`.
 
@@ -175,7 +175,7 @@ Use the vellum-ui APIs below when adapting Ant Design code. TypeScript rejects m
 
 | Ant Design API | vellum-ui API |
 | --- | --- |
-| `import { … } from 'antd'`, `@ant-design/icons`, `lucide-react` | Import everything from `vellum-ui`; icons by name: `<Icon name="trash" />`, and `icon="trash"` on every component with an `icon` prop (Button, IconButton, LinkButton, Pill, EmptyState, Avatar, Segmented options, menu items), or as a Lucide icon component passed the same way (`icon={Trash2}`, see [Icons](building-pages.md#icons-names-or-components)) |
+| `import { … } from 'antd'`, `@ant-design/icons`, `lucide-react` | Import from `vellum-ui` (charts from `vellum-ui/charts`, AI components from `vellum-ui/ai`); icons by name: `<Icon name="trash" />`, and `icon="trash"` on every component with an `icon` prop (Button, IconButton, LinkButton, Pill, EmptyState, Avatar, Segmented options, menu items), or as a Lucide icon component passed the same way (`icon={Trash2}`, see [Icons](building-pages.md#icons-names-or-components)) |
 | `<ConfigProvider theme={…}>` | `<ThemeProvider theme={extendTheme(defaultTheme, { … })}>` |
 | `message.success()`, `Modal.confirm()` as static calls; `App.useApp()` | `useMessage()` and `useConfirmDanger()` inside `<App>` |
 | `style`, `className`, `classNames`, `styles` | Semantic props; layout with Stack, Inline, Grid, Box |

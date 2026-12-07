@@ -43,7 +43,7 @@
       "name": "empty",
       "type": "boolean",
       "description": "There is no data: shows the empty state (or the loading indicator while `loading`).",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -71,7 +71,7 @@
       "name": "loading",
       "type": "boolean",
       "description": "Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous\ngraphic stays at reduced opacity until the new data arrives.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -106,7 +106,7 @@
       "name": "plain",
       "type": "boolean",
       "description": "Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.",
-      "default": null,
+      "default": "false",
       "required": false
     }
   ],

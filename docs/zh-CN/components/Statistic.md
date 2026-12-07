@@ -185,7 +185,7 @@ export function States() {
 | `suffix` | `string` | 数值后的单位，字号较小、次要文字色，如「件」「ms」。 | — | 否 |
 | `delta` | `StatisticDelta` | 与之前某个时期相比的增减：`{ value, period, format?, goodWhen? }`。总是同时显示箭头与正负号（+12.5%），不只靠颜色；向好时为成功色，变差时为危险色，`goodWhen: 'none'` 或没有变化时为次要文字色。 | — | 否 |
 | `trend` | `readonly (number \| null)[]` | 最近的数值，从早到晚，在数值下方画成迷你图（约 12 个点）：历史为弱化色，当前值为强调色圆点。 | — | 否 |
-| `loading` | `boolean` | 数据加载时，数值（以及传入的增减与趋势）的位置显示骨架；数据到来时尺寸不变。 | — | 否 |
+| `loading` | `boolean` | 数据加载时，数值（以及传入的增减与趋势）的位置显示骨架；数据到来时尺寸不变。 | `false` | 否 |
 | `size` | `'md' \| 'lg'` | 数值的尺寸：`md`（24px）用于指标行，`lg`（32px）用于区域内的主要数字。 | `'md'` | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。

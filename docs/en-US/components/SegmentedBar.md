@@ -200,12 +200,12 @@ export function Empty() {
 | `items` | `readonly SegmentedBarItem[]` | The parts, in the order of the blocks. Each keeps the color of its position (or its `slot`) even when another part is 0 and not drawn. Negative or non-finite values cannot be part of a whole: the bar is then shown empty (with a warning in development). When every value is 0 the bar is empty too. | — | Yes |
 | `label` | `string` | What the whole is, such as "Storage by file type". Screen readers read it before the parts. | — | Yes |
 | `variant` | `'thin' \| 'tall'` | `tall` (28 px): a bar standing alone, with the share or amount printed in each block that has room for it and a legend. `thin` (8 px): a bar next to the figures it splits (in a table row or above a list), without text or legend. | — | Yes |
-| `dense` | `boolean` | Makes the thin bar 4 px high, for dense table rows. | — | No |
+| `dense` | `boolean` | Makes the thin bar 4 px high, for dense table rows. | `false` | No |
 | `show` | `'share' \| 'value'` | What the tall blocks print: the `share` of the whole (46%) or the `value` (413M, written with `format`). | `'share'` | No |
 | `format` | `ValueFormat` | How amounts are written, in the blocks (with `show="value"`), the tooltip and the accessible names. | `'auto'` | No |
 | `maxItems` | `number` | The most parts shown, "Other" included (2–8). Past it, the parts after the first `maxItems - 1` are folded into "Other" in the de-emphasis color, so order the items with the ones to keep first. | `6` | No |
 | `legend` | `boolean` | Shows a legend under the bar: the names in block order, without numbers. On by default for `tall`, off for `thin` (in a table, use one legend for the whole table). | — | No |
-| `loading` | `boolean` | Shows a skeleton in place of the bar (and of the legend, when there is one) while the data loads; the size does not change when the data arrives. Like Statistic, the skeleton appears after 200 ms, so fast loads do not flash. | — | No |
+| `loading` | `boolean` | Shows a skeleton in place of the bar (and of the legend, when there is one) while the data loads; the size does not change when the data arrives. Like Statistic, the skeleton appears after 200 ms, so fast loads do not flash. | `false` | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 

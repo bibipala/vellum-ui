@@ -64,16 +64,91 @@ function propDoc(checker: ts.TypeChecker, p: ts.Symbol, d: ts.Declaration | unde
   } satisfies ComponentPropDoc
 }
 
+/**
+ * 递归检查类型（含联合/交叉、数组、元组、回调参数与返回值、Promise/泛型实参、本库接口字段与基类）是否引用了
+ * 实现库（antd、@ant-design/*、rc-*、@rc-component/*、dayjs）中的类型。
+ */
+function findImplementationTypes(
+  checker: ts.TypeChecker,
+  type: ts.Type,
+  visited: Set<ts.Type> = new Set(),
+  out: Set<string> = new Set(),
+): Set<string> {
+  if (visited.has(type)) return out
+  visited.add(type)
+  const syms = [type.aliasSymbol, type.getSymbol()].filter((s): s is ts.Symbol => s !== undefined)
+  let depNonImpl = false
+  for (const sym of syms) {
+    const decl = sym.declarations?.[0]
+    if (!decl) continue
+    if (fromImplementation(decl)) {
+      out.add(sym.name)
+      return out
+    }
+    if (inDependency(decl)) depNonImpl = true
+  }
+  if (type.aliasTypeArguments) {
+    for (const arg of type.aliasTypeArguments) findImplementationTypes(checker, arg, visited, out)
+  }
+  if (type.isUnionOrIntersection()) {
+    if (!depNonImpl) {
+      for (const m of type.types) findImplementationTypes(checker, m, visited, out)
+    }
+    return out
+  }
+  if (type.flags & ts.TypeFlags.Object) {
+    const obj = type as ts.ObjectType
+    if (obj.objectFlags & ts.ObjectFlags.Reference) {
+      for (const arg of checker.getTypeArguments(obj as ts.TypeReference))
+        findImplementationTypes(checker, arg, visited, out)
+    }
+    if (!depNonImpl) {
+      if (type.isClassOrInterface()) {
+        for (const base of checker.getBaseTypes(type))
+          findImplementationTypes(checker, base, visited, out)
+      }
+      for (const sig of [...type.getCallSignatures(), ...type.getConstructSignatures()]) {
+        for (const param of sig.parameters)
+          findImplementationTypes(checker, checker.getTypeOfSymbol(param), visited, out)
+        findImplementationTypes(checker, sig.getReturnType(), visited, out)
+      }
+      for (const prop of checker.getPropertiesOfType(type)) {
+        const d = prop.valueDeclaration ?? prop.declarations?.[0]
+        if (d && fromImplementation(d)) {
+          const owner =
+            d.parent && ts.isInterfaceDeclaration(d.parent) ? d.parent.name.text : prop.name
+          out.add(owner)
+          continue
+        }
+        if (d && inDependency(d)) continue
+        findImplementationTypes(checker, checker.getTypeOfSymbol(prop), visited, out)
+      }
+      for (const idx of checker.getIndexInfosOfType(type)) {
+        findImplementationTypes(checker, idx.type, visited, out)
+      }
+    }
+  }
+  return out
+}
+
 /** 一个对象类型中由本包声明的成员；来自依赖的成员（原生属性、antd 的属性）只记下所在的接口。 */
 interface OwnMembers {
   entries: { p: ts.Symbol; d: ts.Declaration | undefined }[]
   base: boolean
   nativeOwners: ts.InterfaceDeclaration[]
   antdOwners: ts.InterfaceDeclaration[]
+  /** 本包组件自有属性接口中显式声明的 className / style（公开组件属性不允许声明外部样式属性）。 */
+  forbiddenStyleProps: string[]
 }
 
-function ownMembers(checker: ts.TypeChecker, type: ts.Type): OwnMembers {
-  const out: OwnMembers = { entries: [], base: false, nativeOwners: [], antdOwners: [] }
+function ownMembers(checker: ts.TypeChecker, type: ts.Type, forComponentProps = true): OwnMembers {
+  const out: OwnMembers = {
+    entries: [],
+    base: false,
+    nativeOwners: [],
+    antdOwners: [],
+    forbiddenStyleProps: [],
+  }
   for (const p of checker.getPropertiesOfType(type)) {
     const d = p.valueDeclaration ?? p.declarations?.[0]
     const owner = d?.parent
@@ -89,8 +164,11 @@ function ownMembers(checker: ts.TypeChecker, type: ts.Type): OwnMembers {
       }
       continue
     }
-    // 组件的公开属性不含 className / style，个别组件内部保留的这两个属性不写进文档
-    if (p.name === 'className' || p.name === 'style') continue
+    // 组件自有属性接口不得声明 className / style（继承的原生属性通过 NativeProps 剔除，依赖声明已在上面跳过）
+    if (forComponentProps && (p.name === 'className' || p.name === 'style')) {
+      out.forbiddenStyleProps.push(p.name)
+      continue
+    }
     out.entries.push({ p, d })
   }
   return out
@@ -147,18 +225,22 @@ export function propsOfType(
   const declarations: ts.Node[] = []
   const implementationTypes: string[] = []
   const toDoc = ({ p, d }: { p: ts.Symbol; d: ts.Declaration | undefined }) => {
-    // 属性的类型（或联合类型中的一员）直接是实现库中声明的类型（如 dayjs 的 Dayjs、antd 的 MenuProps）
-    const propType = checker.getTypeOfSymbol(p)
-    for (const member of propType.isUnion() ? propType.types : [propType]) {
-      const typeSym = member.aliasSymbol ?? member.getSymbol()
-      const typeDecl = typeSym?.declarations?.[0]
-      if (typeSym && typeDecl && fromImplementation(typeDecl))
-        implementationTypes.push(`${p.name}: ${typeSym.name}`)
+    // 递归检查属性类型（含数组、元组、回调、Promise、泛型实参与本库类型字段）是否引用实现库类型
+    const leaked = findImplementationTypes(checker, checker.getTypeOfSymbol(p))
+    if (d && ts.isPropertySignature(d) && d.type) {
+      findImplementationTypes(checker, checker.getTypeAtLocation(d.type), new Set(), leaked)
     }
+    for (const leakedName of leaked) implementationTypes.push(`${p.name}: ${leakedName}`)
     if (d) declarations.push(d)
     return propDoc(checker, p, d)
   }
-  const first = collected[0] ?? { entries: [], base: false, nativeOwners: [], antdOwners: [] }
+  const first = collected[0] ?? {
+    entries: [],
+    base: false,
+    nativeOwners: [],
+    antdOwners: [],
+    forbiddenStyleProps: [],
+  }
   const shared = (name: string, d: ts.Declaration | undefined) =>
     collected.every((c) => c.entries.some((e) => e.p.name === name && e.d === d))
   const props = first.entries.filter((e) => shared(e.p.name, e.d)).map(toDoc)
@@ -179,6 +261,11 @@ export function propsOfType(
   const native = mostSpecific(checker, [...new Set(nativeOwners)])
   const antd =
     (propsSym ? antdBaseOf(checker, propsSym) : null) ?? mostSpecific(checker, antdOwners)
+  const forbiddenStyleProps = [...new Set(collected.flatMap((c) => c.forbiddenStyleProps))]
+  if (forbiddenStyleProps.length)
+    problems.push(
+      `${where}: 自有属性声明了 ${forbiddenStyleProps.join('、')}，公开组件不接受外部样式，请移除`,
+    )
   if (antd) problems.push(`${where}: 属性继承了 antd 的 ${antd}，公共属性要由本库声明（ADR 0021）`)
   if (implementationTypes.length)
     problems.push(
@@ -346,7 +433,7 @@ function typeDoc(
       declarations: [decl.type],
     }
   }
-  const { entries } = ownMembers(checker, checker.getDeclaredTypeOfSymbol(sym))
+  const { entries } = ownMembers(checker, checker.getDeclaredTypeOfSymbol(sym), false)
   const fields = entries.map(({ p, d }) => propDoc(checker, p, d))
   for (const f of fields)
     problems.push(...textProblems(`${name}.${f.name} 字段说明`, f.description))

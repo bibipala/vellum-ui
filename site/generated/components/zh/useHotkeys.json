@@ -22,14 +22,14 @@
       "name": "allowInInputs",
       "type": "boolean",
       "description": "焦点在文字输入框、文本域、下拉框或可编辑区域内时也触发。默认关闭，在输入框中键入 `?`、`[` 不会触发任何操作。输入法组字期间的按键始终不触发。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
       "name": "repeat",
       "type": "boolean",
       "description": "按住不放时重复触发（自动重复），如在列表中移动。默认关闭。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

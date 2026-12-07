@@ -15,6 +15,8 @@ import {
   recipeLevelOf,
 } from '../site/content.ts'
 import {
+  anchorOfHash,
+  createSlugger,
   docFileOf,
   headingsOf,
   hrefOf,
@@ -125,9 +127,15 @@ describe('documentation site: routes', () => {
       kind: 'missing',
       path: 'nothing/here/at-all',
     })
-    // Without a language the site redirects
+    // Without a language the site redirects while preserving any anchor
     expect(parseHash('')).toBeNull()
     expect(parseHash('#/components/Select')).toBeNull()
+    expect(parseHash('#/components/Button#props')).toBeNull()
+    expect(anchorOfHash('#/components/Button#props')).toBe('props')
+    expect(anchorOfHash('#/components/Button#%E5%B1%9E%E6%80%A7')).toBe('属性')
+    expect(anchorOfHash('#/components/Button#')).toBeNull()
+    expect(anchorOfHash('#/components/Button')).toBeNull()
+    expect(anchorOfHash('')).toBeNull()
     expect(pageOfPath('components/Select')).toEqual({ kind: 'component', name: 'Select' })
     expect(hrefOf({ lang: 'en', page: { kind: 'home' } })).toBe('#/en')
     expect(
@@ -135,11 +143,19 @@ describe('documentation site: routes', () => {
     ).toBe('#/zh/guides/conventions#modes')
   })
 
-  it('anchors are the slugs of headings, as GitHub writes them', () => {
+  it('anchors are the slugs of headings, as GitHub writes them, and deduplicate on repeat', () => {
     expect(slugify('If you know Ant Design')).toBe('if-you-know-ant-design')
     expect(slugify('extendTheme')).toBe('extendtheme')
     expect(slugify('CSS_VAR_PREFIX')).toBe('css_var_prefix')
     expect(slugify('页面配方')).toBe('页面配方')
+    const repeated = createSlugger()
+    expect(['Props', 'Props', 'Props'].map(repeated)).toEqual(['props', 'props-2', 'props-3'])
+    const colliding = createSlugger()
+    expect(['Section 2', 'Section', 'Section'].map(colliding)).toEqual([
+      'section-2',
+      'section',
+      'section-3',
+    ])
   })
 })
 
@@ -185,12 +201,12 @@ describe('documentation site: Markdown', () => {
     expect(rewrite('../tokens.md')).toBe('[x](#/en/tokens)')
     expect(rewrite('../../zh-CN/api/theme.md')).toBe('[x](#/zh/api/theme)')
     expect(rewrite('../../../MIGRATION.md')).toBe('[x](MIGRATION.md)')
+    expect(rewrite('../../../CHANGELOG.md')).toBe('[x](CHANGELOG.md)')
+    expect(rewrite('../../../CONTRIBUTING.md')).toBe('[x](CONTRIBUTING.md)')
     expect(rewrite('../../../README.md#usage')).toBe('[x](README.md#usage)')
     expect(rewrite('../../../llms.txt')).toBe('[x](llms.txt)')
     expect(rewrite('../../components.json')).toBe('[x](docs/components.json)')
-    expect(rewrite('../../../CONTRIBUTING.md')).toBe(
-      `[x](${REPOSITORY_URL}/blob/main/CONTRIBUTING.md)`,
-    )
+    expect(rewrite('../../../src/index.ts')).toBe(`[x](${REPOSITORY_URL}/blob/main/src/index.ts)`)
     expect(rewrite('https://ant.design/')).toBe('[x](https://ant.design/)')
     expect(rewrite('mailto:team@example.com')).toBe('[x](mailto:team@example.com)')
     expect(rewriteLinks('[a](../components/Box.md "Box")', from)).toBe(
@@ -253,6 +269,8 @@ describe('documentation site: Markdown', () => {
     for (const f of STATIC_FILES) expect(existsSync(path.join(pkgRoot, f)), f).toBe(true)
     for (const d of STATIC_DIRS) expect(existsSync(path.join(pkgRoot, d)), d).toBe(true)
     expect(isStaticFile('llms.txt')).toBe(true)
+    expect(isStaticFile('CHANGELOG.md')).toBe(true)
+    expect(isStaticFile('CONTRIBUTING.md')).toBe(true)
     expect(isStaticFile('docs/en-US/components/Button.md')).toBe(true)
     expect(isStaticFile('package.json')).toBe(false)
     expect(isStaticFile('src/index.ts')).toBe(false)

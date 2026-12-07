@@ -145,7 +145,7 @@ export function Gaps() {
 | --- | --- | --- | --- | --- |
 | `data` | `readonly (number \| null)[]` | The values, oldest first. `null` (and `NaN`) leaves a gap: the line breaks there. An empty list, or a list of `null` only, draws nothing. | — | Yes |
 | `label` | `string` | What the line shows, such as "Visits in the last 12 weeks". Required: screen readers read it followed by a summary (first and last value, low and high). | — | Yes |
-| `area` | `boolean` | Fills the area under the line with a wash of the line color (about 10% opacity). | — | No |
+| `area` | `boolean` | Fills the area under the line with a wash of the line color (about 10% opacity). | `false` | No |
 | `size` | `'sm' \| 'md'` | Height: `sm` (20 px) in table cells, `md` (32 px) in stat tiles. The width always fills the container. | `'md'` | No |
 | `highlight` | `'last' \| 'none'` | `last`: the history is drawn in the de-emphasis color and the last value is a dot in the accent color, so the current value stands out (the rule for stat tile trends). `none`: one plain line in the first chart color, without a dot. | `'last'` | No |
 | `slot` | `1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | Draws the whole line in this chart color (1–8), for a sparkline that stands for a series shown elsewhere in the same color. History and current value are then not told apart by color; with `highlight="last"` the last value still gets a dot of the same color. | — | No |

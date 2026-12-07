@@ -83,7 +83,7 @@ export function Failure() {
 | --- | --- | --- | --- | --- |
 | `text` | `string` | The text to copy. | — | Yes |
 | `label` | `string` | Label: the text of the button with `showLabel`, otherwise the tooltip and the accessible name. "Copy" by default (follows `locale`). | — | No |
-| `showLabel` | `boolean` | Shows the label next to the icon (a Button); by default only the icon is shown (an IconButton with a tooltip). | — | No |
+| `showLabel` | `boolean` | Shows the label next to the icon (a Button); by default only the icon is shown (an IconButton with a tooltip). | `false` | No |
 | `size` | `'sm' \| 'md'` | Size of the icon-only button: `sm` inside code blocks and list items, `md` in toolbars. | `'md'` | No |
 | `disabled` | `boolean` | Disables the button. | — | No |
 | `onCopy` | `(text: string) => void` | Called after the text has been written to the clipboard. | — | No |

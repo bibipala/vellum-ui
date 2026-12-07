@@ -156,8 +156,8 @@ export function Negative() {
 | `x` | `keyof T & string` | Field of the rows that holds the category: on the horizontal axis, or on the vertical axis with `orientation="horizontal"`. | — | Yes |
 | `series` | `readonly ChartSeries<keyof T & string>[]` | The series, in legend order. Colors follow the position in this array (or `slot`), so hiding or filtering a series never changes the color of the others. A single series uses one color for every bar. | — | Yes |
 | `orientation` | `'vertical' \| 'horizontal'` | `vertical`: columns growing up from the horizontal axis; `horizontal`: bars growing right from the vertical axis, better for long category names or many categories. | `'vertical'` | No |
-| `stacked` | `boolean` | Stacks the series in one bar per category; the end of the bar is the total. Otherwise the series are grouped side by side. | — | No |
-| `showValues` | `boolean` | Writes the value at the end of each bar (the total for stacked bars). Values that do not fit are left out; they stay in the tooltip and the table. | — | No |
+| `stacked` | `boolean` | Stacks the series in one bar per category; the end of the bar is the total. Otherwise the series are grouped side by side. | `false` | No |
+| `showValues` | `boolean` | Writes the value at the end of each bar (the total for stacked bars). Values that do not fit are left out; they stay in the tooltip and the table. | `false` | No |
 | `format` | `ValueFormat` | How values are written on the value axis, at the bar ends, in the tooltip and in the table. | `'auto'` | No |
 | `xFormat` | `(value: ChartXValue) => string` | Writes a category, such as a date; by default `String(value)` (dates as `YYYY-MM-DD`). | — | No |
 | `xLabel` | `string` | Name of the categories: the header of the first column of the table view. "Category" by default (follows `locale`). | — | No |
@@ -165,12 +165,12 @@ export function Negative() {
 | `title` | `string` | Title of the chart: what is plotted. It is also the accessible name of the graphic. | — | No |
 | `description` | `string` | A short description under the title, such as the period or the unit. | — | No |
 | `height` | `number` | Height of the graphic in pixels, axis labels included. The states take the same height. The table view starts at this height and grows with its rows up to 480 px (or this height when it is taller); only longer tables scroll. | `240` | No |
-| `loading` | `boolean` | Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous graphic stays at reduced opacity until the new data arrives. | — | No |
+| `loading` | `boolean` | Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous graphic stays at reduced opacity until the new data arrives. | `false` | No |
 | `error` | `ReactNode` | Error: `true` shows the default error state; a node is shown as the message of the error state. | — | No |
 | `onRetry` | `() => void` | Retry after an error; shows a "Retry" button in the error state. | — | No |
 | `emptyDescription` | `ReactNode` | Text of the empty state when there is no data, "No data" by default (follows `locale`). | — | No |
 | `actions` | `ReactNode` | Actions in the top-right corner, before the view switch (for example a menu or a time range). | — | No |
-| `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | — | No |
+| `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | `false` | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 

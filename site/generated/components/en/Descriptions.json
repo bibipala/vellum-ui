@@ -22,7 +22,7 @@
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
       "description": "Size: `sm` in drawers and panels, where the fields are close together.",
-      "default": null,
+      "default": "'lg'",
       "required": false
     }
   ],

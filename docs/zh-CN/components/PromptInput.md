@@ -263,14 +263,14 @@ export function Conversation() {
 | `defaultValue` | `string` | 初始文字（非受控）；每次提交后自动清空。 | — | 否 |
 | `onChange` | `(value: string) => void` | 文字变化时调用。 | — | 否 |
 | `onSubmit` | `(message: PromptInputSubmit) => void` | 按 `Enter` 或发送按钮时，以文字与附件调用。`generating`、禁用时，或既没有文字也没有附件时不调用。 | — | 否 |
-| `generating` | `boolean` | 正在生成回复：发送按钮变为「停止生成」（`onStop`，`Esc` 也可以），`Enter` 不提交。仍然可以输入。 | — | 否 |
+| `generating` | `boolean` | 正在生成回复：发送按钮变为「停止生成」（`onStop`，`Esc` 也可以），`Enter` 不提交。仍然可以输入。 | `false` | 否 |
 | `onStop` | `() => void` | `generating` 时按下停止按钮或 `Esc` 时调用。 | — | 否 |
 | `placeholder` | `string` | 占位文字，默认「输入消息」。 | — | 否 |
 | `aria-label` | `string` | 文本框的读屏名称，默认「消息」。 | — | 否 |
 | `disabled` | `boolean` | 禁止输入、添加附件与发送。 | — | 否 |
 | `disabledReason` | `string` | 禁用原因：`disabled` 时悬停或键盘聚焦显示（与 Button 相同）。提供后文本框仍可聚焦（`aria-disabled`、只读），读屏读出原因。 | — | 否 |
 | `maxRows` | `number` | 最多显示的行数，更长的文字在框内滚动。 | `8` | 否 |
-| `allowFiles` | `boolean` | 允许添加附件：附件按钮、把文件拖到输入框上、粘贴文件。 | — | 否 |
+| `allowFiles` | `boolean` | 允许添加附件：附件按钮、把文件拖到输入框上、粘贴文件。 | `false` | 否 |
 | `files` | `readonly File[]` | 附件（受控）。 | — | 否 |
 | `defaultFiles` | `readonly File[]` | 初始附件（非受控）；每次提交后自动清空。 | — | 否 |
 | `onFilesChange` | `(files: readonly File[]) => void` | 附件增加或移除时调用。 | — | 否 |

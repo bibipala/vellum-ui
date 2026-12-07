@@ -89,7 +89,7 @@ export function Disabled() {
 | `showText` | `boolean` | Shows the value as text next to the swatch. | — | No |
 | `disabledAlpha` | `boolean` | Hides the alpha slider: the color is always opaque. | — | No |
 | `disabled` | `boolean` | Disables the picker. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size of the swatch. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size of the swatch. | `'md'` | No |
 | `open` | `boolean` | The panel is open (controlled). | — | No |
 | `onOpenChange` | `(open: boolean) => void` | Called when the panel opens or closes. | — | No |
 | `aria-label` | `string` | Accessible name of the built-in trigger; the built-in text by default ("Color"). Not used when `children` provides a custom trigger. | — | No |

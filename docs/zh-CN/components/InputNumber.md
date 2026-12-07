@@ -30,12 +30,12 @@ export function Basic() {
 
 ### 精确数值
 
-金额、数量用 `stringMode`，值以字符串传递，不经过浮点。
+金额、数量用 `decimal`，值以十进制字符串传递，不经过浮点。
 
 ```tsx
 import { InputNumber } from 'vellum-ui'
 
-export function StringMode() {
+export function Decimal() {
   return <InputNumber decimal step="0.01" min="0" defaultValue="1280.50" />
 }
 ```
@@ -71,7 +71,7 @@ export function InSetting() {
 | `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置。 | — | 否 |
 | `suffix` | `ReactNode` | 数字后面、框内的内容，如单位。输入框随后缀加宽，数字的可用宽度与没有后缀时相同。 | — | 否 |
-| `block` | `boolean` | 占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与后缀。 | — | 否 |
+| `block` | `boolean` | 占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与后缀。 | `false` | 否 |
 | `ref` | `Ref<InputNumberRef>` | 输入框的句柄。 | — | 否 |
 
 另外支持原生元素的属性（`InputHTMLAttributes`），如 `disabled`、`onClick`。
@@ -110,7 +110,7 @@ number（清空时为 `null`）。
 | `onChange` | `(value: string \| null) => void` | 值变化时调用，参数是十进制字符串；清空时是 `null`。 | — | 否 |
 | `min` | `string` | 最小值，十进制字符串。 | — | 否 |
 | `max` | `string` | 最大值，十进制字符串。 | — | 否 |
-| `step` | `string` | 步长，十进制字符串，如 `"0.01"`。 | — | 否 |
+| `step` | `string` | 步长，十进制字符串，如 `"0.01"`。 | `'1'` | 否 |
 
 ## 类型
 

@@ -38,15 +38,32 @@ interface Mounted {
 
 const mounted = new Set<Mounted>()
 
-/** render 的选项：ThemeProvider 的属性（默认浅色、舒适密度、en-US）。 */
+const isMac =
+  typeof navigator !== 'undefined' &&
+  /mac|iphone|ipad|ipod/i.test(
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+      navigator.platform ||
+      '',
+  )
+
+/** 当前平台的主修饰键（macOS 为 `Meta`，其余平台为 `Control`），供 `userEvent.keyboard` 使用。 */
+export const MOD_KEY = isMac ? 'Meta' : 'Control'
+
+/** 当前平台主修饰键在 `Kbd` 上的显示文字（macOS 为 `⌘`，其余平台为 `Ctrl`）。 */
+export const MOD_LABEL = isMac ? '⌘' : 'Ctrl'
+
+/** 当前平台 Alt / Option 键在 `Kbd` 上的显示文字（macOS 为 `⌥`，其余平台为 `Alt`）。 */
+export const ALT_LABEL = isMac ? '⌥' : 'Alt'
+
+/** render 的选项：ThemeProvider 的属性（默认浅色、en-US）。 */
 export type RenderOptions = Omit<ThemeProviderProps, 'children'>
 
 /** 渲染结果。 */
 export interface RenderResult {
   /** 组件所在的容器（弹层、消息条渲染到 body，不在这里）。 */
   readonly container: HTMLElement
-  /** 用新的内容重新渲染（保持组件状态）。 */
-  rerender(ui: ReactNode): Promise<void>
+  /** 用新的内容重新渲染（保持组件状态）；传入 `nextOptions` 可更新同一层 ThemeProvider 的属性。 */
+  rerender(ui: ReactNode, nextOptions?: RenderOptions): Promise<void>
   /** 卸载。 */
   unmount(): Promise<void>
 }
@@ -67,10 +84,14 @@ export async function render(ui: ReactNode, options: RenderOptions = {}): Promis
   const root = createRoot(container)
   const entry: Mounted = { root, container }
   mounted.add(entry)
-  await inAct(() => root.render(wrap(ui, options)))
+  let currentOptions = options
+  await inAct(() => root.render(wrap(ui, currentOptions)))
   return {
     container,
-    rerender: (next) => inAct(() => root.render(wrap(next, options))),
+    rerender: (next, nextOptions) => {
+      if (nextOptions) currentOptions = { ...currentOptions, ...nextOptions }
+      return inAct(() => root.render(wrap(next, currentOptions)))
+    },
     unmount: async () => {
       if (!mounted.delete(entry)) return
       await inAct(() => root.unmount())

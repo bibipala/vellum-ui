@@ -36,7 +36,7 @@
       "name": "generating",
       "type": "boolean",
       "description": "正在生成回复：发送按钮变为「停止生成」（`onStop`，`Esc` 也可以），`Enter` 不提交。仍然可以输入。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -85,7 +85,7 @@
       "name": "allowFiles",
       "type": "boolean",
       "description": "允许添加附件：附件按钮、把文件拖到输入框上、粘贴文件。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

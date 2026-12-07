@@ -29,7 +29,7 @@
       "name": "dense",
       "type": "boolean",
       "description": "细条的高度改为 4px，用于紧凑的表格行。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -64,7 +64,7 @@
       "name": "loading",
       "type": "boolean",
       "description": "数据加载时，条（以及有图例时的图例）的位置显示骨架；数据到来时尺寸不变。与 Statistic 一样，骨架 200ms 后才出现，很快完成的加载不会闪。",
-      "default": null,
+      "default": "false",
       "required": false
     }
   ],

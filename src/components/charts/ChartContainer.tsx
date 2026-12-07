@@ -126,6 +126,7 @@ export interface ChartCommonProps extends Pick<BaseProps, 'testId'> {
    * Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous
    * graphic stays at reduced opacity until the new data arrives.
    * @zh 加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。
+   * @default false
    */
   readonly loading?: boolean
   /**
@@ -151,6 +152,7 @@ export interface ChartCommonProps extends Pick<BaseProps, 'testId'> {
   /**
    * Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.
    * @zh 不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。
+   * @default false
    */
   readonly plain?: boolean
 }
@@ -192,6 +194,7 @@ export interface ChartContainerProps extends ChartCommonProps {
   /**
    * There is no data: shows the empty state (or the loading indicator while `loading`).
    * @zh 没有数据：显示空状态（`loading` 时显示加载指示）。
+   * @default false
    */
   readonly empty?: boolean
 }

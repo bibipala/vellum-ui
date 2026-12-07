@@ -36,7 +36,7 @@
 
 ## 强调色与状态色
 
-唯一的强调色与状态色（`danger`、`warning`、`success`、`info`），各有派生状态：`-hover`、`-active`、`-disabled`、`-subtle`（浅底，如选中的行）与 `-text`（在画布上作为文字或图标时的颜色，比基础色更易读）。`color-accent-fill` 是主按钮、已勾选的复选框用的实心强调色。
+唯一的强调色与状态色（`danger`、`warning`、`success`、`info`），各有 `-subtle`（浅底，如选中的行）与 `-text`（在画布上作为文字或图标时的颜色，比基础色更易读）。`color-accent-fill` 是主按钮、已勾选的复选框用的实心强调色；`color-accent-text-hover`、`color-accent-text-active` 与 `color-danger-text-hover` 用于文字链接与危险操作。
 
 | 令牌 | 浅色 | 深色 |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ Progress 各 `tone` 的填充与轨道颜色；填充与轨道的对比度至少
 
 ## 圆角
 
-圆角档位。`radius-xs` 用于复选框这类小方块，不在主题的 scale 里（用 `tokenOverrides` 修改）。
+圆角档位。`radius-xs` 用于复选框这类小方块，不在主题的 scale 里（用 `tokens` 修改）。
 
 | 令牌 | 取值 |
 | --- | --- |

@@ -50,12 +50,14 @@ export interface BarChartProps<T extends object = Record<string, unknown>>
    * Stacks the series in one bar per category; the end of the bar is the total. Otherwise the series are grouped
    * side by side.
    * @zh 堆叠：每个类别一根柱，柱端是总和；否则各系列并排分组。
+   * @default false
    */
   readonly stacked?: boolean
   /**
    * Writes the value at the end of each bar (the total for stacked bars). Values that do not fit are left out;
    * they stay in the tooltip and the table.
    * @zh 在柱端写出数值（堆叠时为总和）。放不下的不写，仍可在提示与表格中读到。
+   * @default false
    */
   readonly showValues?: boolean
   /**

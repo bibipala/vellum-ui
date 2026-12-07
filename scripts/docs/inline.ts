@@ -26,28 +26,101 @@ function topLevelDeclarations(sf: ts.SourceFile): Map<ts.Node, ts.Statement> {
   return out
 }
 
-/** 只保留用到的名字的导入语句；过长时按格式化工具的习惯每行一个。 */
-function importText(decl: ts.ImportDeclaration, used: ReadonlySet<string>): string | null {
-  const clause = decl.importClause
-  const from = decl.moduleSpecifier.getText()
-  if (!clause) return null
+interface MergedImport {
+  readonly from: string
+  defaultName: string | null
+  readonly named: Map<string, { raw: string; typeOnly: boolean }>
+}
+
+/** 格式化合并后的导入语句；过长时按格式化工具的习惯每行一个。 */
+function formatMergedImport(entry: MergedImport): string | null {
+  const named = [...entry.named.values()]
+  if (!entry.defaultName && !named.length) return null
+  const allTypeOnly = !entry.defaultName && named.every((n) => n.typeOnly)
+  const prefix = `import ${allTypeOnly ? 'type ' : ''}`
   const parts: string[] = []
-  if (clause.name && used.has(clause.name.text)) parts.push(clause.name.text)
-  const bindings = clause.namedBindings
-  if (bindings && ts.isNamespaceImport(bindings) && used.has(bindings.name.text))
-    parts.push(`* as ${bindings.name.text}`)
-  if (bindings && ts.isNamedImports(bindings)) {
-    const names = bindings.elements.filter((e) => used.has(e.name.text)).map((e) => e.getText())
-    if (names.length) {
-      const one = `{ ${names.join(', ')} }`
-      const prefix = `import ${clause.isTypeOnly ? 'type ' : ''}`
-      const line = `${prefix}${[...parts, one].join(', ')} from ${from}`
-      if (line.length <= 100) return line
-      return `${prefix}${[...parts, `{\n${names.map((n) => `  ${n},`).join('\n')}\n}`].join(', ')} from ${from}`
+  if (entry.defaultName) parts.push(entry.defaultName)
+  if (named.length) {
+    const names = named.map((n) => (!allTypeOnly && n.typeOnly ? `type ${n.raw}` : n.raw))
+    const one = `{ ${names.join(', ')} }`
+    const line = `${prefix}${[...parts, one].join(', ')} from ${entry.from}`
+    if (line.length <= 100) return line
+    return `${prefix}${[...parts, `{\n${names.map((n) => `  ${n},`).join('\n')}\n}`].join(', ')} from ${entry.from}`
+  }
+  return `${prefix}${parts.join(', ')} from ${entry.from}`
+}
+
+/**
+ * 合并来自同一个模块的导入语句（如示例与内联的辅助模块都从 `'vellum-ui'` 或 `'react'` 导入）。
+ * 具名导入与值默认导入合并并去重；命名空间导入与纯类型默认导入不能与具名导入混写，保持独立语句并去重。
+ */
+function mergeImports(
+  files: readonly ts.SourceFile[],
+  usedImports: ReadonlyMap<ts.ImportDeclaration, ReadonlySet<string>>,
+): string[] {
+  type Slot = { kind: 'merged'; entry: MergedImport } | { kind: 'raw'; text: string }
+  const slots: Slot[] = []
+  const bySpecifier = new Map<string, MergedImport>()
+  const rawSeen = new Set<string>()
+  const pushRaw = (text: string) => {
+    if (rawSeen.has(text)) return
+    rawSeen.add(text)
+    slots.push({ kind: 'raw', text })
+  }
+  const groupOf = (specifier: string, from: string): MergedImport => {
+    let group = bySpecifier.get(specifier)
+    if (!group) {
+      group = { from, defaultName: null, named: new Map() }
+      bySpecifier.set(specifier, group)
+      slots.push({ kind: 'merged', entry: group })
+    }
+    return group
+  }
+  for (const f of files) {
+    for (const d of f.statements.filter(ts.isImportDeclaration)) {
+      const used = usedImports.get(d)
+      const clause = d.importClause
+      if (!used || !clause) continue
+      const specifier = (d.moduleSpecifier as ts.StringLiteral).text
+      const from = d.moduleSpecifier.getText(f)
+      const typeOnly = Boolean(clause.isTypeOnly)
+      const defName = clause.name && used.has(clause.name.text) ? clause.name.text : null
+      const bindings = clause.namedBindings
+      const nsName =
+        bindings && ts.isNamespaceImport(bindings) && used.has(bindings.name.text)
+          ? bindings.name.text
+          : null
+      if (nsName) {
+        const parts = [...(defName ? [defName] : []), `* as ${nsName}`]
+        pushRaw(`import ${typeOnly ? 'type ' : ''}${parts.join(', ')} from ${from}`)
+        continue
+      }
+      if (defName && typeOnly) {
+        pushRaw(`import type ${defName} from ${from}`)
+      }
+      const elements =
+        bindings && ts.isNamedImports(bindings)
+          ? bindings.elements.filter((e) => used.has(e.name.text))
+          : []
+      if ((!defName || typeOnly) && !elements.length) continue
+      const group = groupOf(specifier, from)
+      if (defName && !typeOnly) {
+        if (!group.defaultName || group.defaultName === defName) group.defaultName = defName
+        else pushRaw(`import ${defName} from ${from}`)
+      }
+      for (const e of elements) {
+        const local = e.name.text
+        const raw = e.propertyName ? `${e.propertyName.getText(f)} as ${local}` : local
+        const elemTypeOnly = typeOnly || e.isTypeOnly
+        const prev = group.named.get(local)
+        if (prev) prev.typeOnly = prev.typeOnly && elemTypeOnly
+        else group.named.set(local, { raw, typeOnly: elemTypeOnly })
+      }
     }
   }
-  if (!parts.length) return null
-  return `import ${clause.isTypeOnly ? 'type ' : ''}${parts.join(', ')} from ${from}`
+  return slots
+    .map((s) => (s.kind === 'raw' ? s.text : formatMergedImport(s.entry)))
+    .filter((t): t is string => t !== null)
 }
 
 /** 导入声明中的名字（ImportSpecifier、默认导入、命名空间导入）所在的导入语句。 */
@@ -152,13 +225,7 @@ export function selfContained(
   }
   visit(fn, sf)
   const files = [sf, ...[...needed.keys()].filter((f) => f !== sf)]
-  const imports: string[] = []
-  for (const f of files)
-    for (const d of f.statements.filter(ts.isImportDeclaration)) {
-      const used = usedImports.get(d)
-      const t = used ? importText(d, used) : null
-      if (t && !imports.includes(t)) imports.push(t)
-    }
+  const imports = mergeImports(files, usedImports)
   // 展平后所有顶层绑定共享作用域：不同符号同名时明确报错，不能靠拼接顺序悄悄改变含义。
   const names = new Map<string, { symbol: ts.Symbol; file: ts.SourceFile }>()
   const register = (name: string, symbol: ts.Symbol, file: ts.SourceFile) => {

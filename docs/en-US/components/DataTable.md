@@ -805,13 +805,13 @@ export function LargeData() {
 | `sort` | `DataTableSort \| null` | Current sorting (controlled); `null` when not sorted. Use it with `onSortChange`, for example to sort on the server. | — | No |
 | `defaultSort` | `DataTableSort \| null` | Initial sorting (uncontrolled). | — | No |
 | `onSortChange` | `(sort: DataTableSort \| null) => void` | Called when a sortable header is clicked: none, then ascending, then descending, then none again. | — | No |
-| `selectable` | `boolean` | Adds a selection column with a checkbox in each row and a "select all" checkbox in the header. | — | No |
+| `selectable` | `boolean` | Adds a selection column with a checkbox in each row and a "select all" checkbox in the header. | `false` | No |
 | `selectedKeys` | `readonly string[]` | Keys of the selected rows (controlled); use it with `onSelectionChange`. Keys of rows that are not in `rows` (other pages) are kept. | — | No |
 | `defaultSelectedKeys` | `readonly string[]` | Keys of the rows selected at first (uncontrolled). | — | No |
 | `onSelectionChange` | `(keys: readonly string[]) => void` | Called with the new keys when the selection changes. | — | No |
 | `isRowSelectable` | `(row: T) => boolean` | Whether a row can be selected; rows that cannot have a disabled checkbox and are skipped by "select all". All rows are checked again whenever this function changes: an inline function checks them on every render, which is fine for most tables. For many rows, pass a stable function (`useCallback`) that changes when what it reads changes. | — | No |
 | `rowLabel` | `(row: T) => string` | Name of a row for screen readers, such as its title: the checkbox is read as "Select Alex Morgan". Without it, the content of the first column is used. | — | No |
-| `columnSettings` | `boolean` | Shows the column settings button on the right of the toolbar: users can show and hide columns, change their order, pin them, and restore the defaults. | — | No |
+| `columnSettings` | `boolean` | Shows the column settings button on the right of the toolbar: users can show and hide columns, change their order, pin them, and restore the defaults. | `false` | No |
 | `storageKey` | `string` | Saves the column widths, order, visibility and pinning on this device (in `localStorage` under this key) and restores them on the next visit. Use a key that is unique in your application, such as `'files.table'`. Saved columns that no longer exist are ignored; new columns appear as defined. | — | No |
 | `height` | `number` | Height of the table area in pixels (without the toolbar and the footer): the rows scroll inside it and the header stays at the top. | — | No |
 | `fill` | `boolean` | Fills the height of the parent (a flex column or an element with a height): the rows scroll inside and the header stays at the top. | — | No |
@@ -853,7 +853,7 @@ A column of DataTable.
 | `sortable` | `boolean` | The header can be clicked to sort by this column. Rows are sorted locally only when `compare` is given; otherwise sort them yourself (for example on the server) using `onSortChange`. | — | No |
 | `compare` | `(a: T, b: T) => number` | Compares two rows for local sorting (ascending order; descending is derived). Implies `sortable`. It sorts the rows passed in `rows` only: when the table shows one page of a longer list, sort the whole list yourself (controlled `sort` and `onSortChange`) before cutting out the page, or sort on the server. | — | No |
 | `hideable` | `boolean` | Whether users can hide the column in the column settings. Set `false` for the main column (such as the name), which is always shown. | `true` | No |
-| `defaultHidden` | `boolean` | Hidden at first; users can show it in the column settings. | — | No |
+| `defaultHidden` | `boolean` | Hidden at first; users can show it in the column settings. | `false` | No |
 | `truncate` | `boolean` | Truncates the cell content to one line with an ellipsis; the full text appears in a tooltip, but only when the text is actually cut off. | — | No |
 | `resizable` | `boolean` | Whether the width can be adjusted by dragging the edge of the header or with the keyboard. | `true` | No |
 

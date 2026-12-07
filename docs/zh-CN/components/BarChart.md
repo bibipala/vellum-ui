@@ -149,8 +149,8 @@ export function Negative() {
 | `x` | `keyof T & string` | 行数据中保存类别的字段：在横轴上；`orientation="horizontal"` 时在纵轴上。 | — | 是 |
 | `series` | `readonly ChartSeries<keyof T & string>[]` | 各系列，按图例顺序。颜色按在数组中的位置（或 `slot`）分配，隐藏、筛掉某个系列不会让其他系列变色。只有一个系列时所有柱同一个颜色。 | — | 是 |
 | `orientation` | `'vertical' \| 'horizontal'` | `vertical`：从横轴向上的柱；`horizontal`：从纵轴向右的条，适合类别名长或类别多的情况。 | `'vertical'` | 否 |
-| `stacked` | `boolean` | 堆叠：每个类别一根柱，柱端是总和；否则各系列并排分组。 | — | 否 |
-| `showValues` | `boolean` | 在柱端写出数值（堆叠时为总和）。放不下的不写，仍可在提示与表格中读到。 | — | 否 |
+| `stacked` | `boolean` | 堆叠：每个类别一根柱，柱端是总和；否则各系列并排分组。 | `false` | 否 |
+| `showValues` | `boolean` | 在柱端写出数值（堆叠时为总和）。放不下的不写，仍可在提示与表格中读到。 | `false` | 否 |
 | `format` | `ValueFormat` | 数值的写法：数值轴、柱端、提示与表格共用。 | `'auto'` | 否 |
 | `xFormat` | `(value: ChartXValue) => string` | 类别的写法，如日期；默认 `String(value)`（日期为 `YYYY-MM-DD`）。 | — | 否 |
 | `xLabel` | `string` | 类别的名称：表格视图第一列的表头。默认「类别」（随 `locale`）。 | — | 否 |
@@ -158,12 +158,12 @@ export function Negative() {
 | `title` | `string` | 图表标题：画的是什么。同时是图形的读屏名称。 | — | 否 |
 | `description` | `string` | 标题下的简短说明，如时间范围、单位。 | — | 否 |
 | `height` | `number` | 图形的高度（像素），包含坐标轴文字。各种状态占同样的高度。表格视图从这个高度起随行数变高，最多 480px （本高度更大时以本高度为准），更长的表格才在卡片内滚动。 | `240` | 否 |
-| `loading` | `boolean` | 加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。 | — | 否 |
+| `loading` | `boolean` | 加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。 | `false` | 否 |
 | `error` | `ReactNode` | 错误：`true` 显示默认的错误状态；传入内容时作为错误状态的说明。 | — | 否 |
 | `onRetry` | `() => void` | 出错后重试；提供后错误状态中显示「重试」按钮。 | — | 否 |
 | `emptyDescription` | `ReactNode` | 没有数据时空状态的文字，默认「暂无数据」（随 `locale`）。 | — | 否 |
 | `actions` | `ReactNode` | 右上角的操作，在视图切换之前（如菜单、时间范围）。 | — | 否 |
-| `plain` | `boolean` | 不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。 | — | 否 |
+| `plain` | `boolean` | 不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。 | `false` | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 

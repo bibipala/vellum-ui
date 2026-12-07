@@ -22,21 +22,21 @@
       "name": "variant",
       "type": "'ghost' | 'soft' | 'accent'",
       "description": "`accent`：强调色实心（如发送）；`ghost`：透明底（默认）；`soft`：中性填充底。",
-      "default": null,
+      "default": "'ghost'",
       "required": false
     },
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
       "description": "尺寸：sm 用于列表行内，md 用于工具栏，lg 用于输入框旁的主操作（如发送）。",
-      "default": null,
+      "default": "'md'",
       "required": false
     },
     {
       "name": "tooltip",
       "type": "boolean",
       "description": "是否显示悬停提示，默认显示。",
-      "default": null,
+      "default": "true",
       "required": false
     },
     {

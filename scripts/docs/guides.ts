@@ -24,9 +24,11 @@ export function readGuides(source: DocsSource): { guides: GuideDoc[]; problems: 
     const body = source.read(path.join(source.root, guidesDir(dir), file)) ?? ''
     const lines = body.split('\n')
     const h = lines.findIndex((l) => l.startsWith('# '))
-    const title = h >= 0 ? (lines[h] ?? '').slice(2).trim() : ''
+    if (h < 0) return { title: '', summary: '', body }
+    const title = (lines[h] ?? '').slice(2).trim()
     const rest = lines.slice(h + 1)
     const startAt = rest.findIndex((l) => l.trim() !== '')
+    if (startAt < 0) return { title, summary: '', body }
     const para: string[] = []
     for (const l of rest.slice(startAt)) {
       if (!l.trim()) break

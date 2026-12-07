@@ -57,11 +57,13 @@ export interface UseHotkeysOptions {
    * composing text never fire.
    * @zh 焦点在文字输入框、文本域、下拉框或可编辑区域内时也触发。默认关闭，在输入框中键入 `?`、`[` 不会触发任何操作。
    * 输入法组字期间的按键始终不触发。
+   * @default false
    */
   readonly allowInInputs?: boolean
   /**
    * Fires again while the key is held down (auto-repeat), such as moving through a list. Off by default.
    * @zh 按住不放时重复触发（自动重复），如在列表中移动。默认关闭。
+   * @default false
    */
   readonly repeat?: boolean
   /**

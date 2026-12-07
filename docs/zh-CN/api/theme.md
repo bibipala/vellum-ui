@@ -16,8 +16,7 @@ const CSS_VAR_PREFIX: "--vl-"
 
 ## compileTheme
 
-把解析后的主题编译为 CSS 变量。依次为：原始令牌（如 `--vl-neutral-50`）、语义令牌及其派生状态（`-hover`、
-`-active`、`-disabled`、`-subtle`，以及状态色用作文字时的 `-text`）、看图背景令牌、主题的令牌覆盖，最后是组件令牌（componentTokens），覆盖改变不了它们。返回变量名（含 `--vl-` 前缀）→ 值的对象；用 toCssText 转成样式文本。纯函数，可以在浏览器或 Node 中运行。
+把解析后的主题编译为 CSS 变量。依次为：原始令牌（如 `--vl-neutral-50`）、语义令牌及其派生令牌（`-subtle` 浅底、状态色用作文字时的 `-text`、状态层透明度、填充、焦点、图表与量表令牌）、看图背景令牌、主题的令牌覆盖，最后是组件令牌（componentTokens），覆盖改变不了它们。返回变量名（含 `--vl-` 前缀）→ 值的对象；用 toCssText 转成样式文本。纯函数，可以在浏览器或 Node 中运行。
 
 ```ts
 compileTheme(theme: Theme): CssVars
@@ -345,8 +344,8 @@ type BuiltinThemeId = keyof typeof builtinThemes
 | `motionDurationSlow` | `number` | 较慢过渡的时长，如抽屉、页面（毫秒，`motion-duration-slow`）。 | — | 是 |
 | `motionEaseStandard` | `string` | 大多数过渡的缓动，CSS 缓动函数（`motion-ease-standard`）。 | — | 是 |
 | `motionEaseExit` | `string` | 退出类过渡（元素离开）的缓动（`motion-ease-exit`）。 | — | 是 |
-| `motionSpring` | `MotionSpring` | 出现、移动、改变尺寸的元素所用的弹簧：弹层、对话框、抽屉、展开的面板（`motion-ease-spring`、 `motion-duration-spring`）。落定时不明显越过终点。未指定时为 `defaultSpring`。 | — | 否 |
-| `motionSpringBounce` | `MotionSpring` | 小型指示落到新状态时所用的、更轻快的弹簧：开关手柄、勾选标记、选中滑块（`motion-ease-spring-bounce`、 `motion-duration-spring-bounce`）。略微越过终点再回来。未指定时为 `defaultSpringBounce`。 | — | 否 |
+| `motionSpring` | `MotionSpring` | 出现、移动、改变尺寸的元素所用的弹簧：弹层、对话框、抽屉、展开的面板（`motion-ease-spring`、 `motion-duration-spring`）。落定时不明显越过终点。未指定时为 `defaultSpring`。 | `defaultSpring` | 否 |
+| `motionSpringBounce` | `MotionSpring` | 小型指示落到新状态时所用的、更轻快的弹簧：开关手柄、勾选标记、选中滑块（`motion-ease-spring-bounce`、 `motion-duration-spring-bounce`）。略微越过终点再回来。未指定时为 `defaultSpringBounce`。 | `defaultSpringBounce` | 否 |
 | `fontWeightHeading` | `number` | 标题的字重。 | — | 是 |
 | `letterSpacingHeading` | `string` | 标题的字距，CSS 长度，如 `-0.01em`。 | — | 是 |
 | `letterSpacingOverline` | `string` | 分组小标题的字距。 | — | 是 |
@@ -357,7 +356,7 @@ type BuiltinThemeId = keyof typeof builtinThemes
 
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `response` | `number` | 无阻尼时弹簧摆动一周的时间（毫秒），越小越快。动效的时长约为它的 1.3–1.6 倍。 | — | 是 |
+| `response` | `number` | 无阻尼时弹簧摆动一周的时间（毫秒），越小越快。与 `damping` 共同决定落定时长（阻尼在 0.7–1 之间时约为它的 0.9–1.5 倍）。 | — | 是 |
 | `damping` | `number` | 阻尼比，大于 0、不大于 1：`1` 不越过终点，越小越会越过终点再回来（0.9 约越过 0.2%，0.7 约 5%）。 | — | 是 |
 
 ### SpringEasing

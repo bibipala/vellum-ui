@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ImageGrid, Lightbox } from 'vellum-ui'
-import { sampleImages } from '../stories/sample.ts'
 import { DemoFrame } from './_frame.tsx'
+import { sampleImages } from './_sample.ts'
 
 /**
  * Basic usage

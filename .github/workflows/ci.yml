@@ -44,6 +44,9 @@ jobs:
       - name: Run all checks
         run: pnpm check
 
+      - name: Build documentation site
+        run: pnpm site:build
+
       - name: Build and smoke-test the npm tarball
         run: |
           pnpm pack --pack-destination "$RUNNER_TEMP/package-smoke"

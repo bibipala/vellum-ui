@@ -339,6 +339,7 @@ export interface SemanticScale {
    * given.
    * @zh 出现、移动、改变尺寸的元素所用的弹簧：弹层、对话框、抽屉、展开的面板（`motion-ease-spring`、
    * `motion-duration-spring`）。落定时不明显越过终点。未指定时为 `defaultSpring`。
+   * @default defaultSpring
    */
   readonly motionSpring?: MotionSpring
   /**
@@ -347,6 +348,7 @@ export interface SemanticScale {
    * not given.
    * @zh 小型指示落到新状态时所用的、更轻快的弹簧：开关手柄、勾选标记、选中滑块（`motion-ease-spring-bounce`、
    * `motion-duration-spring-bounce`）。略微越过终点再回来。未指定时为 `defaultSpringBounce`。
+   * @default defaultSpringBounce
    */
   readonly motionSpringBounce?: MotionSpring
   /**

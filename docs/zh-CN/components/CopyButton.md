@@ -78,7 +78,7 @@ export function Failure() {
 | --- | --- | --- | --- | --- |
 | `text` | `string` | 要复制的文字。 | — | 是 |
 | `label` | `string` | 文字说明：`showLabel` 时是按钮文字，否则是提示与读屏名称。默认「复制」（随 `locale`）。 | — | 否 |
-| `showLabel` | `boolean` | 在图标旁显示文字（Button 外观）；默认只显示图标（带提示的 IconButton 外观）。 | — | 否 |
+| `showLabel` | `boolean` | 在图标旁显示文字（Button 外观）；默认只显示图标（带提示的 IconButton 外观）。 | `false` | 否 |
 | `size` | `'sm' \| 'md'` | 只有图标时的尺寸：sm 用于代码块与列表行内，md 用于工具栏。 | `'md'` | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
 | `onCopy` | `(text: string) => void` | 文字写入剪贴板之后调用。 | — | 否 |

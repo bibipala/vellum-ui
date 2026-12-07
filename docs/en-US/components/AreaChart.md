@@ -92,7 +92,7 @@ export function Stacked() {
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `stacked` | `boolean` | Stacks the series: each area starts where the previous one ends, and the top line is the total. | — | No |
+| `stacked` | `boolean` | Stacks the series: each area starts where the previous one ends, and the top line is the total. | `false` | No |
 | `data` | `readonly T[]` | The rows: one per category (x), with a field per series. | — | Yes |
 | `x` | `keyof T & string` | Field of the rows that holds the category (a text, a number or a date). | — | Yes |
 | `series` | `readonly ChartSeries<keyof T & string>[]` | The series, in legend order. Colors follow the position in this array (or `slot`), so hiding or filtering a series never changes the color of the others. From the 9th series on, the muted color is used. | — | Yes |
@@ -103,12 +103,12 @@ export function Stacked() {
 | `title` | `string` | Title of the chart: what is plotted. It is also the accessible name of the graphic. | — | No |
 | `description` | `string` | A short description under the title, such as the period or the unit. | — | No |
 | `height` | `number` | Height of the graphic in pixels, axis labels included. The states take the same height. The table view starts at this height and grows with its rows up to 480 px (or this height when it is taller); only longer tables scroll. | `240` | No |
-| `loading` | `boolean` | Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous graphic stays at reduced opacity until the new data arrives. | — | No |
+| `loading` | `boolean` | Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous graphic stays at reduced opacity until the new data arrives. | `false` | No |
 | `error` | `ReactNode` | Error: `true` shows the default error state; a node is shown as the message of the error state. | — | No |
 | `onRetry` | `() => void` | Retry after an error; shows a "Retry" button in the error state. | — | No |
 | `emptyDescription` | `ReactNode` | Text of the empty state when there is no data, "No data" by default (follows `locale`). | — | No |
 | `actions` | `ReactNode` | Actions in the top-right corner, before the view switch (for example a menu or a time range). | — | No |
-| `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | — | No |
+| `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | `false` | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 

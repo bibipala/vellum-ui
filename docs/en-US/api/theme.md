@@ -18,10 +18,11 @@ const CSS_VAR_PREFIX: "--vl-"
 ## compileTheme
 
 Compiles a resolved theme into CSS variables. In order: the primitive tokens (such as `--vl-neutral-50`), the
-semantic tokens with their derived states (`-hover`, `-active`, `-disabled`, `-subtle`, and readable `-text`
-variants of the status colors), the viewer stage tokens, the theme's token overrides, and last the component
-tokens (componentTokens), which overrides cannot change. Returns an object of variable names (with the `--vl-`
-prefix) → values; turn it into a style sheet with toCssText. A pure function: it runs in the browser or in Node.
+semantic tokens with their derived tokens (`-subtle` backgrounds, readable `-text` variants of the status colors,
+state-layer opacities, fills, focus, chart and meter tokens), the viewer stage tokens, the theme's token
+overrides, and last the component tokens (componentTokens), which overrides cannot change. Returns an object of
+variable names (with the `--vl-` prefix) → values; turn it into a style sheet with toCssText. A pure function: it
+runs in the browser or in Node.
 
 ```ts
 compileTheme(theme: Theme): CssVars
@@ -388,8 +389,8 @@ extendTheme). Sizes are in pixels and durations in milliseconds.
 | `motionDurationSlow` | `number` | Slow transitions such as drawers and pages, in milliseconds (`motion-duration-slow`). | — | Yes |
 | `motionEaseStandard` | `string` | Easing of most transitions, a CSS easing function (`motion-ease-standard`). | — | Yes |
 | `motionEaseExit` | `string` | Easing of exit transitions, when an element leaves (`motion-ease-exit`). | — | Yes |
-| `motionSpring` | `MotionSpring` | The spring of things that appear, move or change size: popups, dialogs, drawers, panels that expand (`motion-ease-spring`, `motion-duration-spring`). Settles without visible overshoot. `defaultSpring` when not given. | — | No |
-| `motionSpringBounce` | `MotionSpring` | The livelier spring of small indicators that land on a new state: switch knobs, check marks, selection thumbs (`motion-ease-spring-bounce`, `motion-duration-spring-bounce`). Overshoots slightly. `defaultSpringBounce` when not given. | — | No |
+| `motionSpring` | `MotionSpring` | The spring of things that appear, move or change size: popups, dialogs, drawers, panels that expand (`motion-ease-spring`, `motion-duration-spring`). Settles without visible overshoot. `defaultSpring` when not given. | `defaultSpring` | No |
+| `motionSpringBounce` | `MotionSpring` | The livelier spring of small indicators that land on a new state: switch knobs, check marks, selection thumbs (`motion-ease-spring-bounce`, `motion-duration-spring-bounce`). Overshoots slightly. `defaultSpringBounce` when not given. | `defaultSpringBounce` | No |
 | `fontWeightHeading` | `number` | Font weight of headings. | — | Yes |
 | `letterSpacingHeading` | `string` | Letter spacing of headings, a CSS length such as `-0.01em`. | — | Yes |
 | `letterSpacingOverline` | `string` | Letter spacing of overlines (small group titles). | — | Yes |
@@ -401,7 +402,7 @@ A spring for motion: how fast it moves (`response`) and how much it bounces (`da
 
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `response` | `number` | Time of one swing of the spring without damping, in milliseconds: smaller is faster. The duration of the motion is about 1.3–1.6 times this. | — | Yes |
+| `response` | `number` | Time of one swing of the spring without damping, in milliseconds: smaller is faster. Together with `damping`, it determines how long the spring takes to settle (about 0.9–1.5 times `response` for typical damping in 0.7–1). | — | Yes |
 | `damping` | `number` | Damping ratio, greater than 0 and at most 1: `1` settles without overshooting, smaller values overshoot the target and come back (0.9 by about 0.2 %, 0.7 by about 5 %). | — | Yes |
 
 ### SpringEasing

@@ -74,7 +74,7 @@ writeFileSync(
   extractTsconfig,
   JSON.stringify({
     compilerOptions: {
-      target: 'es2022',
+      target: 'es2023',
       module: 'esnext',
       moduleResolution: 'bundler',
       allowImportingTsExtensions: true,

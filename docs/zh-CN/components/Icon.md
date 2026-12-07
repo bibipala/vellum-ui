@@ -42,8 +42,8 @@ export function Basic() {
 | --- | --- | --- | --- | --- |
 | `name` | `IconName` | 图标名称，见 `iconNames`（只能使用登记过的图标）。`name` 与 `icon` 给一个；都不给时留出同样大小的空位。 | — | 否 |
 | `icon` | `IconComponent` | 用图标组件代替名称，如 Lucide 的 `Plus`；同时给了 `name` 时以它为准。任何 Lucide 图标都可以，不限于登记过的。 | — | 否 |
-| `size` | `number` | 像素尺寸，默认 16。 | — | 否 |
-| `strokeWidth` | `number` | 线宽，默认 1.75（细而清晰）。 | — | 否 |
+| `size` | `number` | 像素尺寸，默认 16。 | `16` | 否 |
+| `strokeWidth` | `number` | 线宽，默认 1.75（细而清晰）。 | `1.75` | 否 |
 | `tone` | `'inherit' \| 'secondary' \| 'tertiary' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | 颜色：inherit 跟随文字颜色（默认）；其余为语义色。悬停、选中等状态色由外层元素控制。 | `'inherit'` | 否 |
 | `label` | `string` | 有含义的图标需要文字说明；纯装饰图标省略（对读屏隐藏）。 | — | 否 |
 

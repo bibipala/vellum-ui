@@ -113,16 +113,16 @@ export function Legend() {
 | `hiddenKeys` | `readonly string[]` | 被隐藏的图例项的 key（受控）。提供 `onHiddenKeysChange` 后，图例项成为可切换的按钮。 | — | 否 |
 | `onHiddenKeysChange` | `(keys: readonly string[]) => void` | 切换图例项时调用，参数是新的隐藏项。 | — | 否 |
 | `getTable` | `() => ChartTableData` | 生成以表格表示的同一份数据：提供后右上角出现「图表 / 表格」切换。只在显示表格视图时调用一次，这个函数变化时再调用：请传稳定的函数（`useCallback`），数据变化时随之变化。很长的表格只渲染可见的行。 | — | 否 |
-| `empty` | `boolean` | 没有数据：显示空状态（`loading` 时显示加载指示）。 | — | 否 |
+| `empty` | `boolean` | 没有数据：显示空状态（`loading` 时显示加载指示）。 | `false` | 否 |
 | `title` | `string` | 图表标题：画的是什么。同时是图形的读屏名称。 | — | 否 |
 | `description` | `string` | 标题下的简短说明，如时间范围、单位。 | — | 否 |
 | `height` | `number` | 图形的高度（像素），包含坐标轴文字。各种状态占同样的高度。表格视图从这个高度起随行数变高，最多 480px （本高度更大时以本高度为准），更长的表格才在卡片内滚动。 | `240` | 否 |
-| `loading` | `boolean` | 加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。 | — | 否 |
+| `loading` | `boolean` | 加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。 | `false` | 否 |
 | `error` | `ReactNode` | 错误：`true` 显示默认的错误状态；传入内容时作为错误状态的说明。 | — | 否 |
 | `onRetry` | `() => void` | 出错后重试；提供后错误状态中显示「重试」按钮。 | — | 否 |
 | `emptyDescription` | `ReactNode` | 没有数据时空状态的文字，默认「暂无数据」（随 `locale`）。 | — | 否 |
 | `actions` | `ReactNode` | 右上角的操作，在视图切换之前（如菜单、时间范围）。 | — | 否 |
-| `plain` | `boolean` | 不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。 | — | 否 |
+| `plain` | `boolean` | 不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。 | `false` | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 

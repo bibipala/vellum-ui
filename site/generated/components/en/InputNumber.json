@@ -43,7 +43,7 @@
       "name": "block",
       "type": "boolean",
       "description": "Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a\nnumber of about eight digits and its suffix.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -160,7 +160,7 @@
           "name": "step",
           "type": "string",
           "description": "Step, as a decimal string such as `\"0.01\"`.",
-          "default": null,
+          "default": "'1'",
           "required": false
         }
       ]
@@ -225,9 +225,9 @@
       "section": "Basic usage"
     },
     {
-      "name": "StringMode",
+      "name": "Decimal",
       "title": "Exact values",
-      "description": "Use `stringMode` for amounts and quantities: the value is passed as a string and never goes through\nfloating-point numbers.",
+      "description": "Use `decimal` for amounts and quantities: the value is passed as a decimal string and never goes through\nfloating-point numbers.",
       "section": "Variants"
     },
     {

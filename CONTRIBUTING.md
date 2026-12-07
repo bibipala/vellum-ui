@@ -134,7 +134,7 @@ export function States() {}
   it. Comments in examples are in English.
 - Examples are copied as they are, so the page shows each one complete: the imports it uses, the declarations of
   the file it uses (sample data at the top level of the file), and the function. Declarations imported from the
-  `.ts` helpers next to the examples (`_stream.ts`, `stories/sample.ts`) are inlined. Import only from the entries
+  `.ts` helpers next to the examples (`_stream.ts`, `_sample.ts`) are inlined. Import only from the entries
   of the package, `vellum-ui`, `vellum-ui/charts` and `vellum-ui/ai` (each export from the entry that exports it,
   as a consumer would), and from `react`; the one exception is `DemoFrame` from `./_frame.tsx`, a fixed-height
   container that the page explains. `test/docs.test.ts` type-checks every example and recipe on its own, as it
@@ -195,7 +195,6 @@ export function States() {}
 | theme | 主题 | |
 | color mode: light / dark / system | 明暗模式：浅色 / 深色 / 跟随系统 | |
 | accent color | 强调色 | |
-| density: comfortable / compact | 密度：舒适 / 紧凑 | |
 | reduce motion | 减少动态效果 | |
 | surface: canvas / surface / sunken / elevated | 表面：画布 / 面板 / 凹陷 / 浮层 | values of `surface` |
 | neutral fill | 中性填充 | |
@@ -343,11 +342,11 @@ Update `package.json` and `CHANGELOG.md`, check the API and documentation, and m
 pnpm install --frozen-lockfile
 pnpm check
 pnpm pack --pack-destination release
-npm publish ./release/vellum-ui-1.0.1.tgz --dry-run --access public --ignore-scripts
+npm publish ./release/vellum-ui-X.Y.Z.tgz --dry-run --access public --ignore-scripts
 # After account setup and acceptance; substitute the version for later releases:
 git push origin main
-git tag -a v1.0.1 -m "Release 1.0.1"
-git push origin v1.0.1
+git tag -a vX.Y.Z -m "Release X.Y.Z"
+git push origin vX.Y.Z
 ```
 
 `prepack` builds the package. Do not run `npm publish` on the source directory: npm does not apply pnpm's
@@ -361,7 +360,7 @@ publication, fix account configuration if needed and rerun that tag's workflow.
 Reruns use the original commit and workflow. If repository code or the workflow needs a fix, release a new
 patch version with a new tag, even if npm never received the previous version. Prefix local tarball paths
 with `./` (or use an absolute path); npm can interpret `release/package.tgz` as a GitHub repository.
-After npm has accepted a version, do not unpublish or republish it; check `pnpm view vellum-ui@1.0.1 version` and
+After npm has accepted a version, do not unpublish or republish it; check `pnpm view vellum-ui@X.Y.Z version` and
 the workflow log before deciding whether a new patch version is needed. A local dry-run does not verify token
 permissions, GitHub environment settings or provenance issuance; the first real workflow run verifies those.
 
@@ -439,7 +438,7 @@ permissions, GitHub environment settings or provenance issuance; the first real 
   的文字（空状态、「加载中」、「撤销」、封装的 Ant Design 组件的文字）随 `ThemeProvider` 的 `locale` 切换语言。
   示例中的注释用英文。
 - **示例会被原样复制**，所以页面上每个示例都是完整的：用到的导入、文件中用到的声明（文件顶层的示例数据）和示例
-  函数。从示例旁的 `.ts` 辅助模块（`_stream.ts`、`stories/sample.ts`）导入的声明会内联进来。只从本包的入口
+  函数。从示例旁的 `.ts` 辅助模块（`_stream.ts`、`_sample.ts`）导入的声明会内联进来。只从本包的入口
   `vellum-ui`、`vellum-ui/charts`、`vellum-ui/ai`（每个导出从它所在的入口导入，与使用方的写法一致）与 `react` 导入；
   唯一的例外是 `./_frame.tsx` 中的 `DemoFrame`（固定高度的容器，页面上有说明）。`test/docs.test.ts`
   会把每个示例和页面配方按页面上的样子单独做类型检查。
@@ -502,5 +501,5 @@ pnpm visual:diff /tmp/vellum-visual/before /tmp/vellum-visual/after
 在最终验证过的提交上创建版本标签，已推送标签不可移动。npm 发布前失败可修复账号配置后重跑原标签；重跑仍使用原提交及工作流。
 若需修改仓库代码或工作流，即使前一版本未发布到 npm，也应使用新的补丁版本和标签。本地 tarball 路径必须以
 `./` 开头或使用绝对路径，否则 npm 可能将 `release/package.tgz` 当作 GitHub 仓库。npm 已接收的版本不能重发，先查
-`pnpm view vellum-ui@1.0.1 version` 和工作流日志。dry-run 不验证令牌权限、GitHub 环境配置或来源证明签发，
+`pnpm view vellum-ui@X.Y.Z version` 和工作流日志。dry-run 不验证令牌权限、GitHub 环境配置或来源证明签发，
 这些必须由首次真实工作流运行确认。

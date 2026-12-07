@@ -43,7 +43,7 @@
       "name": "block",
       "type": "boolean",
       "description": "占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与后缀。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -160,7 +160,7 @@
           "name": "step",
           "type": "string",
           "description": "步长，十进制字符串，如 `\"0.01\"`。",
-          "default": null,
+          "default": "'1'",
           "required": false
         }
       ]
@@ -225,9 +225,9 @@
       "section": "基本用法"
     },
     {
-      "name": "StringMode",
+      "name": "Decimal",
       "title": "精确数值",
-      "description": "金额、数量用 `stringMode`，值以字符串传递，不经过浮点。",
+      "description": "金额、数量用 `decimal`，值以十进制字符串传递，不经过浮点。",
       "section": "变体"
     },
     {

@@ -66,7 +66,7 @@ export function Range() {
 | `defaultValue` | `V` | 初始选中的值（非受控）。 | — | 否 |
 | `onChange` | `(value: V) => void` | 选中的选项变化时调用，参数是新选中的选项的值。 | — | 否 |
 | `disabled` | `boolean` | 禁用全部选项。 | — | 否 |
-| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于工具栏与面板标题栏。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于工具栏与面板标题栏。 | `'md'` | 否 |
 | `block` | `boolean` | 占满容器的宽度，选项平分。 | — | 否 |
 | `ref` | `Ref<HTMLDivElement>` | 根元素。 | — | 否 |
 

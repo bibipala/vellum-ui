@@ -29,7 +29,7 @@
       "name": "dense",
       "type": "boolean",
       "description": "Makes the thin bar 4 px high, for dense table rows.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -64,7 +64,7 @@
       "name": "loading",
       "type": "boolean",
       "description": "Shows a skeleton in place of the bar (and of the legend, when there is one) while the data loads; the size\ndoes not change when the data arrives. Like Statistic, the skeleton appears after 200 ms, so fast loads do not\nflash.",
-      "default": null,
+      "default": "false",
       "required": false
     }
   ],

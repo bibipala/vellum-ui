@@ -57,7 +57,7 @@
       "name": "loading",
       "type": "boolean",
       "description": "Shows a skeleton in place of the value (and of the change and trend, when given) while the data loads; the\nsize does not change when the data arrives.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

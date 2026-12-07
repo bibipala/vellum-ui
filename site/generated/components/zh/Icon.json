@@ -22,14 +22,14 @@
       "name": "size",
       "type": "number",
       "description": "像素尺寸，默认 16。",
-      "default": null,
+      "default": "16",
       "required": false
     },
     {
       "name": "strokeWidth",
       "type": "number",
       "description": "线宽，默认 1.75（细而清晰）。",
-      "default": null,
+      "default": "1.75",
       "required": false
     },
     {

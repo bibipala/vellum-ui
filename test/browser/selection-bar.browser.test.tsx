@@ -3,7 +3,7 @@
  * - 在原位替换工具栏：两层叠在同一位置，容器高度不变、下方内容不移动；隐藏的一层不可见且 inert；
  * - 动效：淡入并轻微上移，离开用离开曲线；减少动态效果时只淡入淡出；
  * - 读屏礼貌播报数量；Esc（焦点在栏内）清除选择，打开着菜单时 Esc 属于菜单；清除后焦点的去处；
- * - 选择全部；数字按语言写出、等宽数字；紧凑密度；与 DataTable 的多选组合。
+ * - 选择全部；数字按语言写出、等宽数字；与 DataTable 的多选组合。
  */
 import { type ReactNode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'

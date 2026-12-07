@@ -8,9 +8,10 @@
  *      dependencies 与 peerDependencies（含子路径，如 `antd/locale/…`、`react/jsx-runtime`）不打包；
  *      核心入口的模块图（含按需加载）不得引用可选的 peer 依赖（echarts、@ant-design/x-markdown），否则构建失败。
  *      CSS Modules 与必需的 base.css 编译后按入口合并（JS 中不引用 CSS，由使用方导入）：`core.css`（核心入口可达的
- *      样式）、`charts.css` 与 `ai.css`（各自入口可达、核心之外的样式），以及包含全部样式的 `styles.css`。
+ *      样式）、`charts.css` 与 `ai.css`（各自入口可达、核心之外的样式），以及用 `@import` 汇总三者的 `styles.css`。
+ *      JS 产物输出 sourcemap 并去掉运行时双语 TSDoc（保留许可证与 `@__PURE__` 等 tree-shaking 标注）。
  *   2. 可选样式 global.css、fonts.css 原样复制（fonts.css 对字体包的 @import 交给使用方的打包器解析）。
- *   3. tsc 输出声明文件（不带 Node 类型，保证声明只依赖 DOM 与本包的依赖），再把声明中相对导入的扩展名
+ *   3. tsc 输出声明文件与 declarationMap（保留完整 TSDoc、不带 Node 类型，保证声明只依赖 DOM 与本包的依赖），再把声明中相对导入的扩展名
  *      `.ts` / `.tsx` 改为 `.js`，与 JS 产物的文件名一致（tsc 输出声明时保留源码中的扩展名）；
  *      移除副作用 CSS 导入：样式已按入口合并，声明不应再引用未发布的源样式。
  *
@@ -101,15 +102,25 @@ function stylesheets(): Plugin {
       if (leaked.length)
         throw new Error(`核心入口引用了可选的 peer 依赖：\n  ${leaked.join('\n  ')}`)
       const coreCss = cssOf(core)
-      const all = cssOf(reachable(Object.keys(ENTRIES)))
-      const files = new Map<string, readonly string[]>([['styles.css', all]])
+      const coreSet = new Set(coreCss)
+      const files = new Map<string, readonly string[]>()
       for (const [file, entries] of STYLESHEETS) {
         const css = cssOf(reachable(entries))
-        files.set(file, file === 'core.css' ? css : css.filter((f) => !coreCss.includes(f)))
+        files.set(file, file === 'core.css' ? css : css.filter((f) => !coreSet.has(f)))
       }
+      const emitted = new Set([...files.values()].flat())
+      const all = cssOf(reachable(Object.keys(ENTRIES)))
+      const missing = all.filter((f) => !emitted.has(f))
+      if (missing.length) throw new Error(`存在未归入入口样式表的 CSS：${missing.join(', ')}`)
       const used = new Set(Object.keys(bundle).filter((f) => f.endsWith('.css')))
       for (const [fileName, css] of files)
         this.emitFile({ type: 'asset', fileName, source: css.map(source).join('') })
+      // styles.css 通过相对 @import 汇总三个入口样式表，避免在发布包中重复打包全部 CSS
+      this.emitFile({
+        type: 'asset',
+        fileName: 'styles.css',
+        source: `${STYLESHEETS.map(([file]) => `@import "./${file}";`).join('\n')}\n`,
+      })
       // 每个 CSS 模块单独的样式不发布：使用方只导入合并后的样式表
       for (const f of used) delete bundle[f]
     },
@@ -124,7 +135,8 @@ await build({
   build: {
     outDir,
     emptyOutDir: true,
-    target: 'es2022',
+    target: 'es2023',
+    sourcemap: true,
     // 库产物不压缩：压缩会去掉 /* @__PURE__ */ 标注、影响使用方 tree-shaking，最终压缩由使用方的构建完成
     minify: false,
     // 每个 CSS 模块先单独输出，再由 stylesheets() 按入口合并
@@ -141,6 +153,8 @@ await build({
         preserveModules: true,
         preserveModulesRoot: srcDir,
         entryFileNames: '[name].js',
+        // 保留许可证与 /* @__PURE__ */ 等标注，去掉运行时 JS 中的双语 TSDoc（.d.ts 仍保留完整 TSDoc）
+        comments: { legal: true, annotation: true, jsdoc: false },
       },
     },
   },

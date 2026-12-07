@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState } from 'react'
+import { sampleImages } from '../examples/_sample.ts'
 import { ImageGrid, Lightbox } from '../src/index.ts'
-import { sampleImages } from './sample.ts'
 import styles from './stories.module.css'
 
 const meta: Meta = { title: 'Overview/Media' }

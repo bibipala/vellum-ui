@@ -22,7 +22,7 @@
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
       "description": "尺寸：`sm` 用于抽屉与面板中，字段排得更紧凑。",
-      "default": null,
+      "default": "'lg'",
       "required": false
     }
   ],

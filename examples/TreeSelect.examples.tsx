@@ -33,10 +33,10 @@ export function Basic() {
 
 /**
  * Checking several nodes
- * `treeCheckable` checks several nodes; with `showCheckedStrategy={TreeSelect.SHOW_PARENT}`, only the parent is
- * filled in when all of its children are checked.
+ * `multiple` with `checkable` checks several nodes; with `showChecked="parent"`, only the parent is filled in when
+ * all of its children are checked.
  * @zh 勾选多个
- * `treeCheckable` 勾选多个节点；`showCheckedStrategy={TreeSelect.SHOW_PARENT}` 在子节点全选时只回填父节点。
+ * `multiple` 配合 `checkable` 勾选多个节点；`showChecked="parent"` 在子节点全选时只回填父节点。
  * @section Variants
  */
 export function Checkable() {

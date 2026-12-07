@@ -30,11 +30,13 @@ export interface IconProps {
   /**
    * Size in pixels, 16 by default.
    * @zh 像素尺寸，默认 16。
+   * @default 16
    */
   readonly size?: number
   /**
    * Stroke width, 1.75 by default (thin but crisp).
    * @zh 线宽，默认 1.75（细而清晰）。
+   * @default 1.75
    */
   readonly strokeWidth?: number
   /**

@@ -109,7 +109,6 @@ export function parseHash(hash: string): Route | null {
   const raw = hash.replace(/^#/, '')
   const cut = raw.indexOf('#')
   const pathPart = cut < 0 ? raw : raw.slice(0, cut)
-  const anchorPart = cut < 0 ? '' : raw.slice(cut + 1)
   const segments = pathPart
     .split('/')
     .filter(Boolean)
@@ -119,8 +118,16 @@ export function parseHash(hash: string): Route | null {
   return {
     lang,
     page: pageOfPath(rest.join('/')),
-    anchor: anchorPart ? safeDecode(anchorPart) : null,
+    anchor: anchorOfHash(hash),
   }
+}
+
+/** The anchor of a hash (the part after a second `#`), decoded, or null when absent. */
+export function anchorOfHash(hash: string): string | null {
+  const raw = hash.replace(/^#/, '')
+  const cut = raw.indexOf('#')
+  const anchorPart = cut < 0 ? '' : raw.slice(cut + 1)
+  return anchorPart ? safeDecode(anchorPart) : null
 }
 
 /** The path of a hash without its language (for redirecting links that have none). */
@@ -183,6 +190,8 @@ export const STATIC_FILES: readonly string[] = [
   'README.md',
   'README.zh-CN.md',
   'MIGRATION.md',
+  'CHANGELOG.md',
+  'CONTRIBUTING.md',
   'LICENSE',
 ]
 export const STATIC_DIRS: readonly string[] = ['docs']
@@ -191,7 +200,7 @@ export const STATIC_DIRS: readonly string[] = ['docs']
 export const isStaticFile = (path: string): boolean =>
   STATIC_FILES.includes(path) || STATIC_DIRS.some((d) => path.startsWith(`${d}/`))
 
-/** The repository of the library, for links to files that the site does not publish (CONTRIBUTING.md, sources). */
+/** The repository of the library, for links to files that the site does not publish (sources, package.json). */
 export const REPOSITORY_URL = 'https://github.com/bibipala/vellum-ui'
 
 // —— Markdown ——
@@ -343,6 +352,27 @@ export function slugify(text: string): string {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s_-]/gu, '')
     .replace(/\s/g, '-')
+}
+
+/**
+ * Allocates deduplicated slugs for headings on a page: the first occurrence gets `slug`, the second `slug-2`,
+ * the third `slug-3`, skipping any slug already allocated on the same page.
+ */
+export function createSlugger(): (text: string) => string {
+  const counts = new Map<string, number>()
+  const used = new Set<string>()
+  return (text: string) => {
+    const base = slugify(text) || 'heading'
+    let count = counts.get(base) ?? 0
+    let candidate = count === 0 ? base : `${base}-${count + 1}`
+    while (used.has(candidate)) {
+      count++
+      candidate = `${base}-${count + 1}`
+    }
+    counts.set(base, count + 1)
+    used.add(candidate)
+    return candidate
+  }
 }
 
 /** The `##` headings of a Markdown text outside code blocks, in order (for search and anchors). */

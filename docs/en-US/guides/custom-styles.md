@@ -76,7 +76,7 @@ ThemeProvider exposes tokens as CSS custom properties with the `--vl-` prefix. T
 | Focus | `--vl-color-focus-ring`, `--vl-color-focus-halo`, `--vl-focus-ring-width`, `--vl-focus-ring-offset`, `--vl-focus-halo-width` |
 | Layers | `--vl-z-overlay`, `--vl-z-viewer`, `--vl-z-message` |
 
-Token names follow theme fields: `bgSurface` becomes `--vl-color-bg-surface`. The primitive palette (`--vl-neutral-…`, `--vl-blue-…`) is also available, but semantic tokens adapt to the color mode while primitives remain fixed. Component tokens such as `--vl-control-height-md` follow the density.
+Token names follow theme fields: `bgSurface` becomes `--vl-color-bg-surface`. The primitive palette (`--vl-neutral-…`, `--vl-blue-…`) is also available, but semantic tokens adapt to the color mode while primitives remain fixed. Component tokens such as `--vl-control-height-md` are maintained by the library for layout alignment.
 
 In TypeScript, `cssVar('color-accent')` returns `'var(--vl-color-accent)'` for APIs that accept CSS color strings, such as SVG `fill` or third-party options. For canvas rendering and other APIs that cannot resolve CSS variables, use the resolved theme values in `useTheme().cssVars`.
 
@@ -101,8 +101,8 @@ To let an element fade in with a slight rise when it mounts, as Page does, give 
 ```css
 .card {
   transition:
-    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-standard),
-    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-standard);
+    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-spring),
+    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-spring);
 }
 
 @starting-style {
@@ -166,8 +166,8 @@ with a style of its own, next to library components, see the [WorkspaceHome reci
   font: inherit;
   text-align: start;
   transition:
-    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-standard),
-    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-standard);
+    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-spring),
+    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-spring);
 }
 
 @starting-style {

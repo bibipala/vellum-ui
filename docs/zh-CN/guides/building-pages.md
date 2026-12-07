@@ -219,11 +219,11 @@ import { Plus } from 'lucide-react'
 - [ ] 图标按钮有 `label`；没有可见标签的控件有 `aria-label`；表格有 `aria-label`。
 - [ ] 编号用 `mono`，金额是十进制字符串并用 `numeric`，时间用 `as="time"`。
 - [ ] 没有残留 antd 的写法（[接口约定](conventions.md)）；类型检查通过。
-- [ ] 在浅色、深色模式与紧凑密度下看过效果。
+- [ ] 在浅色与深色模式下看过效果。
 
 ## 页面配方
 
-`vellum-ui/examples/recipes/` 中的每个配方都是完整页面，仅从 `vellum-ui` 与 `react` 导入（场景配方另外引入自己的 CSS Module）。数据在本地模拟，并包含错误状态，无需后端即可运行。建议先读入门配方，进阶配方是它们的组合，场景配方展示有自己外观的完整产品。
+`vellum-ui/examples/recipes/` 中的每个配方都是完整页面，仅从 `vellum-ui`、`vellum-ui/charts`、`vellum-ui/ai` 与 `react` 导入（场景配方另外引入自己的 CSS Module）。数据在本地模拟，并包含错误状态，无需后端即可运行。建议先读入门配方，进阶配方是它们的组合，场景配方展示有自己外观的完整产品。
 
 **入门**：一种页面、一种做法。
 
@@ -242,7 +242,7 @@ import { Plus } from 'lucide-react'
 
 | 配方 | 展示的内容 |
 | --- | --- |
-| [AppFrame](../recipes/AppFrame.md) | 带 Nav 的 AppShell、Breadcrumb、可切换明暗与密度的账户 Dropdown、Mod+K 打开的 CommandPalette |
+| [AppFrame](../recipes/AppFrame.md) | 带 Nav 的 AppShell、Breadcrumb、可切换明暗的账户 Dropdown、Mod+K 打开的 CommandPalette |
 | [MediaLibrary](../recipes/MediaLibrary.md) | 可多选的 ImageGrid 与 SelectionBar、Lightbox、详情 Drawer、模拟上传；加载与空状态 |
 | [ListPage](../recipes/ListPage.md) | Page、带搜索、筛选、服务端排序、分页、多选与批量操作的 DataTable；加载、空、错误状态 |
 | [ChatPage](../recipes/ChatPage.md) | MessageList、Message、MessageActions、PromptInput、PromptSuggestions，以及以 Markdown 流式出现的回复 |

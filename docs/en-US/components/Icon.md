@@ -43,8 +43,8 @@ export function Basic() {
 | --- | --- | --- | --- | --- |
 | `name` | `IconName` | Icon name, see `iconNames` (only registered icons can be used). Give `name` or `icon`; with neither, Icon renders an empty space of the same size. | — | No |
 | `icon` | `IconComponent` | Icon component instead of a name, such as Lucide's `Plus`; it takes precedence over `name`. Any Lucide icon works, not only the registered ones. | — | No |
-| `size` | `number` | Size in pixels, 16 by default. | — | No |
-| `strokeWidth` | `number` | Stroke width, 1.75 by default (thin but crisp). | — | No |
+| `size` | `number` | Size in pixels, 16 by default. | `16` | No |
+| `strokeWidth` | `number` | Stroke width, 1.75 by default (thin but crisp). | `1.75` | No |
 | `tone` | `'inherit' \| 'secondary' \| 'tertiary' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | Color: `inherit` follows the text color (default); the others are semantic colors. State colors such as hover and selected are controlled by the surrounding element. | `'inherit'` | No |
 | `label` | `string` | Text label for meaningful icons; omit it for purely decorative icons (hidden from screen readers). | — | No |
 

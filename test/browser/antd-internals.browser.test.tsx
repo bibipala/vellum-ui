@@ -103,13 +103,16 @@ describe('开关', () => {
     await expect
       .poll(() => new DOMMatrix(css(handle).transform).m41)
       .toBeCloseTo(direction * travel, 1)
-    const box = sw.getBoundingClientRect()
-    const knob = handle.getBoundingClientRect()
-    const gap = direction === 1 ? box.right - knob.right : knob.left - box.left
-    await expect.poll(() => gap).toBeCloseTo(g.padding, 0)
+    await expect
+      .poll(() => {
+        const box = sw.getBoundingClientRect()
+        const knob = handle.getBoundingClientRect()
+        return direction === 1 ? box.right - knob.right : knob.left - box.left
+      })
+      .toBeCloseTo(g.padding, 0)
   }
 
-  it('手柄的平移距离由组件令牌 switch-* 算出：两种尺寸、两种密度都落在另一端', async () => {
+  it('手柄的平移距离由组件令牌 switch-* 算出：两种尺寸都落在另一端', async () => {
     await render(
       <>
         <Switch aria-label="On" defaultChecked />
@@ -317,10 +320,23 @@ describe('折叠动画', () => {
         ]}
       />,
     )
-    let found: CSSStyleDeclaration | undefined
+    let found:
+      | {
+          readonly property: string
+          readonly duration: string
+          readonly timingFunction: string
+        }
+      | undefined
     const observer = new MutationObserver(() => {
       const el = document.querySelector('.ant-tree .ant-motion-collapse')
-      if (el && !found) found = css(el)
+      if (el && !found) {
+        const style = css(el)
+        found = {
+          property: style.transitionProperty,
+          duration: style.transitionDuration,
+          timingFunction: style.transitionTimingFunction,
+        }
+      }
     })
     observer.observe(document.body, { subtree: true, childList: true, attributes: true })
     try {
@@ -329,10 +345,10 @@ describe('折叠动画', () => {
     } finally {
       observer.disconnect()
     }
-    const motion = found as CSSStyleDeclaration
-    const properties = motion.transitionProperty.split(',').map((p) => p.trim())
-    const durations = motion.transitionDuration.split(',').map((d) => ms(d.trim()))
-    const easings = motion.transitionTimingFunction.split(/,(?![^(]*\))/).map((e) => e.trim())
+    if (!found) throw new Error('未捕获到 .ant-motion-collapse 的过渡样式')
+    const properties = found.property.split(',').map((p) => p.trim())
+    const durations = found.duration.split(',').map((d) => ms(d.trim()))
+    const easings = found.timingFunction.split(/,(?![^(]*\))/).map((e) => e.trim())
     expect(properties).toEqual(['height', 'opacity'])
     for (const d of durations) expect(d).toBe(ms(token('motion-duration-spring')))
     for (const e of easings) expect(sameEasing(e, token('motion-ease-spring'))).toBe(true)

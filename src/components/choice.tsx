@@ -277,6 +277,7 @@ interface RadioGroupOwnProps<V> {
   /**
    * Size of button-style options.
    * @zh 按钮样式的选项的尺寸。
+   * @default 'md'
    */
   readonly size?: ControlSize
   /**
@@ -490,6 +491,7 @@ interface SegmentedOwnProps<V> {
   /**
    * Size: `sm` in toolbars and panel headers.
    * @zh 尺寸：`sm` 用于工具栏与面板标题栏。
+   * @default 'md'
    */
   readonly size?: ControlSize
   /**

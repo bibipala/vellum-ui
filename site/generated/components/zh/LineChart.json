@@ -85,7 +85,7 @@
       "name": "loading",
       "type": "boolean",
       "description": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
@@ -120,7 +120,7 @@
       "name": "plain",
       "type": "boolean",
       "description": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。",
-      "default": null,
+      "default": "false",
       "required": false
     }
   ],

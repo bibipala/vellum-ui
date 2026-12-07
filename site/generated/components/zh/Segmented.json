@@ -43,7 +43,7 @@
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
       "description": "尺寸：`sm` 用于工具栏与面板标题栏。",
-      "default": null,
+      "default": "'md'",
       "required": false
     },
     {

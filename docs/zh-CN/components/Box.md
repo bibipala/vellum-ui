@@ -55,7 +55,7 @@ export function Surfaces() {
 | `padding` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | 四周内边距档位。 | — | 否 |
 | `paddingX` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | 横向内边距档位（覆盖 padding 的左右）。 | — | 否 |
 | `paddingY` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8` | 纵向内边距档位（覆盖 padding 的上下）。 | — | 否 |
-| `surface` | `'none' \| 'canvas' \| 'surface' \| 'sunken' \| 'elevated'` | 背景表面：canvas 画布、surface 面板、sunken 凹陷（输入底、表头）、elevated 浮层。 | `'none'` | 否 |
+| `surface` | `'none' \| 'canvas' \| 'surface' \| 'sunken' \| 'elevated'` | 背景表面：canvas 画布、surface 面板、sunken 凹陷（代码块、轨道等凹陷区域）、elevated 浮层。 | `'none'` | 否 |
 | `radius` | `'none' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | 圆角档位。 | `'none'` | 否 |
 | `border` | `boolean` | 显示一圈发丝描边。层次靠底色：区分区块用 `surface`，描边只用于拖放区、占位框等确实需要轮廓的场景。 | — | 否 |
 | `grow` | `boolean` | 在父级 Stack / Inline 中占满剩余空间。 | — | 否 |

@@ -22,14 +22,14 @@
       "name": "size",
       "type": "number",
       "description": "Size in pixels, 16 by default.",
-      "default": null,
+      "default": "16",
       "required": false
     },
     {
       "name": "strokeWidth",
       "type": "number",
       "description": "Stroke width, 1.75 by default (thin but crisp).",
-      "default": null,
+      "default": "1.75",
       "required": false
     },
     {

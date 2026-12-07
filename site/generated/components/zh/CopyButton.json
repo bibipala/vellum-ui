@@ -22,7 +22,7 @@
       "name": "showLabel",
       "type": "boolean",
       "description": "在图标旁显示文字（Button 外观）；默认只显示图标（带提示的 IconButton 外观）。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

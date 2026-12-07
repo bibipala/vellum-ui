@@ -171,7 +171,7 @@ describe('vellum-ui 的边界', () => {
     ])
     expect(specifiers("export { x } from 'lucide-react'")).toEqual(['lucide-react'])
     expect(specifiers("const m = await import('antd/es/button')")).toEqual(['antd/es/button'])
-    expect(specifiers("`import * as ex from '${dir}/${name}.tsx'`")).toEqual([])
+    expect(specifiers(`\`import * as ex from '\${dir}/\${name}.tsx'\``)).toEqual([])
     expect(specifiers("import '../base.css'")).toEqual(['../base.css'])
     expect(specifiers('@import "@fontsource-variable/inter/opsz.css";')).toEqual([
       '@fontsource-variable/inter/opsz.css',
@@ -225,7 +225,7 @@ describe('vellum-ui 的边界', () => {
     expect(offenders).toEqual([])
   })
 
-  it('相对路径导入不跳出 libs/vellum-ui', () => {
+  it('相对路径导入不跳出本包根目录', () => {
     const offenders = sourceFiles.flatMap(({ file, imports }) =>
       imports
         .filter((s) => s.startsWith('.'))

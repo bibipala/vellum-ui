@@ -77,6 +77,7 @@ export interface ImageGridProps {
   /**
    * Number of rows rendered outside the viewport (overscan), 3 by default.
    * @zh 预渲染的视口外行数，默认 3。
+   * @default 3
    */
   readonly overscan?: number
   /**
@@ -95,6 +96,7 @@ export interface ImageGridProps {
    * viewer background tokens).
    * @zh 说明文字的位置：`below`（默认）在格子下方；`overlay` 悬停时以渐变浮层叠在图片底部，
    * 网格更干净、图片更突出（浮层使用中性的看图背景令牌）。
+   * @default 'below'
    */
   readonly captionPlacement?: 'below' | 'overlay'
   /**

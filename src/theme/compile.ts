@@ -416,12 +416,13 @@ function scaleTokens(
 
 /**
  * Compiles a resolved theme into CSS variables. In order: the primitive tokens (such as `--vl-neutral-50`), the
- * semantic tokens with their derived states (`-hover`, `-active`, `-disabled`, `-subtle`, and readable `-text`
- * variants of the status colors), the viewer stage tokens, the theme's token overrides, and last the component
- * tokens (componentTokens), which overrides cannot change. Returns an object of variable names (with the `--vl-`
- * prefix) → values; turn it into a style sheet with toCssText. A pure function: it runs in the browser or in Node.
- * @zh 把解析后的主题编译为 CSS 变量。依次为：原始令牌（如 `--vl-neutral-50`）、语义令牌及其派生状态（`-hover`、
- * `-active`、`-disabled`、`-subtle`，以及状态色用作文字时的 `-text`）、看图背景令牌、主题的令牌覆盖，最后是组件令牌
+ * semantic tokens with their derived tokens (`-subtle` backgrounds, readable `-text` variants of the status colors,
+ * state-layer opacities, fills, focus, chart and meter tokens), the viewer stage tokens, the theme's token
+ * overrides, and last the component tokens (componentTokens), which overrides cannot change. Returns an object of
+ * variable names (with the `--vl-` prefix) → values; turn it into a style sheet with toCssText. A pure function: it
+ * runs in the browser or in Node.
+ * @zh 把解析后的主题编译为 CSS 变量。依次为：原始令牌（如 `--vl-neutral-50`）、语义令牌及其派生令牌（`-subtle` 浅底、
+ * 状态色用作文字时的 `-text`、状态层透明度、填充、焦点、图表与量表令牌）、看图背景令牌、主题的令牌覆盖，最后是组件令牌
  * （componentTokens），覆盖改变不了它们。返回变量名（含 `--vl-` 前缀）→ 值的对象；用 toCssText 转成样式文本。纯函数，
  * 可以在浏览器或 Node 中运行。
  * @group Theme

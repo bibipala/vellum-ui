@@ -49,7 +49,7 @@
     {
       "name": "overline",
       "type": "boolean",
-      "description": "Overline style for group headings (small, secondary color, wider letter spacing).",
+      "description": "Overline style for group headings (small, tertiary color, wider letter spacing).",
       "default": null,
       "required": false
     },

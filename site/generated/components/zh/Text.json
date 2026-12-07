@@ -49,7 +49,7 @@
     {
       "name": "overline",
       "type": "boolean",
-      "description": "分组小标题样式（小号、次要色、加字距）。",
+      "description": "分组小标题样式（小号、第三级文字色、加字距）。",
       "default": null,
       "required": false
     },

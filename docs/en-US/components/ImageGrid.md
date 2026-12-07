@@ -98,10 +98,10 @@ export function Empty() {
 | --- | --- | --- | --- | --- |
 | `items` | `readonly ImageGridItem[]` | Images to show. | — | Yes |
 | `onOpen` | `(index: number, item: ImageGridItem) => void` | Opens an item on click or `Enter`, usually in FilePreview or Lightbox (with the same item IDs, the image flies out of its tile and back). | — | No |
-| `overscan` | `number` | Number of rows rendered outside the viewport (overscan), 3 by default. | — | No |
+| `overscan` | `number` | Number of rows rendered outside the viewport (overscan), 3 by default. | `3` | No |
 | `onHover` | `(index: number, item: ImageGridItem) => void` | Called when a tile is hovered or focused; use it to prefetch the full image or prepare drag data. | — | No |
 | `onTileDragStart` | `(index: number, item: ImageGridItem, event: DragEvent) => void` | When set, tiles can be dragged; called in `dragstart` (set the drag data or start a custom drag here). | — | No |
-| `captionPlacement` | `'below' \| 'overlay'` | Position of the caption: `below` (default) under the tile; `overlay` on hover, as a gradient overlay at the bottom of the image, which keeps the grid cleaner and the images more prominent (the overlay uses the neutral viewer background tokens). | — | No |
+| `captionPlacement` | `'below' \| 'overlay'` | Position of the caption: `below` (default) under the tile; `overlay` on hover, as a gradient overlay at the bottom of the image, which keeps the grid cleaner and the images more prominent (the overlay uses the neutral viewer background tokens). | `'below'` | No |
 | `selectedIds` | `ReadonlySet<string>` | IDs of the selected tiles (shown with an accent selection ring). | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

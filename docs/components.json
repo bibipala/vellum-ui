@@ -50,8 +50,8 @@
         "name": "surface",
         "type": "'none' | 'canvas' | 'surface' | 'sunken' | 'elevated'",
         "description": {
-          "en": "Background surface: `canvas`, `surface` (panel), `sunken` (input backgrounds, table headers) or `elevated`\n(overlays).",
-          "zh": "背景表面：canvas 画布、surface 面板、sunken 凹陷（输入底、表头）、elevated 浮层。"
+          "en": "Background surface: `canvas`, `surface` (panel), `sunken` (recessed areas such as code blocks and tracks) or\n`elevated` (overlays).",
+          "zh": "背景表面：canvas 画布、surface 面板、sunken 凹陷（代码块、轨道等凹陷区域）、elevated 浮层。"
         },
         "default": "'none'",
         "required": false
@@ -925,8 +925,8 @@
         "name": "overline",
         "type": "boolean",
         "description": {
-          "en": "Overline style for group headings (small, secondary color, wider letter spacing).",
-          "zh": "分组小标题样式（小号、次要色、加字距）。"
+          "en": "Overline style for group headings (small, tertiary color, wider letter spacing).",
+          "zh": "分组小标题样式（小号、第三级文字色、加字距）。"
         },
         "default": null,
         "required": false
@@ -3502,7 +3502,7 @@
           "en": "Size of the swatch.",
           "zh": "色块的尺寸。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -4134,7 +4134,7 @@
           "en": "Shows the label next to the icon (a Button); by default only the icon is shown (an IconButton with a\ntooltip).",
           "zh": "在图标旁显示文字（Button 外观）；默认只显示图标（带提示的 IconButton 外观）。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -6030,7 +6030,7 @@
           "en": "Size in pixels, 16 by default.",
           "zh": "像素尺寸，默认 16。"
         },
-        "default": null,
+        "default": "16",
         "required": false
       },
       {
@@ -6040,7 +6040,7 @@
           "en": "Stroke width, 1.75 by default (thin but crisp).",
           "zh": "线宽，默认 1.75（细而清晰）。"
         },
-        "default": null,
+        "default": "1.75",
         "required": false
       },
       {
@@ -6354,7 +6354,7 @@
           "en": "`accent`: solid accent color (such as Send); `ghost`: transparent background (default); `soft`: neutral\nfill.",
           "zh": "`accent`：强调色实心（如发送）；`ghost`：透明底（默认）；`soft`：中性填充底。"
         },
-        "default": null,
+        "default": "'ghost'",
         "required": false
       },
       {
@@ -6364,7 +6364,7 @@
           "en": "Size: `sm` inside list items, `md` in toolbars, `lg` for the primary action next to an input (such as Send).",
           "zh": "尺寸：sm 用于列表行内，md 用于工具栏，lg 用于输入框旁的主操作（如发送）。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -6374,7 +6374,7 @@
           "en": "Whether to show the tooltip on hover; shown by default.",
           "zh": "是否显示悬停提示，默认显示。"
         },
-        "default": null,
+        "default": "true",
         "required": false
       },
       {
@@ -7539,7 +7539,7 @@
           "en": "Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a\nnumber of about eight digits and its suffix.",
           "zh": "占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与后缀。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -7713,7 +7713,7 @@
               "en": "Step, as a decimal string such as `\"0.01\"`.",
               "zh": "步长，十进制字符串，如 `\"0.01\"`。"
             },
-            "default": null,
+            "default": "'1'",
             "required": false
           }
         ]
@@ -7806,20 +7806,20 @@
         "code": "import { InputNumber } from 'vellum-ui'\n\nexport function Basic() {\n  return <InputNumber min={0} max={1440} defaultValue={2} />\n}"
       },
       {
-        "name": "StringMode",
+        "name": "Decimal",
         "title": {
           "en": "Exact values",
           "zh": "精确数值"
         },
         "description": {
-          "en": "Use `stringMode` for amounts and quantities: the value is passed as a string and never goes through\nfloating-point numbers.",
-          "zh": "金额、数量用 `stringMode`，值以字符串传递，不经过浮点。"
+          "en": "Use `decimal` for amounts and quantities: the value is passed as a decimal string and never goes through\nfloating-point numbers.",
+          "zh": "金额、数量用 `decimal`，值以十进制字符串传递，不经过浮点。"
         },
         "section": {
           "en": "Variants",
           "zh": "变体"
         },
-        "code": "import { InputNumber } from 'vellum-ui'\n\nexport function StringMode() {\n  return <InputNumber decimal step=\"0.01\" min=\"0\" defaultValue=\"1280.50\" />\n}"
+        "code": "import { InputNumber } from 'vellum-ui'\n\nexport function Decimal() {\n  return <InputNumber decimal step=\"0.01\" min=\"0\" defaultValue=\"1280.50\" />\n}"
       },
       {
         "name": "InSetting",
@@ -7941,8 +7941,8 @@
       "zh": "基础"
     },
     "summary": {
-      "en": "A text link button: accent-colored text without background or underline, with the font size of its context.\nUse it for actions in table rows (edit, archive), clickable names in lists and \"View\" on cards.\n\nCompared with Button: `type=\"text\"` on Button is a neutral text button (a background appears on hover) that\nsuits toolbars; LinkButton is accent-colored text for actions that appear next to body text or table content.\nButton does not offer antd's `type=\"link\"`; all accent-colored text actions use LinkButton.\n\n**Interaction**: the text darkens on hover and darkens further immediately on press (recovering 120 ms after\nrelease), without scaling or a background; the click area extends 4 px beyond the text on every side; `Tab`\nfocus shows the focus ring, and `Enter` / `Space` trigger the button; when disabled, the opacity is lowered,\nand with `disabledReason` the reason is shown on hover or focus.",
-      "zh": "文字链接按钮：强调色文字、无底色、无下划线，字号跟随所在位置。用于表格行内操作（编辑、归档）、列表中可点击的名称、卡片上的「查看」。\n\n与 Button 的区别：Button 的 `type=\"text\"` 是中性色的文字按钮（悬停出现底色），适合工具栏；\nLinkButton 是强调色文字，适合与正文、表格内容并排出现的操作。Button 不再提供 antd 的 `type=\"link\"`，强调色的文字操作统一用 LinkButton。\n\n**交互**：悬停文字加深、按下立即再加深（松开 120ms 恢复），不缩放、不出现底色；点击区域比文字四周各大 4px；\n`Tab` 聚焦显示焦点环，`Enter` / `Space` 触发；禁用时降低透明度，提供 `disabledReason` 时悬停或聚焦显示原因。"
+      "en": "A text link button: accent-colored text without background or underline, with the font size of its context.\nUse it for actions in table rows (edit, archive), clickable names in lists and \"View\" on cards.\n\nCompared with Button: `variant=\"text\"` on Button is a neutral text button (a background appears on hover) that\nsuits toolbars; LinkButton is accent-colored text for actions that appear next to body text or table content.\nButton has no link variant; all accent-colored text actions use LinkButton.\n\n**Interaction**: the text darkens on hover and darkens further immediately on press (recovering 120 ms after\nrelease), without scaling or a background; the click area extends 4 px beyond the text on every side; `Tab`\nfocus shows the focus ring, and `Enter` / `Space` trigger the button; when disabled, the opacity is lowered,\nand with `disabledReason` the reason is shown on hover or focus.",
+      "zh": "文字链接按钮：强调色文字、无底色、无下划线，字号跟随所在位置。用于表格行内操作（编辑、归档）、列表中可点击的名称、卡片上的「查看」。\n\n与 Button 的区别：Button 的 `variant=\"text\"` 是中性色的文字按钮（悬停出现底色），适合工具栏；\nLinkButton 是强调色文字，适合与正文、表格内容并排出现的操作。Button 不提供链接外观，强调色的文字操作统一用 LinkButton。\n\n**交互**：悬停文字加深、按下立即再加深（松开 120ms 恢复），不缩放、不出现底色；点击区域比文字四周各大 4px；\n`Tab` 聚焦显示焦点环，`Enter` / `Space` 触发；禁用时降低透明度，提供 `disabledReason` 时悬停或聚焦显示原因。"
     },
     "usage": {
       "en": "Edit, archive and remove in table rows; clickable names in lists; \"View\" and \"Pin\" on cards",
@@ -8962,7 +8962,7 @@
               "en": "Size of button-style options.",
               "zh": "按钮样式的选项的尺寸。"
             },
-            "default": null,
+            "default": "'md'",
             "required": false
           },
           {
@@ -9197,7 +9197,7 @@
           "en": "Size: `sm` in toolbars and panel headers.",
           "zh": "尺寸：`sm` 用于工具栏与面板标题栏。"
         },
-        "default": null,
+        "default": "'md'",
         "required": false
       },
       {
@@ -12357,8 +12357,8 @@
           "zh": "勾选多个"
         },
         "description": {
-          "en": "`treeCheckable` checks several nodes; with `showCheckedStrategy={TreeSelect.SHOW_PARENT}`, only the parent is\nfilled in when all of its children are checked.",
-          "zh": "`treeCheckable` 勾选多个节点；`showCheckedStrategy={TreeSelect.SHOW_PARENT}` 在子节点全选时只回填父节点。"
+          "en": "`multiple` with `checkable` checks several nodes; with `showChecked=\"parent\"`, only the parent is filled in when\nall of its children are checked.",
+          "zh": "`multiple` 配合 `checkable` 勾选多个节点；`showChecked=\"parent\"` 在子节点全选时只回填父节点。"
         },
         "section": {
           "en": "Variants",
@@ -13100,7 +13100,7 @@
           "en": "Wraps long lines (by default they scroll horizontally).",
           "zh": "长行自动换行（默认横向滚动）。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -13110,7 +13110,7 @@
           "en": "Shows a copy button (CopyButton) in the top right corner that copies `code`. The code leaves room for the\nbutton, so the button does not cover the end of the first lines.",
           "zh": "在右上角显示复制按钮（CopyButton），复制 `code`。代码为按钮留出位置，按钮不会盖住前几行的末尾。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -13290,7 +13290,7 @@
           "en": "Adds a selection column with a checkbox in each row and a \"select all\" checkbox in the header.",
           "zh": "增加选择列：每行一个复选框，表头一个「全选」复选框。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -13350,7 +13350,7 @@
           "en": "Shows the column settings button on the right of the toolbar: users can show and hide columns, change their\norder, pin them, and restore the defaults.",
           "zh": "在工具栏右侧显示「列设置」按钮：用户可以显示、隐藏列，调整顺序，固定列，恢复默认。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -13635,7 +13635,7 @@
               "en": "Hidden at first; users can show it in the column settings.",
               "zh": "默认隐藏；用户可以在列设置中显示。"
             },
-            "default": null,
+            "default": "false",
             "required": false
           },
           {
@@ -13853,7 +13853,7 @@
           "en": "Size: `sm` in drawers and panels, where the fields are close together.",
           "zh": "尺寸：`sm` 用于抽屉与面板中，字段排得更紧凑。"
         },
-        "default": null,
+        "default": "'lg'",
         "required": false
       }
     ],
@@ -14998,7 +14998,7 @@
           "en": "Estimated row height in pixels, 48 by default.",
           "zh": "估计行高（像素），默认 48。"
         },
-        "default": null,
+        "default": "48",
         "required": false
       },
       {
@@ -15008,7 +15008,7 @@
           "en": "Number of extra rows rendered outside the visible area (overscan), 6 by default.",
           "zh": "可视区域外额外渲染的行数，默认 6。"
         },
-        "default": null,
+        "default": "6",
         "required": false
       },
       {
@@ -15110,7 +15110,7 @@
           "en": "Stacks the series: each area starts where the previous one ends, and the top line is the total.",
           "zh": "堆叠：每个面积从上一个的顶端开始，最上面的线是总和。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -15220,7 +15220,7 @@
           "en": "Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous\ngraphic stays at reduced opacity until the new data arrives.",
           "zh": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -15270,7 +15270,7 @@
           "en": "Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.",
           "zh": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       }
     ],
@@ -15443,7 +15443,7 @@
           "en": "Stacks the series in one bar per category; the end of the bar is the total. Otherwise the series are grouped\nside by side.",
           "zh": "堆叠：每个类别一根柱，柱端是总和；否则各系列并排分组。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -15453,7 +15453,7 @@
           "en": "Writes the value at the end of each bar (the total for stacked bars). Values that do not fit are left out;\nthey stay in the tooltip and the table.",
           "zh": "在柱端写出数值（堆叠时为总和）。放不下的不写，仍可在提示与表格中读到。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -15533,7 +15533,7 @@
           "en": "Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous\ngraphic stays at reduced opacity until the new data arrives.",
           "zh": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -15583,7 +15583,7 @@
           "en": "Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.",
           "zh": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       }
     ],
@@ -15798,7 +15798,7 @@
           "en": "There is no data: shows the empty state (or the loading indicator while `loading`).",
           "zh": "没有数据：显示空状态（`loading` 时显示加载指示）。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -15838,7 +15838,7 @@
           "en": "Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous\ngraphic stays at reduced opacity until the new data arrives.",
           "zh": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -15888,7 +15888,7 @@
           "en": "Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.",
           "zh": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       }
     ],
@@ -16174,7 +16174,7 @@
           "en": "Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous\ngraphic stays at reduced opacity until the new data arrives.",
           "zh": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -16224,7 +16224,7 @@
           "en": "Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.",
           "zh": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       }
     ],
@@ -16460,7 +16460,7 @@
           "en": "Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous\ngraphic stays at reduced opacity until the new data arrives.",
           "zh": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -16510,7 +16510,7 @@
           "en": "Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.",
           "zh": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       }
     ],
@@ -16742,7 +16742,7 @@
           "en": "Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous\ngraphic stays at reduced opacity until the new data arrives.",
           "zh": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -16792,7 +16792,7 @@
           "en": "Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.",
           "zh": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       }
     ],
@@ -17037,7 +17037,7 @@
           "en": "Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous\ngraphic stays at reduced opacity until the new data arrives.",
           "zh": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -17087,7 +17087,7 @@
           "en": "Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.",
           "zh": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       }
     ],
@@ -17309,7 +17309,7 @@
           "en": "Loading: without data, a delayed loading indicator takes the place of the graphic; with data, the previous\ngraphic stays at reduced opacity until the new data arrives.",
           "zh": "加载中：没有数据时显示延迟出现的加载指示；已有数据时保留上一次的图形并降低不透明度，直到新数据到来。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -17359,7 +17359,7 @@
           "en": "Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer.",
           "zh": "不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       }
     ],
@@ -17563,7 +17563,7 @@
           "en": "Makes the thin bar 4 px high, for dense table rows.",
           "zh": "细条的高度改为 4px，用于紧凑的表格行。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -17613,7 +17613,7 @@
           "en": "Shows a skeleton in place of the bar (and of the legend, when there is one) while the data loads; the size\ndoes not change when the data arrives. Like Statistic, the skeleton appears after 200 ms, so fast loads do not\nflash.",
           "zh": "数据加载时，条（以及有图例时的图例）的位置显示骨架；数据到来时尺寸不变。与 Statistic 一样，骨架 200ms 后才出现，很快完成的加载不会闪。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       }
     ],
@@ -17797,7 +17797,7 @@
           "en": "Fills the area under the line with a wash of the line color (about 10% opacity).",
           "zh": "在线下方填充线的颜色（约 10% 不透明度）。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -18019,7 +18019,7 @@
           "en": "Shows a skeleton in place of the value (and of the change and trend, when given) while the data loads; the\nsize does not change when the data arrives.",
           "zh": "数据加载时，数值（以及传入的增减与趋势）的位置显示骨架；数据到来时尺寸不变。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -19130,7 +19130,7 @@
           "en": "A reply is being generated: the send button turns into \"Stop generating\" (`onStop`, also on `Esc`) and\n`Enter` does not submit. Typing is still possible.",
           "zh": "正在生成回复：发送按钮变为「停止生成」（`onStop`，`Esc` 也可以），`Enter` 不提交。仍然可以输入。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -19200,7 +19200,7 @@
           "en": "Allows attaching files: the attach button, dropping files on the field and pasting files.",
           "zh": "允许添加附件：附件按钮、把文件拖到输入框上、粘贴文件。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -24930,7 +24930,7 @@
           "en": "Also fires while the focus is in a text input, a text area, a select or an editable area. Off by default,\nso that typing `?` or `[` in a field does not trigger anything. Keys pressed while an input method is\ncomposing text never fire.",
           "zh": "焦点在文字输入框、文本域、下拉框或可编辑区域内时也触发。默认关闭，在输入框中键入 `?`、`[` 不会触发任何操作。输入法组字期间的按键始终不触发。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -24940,7 +24940,7 @@
           "en": "Fires again while the key is held down (auto-repeat), such as moving through a list. Off by default.",
           "zh": "按住不放时重复触发（自动重复），如在列表中移动。默认关闭。"
         },
-        "default": null,
+        "default": "false",
         "required": false
       },
       {
@@ -25662,7 +25662,7 @@
           "en": "Number of rows rendered outside the viewport (overscan), 3 by default.",
           "zh": "预渲染的视口外行数，默认 3。"
         },
-        "default": null,
+        "default": "3",
         "required": false
       },
       {
@@ -25692,7 +25692,7 @@
           "en": "Position of the caption: `below` (default) under the tile; `overlay` on hover, as a gradient overlay at the\nbottom of the image, which keeps the grid cleaner and the images more prominent (the overlay uses the neutral\nviewer background tokens).",
           "zh": "说明文字的位置：`below`（默认）在格子下方；`overlay` 悬停时以渐变浮层叠在图片底部，网格更干净、图片更突出（浮层使用中性的看图背景令牌）。"
         },
-        "default": null,
+        "default": "'below'",
         "required": false
       },
       {

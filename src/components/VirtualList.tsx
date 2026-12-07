@@ -46,11 +46,13 @@ export interface VirtualListProps<T> {
   /**
    * Estimated row height in pixels, 48 by default.
    * @zh 估计行高（像素），默认 48。
+   * @default 48
    */
   readonly estimateSize?: number
   /**
    * Number of extra rows rendered outside the visible area (overscan), 6 by default.
    * @zh 可视区域外额外渲染的行数，默认 6。
+   * @default 6
    */
   readonly overscan?: number
   /**

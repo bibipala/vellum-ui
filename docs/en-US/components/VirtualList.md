@@ -48,8 +48,8 @@ export function Basic() {
 | `items` | `readonly T[]` | The data. | — | Yes |
 | `getKey` | `(item: T, index: number) => string` | Stable key of a row (such as the message ID). | — | Yes |
 | `renderItem` | `(item: T, index: number) => ReactNode` | Renders a row. | — | Yes |
-| `estimateSize` | `number` | Estimated row height in pixels, 48 by default. | — | No |
-| `overscan` | `number` | Number of extra rows rendered outside the visible area (overscan), 6 by default. | — | No |
+| `estimateSize` | `number` | Estimated row height in pixels, 48 by default. | `48` | No |
+| `overscan` | `number` | Number of extra rows rendered outside the visible area (overscan), 6 by default. | `6` | No |
 | `onReachStart` | `() => void` | Called when scrolled near the top (to load earlier data). | — | No |
 | `onReachEnd` | `() => void` | Called when scrolled near the bottom. | — | No |
 | `empty` | `ReactNode` | Shown when there are no items. | — | No |

@@ -107,7 +107,7 @@ export function Truncate() {
 | `mono` | `boolean` | 等宽字体：编号、代码、接口名、路径。 | — | 否 |
 | `numeric` | `boolean` | 等宽数字（不换字体），用于金额、数量、时间的纵向对齐。 | — | 否 |
 | `truncate` | `boolean \| 2 \| 3` | 超出时省略：`true` 为单行，数字为最多显示的行数。 | — | 否 |
-| `overline` | `boolean` | 分组小标题样式（小号、次要色、加字距）。 | — | 否 |
+| `overline` | `boolean` | 分组小标题样式（小号、第三级文字色、加字距）。 | — | 否 |
 | `as` | `'span' \| 'p' \| 'div' \| 'label' \| 'time' \| 'strong' \| 'code'` | 输出的 HTML 元素：段落用 p，表单标签用 label。 | `'span'` | 否 |
 | `htmlFor` | `string` | `as="label"` 时关联的表单控件 ID。 | — | 否 |
 | `dateTime` | `string` | `as="time"` 时的机器可读时间。 | — | 否 |

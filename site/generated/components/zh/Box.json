@@ -28,7 +28,7 @@
     {
       "name": "surface",
       "type": "'none' | 'canvas' | 'surface' | 'sunken' | 'elevated'",
-      "description": "背景表面：canvas 画布、surface 面板、sunken 凹陷（输入底、表头）、elevated 浮层。",
+      "description": "背景表面：canvas 画布、surface 面板、sunken 凹陷（代码块、轨道等凹陷区域）、elevated 浮层。",
       "default": "'none'",
       "required": false
     },

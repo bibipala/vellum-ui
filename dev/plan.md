@@ -7,11 +7,7 @@
 v3.0 全面优化与重构（按四阶段依次验收并提交，每阶段通过 `pnpm check`）：
 
 - [x] **阶段 1：高危 Bug、安全修复与 WebKitGTK 专项**（已完成并验收通过）
-- [ ] **阶段 2：文档、文档站、构建产物与测试体系升级**
-  - 清理全部 `density` 残留与过时文档，补齐缺失 `@default`，修正 `llms.txt`、`tokens.md`、手写指南、README 与 MIGRATION 锚点
-  - 修复文档站 `site/`（`SiteRoot` `onColorModeChange`、合并双明暗按钮、路由与锚点、`IconName` 截断、TOC 去重、`Modes` 标题层级、`CHANGELOG`/`CONTRIBUTING` 静态拷贝、移动端顶栏）
-  - 升级构建与检查（`build.ts` 去 JS TSDoc、`styles.css` `@import`、sourcemap/declarationMap、统一 `es2023`、删死图与旧截图脚本、`stories/sample.ts` 迁入 `examples/`、`pnpm check` 含 `tsconfig.build.json`、CI 含 `site:build`、加强 `docs:check` 与生成器）
-  - 修复测试隐患（`antd-internals`、`charts-motion`、`media-image` 真正验证飞回过渡、跨平台 `modKey`、改善 WebKit 筛选）
+- [x] **阶段 2：文档、文档站、构建产物与测试体系升级**（已完成并验收通过）
 - [ ] **阶段 3：底层架构重构（核心引擎去摩擦）**
   - 主题引擎：嵌套/作用域 `ThemeProvider` + React 19 `<style href precedence>` SSR + 三层 `@layer vellum-defaults, antd, vellum` + 单次 `deriveColors` 与统一派生色 + Context 版 `useReducedMotion` + 拆出 `BuiltinEmpty` 解耦依赖图 + 清除渲染期 `dayjs.locale()` 副作用
   - `Form` 去 `ErrorProbe` 化（`onFieldsChange` + 包装 `FormInstance` + `FormDisabledContext` + `FieldLabelContext` 桥接）

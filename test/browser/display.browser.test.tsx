@@ -121,7 +121,7 @@ describe('Descriptions', () => {
     expect(c.top - a.bottom).toBeCloseTo(16, 3)
   })
 
-  it('默认的列数随窗口宽度：1280px 宽时 3 列；行距随尺寸，紧凑密度收紧', async () => {
+  it('默认的列数随窗口宽度：1280px 宽时 3 列；行距随尺寸', async () => {
     const { unmount } = await render(<Descriptions items={[...fields, ...fields]} size="sm" />)
     const tops = page
       .getByRole('term')

@@ -106,6 +106,7 @@ export interface PromptInputProps extends Pick<BaseProps, 'testId'> {
    * A reply is being generated: the send button turns into "Stop generating" (`onStop`, also on `Esc`) and
    * `Enter` does not submit. Typing is still possible.
    * @zh 正在生成回复：发送按钮变为「停止生成」（`onStop`，`Esc` 也可以），`Enter` 不提交。仍然可以输入。
+   * @default false
    */
   readonly generating?: boolean
   /**
@@ -143,6 +144,7 @@ export interface PromptInputProps extends Pick<BaseProps, 'testId'> {
   /**
    * Allows attaching files: the attach button, dropping files on the field and pasting files.
    * @zh 允许添加附件：附件按钮、把文件拖到输入框上、粘贴文件。
+   * @default false
    */
   readonly allowFiles?: boolean
   /**

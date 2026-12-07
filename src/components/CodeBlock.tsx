@@ -26,12 +26,14 @@ export interface CodeBlockProps extends Pick<BaseProps, 'testId' | 'id'> {
   /**
    * Wraps long lines (by default they scroll horizontally).
    * @zh 长行自动换行（默认横向滚动）。
+   * @default false
    */
   readonly wrap?: boolean
   /**
    * Shows a copy button (CopyButton) in the top right corner that copies `code`. The code leaves room for the
    * button, so the button does not cover the end of the first lines.
    * @zh 在右上角显示复制按钮（CopyButton），复制 `code`。代码为按钮留出位置，按钮不会盖住前几行的末尾。
+   * @default false
    */
   readonly copyable?: boolean
   /**

@@ -16,34 +16,48 @@ import {
   type CommandPaletteProps,
   useRegisteredHotkeys,
 } from '../../src/index.ts'
-import { inAct, page, render, settle, useFakeTimers, userEvent } from './render.tsx'
+import {
+  ALT_LABEL,
+  inAct,
+  MOD_LABEL,
+  page,
+  render,
+  settle,
+  useFakeTimers,
+  userEvent,
+} from './render.tsx'
 
 afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const ran: string[] = []
 const base: CommandPaletteItem[] = [
   { id: 'home', title: 'Home', group: 'Pages', icon: 'home' },
   { id: 'new', title: 'New project', group: 'Actions', icon: 'plus', shortcut: 'mod+alt+n' },
   { id: 'projects', title: 'Projects', group: 'Pages', icon: 'project', keywords: ['work'] },
   { id: 'settings', title: 'Settings', group: 'Pages', icon: 'settings' },
 ]
-const items = base.map((i) => ({ ...i, onSelect: () => ran.push(i.id) }))
 
-function Harness(props: Partial<CommandPaletteProps> & { onOpenChange?: (o: boolean) => void }) {
+function Harness(
+  props: Partial<CommandPaletteProps> & {
+    onOpenChange?: (o: boolean) => void
+    onRun?: (id: string) => void
+  },
+) {
+  const { onRun, ...rest } = props
   const [open, setOpen] = useState(false)
+  const items = rest.items ?? base.map((i) => ({ ...i, onSelect: () => onRun?.(i.id) }))
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open palette</Button>
       <CommandPalette
-        items={items}
         testId="palette"
-        {...props}
+        {...rest}
+        items={items}
         open={open}
         onOpenChange={(o) => {
           setOpen(o)
-          props.onOpenChange?.(o)
+          rest.onOpenChange?.(o)
         }}
       />
     </>
@@ -81,9 +95,9 @@ async function openPalette() {
 
 describe('CommandPalette', () => {
   it('打开后焦点在搜索框；↓/↑ 移动当前项（两端停住），Enter 执行并关闭，焦点回到打开前的按钮', async () => {
-    ran.length = 0
+    const ran: string[] = []
     const onOpenChange = vi.fn()
-    await render(<Harness onOpenChange={onOpenChange} />)
+    await render(<Harness onOpenChange={onOpenChange} onRun={(id) => ran.push(id)} />)
     const trigger = await openPalette()
     const field = input()
     expect(field.getAttribute('role')).toBe('combobox')
@@ -124,15 +138,15 @@ describe('CommandPalette', () => {
   })
 
   it('悬停移动当前项，点击执行；条目显示图标、分组与用 Kbd 显示的快捷键', async () => {
-    ran.length = 0
-    await render(<Harness />)
+    const ran: string[] = []
+    await render(<Harness onRun={(id) => ran.push(id)} />)
     await openPalette()
     const row = options().find((o) => titleOf(o) === 'New project') as HTMLElement
     expect(row.querySelector('svg')).not.toBeNull()
     expect(row.textContent).toContain('Actions')
     expect([...row.querySelectorAll('kbd > kbd')].map((k) => k.textContent)).toEqual([
-      'Ctrl',
-      'Alt',
+      MOD_LABEL,
+      ALT_LABEL,
       'N',
     ])
     await userEvent.hover(row)
@@ -143,8 +157,8 @@ describe('CommandPalette', () => {
   })
 
   it('输入法组字期间的 Enter 不执行', async () => {
-    ran.length = 0
-    await render(<Harness />)
+    const ran: string[] = []
+    await render(<Harness onRun={(id) => ran.push(id)} />)
     await openPalette()
     input().dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
@@ -261,7 +275,7 @@ describe('CommandPalette', () => {
       expect(signal?.aborted).toBe(false)
       if (action === '关闭') await userEvent.keyboard('{Escape}')
       else await view.unmount()
-      expect(signal?.aborted).toBe(true)
+      await expect.poll(() => signal?.aborted).toBe(true)
       await inAct(() => pending.reject(new Error('Late failure')))
       expect(reported).not.toHaveBeenCalled()
       await expect.poll(paletteOpen).toBe(false)

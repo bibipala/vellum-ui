@@ -76,7 +76,7 @@ ThemeProvider 通过带 `--vl-` 前缀的 CSS 自定义属性提供令牌。完�
 | 焦点 | `--vl-color-focus-ring`、`--vl-color-focus-halo`、`--vl-focus-ring-width`、`--vl-focus-ring-offset`、`--vl-focus-halo-width` |
 | 层级 | `--vl-z-overlay`、`--vl-z-viewer`、`--vl-z-message` |
 
-令牌名对应主题字段，例如 `bgSurface` 编译为 `--vl-color-bg-surface`。原始色板（`--vl-neutral-…`、`--vl-blue-…`）同样可用，但应优先使用随明暗模式变化的语义令牌。`--vl-control-height-md` 等组件令牌随密度变化。
+令牌名对应主题字段，例如 `bgSurface` 编译为 `--vl-color-bg-surface`。原始色板（`--vl-neutral-…`、`--vl-blue-…`）同样可用，但应优先使用随明暗模式变化的语义令牌。`--vl-control-height-md` 等组件令牌由组件库维护，供布局对齐使用。
 
 在 TypeScript 中，`cssVar('color-accent')` 返回 `'var(--vl-color-accent)'`，用于 SVG `fill` 或第三方选项等接收 CSS 颜色字符串的接口。画布等无法解析 CSS 变量的接口可使用 `useTheme().cssVars` 中已解析的主题值。
 
@@ -101,8 +101,8 @@ ThemeProvider 通过带 `--vl-` 前缀的 CSS 自定义属性提供令牌。完�
 ```css
 .card {
   transition:
-    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-standard),
-    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-standard);
+    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-spring),
+    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-spring);
 }
 
 @starting-style {
@@ -165,8 +165,8 @@ function navigate(next: PageKey) {
   font: inherit;
   text-align: start;
   transition:
-    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-standard),
-    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-standard);
+    opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-spring),
+    transform var(--vl-motion-duration-slow) var(--vl-motion-ease-spring);
 }
 
 @starting-style {

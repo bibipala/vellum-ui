@@ -22,21 +22,21 @@
       "name": "variant",
       "type": "'ghost' | 'soft' | 'accent'",
       "description": "`accent`: solid accent color (such as Send); `ghost`: transparent background (default); `soft`: neutral\nfill.",
-      "default": null,
+      "default": "'ghost'",
       "required": false
     },
     {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
       "description": "Size: `sm` inside list items, `md` in toolbars, `lg` for the primary action next to an input (such as Send).",
-      "default": null,
+      "default": "'md'",
       "required": false
     },
     {
       "name": "tooltip",
       "type": "boolean",
       "description": "Whether to show the tooltip on hover; shown by default.",
-      "default": null,
+      "default": "true",
       "required": false
     },
     {

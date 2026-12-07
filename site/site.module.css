@@ -30,6 +30,18 @@
   color: var(--vl-color-text-primary);
   font-weight: var(--vl-font-weight-semibold);
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.version,
+.repo,
+.searchKey {
+  display: inline-flex;
+  align-items: center;
+}
+
+.repoLabel {
+  display: inline;
 }
 
 /* The mark: the accent, solid, with a slight turn towards the violet of the chart palette */
@@ -207,6 +219,24 @@
   text-wrap: pretty;
 }
 
+.inlineLink {
+  border-radius: var(--vl-radius-sm);
+  color: var(--vl-color-accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 0.2em;
+  transition: color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.inlineLink:hover {
+  color: var(--vl-color-accent-text-hover);
+}
+
+.inlineLink:focus-visible {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+}
+
 /* —— Previous and next: two borderless link cards in the field fill —— */
 
 .pager {
@@ -255,10 +285,18 @@
   position: sticky;
   top: 0;
   align-self: start;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--vl-space-3);
-  max-height: 100dvh;
+  /* Account for the AppShell top bar and main padding so long TOCs never clip at the bottom */
+  max-height: calc(
+    100dvh -
+    var(--vl-control-height-md) -
+    var(--vl-space-2) *
+    2 -
+    var(--vl-space-6)
+  );
   overflow: auto;
   padding-block: var(--vl-space-2) var(--vl-space-5);
 }
@@ -344,13 +382,33 @@
   }
 }
 
-/* A narrow window: the search field keeps only its icon and shortcut, so the top bar stays on one row */
+/* Narrow windows: hide secondary top-bar text so the header stays on one row without overflowing */
 @media (width < 64em) {
+  .brandDocs,
+  .version,
+  .searchLabel,
+  .repoLabel {
+    display: none;
+  }
+
   .search {
     flex-basis: auto;
   }
+}
 
-  .searchLabel {
+@media (width < 40em) {
+  .brand {
+    padding-inline: var(--vl-space-1);
+  }
+
+  .searchKey,
+  .repo {
     display: none;
+  }
+
+  .search {
+    justify-content: center;
+    width: var(--vl-control-height-md);
+    padding-inline: 0;
   }
 }

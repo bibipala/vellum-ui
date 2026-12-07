@@ -139,6 +139,7 @@ interface DescriptionsOwnProps {
   /**
    * Size: `sm` in drawers and panels, where the fields are close together.
    * @zh 尺寸：`sm` 用于抽屉与面板中，字段排得更紧凑。
+   * @default 'lg'
    */
   readonly size?: ControlSize
 }

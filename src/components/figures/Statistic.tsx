@@ -100,6 +100,7 @@ export interface StatisticProps extends Pick<BaseProps, 'testId'> {
    * Shows a skeleton in place of the value (and of the change and trend, when given) while the data loads; the
    * size does not change when the data arrives.
    * @zh 数据加载时，数值（以及传入的增减与趋势）的位置显示骨架；数据到来时尺寸不变。
+   * @default false
    */
   readonly loading?: boolean
   /**

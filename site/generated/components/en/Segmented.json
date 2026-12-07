@@ -43,7 +43,7 @@
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
       "description": "Size: `sm` in toolbars and panel headers.",
-      "default": null,
+      "default": "'md'",
       "required": false
     },
     {

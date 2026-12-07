@@ -87,6 +87,7 @@ export interface AreaChartProps<T extends object = Record<string, unknown>>
   /**
    * Stacks the series: each area starts where the previous one ends, and the top line is the total.
    * @zh 堆叠：每个面积从上一个的顶端开始，最上面的线是总和。
+   * @default false
    */
   readonly stacked?: boolean
 }

@@ -8,11 +8,24 @@
  */
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
+import { pageHeadings } from '../../site/article.tsx'
 import { SiteRoot } from '../../site/Site.tsx'
 import { focused, inAct, page, userEvent, visibleTooltips } from './render.tsx'
 
 /** Markdown and the examples load their code on first use. */
 const WAIT = { timeout: 8000 }
+
+const modKey = () => {
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
+  return /mac|iphone|ipad|ipod/i.test(nav.userAgentData?.platform || nav.platform || '')
+    ? 'Meta'
+    : 'Control'
+}
+
+const pressMod = (key: string) => {
+  const m = modKey()
+  return userEvent.keyboard(`{${m}>}${key}{/${m}}`)
+}
 
 let mounted: { root: Root; container: HTMLElement } | null = null
 
@@ -70,10 +83,14 @@ describe('documentation site', () => {
       .toHaveAttribute('href', 'README.md')
   })
 
-  it('a component page: live examples, their code, props and the page title', async () => {
+  it('a component page: live examples, their code, props, collapsed long unions and Markdown source link', async () => {
     await openSite('#/en/components/Button')
     await expect.element(pageTitle('Button')).toBeVisible()
     expect(document.title).toBe('Button · vellum-ui')
+    const markdownLink = page.getByRole('main').getByRole('link', { name: 'Markdown' })
+    await expect.element(markdownLink).toHaveAttribute('href', 'docs/en-US/components/Button.md')
+    await expect.element(markdownLink).toHaveAttribute('target', '_blank')
+    await expect.element(markdownLink).toHaveAttribute('rel', 'noopener noreferrer')
     const basic = page.getByTestId('example-Basic')
     await expect.element(basic.getByRole('button', { name: 'Save' }), WAIT).toBeVisible()
     await userEvent.click(basic.getByRole('button', { name: 'Show code' }))
@@ -83,6 +100,19 @@ describe('documentation site', () => {
     await expect
       .element(page.getByText('Does not accept style or className', { exact: false }))
       .toBeVisible()
+    // Long union types (> 20 values) collapse into a link to their owning component page
+    const iconName = page.getByTestId('type-IconName')
+    await expect
+      .element(iconName.getByRole('link', { name: 'Icon', exact: true }))
+      .toHaveAttribute('href', '#/en/components/Icon#types')
+    await expect.element(iconName.getByText('"search"', { exact: true })).not.toBeInTheDocument()
+  })
+
+  it('the Icon page displays the full IconName union values', async () => {
+    await openSite('#/en/components/Icon')
+    await expect.element(pageTitle('Icon')).toBeVisible()
+    const iconName = page.getByTestId('type-IconName')
+    await expect.element(iconName.getByText('"search"', { exact: true }), WAIT).toBeVisible()
   })
 
   it('an API page: Markdown with the exports as headings', async () => {
@@ -120,6 +150,25 @@ describe('documentation site', () => {
     expect(localStorage.getItem('vellum-ui-docs:lang')).toBe('zh')
   })
 
+  it('switching the language clears any heading anchor', async () => {
+    await openSite('#/en/guides/building-pages#principles')
+    await expect.element(pageTitle('Building pages')).toBeVisible()
+    await expect.poll(() => (focused() as HTMLElement | null)?.textContent, WAIT).toBe('Principles')
+    await userEvent.click(page.getByRole('radiogroup', { name: 'Language' }).getByText('简体中文'))
+    await expect.element(pageTitle('搭建页面')).toBeVisible()
+    expect(location.hash).toBe('#/zh/guides/building-pages')
+  })
+
+  it('a link without a language opens in the saved language and preserves its anchor', async () => {
+    localStorage.setItem('vellum-ui-docs:lang', 'zh')
+    await openSite('#/api/theme#extendtheme')
+    await expect.element(pageTitle('主题')).toBeVisible()
+    await expect.poll(() => location.hash).toBe('#/zh/api/theme#extendtheme')
+    await expect
+      .poll(() => (focused() as HTMLElement | null)?.textContent, WAIT)
+      .toBe('extendTheme')
+  })
+
   it('a link without a language opens in the saved language', async () => {
     localStorage.setItem('vellum-ui-docs:lang', 'zh')
     await openSite('#/components/Select')
@@ -152,7 +201,7 @@ describe('documentation site', () => {
   it('Mod+K opens the search; an export of the API reference opens its page', async () => {
     await openSite('#/en')
     await expect.element(pageTitle('Components')).toBeVisible()
-    await userEvent.keyboard('{Control>}k{/Control}')
+    await pressMod('k')
     const search = page.getByRole('combobox', { name: 'Search' })
     await expect.element(search).toBeVisible()
     await userEvent.type(search, 'extendTheme')
@@ -164,9 +213,13 @@ describe('documentation site', () => {
       .toBe('extendTheme')
   })
 
-  it('the color mode is chosen in the appearance menu and saved on this device', async () => {
+  it('the color mode is chosen in the unified appearance menu and saved on this device', async () => {
     await openSite('#/en')
     await expect.element(pageTitle('Components')).toBeVisible()
+    // Only a single color-mode control in the top bar (no duplicate toggle button)
+    await expect
+      .element(page.getByRole('banner').getByRole('button', { name: /Switch to/ }))
+      .not.toBeInTheDocument()
     await userEvent.hover(page.getByRole('button', { name: /^Appearance/ }))
     await expect
       .poll(() => visibleTooltips().some((text) => text.startsWith('Appearance')))
@@ -176,6 +229,12 @@ describe('documentation site', () => {
     await userEvent.click(page.getByRole('menuitem', { name: 'Dark' }))
     await expect.poll(() => document.documentElement.dataset.vlMode).toBe('dark')
     expect(localStorage.getItem('vellum-ui-docs:color-mode')).toBe('dark')
+    await expect.poll(() => page.getByRole('menuitem', { name: 'Dark' }).query()).toBeNull()
+    await userEvent.click(page.getByRole('button', { name: 'Appearance: Dark' }))
+    await expect.element(page.getByRole('menuitem', { name: 'Light' })).toBeVisible()
+    await userEvent.click(page.getByRole('menuitem', { name: 'Light' }))
+    await expect.poll(() => document.documentElement.dataset.vlMode).toBe('light')
+    expect(localStorage.getItem('vellum-ui-docs:color-mode')).toBe('light')
   })
 
   it('a guide: its group above the title, "On this page" with links to its sections, and the next page', async () => {
@@ -194,14 +253,55 @@ describe('documentation site', () => {
       .toHaveAttribute('href', '#/en/guides/conventions')
   })
 
-  it('the top bar switches between light and dark in one click', async () => {
-    await openSite('#/en')
-    await expect.element(pageTitle('Components')).toBeVisible()
-    await userEvent.click(page.getByRole('button', { name: 'Switch to dark mode' }))
+  it('live demos switch the site color mode through useTheme (onColorModeChange)', async () => {
+    await openSite('#/en/recipes/AppFrame')
+    await expect.element(pageTitle('Application frame')).toBeVisible()
+    const preview = page.getByRole('region', { name: 'Live preview' })
+    const account = preview.getByRole('button', { name: /Alex Morgan/ })
+    await expect.element(account, WAIT).toBeVisible()
+    await userEvent.click(account)
+    await userEvent.click(page.getByRole('menuitem', { name: 'Dark' }))
     await expect.poll(() => document.documentElement.dataset.vlMode).toBe('dark')
     expect(localStorage.getItem('vellum-ui-docs:color-mode')).toBe('dark')
-    await userEvent.click(page.getByRole('button', { name: 'Switch to light mode' }))
-    await expect.poll(() => document.documentElement.dataset.vlMode).toBe('light')
+    await expect.element(page.getByRole('button', { name: 'Appearance: Dark' })).toBeVisible()
+  })
+
+  it('deduplicated TOC slugs jump to the right heading and re-clicking an active TOC link scrolls again', async () => {
+    await openSite('#/en/api/colors')
+    await expect.element(pageTitle('Colors')).toBeVisible()
+    const outline = page.getByRole('complementary', { name: 'On this page' })
+    const fnLink = outline.getByRole('link', { name: 'oklch', exact: true })
+    const typeLink = outline.getByRole('link', { name: 'Oklch', exact: true })
+    await expect.element(fnLink, WAIT).toHaveAttribute('href', '#/en/api/colors#oklch')
+    await expect.element(typeLink).toHaveAttribute('href', '#/en/api/colors#oklch-2')
+    await userEvent.click(typeLink)
+    expect(location.hash).toBe('#/en/api/colors#oklch-2')
+    await expect.poll(() => (focused() as HTMLElement | null)?.textContent).toBe('Oklch')
+    expect((focused() as HTMLElement | null)?.tagName).toBe('H3')
+    await expect
+      .poll(() => outline.element().querySelectorAll('[aria-current="location"]').length)
+      .toBe(1)
+    const mainEl = page.getByRole('main').element() as HTMLElement
+    expect(mainEl.scrollTop).toBeGreaterThan(0)
+    // Scroll back to the top and click the same TOC link again while the hash is unchanged
+    mainEl.scrollTop = 0
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.click(typeLink)
+    await expect.poll(() => mainEl.scrollTop).toBeGreaterThan(0)
+    await expect.poll(() => (focused() as HTMLElement | null)?.textContent).toBe('Oklch')
+  })
+
+  it('anchor resolution ignores headings inside [data-toc-skip] live examples', async () => {
+    await openSite('#/en/components/Section#props')
+    await expect.element(pageTitle('Section')).toBeVisible()
+    await expect
+      .element(page.getByTestId('example-Basic').getByRole('heading', { name: 'Grants' }), WAIT)
+      .toBeVisible()
+    await expect.poll(() => (focused() as HTMLElement | null)?.textContent, WAIT).toBe('Props')
+    const slugs = pageHeadings(page.getByRole('main').element() as HTMLElement).map((h) => h.slug)
+    expect(slugs).toContain('props')
+    expect(slugs).not.toContain('grants')
+    expect(slugs).not.toContain('installation')
   })
 
   it('a page downloads its own data in its language only; the code of the examples comes with "Show code"', async () => {
@@ -229,7 +329,7 @@ describe('documentation site', () => {
 
   it('search finds every kind of page from the manifest: a component by its uses, a guide by a heading, a recipe', async () => {
     const search = async (query: string) => {
-      await userEvent.keyboard('{Control>}k{/Control}')
+      await pressMod('k')
       const input = page.getByRole('combobox', { name: /Search|搜索/ })
       await expect.element(input).toBeVisible()
       await userEvent.type(input, query)

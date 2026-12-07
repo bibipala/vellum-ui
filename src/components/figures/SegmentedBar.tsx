@@ -85,6 +85,7 @@ export interface SegmentedBarProps extends Pick<BaseProps, 'testId'> {
   /**
    * Makes the thin bar 4 px high, for dense table rows.
    * @zh 细条的高度改为 4px，用于紧凑的表格行。
+   * @default false
    */
   readonly dense?: boolean
   /**
@@ -120,6 +121,7 @@ export interface SegmentedBarProps extends Pick<BaseProps, 'testId'> {
    * flash.
    * @zh 数据加载时，条（以及有图例时的图例）的位置显示骨架；数据到来时尺寸不变。与 Statistic 一样，骨架 200ms 后才出现，
    * 很快完成的加载不会闪。
+   * @default false
    */
   readonly loading?: boolean
 }

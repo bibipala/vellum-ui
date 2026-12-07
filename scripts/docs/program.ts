@@ -17,7 +17,7 @@ export const RECIPE_SUFFIX = '.recipe.tsx'
 
 /** 读取源码用的编译选项（与 tsconfig 的模块解析一致）。 */
 export const COMPILER_OPTIONS: ts.CompilerOptions = {
-  target: ts.ScriptTarget.ES2022,
+  target: ts.ScriptTarget.ES2023,
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
   jsx: ts.JsxEmit.ReactJSX,
@@ -44,7 +44,7 @@ export interface DocsSource {
 export function diskSource(root: string): DocsSource {
   return {
     root,
-    list: (dir) => (existsSync(dir) ? readdirSync(dir) : []),
+    list: (dir) => (existsSync(dir) ? readdirSync(dir).sort() : []),
     read: (file) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined),
   }
 }

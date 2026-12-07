@@ -57,7 +57,7 @@
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
       "description": "色块的尺寸。",
-      "default": null,
+      "default": "'md'",
       "required": false
     },
     {

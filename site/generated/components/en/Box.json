@@ -28,7 +28,7 @@
     {
       "name": "surface",
       "type": "'none' | 'canvas' | 'surface' | 'sunken' | 'elevated'",
-      "description": "Background surface: `canvas`, `surface` (panel), `sunken` (input backgrounds, table headers) or `elevated`\n(overlays).",
+      "description": "Background surface: `canvas`, `surface` (panel), `sunken` (recessed areas such as code blocks and tracks) or\n`elevated` (overlays).",
       "default": "'none'",
       "required": false
     },

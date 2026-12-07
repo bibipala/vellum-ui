@@ -68,7 +68,7 @@ export function Range() {
 | `defaultValue` | `V` | Initially selected value (uncontrolled). | — | No |
 | `onChange` | `(value: V) => void` | Called with the value of the newly selected option. | — | No |
 | `disabled` | `boolean` | Disables all options. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in toolbars and panel headers. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in toolbars and panel headers. | `'md'` | No |
 | `block` | `boolean` | Fills the width of the container; the options share it equally. | — | No |
 | `ref` | `Ref<HTMLDivElement>` | The root element. | — | No |
 

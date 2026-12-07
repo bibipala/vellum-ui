@@ -123,14 +123,14 @@
 
 | 组件 | 描述 | 常见用途 |
 | --- | --- | --- |
-| [AreaChart](components/AreaChart.md) | 面积图：面积用淡色（约 10% 不透明度）填充的折线图。 | 随时间的总量（已用存储、每小时请求数），随时间累加的几个部分（堆叠） |
-| [BarChart](components/BarChart.md) | 柱状图：比较各类别的数值，分组或堆叠的竖柱，或横向的条。 | 比较各类别的数量（各地区销售额）、排名（横向，从大到小），随时间变化的总量构成（堆叠） |
-| [ChartContainer](components/ChartContainer.md) | 图表卡片：标题、说明、操作、图例、图形及其状态。 | 包裹自定义图形（地图、示意图），与仪表盘中的其他图表保持一致 |
-| [DonutChart](components/DonutChart.md) | 环形图：画成圆环的饼图。 | 与 PieChart 相同的用途，版面上圆环更合适时 |
-| [Heatmap](components/Heatmap.md) | 热力图：两组类别（如星期与小时）上的数值，用顺序色阶表示大小，或用发散色阶表示高于、低于中点。 | 按星期与小时的活跃度，各团队每月相对目标的变化（发散） |
-| [LineChart](components/LineChart.md) | 折线图：有序类别（通常是时间）上的一个或多个系列，用于看趋势；单个系列且关心总量时用 AreaChart。 | 随时间的趋势（每月收入、每日活跃用户），比较同一时期的几个系列 |
-| [PieChart](components/PieChart.md) | 饼图：一个整体分成少数几部分（默认最多 6 个，其余合并为「其他」），只用于一眼看出大致比例：比较相近的数值用柱状图，部分占整体首选 SegmentedBar。 | 一个整体粗略分成几部分（按文件类型的存储、按来源的流量） |
-| [ScatterChart](components/ScatterChart.md) | 散点图：两个数值之间的关系，每个对象一个点。 | 两个指标的相关性（价格与销量、大小与耗时），发现离群值 |
+| [AreaChart](components/AreaChart.md)（`vellum-ui/charts`） | 面积图：面积用淡色（约 10% 不透明度）填充的折线图。 | 随时间的总量（已用存储、每小时请求数），随时间累加的几个部分（堆叠） |
+| [BarChart](components/BarChart.md)（`vellum-ui/charts`） | 柱状图：比较各类别的数值，分组或堆叠的竖柱，或横向的条。 | 比较各类别的数量（各地区销售额）、排名（横向，从大到小），随时间变化的总量构成（堆叠） |
+| [ChartContainer](components/ChartContainer.md)（`vellum-ui/charts`） | 图表卡片：标题、说明、操作、图例、图形及其状态。 | 包裹自定义图形（地图、示意图），与仪表盘中的其他图表保持一致 |
+| [DonutChart](components/DonutChart.md)（`vellum-ui/charts`） | 环形图：画成圆环的饼图。 | 与 PieChart 相同的用途，版面上圆环更合适时 |
+| [Heatmap](components/Heatmap.md)（`vellum-ui/charts`） | 热力图：两组类别（如星期与小时）上的数值，用顺序色阶表示大小，或用发散色阶表示高于、低于中点。 | 按星期与小时的活跃度，各团队每月相对目标的变化（发散） |
+| [LineChart](components/LineChart.md)（`vellum-ui/charts`） | 折线图：有序类别（通常是时间）上的一个或多个系列，用于看趋势；单个系列且关心总量时用 AreaChart。 | 随时间的趋势（每月收入、每日活跃用户），比较同一时期的几个系列 |
+| [PieChart](components/PieChart.md)（`vellum-ui/charts`） | 饼图：一个整体分成少数几部分（默认最多 6 个，其余合并为「其他」），只用于一眼看出大致比例：比较相近的数值用柱状图，部分占整体首选 SegmentedBar。 | 一个整体粗略分成几部分（按文件类型的存储、按来源的流量） |
+| [ScatterChart](components/ScatterChart.md)（`vellum-ui/charts`） | 散点图：两个数值之间的关系，每个对象一个点。 | 两个指标的相关性（价格与销量、大小与耗时），发现离群值 |
 | [SegmentedBar](components/SegmentedBar.md) | 分段条：一个整体分成几个部分（默认最多 6 个），块的宽度与数量成比例。 | 按文件类型的存储占用、各阶段用时、预算拆分、表格行中某个数字的构成 |
 | [Sparkline](components/Sparkline.md) | 迷你图：没有坐标轴的小趋势线，用于指标卡与表格单元格。 | 指标卡中的趋势、表格中的趋势列、列表行中最近几周的活跃度 |
 | [Statistic](components/Statistic.md) | 指标卡：标签、数值、与之前某个时期相比的增减，以及可选的趋势线。 | 仪表盘顶部的指标行、项目或某个时期的关键数字、图表旁的数字 |
@@ -139,18 +139,18 @@
 
 | 组件 | 描述 | 常见用途 |
 | --- | --- | --- |
-| [Citation](components/Citation.md) | 行内引用标记，如句末的上标 1，悬停或聚焦时显示它的来源。 | AI 回答中的编号引用、生成文字中脚注式的引用 |
-| [Markdown](components/Markdown.md) | 渲染 AI 写出的 Markdown，也可以边接收边渲染。 | AI 回复、流式的回答、生成的摘要与说明文档 |
-| [Message](components/Message.md) | 对话中的一条消息。 | AI 对话中的消息、带复制与重试的回复、失败或被停止的生成 |
-| [MessageActions](components/MessageActions.md) | 消息下方的操作：复制、重试、赞、踩，以及使用方自己的图标按钮。 | 复制、重试、评价 AI 回复；聊天消息的操作 |
-| [MessageList](components/MessageList.md) | 虚拟化的消息列表，停留在最新的消息上：只渲染可见的消息（DOM 节点数与消息数量无关，高度可以不同），新消息与仍在增长的回复都让视图保持在末端。 | AI 对话、向上滚动加载更早消息的长聊天记录 |
-| [PromptInput](components/PromptInput.md) | 对话的输入框：随文字增高，`Enter` 发送，生成回复时发送按钮变为停止按钮。 | AI 对话的输入框、带附件的提示输入、按 Enter 发送的输入框 |
-| [PromptSuggestions](components/PromptSuggestions.md) | 提示建议：一组建议，每条有标签，可带说明与图标；选择后调用 `onSelect`。 | 空对话的开场建议、回复之后的追问建议 |
-| [Reasoning](components/Reasoning.md) | 模型回答前的思考过程：标题显示还在思考还是用了多长时间，下面是可以展开、收起的思考内容。 | 推理模型回答前的思考、智能体的计划 |
-| [Sources](components/Sources.md) | AI 回复的引用来源：一开始收起为「3 个来源」，展开后是有编号的列表，每项有标题、站点与简短说明。 | AI 回答下方的引用来源、支撑回复的搜索结果、摘要所依据的文档 |
-| [StreamingText](components/StreamingText.md) | 流式到达时逐字放出的纯文字：新到的文字按片段到达的节奏匀速显示，而不是一块一块地出现。 | 流式的纯文本回复、生成中的标题与摘要、实时转写 |
-| [ToolCalls](components/ToolCalls.md) | AI 智能体的工具调用或步骤列表：每步有状态，输入与输出可以展开查看。 | 智能体的工具调用（搜索、读取文件、调用接口）、多步任务、助手的后台作业 |
-| [useStream](components/useStream.md) | 发起流式请求，把收到的片段累积成一个值，如 AI 回复的文字。 | 流式的 AI 回复、可以停止的长时间生成、任何 `text/event-stream` 接口 |
+| [Citation](components/Citation.md)（`vellum-ui/ai`） | 行内引用标记，如句末的上标 1，悬停或聚焦时显示它的来源。 | AI 回答中的编号引用、生成文字中脚注式的引用 |
+| [Markdown](components/Markdown.md)（`vellum-ui/ai`） | 渲染 AI 写出的 Markdown，也可以边接收边渲染。 | AI 回复、流式的回答、生成的摘要与说明文档 |
+| [Message](components/Message.md)（`vellum-ui/ai`） | 对话中的一条消息。 | AI 对话中的消息、带复制与重试的回复、失败或被停止的生成 |
+| [MessageActions](components/MessageActions.md)（`vellum-ui/ai`） | 消息下方的操作：复制、重试、赞、踩，以及使用方自己的图标按钮。 | 复制、重试、评价 AI 回复；聊天消息的操作 |
+| [MessageList](components/MessageList.md)（`vellum-ui/ai`） | 虚拟化的消息列表，停留在最新的消息上：只渲染可见的消息（DOM 节点数与消息数量无关，高度可以不同），新消息与仍在增长的回复都让视图保持在末端。 | AI 对话、向上滚动加载更早消息的长聊天记录 |
+| [PromptInput](components/PromptInput.md)（`vellum-ui/ai`） | 对话的输入框：随文字增高，`Enter` 发送，生成回复时发送按钮变为停止按钮。 | AI 对话的输入框、带附件的提示输入、按 Enter 发送的输入框 |
+| [PromptSuggestions](components/PromptSuggestions.md)（`vellum-ui/ai`） | 提示建议：一组建议，每条有标签，可带说明与图标；选择后调用 `onSelect`。 | 空对话的开场建议、回复之后的追问建议 |
+| [Reasoning](components/Reasoning.md)（`vellum-ui/ai`） | 模型回答前的思考过程：标题显示还在思考还是用了多长时间，下面是可以展开、收起的思考内容。 | 推理模型回答前的思考、智能体的计划 |
+| [Sources](components/Sources.md)（`vellum-ui/ai`） | AI 回复的引用来源：一开始收起为「3 个来源」，展开后是有编号的列表，每项有标题、站点与简短说明。 | AI 回答下方的引用来源、支撑回复的搜索结果、摘要所依据的文档 |
+| [StreamingText](components/StreamingText.md)（`vellum-ui/ai`） | 流式到达时逐字放出的纯文字：新到的文字按片段到达的节奏匀速显示，而不是一块一块地出现。 | 流式的纯文本回复、生成中的标题与摘要、实时转写 |
+| [ToolCalls](components/ToolCalls.md)（`vellum-ui/ai`） | AI 智能体的工具调用或步骤列表：每步有状态，输入与输出可以展开查看。 | 智能体的工具调用（搜索、读取文件、调用接口）、多步任务、助手的后台作业 |
+| [useStream](components/useStream.md)（`vellum-ui/ai`） | 发起流式请求，把收到的片段累积成一个值，如 AI 回复的文字。 | 流式的 AI 回复、可以停止的长时间生成、任何 `text/event-stream` 接口 |
 
 ## 反馈
 

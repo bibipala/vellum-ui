@@ -256,7 +256,7 @@ describe('组件文档', () => {
       )
     }
     const options: ts.CompilerOptions = {
-      target: ts.ScriptTarget.ES2022,
+      target: ts.ScriptTarget.ES2023,
       module: ts.ModuleKind.ESNext,
       moduleResolution: ts.ModuleResolutionKind.Bundler,
       jsx: ts.JsxEmit.ReactJSX,
@@ -348,13 +348,15 @@ describe('组件文档', () => {
       JSON.parse(readFileSync(path.join(pkgRoot, 'package.json'), 'utf8')) as { files: string[] }
     ).files
     const shipped = (rel: string) => pkgFiles.some((f) => rel === f || rel.startsWith(`${f}/`))
+    const stripFences = (text: string) =>
+      text.replace(/^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[^\n]*$/gm, '')
     const anchorCache = new Map<string, Set<string>>()
     const anchorsOf = (abs: string) => {
       const cached = anchorCache.get(abs)
       if (cached) return cached
       const rel = path.relative(pkgRoot, abs).split(path.sep).join('/')
       const text = files.get(rel) ?? readFileSync(abs, 'utf8')
-      const prose = text.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
+      const prose = stripFences(text)
       const anchors = new Set<string>()
       for (const match of prose.matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)) {
         const slug = slugify(match[1] as string)
@@ -372,8 +374,8 @@ describe('组件文档', () => {
     const brokenAnchors: string[] = []
     for (const [rel, content] of [...files, ...guideFiles, ...meta]) {
       if (!rel.endsWith('.md') && rel !== LLMS_TXT) continue
-      // 代码块中的内容不是链接
-      const prose = content.replace(/```[\s\S]*?```/g, '')
+      // 代码块（``` 与 ~~~）中的内容不是链接
+      const prose = stripFences(content)
       for (const m of prose.matchAll(/\]\(([^)\s]+)\)/g)) {
         const [target = '', fragment] = (m[1] ?? '').split('#')
         if ((!target && !fragment) || /^[a-z]+:/.test(target)) continue
@@ -416,7 +418,50 @@ describe('组件文档', () => {
       for (const r of rows) expect(page, r.name).toContain(`| \`${r.name}\` |`)
   })
 
-  it('生成结果与仓库中的文件一致（修改组件后运行 pnpm --filter vellum-ui docs:gen）', () => {
+  it('手写文档与生成的文档页不提及已移除或废弃的 API（MIGRATION.md 与 Ant Design 对照左列除外）', () => {
+    const removedAlways = /\b(defaultDensity|onDensityChange|data-vl-density|SHOW_PARENT)\b/g
+    const removedAntd = /\b(stringMode|treeCheckable)\b/g
+    const guideFiles = LANGUAGES.flatMap(({ dir }) => {
+      const abs = path.join(pkgRoot, 'docs', dir, 'guides')
+      return existsSync(abs)
+        ? readdirSync(abs)
+            .filter((f) => f.endsWith('.md'))
+            .map(
+              (f) => [`docs/${dir}/guides/${f}`, readFileSync(path.join(abs, f), 'utf8')] as const,
+            )
+        : []
+    })
+    const handWritten = [
+      ...['README.md', 'README.zh-CN.md', 'CONTRIBUTING.md'].map(
+        (f) => [f, readFileSync(path.join(pkgRoot, f), 'utf8')] as const,
+      ),
+      ...guideFiles,
+    ]
+    const generated = [...files].filter(([rel]) => rel.endsWith('.md') || rel === LLMS_TXT)
+    const offenders: string[] = []
+    for (const [rel, content] of [...handWritten, ...generated]) {
+      const isConventions = rel.endsWith('/guides/conventions.md')
+      let inAntdSection = false
+      const lines = content.split('\n')
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i] ?? ''
+        if (isConventions) {
+          if (/^## (?:If you know Ant Design|如果你熟悉 Ant Design)$/.test(line))
+            inAntdSection = true
+          else if (line.startsWith('## ')) inAntdSection = false
+        }
+        for (const m of line.matchAll(removedAlways)) offenders.push(`${rel}:${i + 1}: ${m[1]}`)
+        // conventions.md 的 Ant Design 对照表左列刻意写出旧 antd 属性名，只检查右列（vellum-ui API）
+        const checkTarget =
+          inAntdSection && line.startsWith('|') ? (line.split('|')[2] ?? '') : line
+        for (const m of checkTarget.matchAll(removedAntd))
+          offenders.push(`${rel}:${i + 1}: ${m[1]}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('生成结果与仓库中的文件一致（修改组件后运行 pnpm docs:gen）', () => {
     const { changed, stale } = compareGenerated(files)
     expect({ outdated: changed, stale }).toEqual({ outdated: [], stale: [] })
   }, 60_000)

@@ -46,8 +46,8 @@ export interface TextProps extends BaseProps {
    */
   readonly truncate?: boolean | 2 | 3
   /**
-   * Overline style for group headings (small, secondary color, wider letter spacing).
-   * @zh 分组小标题样式（小号、次要色、加字距）。
+   * Overline style for group headings (small, tertiary color, wider letter spacing).
+   * @zh 分组小标题样式（小号、第三级文字色、加字距）。
    */
   readonly overline?: boolean
   /**

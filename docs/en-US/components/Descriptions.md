@@ -83,7 +83,7 @@ export function Conditional() {
 | --- | --- | --- | --- | --- |
 | `items` | `readonly DescriptionsItem[]` | The fields: `label` and the value in `children`. To show a field conditionally, leave it out of the array. | — | Yes |
 | `column` | `number` | Number of columns of equal width. By default it follows the width of the window: 1 below 576 px, 2 from 576 px, 3 from 768 px and 4 from 1920 px. When the last row is not full, its last field takes the remaining columns. | — | No |
-| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in drawers and panels, where the fields are close together. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in drawers and panels, where the fields are close together. | `'lg'` | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 

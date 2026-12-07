@@ -26,10 +26,15 @@ import {
   Spacer,
   ThemeProvider,
   useHotkeys,
-  useTheme,
 } from 'vellum-ui'
 import pkg from '../package.json' with { type: 'json' }
-import { NO_CONTEXT, type PageContext } from './article.tsx'
+import {
+  focusHeading,
+  NO_CONTEXT,
+  type PageContext,
+  pageHeadings,
+  scrollToHeading,
+} from './article.tsx'
 import {
   apiPages,
   categories,
@@ -48,6 +53,8 @@ import {
 import { ComponentPage } from './pages/ComponentPage.tsx'
 import { MarkdownPage, NotFoundPage, RecipePage } from './pages/MarkdownPage.tsx'
 import {
+  anchorOfHash,
+  createSlugger,
   hrefOf,
   LANGUAGES,
   languageOf,
@@ -57,7 +64,6 @@ import {
   pathWithoutLanguage,
   type Route,
   type SitePage,
-  slugify,
 } from './routes.ts'
 import styles from './site.module.css'
 import { TEXT } from './text.ts'
@@ -105,7 +111,7 @@ function readRoute(): Route {
     parseHash(hash) ?? {
       lang: preferredLanguage(),
       page: pageOfPath(pathWithoutLanguage(hash)),
-      anchor: null,
+      anchor: anchorOfHash(hash),
     }
   )
 }
@@ -282,15 +288,18 @@ function searchItems(lang: DocLanguage, go: (page: SitePage, anchor?: string) =>
   for (const p of apiPages) {
     markdownItem(p, t.api, 'braces')
     // Each export of the API reference is an entry of its own, opening its heading on the page
-    for (const h of p.headings[lang])
+    const nextSlug = createSlugger()
+    for (const h of p.headings[lang]) {
+      const anchor = nextSlug(h)
       items.push({
-        id: hrefOf({ lang, page: p.page, anchor: slugify(h) }),
+        id: hrefOf({ lang, page: p.page, anchor }),
         title: h,
         group: t.api,
         icon: 'code',
         keywords: [p.title.en, p.title.zh],
-        onSelect: () => go(p.page, slugify(h)),
+        onSelect: () => go(p.page, anchor),
       })
+    }
   }
   if (tokensPage) markdownItem(tokensPage, t.tokens, 'palette')
   return items
@@ -339,23 +348,6 @@ function PageFor(props: { readonly route: Route }) {
   }
 }
 
-/** Switches between light and dark in one click (the appearance menu also offers "System"). */
-function ModeToggle(props: {
-  readonly lang: DocLanguage
-  readonly onColorModeChange: (mode: ColorModePreference) => void
-}) {
-  const t = TEXT[props.lang]
-  const { mode } = useTheme()
-  const dark = mode === 'dark'
-  return (
-    <IconButton
-      icon={dark ? 'sun' : 'moon'}
-      label={dark ? t.toLight : t.toDark}
-      onClick={() => props.onColorModeChange(dark ? 'light' : 'dark')}
-    />
-  )
-}
-
 /** The title of a route, for `document.title`. */
 function titleOf(route: Route): string {
   const t = TEXT[route.lang]
@@ -390,12 +382,6 @@ function whenFound(root: HTMLElement, find: () => HTMLElement | null, timeout = 
   })
 }
 
-/** Focuses a heading without scrolling the page twice (headings are not focusable by themselves). */
-function focusHeading(el: HTMLElement) {
-  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1')
-  el.focus({ preventScroll: true })
-}
-
 /**
  * After navigating: scroll to the top and move the focus to the page title, so that screen readers start at the new
  * page and `Tab` continues from there. With an anchor, scroll to that heading instead.
@@ -415,16 +401,10 @@ function useFocusOnNavigate(route: Route, mainId: string) {
       let cancelled = false
       void whenFound(
         main,
-        () =>
-          [...main.querySelectorAll<HTMLElement>('h2, h3, h4')].find(
-            (h) => slugify(h.textContent ?? '') === anchor,
-          ) ?? null,
+        () => pageHeadings(main).find((h) => h.slug === anchor)?.element ?? null,
       ).then((el) => {
         if (cancelled || !el) return
-        // Leave the padding of the page above the heading, so that its focus ring is not cut off
-        const gap = Number.parseFloat(getComputedStyle(main).paddingTop) || 0
-        main.scrollTop += el.getBoundingClientRect().top - main.getBoundingClientRect().top - gap
-        focusHeading(el)
+        scrollToHeading(main, el)
       })
       return () => {
         cancelled = true
@@ -456,7 +436,7 @@ function Shell(props: {
   )
   const setLanguage = (next: DocLanguage) => {
     saveSetting('lang', next)
-    navigate({ ...route, lang: next })
+    navigate({ ...route, lang: next, anchor: null })
   }
 
   useHotkeys('mod+k', () => setSearchOpen(true), { description: t.search })
@@ -488,17 +468,22 @@ function Shell(props: {
             {t.siteName}
             <span className={styles.brandDocs}>{t.docs}</span>
           </a>
-          <Pill>{pkg.version}</Pill>
+          <span className={styles.version}>
+            <Pill>{pkg.version}</Pill>
+          </span>
           <Spacer />
           <button
             type="button"
             className={styles.search}
+            aria-label={t.search}
             data-vl-state=""
             onClick={() => setSearchOpen(true)}
           >
             <Icon name="search" size={16} />
             <span className={styles.searchLabel}>{t.search}</span>
-            <Kbd keys="mod+k" />
+            <span className={styles.searchKey}>
+              <Kbd keys="mod+k" />
+            </span>
           </button>
           <Segmented<DocLanguage>
             size="sm"
@@ -507,7 +492,6 @@ function Shell(props: {
             onChange={setLanguage}
             options={LANGUAGES.map((l) => ({ value: l.lang, label: l.label }))}
           />
-          <ModeToggle lang={lang} onColorModeChange={props.onColorModeChange} />
           {/*
             The color mode preference, including "System", in a menu. Not a Segmented with icons: the icons of a
             Segmented have no accessible name (the `title` of an option ends up on an inner element, not on its radio
@@ -534,14 +518,18 @@ function Shell(props: {
               label={`${t.appearance}: ${t[props.colorMode]}`}
             />
           </Dropdown>
-          <Button
-            variant="text"
-            href={pkg.homepage.replace(/#readme$/, '')}
-            target="_blank"
-            icon="external-link"
-          >
-            {t.repository}
-          </Button>
+          <span className={styles.repo}>
+            <Button
+              variant="text"
+              href={pkg.homepage.replace(/#readme$/, '')}
+              target="_blank"
+              rel="noopener noreferrer"
+              icon="external-link"
+              aria-label={t.repository}
+            >
+              <span className={styles.repoLabel}>{t.repository}</span>
+            </Button>
+          </span>
         </>
       }
       sidebar={<Sidebar lang={lang} current={route.page} onSelect={(page) => go(page)} />}
@@ -573,7 +561,11 @@ export function SiteRoot() {
     saveSetting('color-mode', mode)
   }
   return (
-    <ThemeProvider colorMode={colorMode} locale={languageOf(route.lang).locale}>
+    <ThemeProvider
+      colorMode={colorMode}
+      onColorModeChange={changeColorMode}
+      locale={languageOf(route.lang).locale}
+    >
       <App>
         <Shell route={route} colorMode={colorMode} onColorModeChange={changeColorMode} />
       </App>

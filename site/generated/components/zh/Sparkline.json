@@ -22,7 +22,7 @@
       "name": "area",
       "type": "boolean",
       "description": "在线下方填充线的颜色（约 10% 不透明度）。",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

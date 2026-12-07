@@ -285,10 +285,13 @@ export function overview(d: OverviewInput, lang: DocLanguage): string {
       `| ${ui.component} | ${ui.description} | ${ui.usage} |`,
       '| --- | --- | --- |',
     )
-    for (const c of list)
+    for (const c of list) {
+      const entry =
+        c.entry === CORE_ENTRY ? '' : lang === 'zh' ? `（\`${c.entry}\`）` : ` (\`${c.entry}\`)`
       lines.push(
-        `| [${c.name}](components/${c.name}.md) | ${cell(firstSentence(c.summary[lang], lang))} | ${cell(c.usage[lang])} |`,
+        `| [${c.name}](components/${c.name}.md)${entry} | ${cell(firstSentence(c.summary[lang], lang))} | ${cell(c.usage[lang])} |`,
       )
+    }
     lines.push('')
   }
   const groups = d.api.filter((g) => g.entries.length)

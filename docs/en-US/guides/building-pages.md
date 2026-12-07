@@ -219,11 +219,11 @@ import { Plus } from 'lucide-react'
 - [ ] Icon buttons have a `label`; controls without a visible label have an `aria-label`; tables have an `aria-label`.
 - [ ] IDs are `mono`, amounts are decimal strings and `numeric`, times use `as="time"`.
 - [ ] No antd habits remain ([Conventions](conventions.md)); the type checker passes.
-- [ ] Checked in light and dark mode, and in compact density.
+- [ ] Checked in light and dark mode.
 
 ## Recipes
 
-Each recipe in `vellum-ui/examples/recipes/` is a complete page that imports only from `vellum-ui` and `react` (the scenarios also from their own CSS Module). Local data simulation includes error states, so the examples run without a backend. Start with the basic recipes; the advanced ones combine their patterns, and the scenarios show whole products with a look of their own.
+Each recipe in `vellum-ui/examples/recipes/` is a complete page that imports only from `vellum-ui`, `vellum-ui/charts`, `vellum-ui/ai` and `react` (the scenarios also from their own CSS Module). Local data simulation includes error states, so the examples run without a backend. Start with the basic recipes; the advanced ones combine their patterns, and the scenarios show whole products with a look of their own.
 
 **Basic**: one page, one way of building it.
 
@@ -242,7 +242,7 @@ Each recipe in `vellum-ui/examples/recipes/` is a complete page that imports onl
 
 | Recipe | What it shows |
 | --- | --- |
-| [AppFrame](../recipes/AppFrame.md) | AppShell with Nav, Breadcrumb, an account Dropdown with color mode and density, a CommandPalette on Mod+K |
+| [AppFrame](../recipes/AppFrame.md) | AppShell with Nav, Breadcrumb, an account Dropdown with color mode, a CommandPalette on Mod+K |
 | [MediaLibrary](../recipes/MediaLibrary.md) | ImageGrid with selection and a SelectionBar, Lightbox, a details Drawer, a simulated upload; loading and empty states |
 | [ListPage](../recipes/ListPage.md) | Page, DataTable with search, filter, server-side sorting, pagination, selection and bulk actions; loading, empty and error states |
 | [ChatPage](../recipes/ChatPage.md) | MessageList, Message, MessageActions, PromptInput and PromptSuggestions with a streamed Markdown reply |

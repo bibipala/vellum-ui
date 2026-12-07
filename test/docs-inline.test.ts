@@ -11,7 +11,7 @@ function fixture(sources: Record<string, string>) {
     Object.entries(sources).map(([name, code]) => [path.join(root, name), code]),
   )
   const options: ts.CompilerOptions = {
-    target: ts.ScriptTarget.ES2022,
+    target: ts.ScriptTarget.ES2023,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     allowImportingTsExtensions: true,
@@ -50,9 +50,63 @@ function fixture(sources: Record<string, string>) {
       .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
   ).toEqual([])
   const js = ts.transpileModule(code.replace(/export\s+function Basic/, 'function Basic'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+    compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.None },
   }).outputText
   return { code, result: runInNewContext(`${js}\nBasic()`) }
+}
+
+/** 仅内联并由 TypeScript 类型检查（用于测试从外部包合并导入语句，不执行运行时）。 */
+function inlineOnly(sources: Record<string, string>): string {
+  const root = path.resolve('test/.docs-inline-fixture')
+  const files = new Map(
+    Object.entries(sources).map(([name, code]) => [path.join(root, name), code]),
+  )
+  const options: ts.CompilerOptions = {
+    target: ts.ScriptTarget.ES2023,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    allowImportingTsExtensions: true,
+    strict: true,
+    noEmit: true,
+    skipLibCheck: true,
+    types: [],
+  }
+  const host = ts.createCompilerHost(options)
+  const read = host.readFile.bind(host)
+  const exists = host.fileExists.bind(host)
+  host.readFile = (name) => files.get(path.resolve(name)) ?? read(name)
+  host.fileExists = (name) => files.has(path.resolve(name)) || exists(name)
+  const directoryExists = host.directoryExists?.bind(host)
+  host.directoryExists = (name) =>
+    name === root ||
+    [...files.keys()].some((f) => f.startsWith(`${path.resolve(name)}${path.sep}`)) ||
+    directoryExists?.(name) === true
+  const program = (roots: string[]) => ts.createProgram({ rootNames: roots, options, host })
+  const original = program([...files.keys()])
+  expect(
+    ts
+      .getPreEmitDiagnostics(original)
+      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
+  ).toEqual([])
+  const sf = original.getSourceFile(path.join(root, 'example.ts'))
+  if (!sf) throw new Error('没有示例文件')
+  const fn = sf.statements.find(
+    (st): st is ts.FunctionDeclaration => ts.isFunctionDeclaration(st) && st.name?.text === 'Basic',
+  )
+  if (!fn) throw new Error('没有 Basic 函数')
+  const code = selfContained(original.getTypeChecker(), sf, fn)
+  for (const key of [...files.keys()]) {
+    if (!key.includes('node_modules')) files.delete(key)
+  }
+  const copyFile = path.join(root, 'copy.ts')
+  files.set(copyFile, code)
+  const copied = program([copyFile])
+  expect(
+    ts
+      .getPreEmitDiagnostics(copied)
+      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
+  ).toEqual([])
+  return code
 }
 
 describe('复制示例的辅助模块内联', () => {
@@ -173,5 +227,16 @@ describe('复制示例的辅助模块内联', () => {
         'helper.ts': 'export const value = 42\nexport default value',
       }).result,
     ).toEqual([42, 42])
+  })
+  it('内联辅助模块时合并来自同一模块的重复导入，去重并正确处理 type 与默认导入', () => {
+    const pkg = 'fixture-ui'
+    const code = inlineOnly({
+      [`node_modules/${pkg}/index.d.ts`]:
+        'declare const def: number\nexport default def\nexport const alpha: number\nexport const beta: number\nexport interface Item { id: string }\n',
+      'example.ts': `import { alpha } from '${pkg}'\nimport { make } from './helper.ts'\nexport function Basic(): number { return alpha + make().id.length }`,
+      'helper.ts': `import def, { alpha, beta } from '${pkg}'\nimport type { Item } from '${pkg}'\nexport function make(): Item { return { id: String(def + alpha + beta) } }`,
+    })
+    const importLines = code.split('\n').filter((line) => /^import\b/.test(line))
+    expect(importLines).toEqual([`import def, { alpha, beta, type Item } from '${pkg}'`])
   })
 })

@@ -95,6 +95,17 @@ function compareModulePaths(a: string, b: string): number {
   return a.length - b.length
 }
 
+/** 提取函数声明或箭头函数 / 函数表达式 / 函数类型变量声明的签名节点（支持 `const useX = (...) => ...`）。 */
+function callableDeclaration(decl: ts.Declaration): ts.SignatureDeclaration | null {
+  if (ts.isFunctionDeclaration(decl)) return decl
+  if (ts.isVariableDeclaration(decl)) {
+    if (decl.type && ts.isFunctionTypeNode(decl.type)) return decl.type
+    const init = decl.initializer
+    if (init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init))) return init
+  }
+  return null
+}
+
 /** collect 的结果：文档与读取它们的程序（配方也从同一个程序中读取，只解析一次）。 */
 export interface Collected {
   components: ComponentDoc[]
@@ -222,15 +233,15 @@ export function collect(source: DocsSource): Collected {
     problems.push(...r.problems)
     const m = membersOf(checker, name, sym)
     problems.push(...m.problems)
-    const hook = isHook(name) && ts.isFunctionDeclaration(decl)
-    const signature = hook ? signatureText(checker, name, decl) : null
+    const hookDecl = isHook(name) ? callableDeclaration(decl) : null
+    const signature = hookDecl ? signatureText(checker, name, hookDecl) : null
     const propsSyms = [exports.get(`${name}Props`), exports.get(optionsName(name))].filter(
       (s): s is ts.Symbol => s !== undefined,
     )
     const t = typesOf(
       checker,
       exported,
-      [...r.declarations, ...m.declarations, ...(hook ? signatureNodes(decl) : [])],
+      [...r.declarations, ...m.declarations, ...(hookDecl ? signatureNodes(decl) : [])],
       name,
       new Set(propsSyms),
     )

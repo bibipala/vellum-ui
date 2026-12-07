@@ -22,14 +22,14 @@
       "name": "wrap",
       "type": "boolean",
       "description": "Wraps long lines (by default they scroll horizontally).",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
       "name": "copyable",
       "type": "boolean",
       "description": "Shows a copy button (CopyButton) in the top right corner that copies `code`. The code leaves room for the\nbutton, so the button does not cover the end of the first lines.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

@@ -22,14 +22,14 @@
       "name": "allowInInputs",
       "type": "boolean",
       "description": "Also fires while the focus is in a text input, a text area, a select or an editable area. Off by default,\nso that typing `?` or `[` in a field does not trigger anything. Keys pressed while an input method is\ncomposing text never fire.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {
       "name": "repeat",
       "type": "boolean",
       "description": "Fires again while the key is held down (auto-repeat), such as moving through a list. Off by default.",
-      "default": null,
+      "default": "false",
       "required": false
     },
     {

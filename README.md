@@ -14,8 +14,8 @@ Versions are based on semantic versioning; breaking changes are listed in the [c
 
 - **Design tokens in three layers**: primitive → semantic → component. Every token is emitted as
   a CSS custom property with the `--vl-` prefix; components only reference semantic tokens.
-- **Runtime theme engine**: light / dark / follow-the-system, accent color, comfortable or
-  compact density and "reduce motion", all switchable at runtime without a reload. State colors
+- **Runtime theme engine**: light / dark / follow-the-system, accent color and "reduce motion",
+  all switchable at runtime without a reload. State colors
   (hover, active, subtle backgrounds) are derived in OKLCH, and text contrast is checked against
   WCAG AA.
 - **Components**: application layouts, forms, navigation, data tables, charts, AI conversations, streaming
@@ -64,7 +64,7 @@ pnpm install --frozen-lockfile
 pnpm pack --pack-destination release
 
 # In your application; replace the path with the generated tarball
-pnpm add /path/to/vellum-ui-1.0.1.tgz react react-dom
+pnpm add /path/to/vellum-ui-<version>.tgz react react-dom
 ```
 
 `pnpm pack` runs the build automatically.
@@ -106,7 +106,7 @@ export function Root() {
 Wrap the application once in `ThemeProvider`, and in `App` if you use `useMessage` or
 `useConfirmDanger`. `App` is the library's component; name the root component of your application
 differently (`Root` above), or import it under another name (`import { App as VellumApp } from 'vellum-ui'`). `ThemeProvider` writes the compiled tokens to a `<style>` element and sets
-`data-vl-theme`, `data-vl-mode`, `data-vl-density` and `data-vl-reduced-motion` on the document
+`data-vl-theme`, `data-vl-mode` and `data-vl-reduced-motion` on the document
 root.
 
 ### ThemeProvider props
@@ -115,13 +115,12 @@ root.
 | --- | --- |
 | `theme` | Theme definition, default `defaultTheme`. Build your own with `extendTheme`. |
 | `colorMode` / `defaultColorMode` / `onColorModeChange` | `'light'`, `'dark'` or `'system'` (controlled or uncontrolled). |
-| `density` / `defaultDensity` / `onDensityChange` | `'comfortable'` or `'compact'`. |
 | `locale` | `'en-US'` (default), `'zh-CN'`, or a custom text table (missing keys fall back to English). |
 | `messages` | Override individual texts on top of `locale`. |
 | `reducedMotion` | In-app "reduce motion" switch; the system setting always applies. |
 | `defaultViewerStage` | Default background of images in `FilePreview` and `Lightbox`: `'mid'`, `'dark'` or `'black'`. |
 
-`useTheme()` reads and changes the current mode, density and viewer background at runtime.
+`useTheme()` reads and changes the current mode and viewer background at runtime.
 
 ### Languages
 
@@ -138,7 +137,7 @@ global locale of dayjs (`en` or `zh-cn`).
 
 To show part of a page in another language (for example a documentation preview), wrap it in
 `LocaleProvider`. It switches the built-in texts and the locale of the wrapped Ant Design components
-inside it, and keeps the theme, mode and density of the surrounding `ThemeProvider` and the global
+inside it, and keeps the theme and mode of the surrounding `ThemeProvider` and the global
 locale of dayjs:
 
 ```tsx
@@ -193,8 +192,8 @@ export const brandTheme = extendTheme(defaultTheme, {
 
 - Colors are defined in OKLCH; hover, active, disabled and subtle variants are derived
   automatically for both modes.
-- `tokens` overrides compiled tokens directly. Component tokens (control heights and other
-  density-dependent sizes) are not affected by overrides.
+- `tokens` overrides compiled tokens directly. Component tokens (control heights, page widths and
+  other shared component sizes) are not affected by overrides.
 - **Viewer background** (`viewer-*` tokens): `FilePreview`, `Lightbox` and the caption overlay of `ImageGrid`
   use a neutral, chroma-free background by default, independent of the accent color and of
   light / dark mode, because a tinted background changes how colors in images are perceived.
@@ -262,25 +261,32 @@ for (const c of docs) console.log(c.name, c.category[lang], c.summary[lang])
   `description` of each prop, and the `title`, `description` and `section` of each example. The `en`
   values of `category` (`Primitives`, `Basic`, `Data`, `Charts`, `AI`, `Feedback`, `Patterns`, `Media`) and `section`
   (`Basic usage`, `Variants`, `States`, `Advanced`) also serve as identifiers.
-- The other fields are not translated: `name`; for props `name`, `type`, `default` (source code or
-  `null`) and `required`; for examples `name` (the exported function) and `code`; and `base` and
-  `native`, which say which props the component accepts besides its own (the props shared by all
-  primitives, the attributes of a native element). Every own prop of a component is listed in `props`.
+- The other fields are not translated: `name` and `entry` (`'vellum-ui'`, `'vellum-ui/charts'` or
+  `'vellum-ui/ai'`); for props `name`, `type`, `default` (source code or `null`) and `required`;
+  for examples `name` (the exported function) and `code`; and `base` and `native`, which say which
+  props the component accepts besides its own (the props shared by all primitives, the attributes of
+  a native element). Every own prop of a component is listed in `props`.
 - When the props of a component are a union, `props` has the props shared by all modes and `modes` lists the
   others per mode (`title`, `description`, `props`). `members` has the static members (`Form.Item` with its props,
-  `Form.useForm` with its `signature`), `types` the types of the library the props refer to (with `fields`, or the
-  `definition` of a type alias), and `signature` is the signature of a hook (`null` for components). The types are
+  `Form.useForm` with its `signature`), `types` the types of the library the props refer to (with `entry`, `fields`,
+  the `definition` of a type alias, and `values` when a type alias resolves to a union of literals such as
+  `IconName`), and `signature` is the signature of a hook (`null` for components). The types are
   exported: `ComponentModeDoc`, `ComponentMemberDoc`, `ComponentTypeDoc`.
 
 ```jsonc
 {
   "name": "Button",
+  "entry": "vellum-ui",
   "category": { "en": "Basic", "zh": "基础" },
   "summary": { "en": "Buttons trigger an action. …", "zh": "按钮。…" },
   "usage": { "en": "Primary action of a page header, …", "zh": "页面头的主操作、…" },
+  "signature": null,
   "props": [{ "name": "variant", "type": "…", "description": { "en": "…", "zh": "…" }, "default": "'default'", "required": false }],
+  "modes": [],
   "base": false,
   "native": "ButtonHTMLAttributes",
+  "members": [],
+  "types": [],
   "examples": [{ "name": "Basic", "title": { "en": "Basic usage", "zh": "基本用法" }, "description": { "en": "…", "zh": "…" }, "section": { "en": "Basic usage", "zh": "基本用法" }, "code": "export function Basic() { … }" }]
 }
 ```
@@ -291,27 +297,28 @@ Use Node.js 24 or later and the pnpm version specified by `packageManager`. In a
 `pnpm install --frozen-lockfile` before the commands below.
 
 ```sh
-pnpm storybook        # component playground on http://127.0.0.1:3620 (toolbar: mode, density, language)
+pnpm storybook        # component playground on http://127.0.0.1:3620 (toolbar: mode, language)
 pnpm docs:gen         # regenerate docs/ (en-US, zh-CN, components.json), stories/generated/ and site/generated/
 pnpm docs:check       # check that the documentation is complete and up to date (also part of pnpm test)
 pnpm test             # all tests: the node, docs and browser projects (see below)
 pnpm typecheck
 pnpm build            # build the package into dist/
 pnpm pack             # build a tarball with the published file layout
-pnpm api:update       # regenerate the API report etc/vellum-ui.api.md after an intended API change
+pnpm api:update       # regenerate the API reports (etc/vellum-ui*.api.md) after an intended API change
 pnpm check            # lint, typecheck, test (including the docs project) and api:check
 ```
 
-**API report:** `etc/vellum-ui.api.md` (API Extractor) records the public API, so that changes show up in reviews
-and are listed in the changelog. `pnpm api:check` fails when the report is out of date, or when it imports
+**API reports:** `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.md` and `etc/vellum-ui-ai.api.md`
+(API Extractor) record the public API of each entry, so that changes show up in reviews
+and are listed in the changelog. `pnpm api:check` fails when any report is out of date, or when it imports
 a type from antd, `@ant-design/*`, `rc-*`, `@rc-component/*` or dayjs: the public API is declared by the library
 itself.
 
 ### Documentation site
 
 The documentation is also a website, built with vellum-ui itself (`site/`): every component page with live examples,
-the guides, recipes, API reference and tokens, in English and Simplified Chinese, with search (`Mod+K`), light / dark
-mode and density.
+the guides, recipes, API reference and tokens, in English and Simplified Chinese, with search (`Mod+K`) and light / dark
+mode.
 
 ```sh
 pnpm site:dev         # http://127.0.0.1:3621

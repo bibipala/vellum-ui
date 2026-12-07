@@ -22,11 +22,17 @@ const manifest = {
 }
 const files = new Set([
   'dist/index.js',
+  'dist/index.js.map',
   'dist/index.d.ts',
+  'dist/index.d.ts.map',
   'dist/charts.js',
+  'dist/charts.js.map',
   'dist/charts.d.ts',
+  'dist/charts.d.ts.map',
   'dist/ai.js',
+  'dist/ai.js.map',
   'dist/ai.d.ts',
+  'dist/ai.d.ts.map',
   'dist/styles.css',
   'dist/core.css',
   'dist/charts.css',
@@ -40,8 +46,8 @@ const files = new Set([
   'examples/Image.examples.tsx',
   'examples/ImageGrid.examples.tsx',
   'examples/Lightbox.examples.tsx',
+  'examples/_sample.ts',
   'examples/_stream.ts',
-  'stories/sample.ts',
   'LICENSE',
 ])
 
@@ -90,6 +96,8 @@ describe('release gates', () => {
   it('rejects missing build output, documentation or example dependencies', () => {
     for (const missing of [
       'dist/index.js',
+      'dist/index.js.map',
+      'dist/index.d.ts.map',
       'dist/charts.d.ts',
       'dist/ai.js',
       'dist/styles.css',
@@ -97,8 +105,8 @@ describe('release gates', () => {
       'dist/ai.css',
       'llms.txt',
       'docs/en-US/README.md',
+      'examples/_sample.ts',
       'examples/_stream.ts',
-      'stories/sample.ts',
     ]) {
       expect(() => checkPacked(manifest, (file) => file !== missing && files.has(file))).toThrow(
         missing,
