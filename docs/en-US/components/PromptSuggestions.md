@@ -153,3 +153,4 @@ component of another icon set, or an SVG of your own, works too if it accepts th
 | `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
 | `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
 | `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |

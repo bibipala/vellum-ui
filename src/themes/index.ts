@@ -8,19 +8,14 @@
 
 import { oklch } from '../tokens/oklch.ts'
 import { ACCENT_HUE, blue, neutral } from '../tokens/primitive.ts'
-import {
-  type ChartColors,
-  type ColorMode,
-  defaultScale,
-  type SemanticColors,
-  type SemanticScale,
-} from '../tokens/semantic.ts'
+import type { ChartColors, ColorMode, SemanticColors, SemanticScale } from '../tokens/semantic.ts'
+import { defaultScale } from '../tokens/semantic.ts'
 
 /**
- * A theme: semantic colors for light and for dark mode, plus the non-color tokens. Pass it to ThemeProvider's
- * `theme`; create variants of an existing theme with extendTheme.
- * @zh 主题定义：浅色与深色两套语义颜色，加上非颜色令牌。传给 ThemeProvider 的 `theme`；在已有主题上生成变体用
- * extendTheme。
+ * A theme: semantic colors for light and for dark mode, the non-color tokens, and optional compiled token overrides.
+ * Pass it to ThemeProvider's `theme`; create variants of an existing theme with extendTheme.
+ * @zh 主题定义：浅色与深色两套语义颜色、非颜色令牌，以及可选的编译后令牌覆盖。传给 ThemeProvider 的 `theme`；
+ * 在已有主题上生成变体用 extendTheme。
  */
 export interface ThemeDefinition {
   /**
@@ -48,6 +43,14 @@ export interface ThemeDefinition {
    * @zh 非颜色语义令牌：字体、字号、间距、圆角、动效。
    */
   readonly scale: SemanticScale
+  /**
+   * Compiled tokens to override directly, by name without the `--vl-` prefix (such as `color-accent` or
+   * `viewer-bg-dark`), in both modes. Component tokens (control heights and other sizes maintained by the library)
+   * are not affected by overrides.
+   * @zh 直接覆盖编译后的令牌，键是不含 `--vl-` 前缀的名称（如 `color-accent`、`viewer-bg-dark`），两种模式都生效。
+   * 组件令牌（控件高度等由组件库维护的尺寸）不受覆盖影响。
+   */
+  readonly tokens?: Readonly<Record<string, string>>
 }
 
 /**
@@ -222,25 +225,3 @@ export const defaultTheme: ThemeDefinition = {
   dark: darkColors,
   scale: defaultScale,
 }
-
-/**
- * The built-in themes by ID. There is one, `default` (the same object as `defaultTheme`).
- * @zh 按 ID 排列的内置主题。目前只有一个：`default`（与 `defaultTheme` 是同一个对象）。
- * @group Theme
- */
-export const builtinThemes: Readonly<Record<'default', ThemeDefinition>> = {
-  default: defaultTheme,
-}
-
-/**
- * ID of a built-in theme: `'default'`.
- * @zh 内置主题的 ID：`'default'`。
- */
-export type BuiltinThemeId = keyof typeof builtinThemes
-
-/**
- * ID of the default built-in theme, `'default'`: the key of `defaultTheme` in `builtinThemes`.
- * @zh 默认内置主题的 ID `'default'`：`defaultTheme` 在 `builtinThemes` 中的键。
- * @group Theme
- */
-export const DEFAULT_THEME_ID: BuiltinThemeId = 'default'

@@ -11,30 +11,32 @@
  */
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, LoaderCircle } from 'lucide-react'
+import type {
+  FocusEvent,
+  KeyboardEvent,
+  PointerEvent,
+  ReactNode,
+  Ref,
+  RefObject,
+  TouchEvent,
+  WheelEvent,
+} from 'react'
 import {
-  type FocusEvent,
-  forwardRef,
-  type KeyboardEvent,
   memo,
-  type PointerEvent,
-  type ReactNode,
-  type Ref,
-  type RefObject,
-  type TouchEvent,
   useCallback,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
-  type WheelEvent,
 } from 'react'
 import { useT } from '../../i18n/index.ts'
 import { Glyph } from '../glyph.tsx'
 import type { BaseProps } from '../layout.tsx'
 import loadingCss from '../loading.module.css'
 import { useExitTransition } from '../useExitTransition.ts'
-import { type ItemKey, useItemKey, useRetainedFocus, useRetainedRange } from '../virtual.ts'
+import type { ItemKey } from '../virtual.ts'
+import { useItemKey, useRetainedFocus, useRetainedRange } from '../virtual.ts'
 import hidden from '../visually-hidden.module.css'
 import styles from './message-list.module.css'
 
@@ -139,6 +141,11 @@ interface MessageListCommonProps<T> extends Pick<BaseProps, 'testId'> {
    * @zh 列表的读屏名称，默认「对话」。
    */
   readonly 'aria-label'?: string
+  /**
+   * Handle to scroll to the end, scroll to an index, or check whether the list is at the end.
+   * @zh 用于滚动到末端、滚动到指定项或检查是否在末端的句柄。
+   */
+  readonly ref?: Ref<MessageListHandle>
 }
 
 /**
@@ -250,8 +257,31 @@ function usePresence(show: boolean, ref: RefObject<HTMLElement | null>): boolean
   return mounted
 }
 
-function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHandle>) {
-  const { items, getKey, renderItem, estimateSize = 120, overscan = 4 } = props
+/**
+ * A virtualized list of messages that stays at the latest message: only the visible messages are rendered (the
+ * number of DOM nodes does not depend on the number of messages, and heights can vary), and new messages or a
+ * reply that is still growing keep the view at the end. The height comes from the parent.
+ *
+ * **Interaction**: it opens at the end. Scrolling up (wheel, touch, keyboard or the scroll bar) pauses following
+ * and shows "Back to latest" at the bottom center, with the number of new messages; pressing it scrolls smoothly to
+ * the end (it jumps when motion is reduced) and follows again, and so does scrolling back to the end. Earlier
+ * messages inserted at the start (`onReachStart`) do not move the visible ones. The list can be focused with `Tab`
+ * and scrolled with the arrow keys, `Page Up` / `Page Down` and `Home` / `End`. Screen readers are not interrupted
+ * by every piece of a reply: the list is `aria-busy` while `streaming`, and the finished reply is announced once,
+ * with the text that `getAnnouncement` returns for it.
+ * @zh 虚拟化的消息列表，停留在最新的消息上：只渲染可见的消息（DOM 节点数与消息数量无关，高度可以不同），新消息与仍在增长
+ * 的回复都让视图保持在末端。高度由父元素决定。
+ *
+ * **交互**：打开时就在末端。向上滚动（滚轮、触摸、键盘、滚动条）会暂停贴底，并在底部居中显示「回到最新」与新消息数；按下后
+ * 平滑滚到末端（减少动态效果时直接跳过去）并恢复贴底，自己滚回末端也会恢复。在开头插入更早的消息（`onReachStart`）时，
+ * 可见的消息不会移动。列表可以用 `Tab` 聚焦，用方向键、`Page Up` / `Page Down`、`Home` / `End` 滚动。读屏不会被回复的
+ * 每一段打断：`streaming` 时列表为 `aria-busy`，回复完成后读一次 `getAnnouncement` 为它返回的文字。
+ * @category AI
+ * @usage AI chat conversations, long chat histories with earlier messages loaded on scroll
+ * @usageZh AI 对话、向上滚动加载更早消息的长聊天记录
+ */
+export function MessageList<T>(props: MessageListProps<T>) {
+  const { items, getKey, renderItem, estimateSize = 120, overscan = 4, ref } = props
   const t = useT()
   const scrollRef = useRef<HTMLElement>(null)
   // 贴底：React 状态驱动外观与虚拟化库的阈值；ref 供事件处理中同步读取
@@ -703,30 +733,3 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
     </div>
   )
 }
-
-/**
- * A virtualized list of messages that stays at the latest message: only the visible messages are rendered (the
- * number of DOM nodes does not depend on the number of messages, and heights can vary), and new messages or a
- * reply that is still growing keep the view at the end. The height comes from the parent.
- *
- * **Interaction**: it opens at the end. Scrolling up (wheel, touch, keyboard or the scroll bar) pauses following
- * and shows "Back to latest" at the bottom center, with the number of new messages; pressing it scrolls smoothly to
- * the end (it jumps when motion is reduced) and follows again, and so does scrolling back to the end. Earlier
- * messages inserted at the start (`onReachStart`) do not move the visible ones. The list can be focused with `Tab`
- * and scrolled with the arrow keys, `Page Up` / `Page Down` and `Home` / `End`. Screen readers are not interrupted
- * by every piece of a reply: the list is `aria-busy` while `streaming`, and the finished reply is announced once,
- * with the text that `getAnnouncement` returns for it.
- * @zh 虚拟化的消息列表，停留在最新的消息上：只渲染可见的消息（DOM 节点数与消息数量无关，高度可以不同），新消息与仍在增长
- * 的回复都让视图保持在末端。高度由父元素决定。
- *
- * **交互**：打开时就在末端。向上滚动（滚轮、触摸、键盘、滚动条）会暂停贴底，并在底部居中显示「回到最新」与新消息数；按下后
- * 平滑滚到末端（减少动态效果时直接跳过去）并恢复贴底，自己滚回末端也会恢复。在开头插入更早的消息（`onReachStart`）时，
- * 可见的消息不会移动。列表可以用 `Tab` 聚焦，用方向键、`Page Up` / `Page Down`、`Home` / `End` 滚动。读屏不会被回复的
- * 每一段打断：`streaming` 时列表为 `aria-busy`，回复完成后读一次 `getAnnouncement` 为它返回的文字。
- * @category AI
- * @usage AI chat conversations, long chat histories with earlier messages loaded on scroll
- * @usageZh AI 对话、向上滚动加载更早消息的长聊天记录
- */
-export const MessageList = forwardRef(MessageListInner) as <T>(
-  props: MessageListProps<T> & { ref?: Ref<MessageListHandle> },
-) => ReturnType<typeof MessageListInner>

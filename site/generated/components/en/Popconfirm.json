@@ -26,10 +26,52 @@
       "required": false
     },
     {
+      "name": "cancelText",
+      "type": "string",
+      "description": "Text of the Cancel button; the built-in text (\"Cancel\") by default.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "okTone",
       "type": "'danger'",
       "description": "Semantic color of the confirm button: `danger` for destructive actions.",
       "default": null,
+      "required": false
+    },
+    {
+      "name": "placement",
+      "type": "'top' | 'topLeft' | 'topRight' | 'bottom' | 'bottomLeft' | 'bottomRight' | 'left' | 'right'",
+      "description": "Position of the popup relative to the trigger.",
+      "default": "'top'",
+      "required": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "description": "Whether the confirmation popup is open (controlled).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "Whether the confirmation popup is open at first (uncontrolled).",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "Called when the confirmation popup opens or closes.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "description": "Disables the confirmation popup: clicking the trigger does not open it.",
+      "default": "false",
       "required": false
     },
     {
@@ -43,6 +85,13 @@
       "name": "onCancel",
       "type": "() => void",
       "description": "Called when the user cancels with the Cancel button.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid` on the popup.",
       "default": null,
       "required": false
     },

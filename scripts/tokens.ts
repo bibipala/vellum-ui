@@ -107,8 +107,8 @@ export const TOKEN_SECTIONS: readonly TokenSection[] = [
     id: 'radius',
     title: { en: 'Corner radius', zh: '圆角' },
     intro: {
-      en: 'Corner radius steps. `radius-xs` is for small squares such as checkboxes; it is not part of the theme scale (change it with `tokens`).',
-      zh: '圆角档位。`radius-xs` 用于复选框这类小方块，不在主题的 scale 里（用 `tokens` 修改）。',
+      en: 'Corner radius steps. `radius-xs` is for small squares such as checkboxes.',
+      zh: '圆角档位。`radius-xs` 用于复选框这类小方块。',
     },
     match: /^radius-/,
     columns: 'single',

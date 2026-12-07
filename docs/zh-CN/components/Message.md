@@ -106,6 +106,7 @@ export function States() {
 | --- | --- | --- | --- | --- |
 | `author` | `'user' \| 'assistant'` | 作者：`user` 的消息靠右、在气泡中；`assistant` 的消息靠左、不加气泡、占满宽度。 | — | 是 |
 | `children` | `ReactNode` | 内容：纯文本（保留换行）或渲染好的内容（如 Markdown）。`status` 为 `streaming` 且还没有内容时，改为显示加载指示。 | — | 否 |
+| `empty` | `boolean` | 为 `true` 时把消息体视为空，`streaming` 状态下即使 `children` 是 `<Markdown content="" streaming />` 这样的元素也会显示「正在生成」指示。省略时根据 `children` 自动判断。 | — | 否 |
 | `name` | `string` | 作者名称：显示在内容上方，也是消息的读屏名称。不传时不显示，读屏读「你」或「助手」。 | — | 否 |
 | `avatar` | `ReactNode` | 助手消息的头像，通常是 `size={28}` 的 Avatar，显示在内容左侧。 | — | 否 |
 | `meta` | `ReactNode` | 名称旁的次要信息，如时间、模型。 | — | 否 |

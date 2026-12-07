@@ -4,11 +4,11 @@
 
 # Avatar
 
-A letter avatar showing the first character of a name. The name picks one of five tones (blue, green, orange,
-purple, cyan) in a stable way (light background with dark text, dark background with light text in dark mode),
-without a border; with an icon instead of text, the background is a neutral fill. It can have an accent ring
-and a status badge at the bottom right. The avatar itself is hidden from screen readers (the name is usually
-shown next to it); only the status badge is announced.
+A letter or image avatar showing an image (`src`), an icon (`icon`) or the first character of a name. The name
+picks one of five tones (blue, green, orange, purple, cyan) in a stable way (light background with dark text,
+dark background with light text in dark mode), without a border; if `src` fails to load, it falls back cleanly
+to the icon or initial. It can have an accent ring and a status badge at the bottom right. The avatar itself is
+hidden from screen readers unless `alt` is given with `src`; the status badge is always announced.
 
 **Category**: Basic · **Common uses**: Avatars of conversations, teams and projects; `leading` of list items; account menus; online status
 
@@ -87,8 +87,11 @@ export function WithStatus() {
 | `size` | `number` | Size in pixels: commonly 20 (tables, tags), 28 (sidebars) or 32 (lists). | `32` | No |
 | `ring` | `boolean` | Accent ring, for avatars that need to stand out, such as teams or the current user. | — | No |
 | `icon` | `IconName \| IconComponent` | Shows an icon instead of text (such as system notifications), on a neutral fill without a tone: a name, or an icon component such as Lucide's `Bell`. | — | No |
+| `src` | `string` | Image URL for the avatar; falls back to the initial or `icon` if loading fails. | — | No |
+| `alt` | `string` | Alternative text for the avatar image when `src` is given; omit when the name is already shown next to it. | — | No |
 | `status` | `StatusDotProps['tone']` | Status badge at the bottom right (a StatusDot tone), such as online status; not shown when omitted. | — | No |
 | `statusLabel` | `string` | Accessible name of the status badge, such as "Online"; the default name of the tone is used when omitted. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 
@@ -121,7 +124,7 @@ Props of StatusDot.
 
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `tone` | `'success' \| 'warning' \| 'danger' \| 'neutral' \| 'accent'` | Tone: `success` for normal, `warning` for attention, `danger` for errors, `neutral` for inactive, `accent` for reminders. The caller maps business meanings (online, running, disabled, and so on) to tones and describes them with `aria-label`. | — | Yes |
+| `tone` | `'success' \| 'warning' \| 'danger' \| 'info' \| 'neutral' \| 'accent'` | Tone: `success` for normal, `warning` for attention, `danger` for errors, `info` for informational states, `neutral` for inactive, `accent` for reminders. The caller maps business meanings (online, running, disabled, and so on) to tones and describes them with `aria-label`. | — | Yes |
 
 ### IconComponentProps
 
@@ -137,6 +140,7 @@ component of another icon set, or an SVG of your own, works too if it accepts th
 | `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
 | `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
 | `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |
 
 ### BaseProps
 

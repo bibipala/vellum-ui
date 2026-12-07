@@ -5,7 +5,7 @@
  * - 图例隐藏某个系列后，其他系列的颜色不变；颜色来自分类色令牌；
  * - 柱的几何：宽度不超过 24px，相邻柱之间 2px 间隙（实测 SVG 中的位置）。
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { BarChart } from '../../src/charts.ts'
 import { liftColor, toHexColor } from '../../src/components/charts/color.ts'
 import { centerOf, fills, plot, rendered, visibleTooltip } from './charts.tsx'
@@ -181,5 +181,41 @@ describe('BarChart', () => {
     expect((after[0] as SVGPathElement).getBoundingClientRect().width).toBeGreaterThanOrEqual(
       before.width,
     )
+  })
+
+  it('onSelect：点击柱与键盘 Enter 均返回对应的系列、类别与数值', async () => {
+    const onSelect = vi.fn()
+    await render(
+      <div style={{ width: 720 }}>
+        <BarChart title={TITLE} data={quarters} x="quarter" series={series} onSelect={onSelect} />
+      </div>,
+    )
+    const el = plot(TITLE)
+    await rendered(el)
+    const bar = barsOf(token('color-chart-2'))[1] as SVGPathElement
+    const box = el.getBoundingClientRect()
+    const c = centerOf(bar)
+    await userEvent.click(el, { position: { x: c.x - box.left, y: c.y - box.top } })
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).toHaveBeenLastCalledWith({
+      seriesKey: 'software',
+      index: 1,
+      label: 'Q2',
+      value: 680,
+      x: 'Q2',
+      y: 680,
+    })
+
+    el.focus()
+    await userEvent.keyboard('{ArrowRight}{Enter}')
+    expect(onSelect).toHaveBeenCalledTimes(2)
+    expect(onSelect).toHaveBeenLastCalledWith({
+      seriesKey: 'hardware',
+      index: 0,
+      label: 'Q1',
+      value: 420,
+      x: 'Q1',
+      y: 420,
+    })
   })
 })

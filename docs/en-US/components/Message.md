@@ -113,6 +113,7 @@ export function States() {
 | --- | --- | --- | --- | --- |
 | `author` | `'user' \| 'assistant'` | Who wrote the message: `user` messages are right-aligned in a bubble, `assistant` messages are left-aligned without a bubble and use the full width. | — | Yes |
 | `children` | `ReactNode` | The content: plain text (line breaks are kept) or rendered content such as Markdown. While `status` is `streaming` and there is no content yet, a loading indicator is shown instead. | — | No |
+| `empty` | `boolean` | Treats the body as empty when `true`, so a `streaming` message shows the "Generating" indicator even when `children` is a React element such as `<Markdown content="" streaming />`. Inferred from `children` when omitted. | — | No |
 | `name` | `string` | Name of the author, shown above the content and used as the accessible name of the message. Without it, nothing is shown and screen readers read "You" or "Assistant". | — | No |
 | `avatar` | `ReactNode` | Avatar of an assistant message, usually an Avatar with `size={28}`; shown to the left of the content. | — | No |
 | `meta` | `ReactNode` | Secondary information next to the name, such as the time or the model. | — | No |

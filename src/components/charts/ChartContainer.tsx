@@ -8,16 +8,8 @@
  * - 图例的标记颜色由 data-color 对应到分类色令牌（CSS 中），不写内联颜色。
  */
 import { useVirtualizer } from '@tanstack/react-virtual'
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import type { CSSProperties, ReactNode, RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n/index.ts'
 import { useCssVars } from '../../theme/context.ts'
 import { EmptyState, ErrorState, Loading } from '../feedback.tsx'
@@ -25,11 +17,59 @@ import type { ChartColorSlot } from '../format.ts'
 import { Segmented } from '../inputs.tsx'
 import type { BaseProps } from '../layout.tsx'
 import { useDelayedPending } from '../useDelayedPending.ts'
+import type { ChartXValue } from './cartesian.ts'
 import styles from './chart-container.module.css'
 import { surfaceBehind } from './palette.ts'
 
 /** 没有指定高度时主体的高度（像素，包含坐标轴文字）。 */
 export const DEFAULT_CHART_HEIGHT = 240
+
+/**
+ * Rendering engine for charts: `'svg'` for crisp vector output, or `'canvas'` for large datasets with many marks.
+ * @zh 图表的渲染方式：`'svg'` 输出清晰的矢量图形，`'canvas'` 适合数据量大的图表。
+ */
+export type ChartRenderer = 'svg' | 'canvas'
+
+/**
+ * Details of the selected datum passed to `onSelect` when a bar, point, slice or cell is clicked or activated with
+ * `Enter` / `Space`.
+ * @zh 点击或用 `Enter` / 空格激活柱、点、扇区、格子时传给 `onSelect` 的选中项信息。
+ */
+export interface ChartSelectInfo {
+  /**
+   * Key of the series (or slice) that the selected item belongs to; omitted on charts without series such as Heatmap.
+   * @zh 选中项所属系列（或扇区）的 key；热力图等没有系列的图表不提供。
+   */
+  readonly seriesKey?: string
+  /**
+   * Zero-based index of the item within the chart data (category index, point index within the series, slice index or
+   * cell index).
+   * @zh 选中项在数据中的序号（从 0 开始：类别序号、系列内的点序号、扇区序号或格子序号）。
+   */
+  readonly index: number
+  /**
+   * Display label of the selected item (category text, slice name, point label, or column and row names for Heatmap).
+   * @zh 选中项的显示标签（类别文字、扇区名称、点标签，或热力图的列与行名称）。
+   */
+  readonly label?: string
+  /**
+   * Numeric value of the selected item when applicable (bar value, line value, slice value or cell value).
+   * @zh 选中项的数值（柱值、折线值、扇区值或格子值）。
+   */
+  readonly value?: number
+  /**
+   * Horizontal (x) value of the selected item: the raw category value on cartesian charts, the x coordinate on
+   * ScatterChart, or the column category on Heatmap.
+   * @zh 选中项的横轴（x）取值：直角坐标图上的原始类别值、散点图的横坐标，或热力图的列类别。
+   */
+  readonly x?: ChartXValue
+  /**
+   * Vertical (y) numeric value of the selected item: the y coordinate on ScatterChart, the plotted value on cartesian
+   * charts, or the zero-based row index on Heatmap.
+   * @zh 选中项的纵轴（y）数值：散点图的纵坐标、直角坐标图的数值，或热力图中从 0 开始的行序号。
+   */
+  readonly y?: number
+}
 
 /**
  * An item of a chart legend.
@@ -155,6 +195,50 @@ export interface ChartCommonProps extends Pick<BaseProps, 'testId'> {
    * @default false
    */
   readonly plain?: boolean
+  /**
+   * Keys of the hidden series or slices (controlled). Use with `onHiddenKeysChange`.
+   * @zh 被隐藏的系列或扇区的 key（受控），与 `onHiddenKeysChange` 配合使用。
+   */
+  readonly hiddenKeys?: readonly string[]
+  /**
+   * Keys of the series or slices hidden at first (uncontrolled).
+   * @zh 初始隐藏的系列或扇区的 key（非受控）。
+   */
+  readonly defaultHiddenKeys?: readonly string[]
+  /**
+   * Called with the new hidden keys when a legend item is toggled. On ChartContainer directly, providing this turns
+   * legend items into toggle buttons.
+   * @zh 切换图例项时以新的隐藏项调用。直接使用 ChartContainer 时，提供后会把图例项变为切换按钮。
+   */
+  readonly onHiddenKeysChange?: (keys: readonly string[]) => void
+  /**
+   * Active view: `'chart'` for the graphic, `'table'` for the accessible table view (controlled). Use with
+   * `onViewChange`.
+   * @zh 当前视图：`'chart'` 为图形，`'table'` 为无障碍表格视图（受控），与 `onViewChange` 配合使用。
+   */
+  readonly view?: 'chart' | 'table'
+  /**
+   * Initial view when `view` is omitted (uncontrolled).
+   * @zh 省略 `view` 时的初始视图（非受控）。
+   * @default 'chart'
+   */
+  readonly defaultView?: 'chart' | 'table'
+  /**
+   * Called when the user switches between `'chart'` and `'table'`.
+   * @zh 用户在 `'chart'` 与 `'table'` 之间切换时调用。
+   */
+  readonly onViewChange?: (view: 'chart' | 'table') => void
+  /**
+   * Rendering backend for the graphic: `'svg'` for crisp vector output, or `'canvas'` for large datasets.
+   * @zh 图形的渲染方式：`'svg'` 输出清晰的矢量图形，`'canvas'` 适合数据量大的图表。
+   * @default 'svg'
+   */
+  readonly renderer?: ChartRenderer
+  /**
+   * Called when a bar, point, slice or cell is clicked or activated with `Enter` / `Space` during keyboard navigation.
+   * @zh 点击柱、点、扇区、格子，或在键盘浏览时按 `Enter` / 空格激活当前项时调用。
+   */
+  readonly onSelect?: (info: ChartSelectInfo) => void
 }
 
 /**
@@ -173,17 +257,6 @@ export interface ChartContainerProps extends ChartCommonProps {
    */
   readonly legend?: readonly ChartLegendItem[]
   /**
-   * Keys of the legend items that are hidden (controlled). With `onHiddenKeysChange`, the legend items become
-   * toggle buttons.
-   * @zh 被隐藏的图例项的 key（受控）。提供 `onHiddenKeysChange` 后，图例项成为可切换的按钮。
-   */
-  readonly hiddenKeys?: readonly string[]
-  /**
-   * Called with the new hidden keys when a legend item is toggled.
-   * @zh 切换图例项时调用，参数是新的隐藏项。
-   */
-  readonly onHiddenKeysChange?: (keys: readonly string[]) => void
-  /**
    * Builds the same data as a table: when given, a "Chart / Table" switch appears in the top-right corner. It is
    * called only while the table view is shown, once, and again when this function changes: pass a stable function
    * (`useCallback`) that changes with the data. Long tables render only the rows in view.
@@ -199,6 +272,24 @@ export interface ChartContainerProps extends ChartCommonProps {
   readonly empty?: boolean
 }
 
+/** 受控 / 非受控的隐藏图例项状态（各内置图表共用）。 */
+export function useHiddenKeys(
+  controlled: readonly string[] | undefined,
+  defaultHiddenKeys: readonly string[] | undefined,
+  onChange: ((keys: readonly string[]) => void) | undefined,
+): readonly [readonly string[], (keys: readonly string[]) => void] {
+  const [inner, setInner] = useState<readonly string[]>(() => defaultHiddenKeys ?? [])
+  const hidden = controlled ?? inner
+  const setHidden = useCallback(
+    (next: readonly string[]) => {
+      if (controlled === undefined) setInner(next)
+      onChange?.(next)
+    },
+    [controlled, onChange],
+  )
+  return [hidden, setHidden] as const
+}
+
 /** 把图表的共有属性原样交给 ChartContainer。 */
 export function commonProps(p: ChartCommonProps): ChartCommonProps {
   return {
@@ -212,6 +303,9 @@ export function commonProps(p: ChartCommonProps): ChartCommonProps {
     actions: p.actions,
     plain: p.plain,
     testId: p.testId,
+    view: p.view,
+    defaultView: p.defaultView,
+    onViewChange: p.onViewChange,
   }
 }
 
@@ -380,20 +474,34 @@ function ChartTable(props: {
 export function ChartContainer(props: ChartContainerProps) {
   const t = useT()
   const id = useId()
-  const [view, setView] = useState<View>('chart')
+  const [innerView, setInnerView] = useState<View>(props.defaultView ?? 'chart')
+  const view: View = props.view ?? innerView
+  const [innerHidden, setInnerHidden] = useState<readonly string[]>(
+    () => props.defaultHiddenKeys ?? [],
+  )
   const height = props.height ?? DEFAULT_CHART_HEIGHT
   const loading = props.loading ?? false
   const showLoading = useDelayedPending(loading)
   const hasError = props.error !== undefined && props.error !== null && props.error !== false
   const empty = props.empty ?? false
   const legend = props.legend ?? []
-  const hidden = props.hiddenKeys ?? []
+  const hidden = props.hiddenKeys ?? innerHidden
+  const onHiddenKeysChange = props.onHiddenKeysChange
+    ? (next: readonly string[]) => {
+        if (props.hiddenKeys === undefined) setInnerHidden(next)
+        props.onHiddenKeysChange?.(next)
+      }
+    : undefined
   const getTable = props.getTable
   const bodyRef = useRef<HTMLDivElement>(null)
   const titleId = `${id}-title`
   const descriptionId = `${id}-description`
   const hasHead = Boolean(props.title || props.description || props.actions || getTable)
   const currentView: View = getTable ? view : 'chart'
+  const handleViewChange = (next: View) => {
+    if (props.view === undefined) setInnerView(next)
+    props.onViewChange?.(next)
+  }
 
   let body: ReactNode
   if (hasError)
@@ -474,8 +582,8 @@ export function ChartContainer(props: ChartContainerProps) {
                   // 错误与空状态下没有可切换的内容；保留控件的位置，标题行不跳
                   disabled={showingState}
                   aria-label={t('chart.view.label')}
-                  value={view}
-                  onChange={setView}
+                  value={currentView}
+                  onChange={handleViewChange}
                   options={[
                     { value: 'chart', label: t('chart.view.chart') },
                     { value: 'table', label: t('chart.view.table') },
@@ -490,7 +598,7 @@ export function ChartContainer(props: ChartContainerProps) {
         <Legend
           items={legend}
           hidden={hidden}
-          onChange={props.onHiddenKeysChange}
+          onChange={onHiddenKeysChange}
           // 表格视图、空状态或错误状态下隐藏且禁用图例，保留其占位防止卡片高度跳动
           concealed={currentView === 'table' || showingState}
         />

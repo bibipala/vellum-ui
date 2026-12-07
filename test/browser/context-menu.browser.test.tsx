@@ -180,4 +180,25 @@ describe('ContextMenu', () => {
     expect(outer).not.toHaveBeenCalled()
     expect(menu().textContent).toContain('Inner action')
   })
+
+  it('支持 selectedKeys 与受控 open / defaultOpen', async () => {
+    const onOpenChange = vi.fn()
+    const { rerender } = await render(
+      <ContextMenu items={items} selectedKeys={['rename']} open onOpenChange={onOpenChange}>
+        <button type="button">Target</button>
+      </ContextMenu>,
+      { reducedMotion: true },
+    )
+    await expect.poll(menuOpen).toBe(true)
+    const selected = menu().querySelector('[role="menuitem"][data-selected]')
+    expect(selected?.textContent).toContain('Rename')
+    await userEvent.keyboard('{Escape}')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    await rerender(
+      <ContextMenu items={items} selectedKeys={['rename']} open={false} onOpenChange={onOpenChange}>
+        <button type="button">Target</button>
+      </ContextMenu>,
+    )
+    await expect.poll(menuOpen).toBe(false)
+  })
 })

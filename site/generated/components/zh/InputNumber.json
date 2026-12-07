@@ -33,6 +33,27 @@
       "required": false
     },
     {
+      "name": "variant",
+      "type": "'outlined' | 'filled' | 'borderless'",
+      "description": "外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边）或 `borderless` 无底色（用于其他表面内部）。",
+      "default": "'filled'",
+      "required": false
+    },
+    {
+      "name": "allowClear",
+      "type": "boolean",
+      "description": "有值时显示清除按钮。",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "prefix",
+      "type": "ReactNode",
+      "description": "数字前面、框内的内容，如货币符号。输入框随前缀加宽，数字的可用宽度与没有前缀时相同。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "suffix",
       "type": "ReactNode",
       "description": "数字后面、框内的内容，如单位。输入框随后缀加宽，数字的可用宽度与没有后缀时相同。",
@@ -40,9 +61,16 @@
       "required": false
     },
     {
+      "name": "onPressEnter",
+      "type": "(event: KeyboardEvent<HTMLInputElement>) => void",
+      "description": "按下 `Enter` 时调用。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "block",
       "type": "boolean",
-      "description": "占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与后缀。",
+      "description": "占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与前后缀。",
       "default": "false",
       "required": false
     },
@@ -173,12 +201,12 @@
     {
       "name": "InputNumberRef",
       "entry": "vellum-ui",
-      "summary": "InputNumber 的句柄：聚焦、失焦，以及原生元素。",
+      "summary": "InputNumber 的句柄：聚焦、失焦、选中文字，以及原生元素。",
       "definition": null,
       "fields": [
         {
           "name": "focus",
-          "type": "(options?: FocusOptions) => void",
+          "type": "(options?: InputFocusOptions) => void",
           "description": "聚焦输入框；`cursor` 指定光标位置或选中文字。",
           "default": null,
           "required": true
@@ -187,6 +215,20 @@
           "name": "blur",
           "type": "() => void",
           "description": "移除焦点。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "select",
+          "type": "() => void",
+          "description": "选中全部文字。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "input",
+          "type": "HTMLInputElement | null",
+          "description": "原生的 `<input>` 元素。",
           "default": null,
           "required": true
         },
@@ -201,7 +243,7 @@
       "values": []
     },
     {
-      "name": "FocusOptions",
+      "name": "InputFocusOptions",
       "entry": "vellum-ui",
       "summary": "聚焦文本框时光标的位置：开头（`start`）、末尾（`end`），或选中全部文字（`all`）。",
       "definition": null,

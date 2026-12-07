@@ -83,6 +83,7 @@ export const enUS = define({
   'statusDot.success': 'OK',
   'statusDot.warning': 'Attention',
   'statusDot.danger': 'Error',
+  'statusDot.info': 'Info',
   'statusDot.neutral': 'Inactive',
   'statusDot.accent': 'Notice',
   // CopyButton: default label, and the text shown and announced after copying

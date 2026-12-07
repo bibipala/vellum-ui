@@ -5,6 +5,7 @@
 # SplitView
 
 Split view: choose in the narrow column on the left, see the details on the right; each side scrolls on its own.
+Below 720 px container width, the aside stacks cleanly above the main area.
 
 **Category**: Patterns · **Common uses**: Teams + members, roles + permissions, conversations + messages
 
@@ -25,6 +26,7 @@ import { Avatar, CountBadge, EmptyState, ListItem, SplitView, Stack } from 'vell
 export function Basic() {
   return (
     <SplitView
+      asideLabel="Teams"
       aside={
         <Stack gap={1} padding={2}>
           <ListItem
@@ -73,6 +75,7 @@ export function Flush() {
 | `aside` | `ReactNode` | Narrow column on the left (aside): a tree, a list of conversations, categories. | — | Yes |
 | `children` | `ReactNode` | Main area on the right. | — | No |
 | `asideWidth` | `'sm' \| 'md' \| 'lg'` | Width step of the aside: `sm` 240, `md` 280, `lg` 320 px. | `'md'` | No |
+| `asideLabel` | `string` | Accessible name of the aside column (`aria-label` on `<aside>`), such as "Teams" or "Conversations". | — | No |
 | `variant` | `'panel' \| 'flush'` | Appearance: `panel` shows two separate panels (inside a page); `flush` shows a divider line edge to edge (in full-screen interfaces). | `'panel'` | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.

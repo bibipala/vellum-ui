@@ -1,3 +1,3 @@
 {
-  "Basic": "import { Icon, Inline } from 'vellum-ui'\n\nexport function Basic() {\n  return (\n    <Inline gap={3}>\n      <Icon name=\"folder\" />\n      <Icon name=\"messages\" />\n      <Icon name=\"users\" size={20} />\n      <Icon name=\"alert\" label=\"Warning\" />\n    </Inline>\n  )\n}"
+  "Basic": "import { Icon, Inline } from 'vellum-ui'\n\nexport function Basic() {\n  return (\n    <Inline gap={3}>\n      <Icon icon=\"folder\" />\n      <Icon icon=\"messages\" />\n      <Icon icon=\"users\" size={20} />\n      <Icon icon=\"info\" tone=\"info\" label=\"Info\" />\n      <Icon icon=\"alert\" tone=\"warning\" label=\"Warning\" />\n    </Inline>\n  )\n}"
 }

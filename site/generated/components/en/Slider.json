@@ -33,6 +33,13 @@
       "required": false
     },
     {
+      "name": "formatValue",
+      "type": "(value: number) => string",
+      "description": "Formats the value shown in the handle tooltip and announced to screen readers, such as `(v) => v + '%'`.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "disabled",
       "type": "boolean",
       "description": "Disables the slider.",
@@ -40,30 +47,72 @@
       "required": false
     },
     {
-      "name": "aria-label",
-      "type": "string",
-      "description": "Accessible name of the handle(s), when there is no visible label.",
-      "default": null,
-      "required": false
-    },
-    {
-      "name": "aria-labelledby",
-      "type": "string",
-      "description": "Id of the element that labels the slider.",
-      "default": null,
-      "required": false
-    },
-    {
-      "name": "aria-describedby",
-      "type": "string",
-      "description": "Id of the element that describes the slider, such as a hint.",
+      "name": "ref",
+      "type": "Ref<SelectRef>",
+      "description": "Handle of the slider.",
       "default": null,
       "required": false
     },
     {
       "name": "id",
       "type": "string",
-      "description": "Id of the slider (Form.Item sets it).",
+      "description": "Id of the input element, so that a `<label for>` can point to it (Form.Item sets it).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "Accessible name, when there is no visible label.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-labelledby",
+      "type": "string",
+      "description": "Id of the element that labels the input.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-describedby",
+      "type": "string",
+      "description": "Id of the element that describes the input, such as a hint.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and\nColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the\ntwo inputs of a range picker.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "autoFocus",
+      "type": "boolean",
+      "description": "Focuses the input when it mounts.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onFocus",
+      "type": "(event: FocusEvent<HTMLElement>) => void",
+      "description": "Called when the input gets the focus.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onBlur",
+      "type": "(event: FocusEvent<HTMLElement>) => void",
+      "description": "Called when the input loses the focus.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onKeyDown",
+      "type": "(event: KeyboardEvent<HTMLElement>) => void",
+      "description": "Called on key presses in the input.",
       "default": null,
       "required": false
     }
@@ -152,10 +201,34 @@
       ]
     }
   ],
-  "base": true,
+  "base": false,
   "native": null,
   "members": [],
-  "types": [],
+  "types": [
+    {
+      "name": "SelectRef",
+      "entry": "vellum-ui",
+      "summary": "Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,\nTimePicker): focus and blur.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "focus",
+          "type": "() => void",
+          "description": "Focuses the input.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "blur",
+          "type": "() => void",
+          "description": "Removes the focus.",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    }
+  ],
   "examples": [
     {
       "name": "Basic",

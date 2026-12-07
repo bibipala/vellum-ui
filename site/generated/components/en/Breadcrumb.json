@@ -17,6 +17,13 @@
       "description": "Accessible name of the navigation landmark; the built-in text by default (\"Breadcrumb\").",
       "default": null,
       "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`.",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],
@@ -78,6 +85,13 @@
           "name": "onClick",
           "type": "(info: { readonly key: string }) => void",
           "description": "Called with the key of the chosen item; the menu closes afterwards.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "onSelect",
+          "type": "(key: string) => void",
+          "description": "Called with the key of the chosen item (consistent with ContextMenu); the menu closes afterwards.",
           "default": null,
           "required": false
         },
@@ -146,6 +160,13 @@
           "description": "Shortcut hint shown at the end of the item with Kbd, such as `'mod+c'`. Only a hint: register the shortcut\nitself with useHotkeys.",
           "default": null,
           "required": false
+        },
+        {
+          "name": "onClick",
+          "type": "() => void",
+          "description": "Called when this item is chosen.",
+          "default": null,
+          "required": false
         }
       ],
       "values": []
@@ -180,14 +201,6 @@
       "definition": null,
       "fields": [],
       "values": [
-        "\"search\"",
-        "\"link\"",
-        "\"at\"",
-        "\"sort\"",
-        "\"filter\"",
-        "\"user\"",
-        "\"sparkles\"",
-        "\"file-text\"",
         "\"activity\"",
         "\"aperture\"",
         "\"archive\"",
@@ -195,6 +208,8 @@
         "\"arrow-down\"",
         "\"arrow-right\"",
         "\"arrow-up\"",
+        "\"sort\"",
+        "\"at\"",
         "\"ban\"",
         "\"banknote\"",
         "\"bell\"",
@@ -236,6 +251,8 @@
         "\"file-video\"",
         "\"eye\"",
         "\"eye-off\"",
+        "\"file-text\"",
+        "\"filter\"",
         "\"folder\"",
         "\"grip\"",
         "\"folder-open\"",
@@ -256,6 +273,7 @@
         "\"maximize\"",
         "\"dashboard\"",
         "\"grid\"",
+        "\"link\"",
         "\"list\"",
         "\"loader\"",
         "\"lock\"",
@@ -282,11 +300,13 @@
         "\"reply\"",
         "\"rotate-ccw\"",
         "\"scan-search\"",
+        "\"search\"",
         "\"send\"",
         "\"settings\"",
         "\"share\"",
         "\"shield\"",
         "\"smile\"",
+        "\"sparkles\"",
         "\"compose\"",
         "\"star\"",
         "\"stop\"",
@@ -297,6 +317,7 @@
         "\"truck\"",
         "\"undo\"",
         "\"upload\"",
+        "\"user\"",
         "\"user-minus\"",
         "\"user-plus\"",
         "\"users\"",
@@ -361,6 +382,13 @@
           "name": "role",
           "type": "string",
           "description": "`img` for a meaningful icon.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "description": "Test id forwarded to the rendered `<svg>`.",
           "default": null,
           "required": false
         }

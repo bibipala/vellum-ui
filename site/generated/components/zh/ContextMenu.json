@@ -19,6 +19,27 @@
       "required": true
     },
     {
+      "name": "selectedKeys",
+      "type": "readonly string[]",
+      "description": "显示为选中的菜单项的 key，如当前视图模式。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "description": "菜单是否打开（受控）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "菜单最初是否打开（非受控）。",
+      "default": "false",
+      "required": false
+    },
+    {
       "name": "onSelect",
       "type": "(key: string) => void",
       "description": "选择菜单项后调用（在该项的 `onClick` 之后），参数是菜单项的 key。",
@@ -141,14 +162,6 @@
       "definition": null,
       "fields": [],
       "values": [
-        "\"search\"",
-        "\"link\"",
-        "\"at\"",
-        "\"sort\"",
-        "\"filter\"",
-        "\"user\"",
-        "\"sparkles\"",
-        "\"file-text\"",
         "\"activity\"",
         "\"aperture\"",
         "\"archive\"",
@@ -156,6 +169,8 @@
         "\"arrow-down\"",
         "\"arrow-right\"",
         "\"arrow-up\"",
+        "\"sort\"",
+        "\"at\"",
         "\"ban\"",
         "\"banknote\"",
         "\"bell\"",
@@ -197,6 +212,8 @@
         "\"file-video\"",
         "\"eye\"",
         "\"eye-off\"",
+        "\"file-text\"",
+        "\"filter\"",
         "\"folder\"",
         "\"grip\"",
         "\"folder-open\"",
@@ -217,6 +234,7 @@
         "\"maximize\"",
         "\"dashboard\"",
         "\"grid\"",
+        "\"link\"",
         "\"list\"",
         "\"loader\"",
         "\"lock\"",
@@ -243,11 +261,13 @@
         "\"reply\"",
         "\"rotate-ccw\"",
         "\"scan-search\"",
+        "\"search\"",
         "\"send\"",
         "\"settings\"",
         "\"share\"",
         "\"shield\"",
         "\"smile\"",
+        "\"sparkles\"",
         "\"compose\"",
         "\"star\"",
         "\"stop\"",
@@ -258,6 +278,7 @@
         "\"truck\"",
         "\"undo\"",
         "\"upload\"",
+        "\"user\"",
         "\"user-minus\"",
         "\"user-plus\"",
         "\"users\"",
@@ -322,6 +343,13 @@
           "name": "role",
           "type": "string",
           "description": "有含义的图标为 `img`。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "description": "传递给渲染出的 `<svg>` 的测试定位属性。",
           "default": null,
           "required": false
         }

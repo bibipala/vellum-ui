@@ -10,6 +10,27 @@
       "description": "各个步骤，按顺序排列。",
       "default": null,
       "required": true
+    },
+    {
+      "name": "expandedKeys",
+      "type": "readonly string[]",
+      "description": "详情处于展开状态的步骤 key（受控），与 `onExpandedKeysChange` 配合使用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultExpandedKeys",
+      "type": "readonly string[]",
+      "description": "初始展开详情的步骤 key（非受控）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onExpandedKeysChange",
+      "type": "(keys: readonly string[]) => void",
+      "description": "用户展开或收起某一步时以新的展开 key 列表调用。",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

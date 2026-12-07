@@ -12,6 +12,41 @@
       "required": false
     },
     {
+      "name": "tone",
+      "type": "'primary' | 'secondary' | 'tertiary'",
+      "description": "标题文字的色调：`primary` 主要（默认）、`secondary` 次要或 `tertiary` 弱提示。",
+      "default": "'primary'",
+      "required": false
+    },
+    {
+      "name": "truncate",
+      "type": "boolean",
+      "description": "超出时单行省略。",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "description": "渲染出的标题元素的 `id`。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为 `data-testid`。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "读屏名称，输出为 `aria-label`。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "children",
       "type": "ReactNode",
       "description": "标题文字。",

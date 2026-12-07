@@ -13,6 +13,8 @@ export {
   ChartContainer,
   type ChartContainerProps,
   type ChartLegendItem,
+  type ChartRenderer,
+  type ChartSelectInfo,
   type ChartTableColumn,
   type ChartTableData,
 } from './components/charts/ChartContainer.tsx'

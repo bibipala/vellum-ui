@@ -4,7 +4,7 @@
 
 # SplitView
 
-主从分栏：左侧窄栏选择、右侧显示详情，两侧各自滚动。
+主从分栏：左侧窄栏选择、右侧显示详情，两侧各自滚动。容器宽度小于 720px 时侧栏自动堆叠在主区域上方。
 
 **分类**：模式　**常见用途**：团队列表 + 成员、角色列表 + 权限、会话列表 + 消息
 
@@ -24,6 +24,7 @@ import { Avatar, CountBadge, EmptyState, ListItem, SplitView, Stack } from 'vell
 export function Basic() {
   return (
     <SplitView
+      asideLabel="Teams"
       aside={
         <Stack gap={1} padding={2}>
           <ListItem
@@ -72,6 +73,7 @@ export function Flush() {
 | `aside` | `ReactNode` | 左侧窄栏：树、会话列表、分类。 | — | 是 |
 | `children` | `ReactNode` | 右侧主区域。 | — | 否 |
 | `asideWidth` | `'sm' \| 'md' \| 'lg'` | 左栏宽度档位：sm 240、md 280、lg 320px。 | `'md'` | 否 |
+| `asideLabel` | `string` | 侧栏的读屏名称（输出为 `<aside>` 的 `aria-label`），如「团队列表」「会话列表」。 | — | 否 |
 | `variant` | `'panel' \| 'flush'` | 外观：panel 为两块独立面板（页面内使用）；flush 为贴边分割线（全屏界面使用）。 | `'panel'` | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。

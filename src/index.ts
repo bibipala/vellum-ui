@@ -55,6 +55,8 @@ export { type CommandMatchable, matchCommands } from './components/commandMatch.
 export {
   DataTable,
   type DataTableColumn,
+  type DataTableColumnState,
+  type DataTableHandle,
   type DataTablePin,
   type DataTableProps,
   type DataTableSort,
@@ -132,10 +134,14 @@ export {
   type FieldName,
   Form,
   type FormComponent,
+  type FormFieldData,
   type FormFieldError,
   type FormFinishFailedInfo,
   type FormInstance,
   type FormItemProps,
+  type FormListField,
+  type FormListOperations,
+  type FormListProps,
   type FormProps,
   type FormRule,
   type FormValues,
@@ -154,13 +160,12 @@ export {
   type InlineEditOption,
   type InlineEditProps,
   type InlineEditType,
-  type InlineEditValue,
 } from './components/InlineEdit.tsx'
 export { type IconName, iconNames, isIconName } from './components/iconNames.ts'
 export {
-  type FocusOptions,
   Input,
   type InputComponent,
+  type InputFocusOptions,
   InputNumber,
   type InputNumberProps,
   type InputNumberRef,
@@ -238,6 +243,7 @@ export {
   Popconfirm,
   type PopconfirmProps,
   Popover,
+  type PopoverPlacement,
   type PopoverProps,
   Tooltip,
   type TooltipProps,
@@ -345,7 +351,6 @@ export {
   type CssVars,
   compileTheme,
   cssVar,
-  type ExtendedThemeDefinition,
   extendTheme,
   resolveTheme,
   type Theme,
@@ -361,22 +366,17 @@ export {
   useTheme,
 } from './theme/ThemeProvider.tsx'
 export {
-  type BuiltinThemeId,
-  builtinThemes,
   type ColorModePreference,
-  DEFAULT_THEME_ID,
   defaultTheme,
   type ThemeDefinition,
 } from './themes/index.ts'
 export { componentTokens } from './tokens/component.ts'
 export {
   contrastRatio,
-  deriveStates,
   formatOklch,
   type Oklch,
   oklch,
   relativeLuminance,
-  type StateColors,
   toHex,
 } from './tokens/oklch.ts'
 export * as primitives from './tokens/primitive.ts'

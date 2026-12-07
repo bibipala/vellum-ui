@@ -72,8 +72,12 @@ export function InSetting() {
 | `controls` | `boolean` | Shows the step buttons. | `true` | No |
 | `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
+| `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless` (no background, for fields inside other surfaces). | `'filled'` | No |
+| `allowClear` | `boolean` | Shows a clear button while the field has a value. | `false` | No |
+| `prefix` | `ReactNode` | Content before the number, inside the field, such as a currency symbol. The field grows by the width of the prefix, so the number keeps the room it has without one. | — | No |
 | `suffix` | `ReactNode` | Content after the number, inside the field, such as a unit. The field grows by the width of the suffix, so the number keeps the room it has without one. | — | No |
-| `block` | `boolean` | Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a number of about eight digits and its suffix. | `false` | No |
+| `onPressEnter` | `(event: KeyboardEvent<HTMLInputElement>) => void` | Called when `Enter` is pressed. | — | No |
+| `block` | `boolean` | Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a number of about eight digits and its prefix or suffix. | `false` | No |
 | `ref` | `Ref<InputNumberRef>` | Handle of the field. | — | No |
 
 Also accepts the attributes of the native element (`InputHTMLAttributes`), such as `disabled` and `onClick`.
@@ -121,15 +125,17 @@ Types of this library used above. Import them with `import type { … } from 've
 
 ### InputNumberRef
 
-Handle of InputNumber: focus, blur, and the native element.
+Handle of InputNumber: focus, blur, select, and the native elements.
 
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `focus` | `(options?: FocusOptions) => void` | Focuses the field; `cursor` places the cursor or selects the text. | — | Yes |
+| `focus` | `(options?: InputFocusOptions) => void` | Focuses the field; `cursor` places the cursor or selects the text. | — | Yes |
 | `blur` | `() => void` | Removes the focus. | — | Yes |
+| `select` | `() => void` | Selects all text. | — | Yes |
+| `input` | `HTMLInputElement \| null` | The native `<input>` element. | — | Yes |
 | `nativeElement` | `HTMLElement \| null` | The outer element of the field. | — | No |
 
-### FocusOptions
+### InputFocusOptions
 
 Where to put the cursor when focusing a text field: at the `start`, at the `end`, or select `all` of the text.
 

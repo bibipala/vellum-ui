@@ -45,6 +45,11 @@ export interface IconComponentProps {
    * @zh 有含义的图标为 `img`。
    */
   readonly role?: string
+  /**
+   * Test id forwarded to the rendered `<svg>`.
+   * @zh 传递给渲染出的 `<svg>` 的测试定位属性。
+   */
+  readonly 'data-testid'?: string
 }
 
 /**
@@ -74,6 +79,7 @@ export type GlyphTone =
   | 'danger'
   | 'success'
   | 'warning'
+  | 'info'
 
 const TONE: Record<GlyphTone, string | undefined> = {
   inherit: undefined,
@@ -83,14 +89,16 @@ const TONE: Record<GlyphTone, string | undefined> = {
   danger: 'var(--vl-color-danger)',
   success: 'var(--vl-color-success)',
   warning: 'var(--vl-color-warning)',
+  info: 'var(--vl-color-info)',
 }
 
-/** 图标的尺寸、线宽、色调与读屏名称（同 IconProps）。 */
+/** 图标的尺寸、线宽、色调、读屏名称与测试定位（同 IconProps）。 */
 export interface GlyphOptions {
   readonly size?: number
   readonly strokeWidth?: number
   readonly tone?: GlyphTone
   readonly label?: string
+  readonly testId?: string
 }
 
 /** 图标外层的属性：尺寸、颜色与读屏名称。Icon 没有图标时的占位 `<svg>` 也用它，两者占同样的位置。 */
@@ -99,6 +107,7 @@ export function glyphAttributes({
   strokeWidth = ICON_DEFAULT_STROKE,
   tone = 'inherit',
   label,
+  testId,
 }: GlyphOptions) {
   return {
     size,
@@ -109,6 +118,7 @@ export function glyphAttributes({
     'aria-hidden': label ? undefined : true,
     'aria-label': label,
     role: label ? 'img' : undefined,
+    'data-testid': testId,
   } satisfies IconComponentProps
 }
 

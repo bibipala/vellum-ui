@@ -18,7 +18,6 @@ import type {
   Ref,
 } from 'react'
 import {
-  forwardRef,
   useCallback,
   useEffect,
   useId,
@@ -191,6 +190,11 @@ export interface PromptInputProps extends Pick<BaseProps, 'testId'> {
    * @zh 底栏中发送按钮之前的自定义控件，如模型选择。
    */
   readonly actions?: ReactNode
+  /**
+   * Handle to focus or blur the text field imperatively.
+   * @zh 用于以命令式聚焦或失焦文本框的句柄。
+   */
+  readonly ref?: Ref<PromptInputHandle>
 }
 
 /** 拖动的内容里是否有文件（拖动页面上的文字、链接时不提示投放）。 */
@@ -258,9 +262,33 @@ function LazyFilePreviewHost(props: FilePreviewProps) {
   return <LoadedFilePreview {...props} />
 }
 
-function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) {
+/**
+ * The text field of a chat: it grows with its text, sends with `Enter` and turns its send button into a stop
+ * button while a reply is generated. Files can be attached with the attach button, by dropping or by pasting
+ * (`allowFiles`); they are shown as removable cards and handed to `onSubmit` with the text. The component never
+ * uploads the files; clicking a card opens the file in FilePreview, which reads it only on this device.
+ *
+ * **Interaction**: the field is a borderless surface card that floats on the page; on focus it shows the accent border and the
+ * focus halo, like Input. It grows up to `maxRows` lines, then scrolls. `Enter` sends, `Shift+Enter` adds a line break, and `Enter`
+ * only confirms the text while an input method is composing. Sending is not possible while the text is blank and no
+ * file is attached. While `generating`, the send button turns into "Stop generating" in place (same size, focus
+ * kept), and `Esc` stops as well. Files dragged over the field show an accent drop area; rejected files are
+ * reported with `onReject`; removing a card moves focus to the next card or back to the field. With
+ * `disabledReason`, hovering or focusing the field shows the reason.
+ * @zh 对话的输入框：随文字增高，`Enter` 发送，生成回复时发送按钮变为停止按钮。允许附件时（`allowFiles`）可以用附件按钮、拖入或粘贴
+ * 添加文件，文件显示为可移除的卡片，与文字一起交给 `onSubmit`。组件从不上传文件；点击卡片在 FilePreview 中打开文件，只在本机读取。
+ *
+ * **交互**：不描边、浮在页面上的表面色卡片；聚焦时显示强调色细边与光环，与 Input 一致。最多增高到 `maxRows` 行，之后在框内滚动。`Enter` 发送，
+ * `Shift+Enter` 换行，输入法组字时 `Enter` 只确认文字。文字为空白且没有附件时不能发送。`generating` 时发送按钮原位变为「停止生成」
+ * （大小不变、焦点保留），`Esc` 也能停止。文件拖到输入框上时显示强调色的投放区；被拒绝的文件通过 `onReject` 告知；移除卡片后焦点
+ * 移到下一张卡片或回到文本框。提供 `disabledReason` 时，悬停或聚焦输入框显示原因。
+ * @category AI
+ * @usage The message field of an AI chat, prompts with attachments, any field that sends with Enter
+ * @usageZh AI 对话的输入框、带附件的提示输入、按 Enter 发送的输入框
+ */
+export function PromptInput(props: PromptInputProps) {
   const t = useT()
-  const { generating = false, maxRows = 8 } = props
+  const { generating = false, maxRows = 8, ref } = props
   const [innerValue, setInnerValue] = useState(props.defaultValue ?? '')
   const text = props.value ?? innerValue
   const [innerFiles, setInnerFiles] = useState<readonly File[]>(props.defaultFiles ?? [])
@@ -674,29 +702,3 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
     </DisabledReasonTooltip>
   )
 }
-
-/**
- * The text field of a chat: it grows with its text, sends with `Enter` and turns its send button into a stop
- * button while a reply is generated. Files can be attached with the attach button, by dropping or by pasting
- * (`allowFiles`); they are shown as removable cards and handed to `onSubmit` with the text. The component never
- * uploads the files; clicking a card opens the file in FilePreview, which reads it only on this device.
- *
- * **Interaction**: the field is a borderless surface card that floats on the page; on focus it shows the accent border and the
- * focus halo, like Input. It grows up to `maxRows` lines, then scrolls. `Enter` sends, `Shift+Enter` adds a line break, and `Enter`
- * only confirms the text while an input method is composing. Sending is not possible while the text is blank and no
- * file is attached. While `generating`, the send button turns into "Stop generating" in place (same size, focus
- * kept), and `Esc` stops as well. Files dragged over the field show an accent drop area; rejected files are
- * reported with `onReject`; removing a card moves focus to the next card or back to the field. With
- * `disabledReason`, hovering or focusing the field shows the reason.
- * @zh 对话的输入框：随文字增高，`Enter` 发送，生成回复时发送按钮变为停止按钮。允许附件时（`allowFiles`）可以用附件按钮、拖入或粘贴
- * 添加文件，文件显示为可移除的卡片，与文字一起交给 `onSubmit`。组件从不上传文件；点击卡片在 FilePreview 中打开文件，只在本机读取。
- *
- * **交互**：不描边、浮在页面上的表面色卡片；聚焦时显示强调色细边与光环，与 Input 一致。最多增高到 `maxRows` 行，之后在框内滚动。`Enter` 发送，
- * `Shift+Enter` 换行，输入法组字时 `Enter` 只确认文字。文字为空白且没有附件时不能发送。`generating` 时发送按钮原位变为「停止生成」
- * （大小不变、焦点保留），`Esc` 也能停止。文件拖到输入框上时显示强调色的投放区；被拒绝的文件通过 `onReject` 告知；移除卡片后焦点
- * 移到下一张卡片或回到文本框。提供 `disabledReason` 时，悬停或聚焦输入框显示原因。
- * @category AI
- * @usage The message field of an AI chat, prompts with attachments, any field that sends with Enter
- * @usageZh AI 对话的输入框、带附件的提示输入、按 Enter 发送的输入框
- */
-export const PromptInput = forwardRef(PromptInputInner)

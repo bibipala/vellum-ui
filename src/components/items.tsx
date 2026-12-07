@@ -2,7 +2,9 @@
  * 列表与信息展示组件：列表行、计数徽标、状态圆点、设置行。
  * 统一列表行、计数徽标与设置行的写法。成员卡片等依赖具体业务数据的组件不在本库。
  */
-import { type MouseEvent, type ReactNode, useId, useMemo } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import { useId, useMemo } from 'react'
+import type { MessageKey } from '../i18n/index.ts'
 import { useT } from '../i18n/index.ts'
 import { FieldLabelContext } from './fieldLabel.ts'
 import styles from './items.module.css'
@@ -77,11 +79,11 @@ export interface ListItemProps extends BaseProps {
    */
   readonly onClick?: (event: MouseEvent<HTMLElement>) => void
   /**
-   * Row density: `comfortable` suits conversations and members; `compact` suits files and tree-like entries.
-   * @zh 行高密度：comfortable 适合会话、成员；compact 适合文件、树状条目。
-   * @default 'comfortable'
+   * Compact row height, for dense lists such as files and tree-like entries.
+   * @zh 紧凑行高，适合文件、树状条目等密集列表。
+   * @default false
    */
-  readonly density?: 'comfortable' | 'compact'
+  readonly dense?: boolean
 }
 
 /**
@@ -128,7 +130,7 @@ export function ListItem(props: ListItemProps) {
       {...rootProps}
       role={props.role}
       className={styles.item}
-      data-density={props.density ?? 'comfortable'}
+      data-dense={props.dense || undefined}
       data-selected={props.selected || props.current || undefined}
       data-interactive={interactive || undefined}
       data-vl-state={interactive ? '' : undefined}
@@ -215,13 +217,22 @@ export function CountBadge(props: CountBadgeProps) {
  */
 export interface StatusDotProps extends BaseProps {
   /**
-   * Tone: `success` for normal, `warning` for attention, `danger` for errors, `neutral` for inactive, `accent` for
-   * reminders. The caller maps business meanings (online, running, disabled, and so on) to tones and describes
-   * them with `aria-label`.
-   * @zh 色调：success 正常、warning 注意、danger 异常、neutral 未激活、accent 提醒。
+   * Tone: `success` for normal, `warning` for attention, `danger` for errors, `info` for informational states,
+   * `neutral` for inactive, `accent` for reminders. The caller maps business meanings (online, running, disabled,
+   * and so on) to tones and describes them with `aria-label`.
+   * @zh 色调：success 正常、warning 注意、danger 异常、info 信息、neutral 未激活、accent 提醒。
    * 业务含义（在线、运行中、已停用……）由调用方映射到色调，并通过 `aria-label` 说明。
    */
-  readonly tone: 'success' | 'warning' | 'danger' | 'neutral' | 'accent'
+  readonly tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'accent'
+}
+
+const STATUS_DOT_MESSAGE: Record<StatusDotProps['tone'], MessageKey> = {
+  success: 'statusDot.success',
+  warning: 'statusDot.warning',
+  danger: 'statusDot.danger',
+  info: 'statusDot.info',
+  neutral: 'statusDot.neutral',
+  accent: 'statusDot.accent',
 }
 
 /**
@@ -239,7 +250,7 @@ export function StatusDot(props: StatusDotProps) {
     <span
       {...base(props)}
       role="img"
-      aria-label={props['aria-label'] ?? t(`statusDot.${props.tone}`)}
+      aria-label={props['aria-label'] ?? t(STATUS_DOT_MESSAGE[props.tone])}
       className={styles.statusDot}
       data-tone={props.tone}
     />

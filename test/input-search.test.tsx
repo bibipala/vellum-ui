@@ -80,4 +80,15 @@ describe('Input.Search（v3：框内搜索图标，不附着按钮）', () => {
     call('onPressEnter', enter('林晓'))
     expect(onSearch).not.toHaveBeenCalled()
   })
+
+  it('支持自定义 prefix（非 loading 时替换默认搜索图标，null 隐藏；loading 时仍显示加载指示）', () => {
+    renderToStaticMarkup(<Input.Search prefix={<span data-custom="filter">#</span>} />)
+    expect(renderToStaticMarkup(last().prefix as ReactElement)).toContain('data-custom="filter"')
+
+    renderToStaticMarkup(<Input.Search prefix={null} />)
+    expect(last().prefix).toBeNull()
+
+    renderToStaticMarkup(<Input.Search loading prefix={<span data-custom="filter">#</span>} />)
+    expect(renderToStaticMarkup(last().prefix as ReactElement)).toContain('lucide-loader-circle')
+  })
 })

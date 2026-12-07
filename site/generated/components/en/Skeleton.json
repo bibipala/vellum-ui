@@ -52,6 +52,13 @@
       "description": "Shows the placeholder immediately, without the 200 ms delayed appearance. Only use it when the skeleton is\ncontrolled by useDelayedPending and mounted only while that is true, so the delay is not applied twice.",
       "default": null,
       "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`.",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

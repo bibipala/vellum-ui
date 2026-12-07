@@ -60,18 +60,24 @@ export function Variants() {
 | `picker` | `'date' \| 'month' \| 'year'` | What is picked: a `date` (the default), a `month` or a `year`. The value is `2026-11-06`, `2026-11` or `2026`. | `'date'` | No |
 | `showTime` | `boolean` | Also picks a time; the value becomes an ISO date-time with the local offset, such as `2026-11-06T14:30:00+08:00`. | — | No |
 | `disabledDate` | `(date: string) => boolean` | Days that cannot be picked, such as dates in the past. Receives the date as `YYYY-MM-DD`. | — | No |
-| `format` | `string` | Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). It does not change the format of the value. | — | No |
+| `minDate` | `string` | Earliest selectable date as an ISO string, such as `2026-01-01`. | — | No |
+| `maxDate` | `string` | Latest selectable date as an ISO string, such as `2026-12-31`. | — | No |
+| `format` | `string` | Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). On DatePicker it does not change the value format; on TimePicker, omitting seconds from the format also omits seconds from the value (`HH:mm` instead of `HH:mm:ss`). | — | No |
 | `allowClear` | `boolean` | Shows a clear button while there is a value. | `true` | No |
 | `disabled` | `boolean` | Disables the field. | — | No |
 | `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless`. | `'filled'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
 | `block` | `boolean` | Fills the width of the container. | — | No |
+| `open` | `boolean` | The popup panel is open (controlled). | — | No |
+| `defaultOpen` | `boolean` | The popup panel is open initially. | — | No |
+| `onOpenChange` | `(open: boolean) => void` | Called when the popup panel opens or closes. | — | No |
+| `ref` | `Ref<SelectRef>` | Handle of the picker. | — | No |
 | `id` | `string` | Id of the input element, so that a `<label for>` can point to it (Form.Item sets it). | — | No |
 | `aria-label` | `string` | Accessible name, when there is no visible label. | — | No |
 | `aria-labelledby` | `string` | Id of the element that labels the input. | — | No |
 | `aria-describedby` | `string` | Id of the element that describes the input, such as a hint. | — | No |
-| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the input of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the two inputs of a range picker. | — | No |
 | `autoFocus` | `boolean` | Focuses the input when it mounts. | — | No |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input gets the focus. | — | No |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input loses the focus. | — | No |
@@ -96,21 +102,41 @@ Picks a date range in one field with a start and an end. The value is a pair of 
 | `picker` | `'date' \| 'month' \| 'year'` | What is picked: a `date` (the default), a `month` or a `year`. The value is `2026-11-06`, `2026-11` or `2026`. | `'date'` | No |
 | `showTime` | `boolean` | Also picks a time; the value becomes an ISO date-time with the local offset, such as `2026-11-06T14:30:00+08:00`. | — | No |
 | `disabledDate` | `(date: string) => boolean` | Days that cannot be picked, such as dates in the past. Receives the date as `YYYY-MM-DD`. | — | No |
-| `format` | `string` | Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). It does not change the format of the value. | — | No |
+| `minDate` | `string` | Earliest selectable date as an ISO string, such as `2026-01-01`. | — | No |
+| `maxDate` | `string` | Latest selectable date as an ISO string, such as `2026-12-31`. | — | No |
+| `format` | `string` | Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). On DatePicker it does not change the value format; on TimePicker, omitting seconds from the format also omits seconds from the value (`HH:mm` instead of `HH:mm:ss`). | — | No |
 | `allowClear` | `boolean` | Shows a clear button while there is a value. | `true` | No |
 | `disabled` | `boolean` | Disables the field. | — | No |
 | `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless`. | `'filled'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
 | `block` | `boolean` | Fills the width of the container. | — | No |
+| `open` | `boolean` | The popup panel is open (controlled). | — | No |
+| `defaultOpen` | `boolean` | The popup panel is open initially. | — | No |
+| `onOpenChange` | `(open: boolean) => void` | Called when the popup panel opens or closes. | — | No |
+| `ref` | `Ref<SelectRef>` | Handle of the picker. | — | No |
 | `id` | `string` | Id of the input element, so that a `<label for>` can point to it (Form.Item sets it). | — | No |
 | `aria-label` | `string` | Accessible name, when there is no visible label. | — | No |
 | `aria-labelledby` | `string` | Id of the element that labels the input. | — | No |
 | `aria-describedby` | `string` | Id of the element that describes the input, such as a hint. | — | No |
-| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the input of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the two inputs of a range picker. | — | No |
 | `autoFocus` | `boolean` | Focuses the input when it mounts. | — | No |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input gets the focus. | — | No |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input loses the focus. | — | No |
 | `onKeyDown` | `(event: KeyboardEvent<HTMLElement>) => void` | Called on key presses in the input. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
+
+## Types
+
+Types of this library used above. Import them with `import type { … } from 'vellum-ui'`.
+
+### SelectRef
+
+Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,
+TimePicker): focus and blur.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | Focuses the input. | — | Yes |
+| `blur` | `() => void` | Removes the focus. | — | Yes |

@@ -291,6 +291,7 @@ export function Conversation() {
 | `maxFiles` | `number` | Maximum number of attached files. | — | No |
 | `onReject` | `(file: File, reason: PromptInputRejectReason) => void` | Called for each file that was not attached, with the reason. | — | No |
 | `actions` | `ReactNode` | Your own controls in the bottom bar, before the send button, such as a model picker. | — | No |
+| `ref` | `Ref<PromptInputHandle>` | Handle to focus or blur the text field imperatively. | — | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 
@@ -317,3 +318,12 @@ Why a file was not attached: `type` does not match `accept`, `size` exceeds `max
 ```ts
 type PromptInputRejectReason = 'type' | 'size' | 'count'
 ```
+
+### PromptInputHandle
+
+Controls a PromptInput through `ref`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | Moves keyboard focus to the text field. | — | Yes |
+| `blur` | `() => void` | Removes focus from the text field. | — | Yes |

@@ -75,10 +75,10 @@
       "required": false
     },
     {
-      "name": "density",
-      "type": "'comfortable' | 'compact'",
-      "description": "行高密度：comfortable 适合会话、成员；compact 适合文件、树状条目。",
-      "default": "'comfortable'",
+      "name": "dense",
+      "type": "boolean",
+      "description": "紧凑行高，适合文件、树状条目等密集列表。",
+      "default": "false",
       "required": false
     }
   ],
@@ -97,7 +97,7 @@
     {
       "name": "CompactWithActions",
       "title": "紧凑行与悬停操作",
-      "description": "文件列表：紧凑密度，操作只在悬停时出现。",
+      "description": "文件列表：`dense` 减小行高，操作只在悬停时出现。",
       "section": "变体"
     },
     {

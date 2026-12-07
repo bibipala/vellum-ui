@@ -1,4 +1,4 @@
-import { Divider, Stack, Text } from 'vellum-ui'
+import { Divider, Inline, LinkButton, Stack, Text } from 'vellum-ui'
 
 /**
  * Basic usage
@@ -25,4 +25,23 @@ export function Basic() {
  */
 export function WithText() {
   return <Divider plain>November 4</Divider>
+}
+
+/**
+ * Vertical divider
+ * `orientation="vertical"` separates inline actions or metadata.
+ * @zh 垂直分隔线
+ * `orientation="vertical"` 用于分隔行内操作或元信息。
+ * @section Variants
+ */
+export function Vertical() {
+  return (
+    <Inline gap={0}>
+      <LinkButton>Edit</LinkButton>
+      <Divider orientation="vertical" />
+      <LinkButton>Duplicate</LinkButton>
+      <Divider orientation="vertical" />
+      <LinkButton tone="danger">Remove</LinkButton>
+    </Inline>
+  )
 }

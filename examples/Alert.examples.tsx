@@ -1,4 +1,4 @@
-import { Alert, Stack } from 'vellum-ui'
+import { Alert, Button, Stack } from 'vellum-ui'
 
 /**
  * Basic usage
@@ -31,6 +31,7 @@ export function WithDescription() {
       showIcon
       title="Connection failed"
       description="Cannot reach the server. Check your network connection and whether your account is still valid."
+      action={<Button size="sm">Retry</Button>}
     />
   )
 }

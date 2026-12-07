@@ -5,16 +5,9 @@
   "signature": null,
   "props": [
     {
-      "name": "name",
-      "type": "IconName",
-      "description": "Icon name, see `iconNames` (only registered icons can be used). Give `name` or `icon`; with neither, Icon\nrenders an empty space of the same size.",
-      "default": null,
-      "required": false
-    },
-    {
       "name": "icon",
-      "type": "IconComponent",
-      "description": "Icon component instead of a name, such as Lucide's `Plus`; it takes precedence over `name`. Any Lucide icon\nworks, not only the registered ones.",
+      "type": "IconName | IconComponent",
+      "description": "Icon to render: a registered name (`iconNames`) or an icon component such as Lucide's `Plus`. When omitted,\nIcon renders an empty space of the same size.",
       "default": null,
       "required": false
     },
@@ -34,7 +27,7 @@
     },
     {
       "name": "tone",
-      "type": "'inherit' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'success' | 'warning'",
+      "type": "'inherit' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'success' | 'warning' | 'info'",
       "description": "Color: `inherit` follows the text color (default); the others are semantic colors. State colors such as hover\nand selected are controlled by the surrounding element.",
       "default": "'inherit'",
       "required": false
@@ -43,6 +36,13 @@
       "name": "label",
       "type": "string",
       "description": "Text label for meaningful icons; omit it for purely decorative icons (hidden from screen readers).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid` on the `<svg>`.",
       "default": null,
       "required": false
     }
@@ -59,14 +59,6 @@
       "definition": null,
       "fields": [],
       "values": [
-        "\"search\"",
-        "\"link\"",
-        "\"at\"",
-        "\"sort\"",
-        "\"filter\"",
-        "\"user\"",
-        "\"sparkles\"",
-        "\"file-text\"",
         "\"activity\"",
         "\"aperture\"",
         "\"archive\"",
@@ -74,6 +66,8 @@
         "\"arrow-down\"",
         "\"arrow-right\"",
         "\"arrow-up\"",
+        "\"sort\"",
+        "\"at\"",
         "\"ban\"",
         "\"banknote\"",
         "\"bell\"",
@@ -115,6 +109,8 @@
         "\"file-video\"",
         "\"eye\"",
         "\"eye-off\"",
+        "\"file-text\"",
+        "\"filter\"",
         "\"folder\"",
         "\"grip\"",
         "\"folder-open\"",
@@ -135,6 +131,7 @@
         "\"maximize\"",
         "\"dashboard\"",
         "\"grid\"",
+        "\"link\"",
         "\"list\"",
         "\"loader\"",
         "\"lock\"",
@@ -161,11 +158,13 @@
         "\"reply\"",
         "\"rotate-ccw\"",
         "\"scan-search\"",
+        "\"search\"",
         "\"send\"",
         "\"settings\"",
         "\"share\"",
         "\"shield\"",
         "\"smile\"",
+        "\"sparkles\"",
         "\"compose\"",
         "\"star\"",
         "\"stop\"",
@@ -176,6 +175,7 @@
         "\"truck\"",
         "\"undo\"",
         "\"upload\"",
+        "\"user\"",
         "\"user-minus\"",
         "\"user-plus\"",
         "\"users\"",
@@ -242,6 +242,13 @@
           "description": "`img` for a meaningful icon.",
           "default": null,
           "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "description": "Test id forwarded to the rendered `<svg>`.",
+          "default": null,
+          "required": false
         }
       ],
       "values": []
@@ -251,7 +258,7 @@
     {
       "name": "Basic",
       "title": "Basic usage",
-      "description": "Referenced by name; the color follows the text color.",
+      "description": "Referenced by name with `icon`; the color follows the text color or a semantic `tone`.",
       "section": "Basic usage"
     }
   ],

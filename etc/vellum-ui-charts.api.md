@@ -6,7 +6,7 @@
 
 import type { AriaRole } from 'react';
 import { JSX } from 'react';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 // @public
 export function AreaChart<T extends object>(props: AreaChartProps<T>): JSX.Element;
@@ -47,14 +47,22 @@ type ChartColorSlot = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 // @public
 export interface ChartCommonProps extends Pick<BaseProps, 'testId'> {
     readonly actions?: ReactNode;
+    readonly defaultHiddenKeys?: readonly string[];
+    readonly defaultView?: 'chart' | 'table';
     readonly description?: string;
     readonly emptyDescription?: ReactNode;
     readonly error?: ReactNode;
     readonly height?: number;
+    readonly hiddenKeys?: readonly string[];
     readonly loading?: boolean;
+    readonly onHiddenKeysChange?: (keys: readonly string[]) => void;
     readonly onRetry?: () => void;
+    readonly onSelect?: (info: ChartSelectInfo) => void;
+    readonly onViewChange?: (view: 'chart' | 'table') => void;
     readonly plain?: boolean;
+    readonly renderer?: ChartRenderer;
     readonly title?: string;
+    readonly view?: 'chart' | 'table';
 }
 
 // @public
@@ -65,9 +73,7 @@ export interface ChartContainerProps extends ChartCommonProps {
     readonly children?: ReactNode;
     readonly empty?: boolean;
     readonly getTable?: () => ChartTableData;
-    readonly hiddenKeys?: readonly string[];
     readonly legend?: readonly ChartLegendItem[];
-    readonly onHiddenKeysChange?: (keys: readonly string[]) => void;
 }
 
 // @public
@@ -76,6 +82,19 @@ export interface ChartLegendItem {
     readonly key: string;
     readonly marker?: 'line' | 'dot' | 'square';
     readonly name: string;
+}
+
+// @public
+export type ChartRenderer = 'svg' | 'canvas';
+
+// @public
+export interface ChartSelectInfo {
+    readonly index: number;
+    readonly label?: string;
+    readonly seriesKey?: string;
+    readonly value?: number;
+    readonly x?: ChartXValue;
+    readonly y?: number;
 }
 
 // @public

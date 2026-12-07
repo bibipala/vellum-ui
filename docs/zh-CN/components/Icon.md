@@ -4,7 +4,7 @@
 
 # Icon
 
-线性图标（Lucide），线宽统一，按名称（`name="plus"`）或图标组件（`icon={Plus}`）指定。
+线性图标（Lucide），线宽统一，按名称（`icon="plus"`）或图标组件（`icon={Plus}`）指定。
 
 名称只包括登记过的图标（`iconNames`）。图标组件可以是任何 Lucide 图标，也可以是接受 `IconComponentProps` 的自定义
 SVG 组件，按同样的尺寸、线宽与 `tone` 绘制。
@@ -19,7 +19,7 @@ import { Icon } from 'vellum-ui'
 
 ## 基本用法
 
-按名称引用；颜色继承文字颜色。
+用 `icon` 按名称引用；颜色默认继承文字颜色，也可指定语义 `tone`。
 
 ```tsx
 import { Icon, Inline } from 'vellum-ui'
@@ -27,10 +27,11 @@ import { Icon, Inline } from 'vellum-ui'
 export function Basic() {
   return (
     <Inline gap={3}>
-      <Icon name="folder" />
-      <Icon name="messages" />
-      <Icon name="users" size={20} />
-      <Icon name="alert" label="Warning" />
+      <Icon icon="folder" />
+      <Icon icon="messages" />
+      <Icon icon="users" size={20} />
+      <Icon icon="info" tone="info" label="Info" />
+      <Icon icon="alert" tone="warning" label="Warning" />
     </Inline>
   )
 }
@@ -40,12 +41,12 @@ export function Basic() {
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `name` | `IconName` | 图标名称，见 `iconNames`（只能使用登记过的图标）。`name` 与 `icon` 给一个；都不给时留出同样大小的空位。 | — | 否 |
-| `icon` | `IconComponent` | 用图标组件代替名称，如 Lucide 的 `Plus`；同时给了 `name` 时以它为准。任何 Lucide 图标都可以，不限于登记过的。 | — | 否 |
+| `icon` | `IconName \| IconComponent` | 要显示的图标：登记过的图标名（`iconNames`），或 Lucide 的 `Plus` 这样的图标组件。省略时留出同样大小的空位。 | — | 否 |
 | `size` | `number` | 像素尺寸，默认 16。 | `16` | 否 |
 | `strokeWidth` | `number` | 线宽，默认 1.75（细而清晰）。 | `1.75` | 否 |
-| `tone` | `'inherit' \| 'secondary' \| 'tertiary' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | 颜色：inherit 跟随文字颜色（默认）；其余为语义色。悬停、选中等状态色由外层元素控制。 | `'inherit'` | 否 |
+| `tone` | `'inherit' \| 'secondary' \| 'tertiary' \| 'accent' \| 'danger' \| 'success' \| 'warning' \| 'info'` | 颜色：inherit 跟随文字颜色（默认）；其余为语义色。悬停、选中等状态色由外层元素控制。 | `'inherit'` | 否 |
 | `label` | `string` | 有含义的图标需要文字说明；纯装饰图标省略（对读屏隐藏）。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `<svg>` 的 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 
@@ -58,7 +59,7 @@ export function Basic() {
 已登记的图标名称。只能使用这里列出的图标；它们是 Lucide 图标，名称更短（`trash` 即 Lucide 的 `Trash2`，
 `more` 即 `Ellipsis`）。运行时的全部名称见 `iconNames`。接受图标的属性也可以传图标组件代替名称（见 IconComponent）。
 
-取值: `"search"`, `"link"`, `"at"`, `"sort"`, `"filter"`, `"user"`, `"sparkles"`, `"file-text"`, `"activity"`, `"aperture"`, `"archive"`, `"arrow-left"`, `"arrow-down"`, `"arrow-right"`, `"arrow-up"`, `"ban"`, `"banknote"`, `"bell"`, `"bell-off"`, `"book"`, `"bot"`, `"braces"`, `"brain"`, `"briefcase"`, `"building"`, `"calendar"`, `"chart"`, `"check"`, `"chevron-down"`, `"chevron-left"`, `"chevron-right"`, `"alert"`, `"check-circle"`, `"circle-dashed"`, `"x-circle"`, `"approval"`, `"clock"`, `"code"`, `"columns"`, `"command"`, `"contact"`, `"copy"`, `"enter"`, `"crown"`, `"database"`, `"download"`, `"more"`, `"external-link"`, `"file"`, `"file-archive"`, `"file-audio"`, `"file-code"`, `"file-image"`, `"file-video"`, `"eye"`, `"eye-off"`, `"folder"`, `"grip"`, `"folder-open"`, `"project"`, `"handshake"`, `"hard-drive"`, `"hash"`, `"home"`, `"hourglass"`, `"image"`, `"images"`, `"inbox"`, `"info"`, `"kanban"`, `"key"`, `"finance"`, `"layers"`, `"maximize"`, `"dashboard"`, `"grid"`, `"list"`, `"loader"`, `"lock"`, `"logout"`, `"message"`, `"messages"`, `"monitor"`, `"move"`, `"moon"`, `"org"`, `"package"`, `"rows"`, `"palette"`, `"sidebar"`, `"attach"`, `"edit"`, `"pin"`, `"pin-start"`, `"pin-end"`, `"plus"`, `"power"`, `"receipt"`, `"refresh"`, `"reply"`, `"rotate-ccw"`, `"scan-search"`, `"send"`, `"settings"`, `"share"`, `"shield"`, `"smile"`, `"compose"`, `"star"`, `"stop"`, `"sun"`, `"thumbs-down"`, `"thumbs-up"`, `"trash"`, `"truck"`, `"undo"`, `"upload"`, `"user-minus"`, `"user-plus"`, `"users"`, `"wallet"`, `"webhook"`, `"close"`, `"zap"`, `"zoom-in"`, `"zoom-out"`
+取值: `"activity"`, `"aperture"`, `"archive"`, `"arrow-left"`, `"arrow-down"`, `"arrow-right"`, `"arrow-up"`, `"sort"`, `"at"`, `"ban"`, `"banknote"`, `"bell"`, `"bell-off"`, `"book"`, `"bot"`, `"braces"`, `"brain"`, `"briefcase"`, `"building"`, `"calendar"`, `"chart"`, `"check"`, `"chevron-down"`, `"chevron-left"`, `"chevron-right"`, `"alert"`, `"check-circle"`, `"circle-dashed"`, `"x-circle"`, `"approval"`, `"clock"`, `"code"`, `"columns"`, `"command"`, `"contact"`, `"copy"`, `"enter"`, `"crown"`, `"database"`, `"download"`, `"more"`, `"external-link"`, `"file"`, `"file-archive"`, `"file-audio"`, `"file-code"`, `"file-image"`, `"file-video"`, `"eye"`, `"eye-off"`, `"file-text"`, `"filter"`, `"folder"`, `"grip"`, `"folder-open"`, `"project"`, `"handshake"`, `"hard-drive"`, `"hash"`, `"home"`, `"hourglass"`, `"image"`, `"images"`, `"inbox"`, `"info"`, `"kanban"`, `"key"`, `"finance"`, `"layers"`, `"maximize"`, `"dashboard"`, `"grid"`, `"link"`, `"list"`, `"loader"`, `"lock"`, `"logout"`, `"message"`, `"messages"`, `"monitor"`, `"move"`, `"moon"`, `"org"`, `"package"`, `"rows"`, `"palette"`, `"sidebar"`, `"attach"`, `"edit"`, `"pin"`, `"pin-start"`, `"pin-end"`, `"plus"`, `"power"`, `"receipt"`, `"refresh"`, `"reply"`, `"rotate-ccw"`, `"scan-search"`, `"search"`, `"send"`, `"settings"`, `"share"`, `"shield"`, `"smile"`, `"sparkles"`, `"compose"`, `"star"`, `"stop"`, `"sun"`, `"thumbs-down"`, `"thumbs-up"`, `"trash"`, `"truck"`, `"undo"`, `"upload"`, `"user"`, `"user-minus"`, `"user-plus"`, `"users"`, `"wallet"`, `"webhook"`, `"close"`, `"zap"`, `"zoom-in"`, `"zoom-out"`
 
 ### IconComponent
 
@@ -82,3 +83,4 @@ Icon 传给图标组件的属性。Lucide 图标（`import { Plus } from 'lucide
 | `aria-hidden` | `boolean` | 纯装饰的图标为 `true`（对读屏隐藏）。 | — | 否 |
 | `aria-label` | `string` | 有含义的图标的读屏名称。 | — | 否 |
 | `role` | `string` | 有含义的图标为 `img`。 | — | 否 |
+| `data-testid` | `string` | 传递给渲染出的 `<svg>` 的测试定位属性。 | — | 否 |

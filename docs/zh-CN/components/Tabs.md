@@ -7,7 +7,7 @@
 标签页：在同一区域内切换几组平级内容，选中下划线在标签之间滑动。标签用 `items` 给出。选中的标签可以是非受控的（`defaultActiveKey`），也可以是受控的（`activeKey` 配合 `onChange(key)`）。
 
 **交互**：选中下划线沿弹簧在标签之间滑动，新内容淡入、旧内容淡出；选中项只变色、不加粗，标签宽度不变；`Tab`
-聚焦到当前标签，`←` / `→` 在标签之间移动焦点，`Enter` / `Space` 切换。
+聚焦到当前标签，`←` / `→` 在未禁用的标签之间移动焦点（跳过 `disabled` 项），`Enter` / `Space` 切换。
 
 **分类**：基础　**常见用途**：详情页的分组（基本信息 / 关联记录）、设置页的分类
 
@@ -76,10 +76,13 @@ export function Controlled() {
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `items` | `readonly TabsItem[]` | 各个标签：`key`、`label` 与内容 `children`。 | — | 是 |
+| `items` | `readonly TabsItem[]` | 各个标签：`key`、`label`、可选的 `icon` 与 `disabled`，以及内容 `children`。 | — | 是 |
 | `activeKey` | `string` | 选中的标签的 key（受控）：标签页显示它，切换时只调用 `onChange`，要在那里更新它。选中的标签保存在别处（如 URL 中）时使用。名称与 `defaultActiveKey` 成对。 | — | 否 |
-| `defaultActiveKey` | `string` | 最初选中的标签的 key（非受控），默认为第一个标签。 | — | 否 |
+| `defaultActiveKey` | `string` | 最初选中的标签的 key（非受控），默认为第一个未禁用的标签。 | — | 否 |
 | `onChange` | `(key: string) => void` | 切换标签时调用，参数是新选中的标签的 key。 | — | 否 |
+| `extra` | `ReactNode` | 显示在标签栏末尾的附加内容，如操作按钮。 | — | 否 |
+| `destroyOnHidden` | `boolean` | 离开动画结束后卸载隐藏的标签面板，而不是保留在 DOM 中。默认（`false`）保留已访问面板的挂载状态以便切回时保留内部状态。 | `false` | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 
@@ -95,4 +98,37 @@ Tabs 的一个标签。
 | --- | --- | --- | --- | --- |
 | `key` | `string` | 唯一键，传给 `onChange`。 | — | 是 |
 | `label` | `ReactNode` | 标签的文字。 | — | 是 |
+| `icon` | `IconName \| IconComponent` | 标签文字前的图标：图标名，或 Lucide 的 `Settings` 这样的图标组件。 | — | 否 |
+| `disabled` | `boolean` | 禁用：显示但不能选择，方向键也会跳过它。 | — | 否 |
 | `children` | `ReactNode` | 选中这个标签时显示的内容。 | — | 否 |
+
+### IconName
+
+已登记的图标名称。只能使用这里列出的图标；它们是 Lucide 图标，名称更短（`trash` 即 Lucide 的 `Trash2`，
+`more` 即 `Ellipsis`）。运行时的全部名称见 `iconNames`。接受图标的属性也可以传图标组件代替名称（见 IconComponent）。
+
+共 126 个取值，列在 [Icon](Icon.md#类型) 页中。
+
+### IconComponent
+
+图标组件，如 Lucide 的 `Plus`（`import { Plus } from 'lucide-react'`），可以用在所有接受图标名的地方：
+`<Button icon={Plus}>`、`<Icon icon={Plus} />`、菜单项等。名称（`icon="plus"`）写起来方便，也能写在菜单配置等数据里，但只包括登记过的图标（`iconNames`）；图标组件可以是任何 Lucide 图标，也可以是自己画的 SVG。两者按同样的尺寸、线宽与
+`tone` 绘制。
+
+```ts
+type IconComponent = ComponentType<IconComponentProps>
+```
+
+### IconComponentProps
+
+Icon 传给图标组件的属性。Lucide 图标（`import { Plus } from 'lucide-react'`）都接受这些属性；其他图标库的组件、或者自己画的 SVG 组件，只要接受这些属性（或把它们传给自己的 `<svg>`）也可以使用。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `size` | `number` | 宽高（像素）。 | — | 否 |
+| `strokeWidth` | `number` | 线宽，单位是 24 × 24 视图框中的单位，已按 `size` 换算：无论图标多大，屏幕上的线宽默认都是 1.75 像素。 | — | 否 |
+| `color` | `string` | 描线颜色：`currentColor`（文字颜色）或语义色变量，如 `var(--vl-color-danger)`。 | — | 否 |
+| `aria-hidden` | `boolean` | 纯装饰的图标为 `true`（对读屏隐藏）。 | — | 否 |
+| `aria-label` | `string` | 有含义的图标的读屏名称。 | — | 否 |
+| `role` | `string` | 有含义的图标为 `img`。 | — | 否 |
+| `data-testid` | `string` | 传递给渲染出的 `<svg>` 的测试定位属性。 | — | 否 |

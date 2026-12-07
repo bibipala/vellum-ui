@@ -6,8 +6,8 @@
   "props": [
     {
       "name": "tone",
-      "type": "'success' | 'warning' | 'danger' | 'neutral' | 'accent'",
-      "description": "Tone: `success` for normal, `warning` for attention, `danger` for errors, `neutral` for inactive, `accent` for\nreminders. The caller maps business meanings (online, running, disabled, and so on) to tones and describes\nthem with `aria-label`.",
+      "type": "'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'accent'",
+      "description": "Tone: `success` for normal, `warning` for attention, `danger` for errors, `info` for informational states,\n`neutral` for inactive, `accent` for reminders. The caller maps business meanings (online, running, disabled,\nand so on) to tones and describes them with `aria-label`.",
       "default": null,
       "required": true
     }

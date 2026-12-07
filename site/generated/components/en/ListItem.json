@@ -75,10 +75,10 @@
       "required": false
     },
     {
-      "name": "density",
-      "type": "'comfortable' | 'compact'",
-      "description": "Row density: `comfortable` suits conversations and members; `compact` suits files and tree-like entries.",
-      "default": "'comfortable'",
+      "name": "dense",
+      "type": "boolean",
+      "description": "Compact row height, for dense lists such as files and tree-like entries.",
+      "default": "false",
       "required": false
     }
   ],
@@ -96,8 +96,8 @@
     },
     {
       "name": "CompactWithActions",
-      "title": "Compact row with actions on hover",
-      "description": "A file list: compact density, and the actions appear only on hover.",
+      "title": "Dense row with actions on hover",
+      "description": "A file list: `dense` reduces the row height, and the actions appear only on hover.",
       "section": "Variants"
     },
     {

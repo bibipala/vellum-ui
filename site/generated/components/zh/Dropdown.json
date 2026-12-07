@@ -7,7 +7,7 @@
     {
       "name": "menu",
       "type": "DropdownMenu",
-      "description": "菜单：`items`、`onClick` 与 `selectedKeys`。",
+      "description": "菜单：`items`、`onClick` / `onSelect` 与 `selectedKeys`。",
       "default": null,
       "required": true
     },
@@ -33,9 +33,23 @@
       "required": false
     },
     {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "菜单最初是否打开（非受控）。",
+      "default": "false",
+      "required": false
+    },
+    {
       "name": "onOpenChange",
       "type": "(open: boolean) => void",
       "description": "菜单打开或关闭时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为菜单弹层的 `data-testid`。",
       "default": null,
       "required": false
     },
@@ -69,6 +83,13 @@
           "name": "onClick",
           "type": "(info: { readonly key: string }) => void",
           "description": "选择菜单项时调用，参数中是该项的 key；之后菜单关闭。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "onSelect",
+          "type": "(key: string) => void",
+          "description": "选择菜单项时调用，参数是该项的 key（与 ContextMenu 一致）；之后菜单关闭。",
           "default": null,
           "required": false
         },
@@ -137,6 +158,13 @@
           "description": "显示在菜单项末尾的快捷键提示（用 Kbd 显示），如 `'mod+c'`。只是提示：快捷键本身用 useHotkeys 注册。",
           "default": null,
           "required": false
+        },
+        {
+          "name": "onClick",
+          "type": "() => void",
+          "description": "选择这一项时调用。",
+          "default": null,
+          "required": false
         }
       ],
       "values": []
@@ -171,14 +199,6 @@
       "definition": null,
       "fields": [],
       "values": [
-        "\"search\"",
-        "\"link\"",
-        "\"at\"",
-        "\"sort\"",
-        "\"filter\"",
-        "\"user\"",
-        "\"sparkles\"",
-        "\"file-text\"",
         "\"activity\"",
         "\"aperture\"",
         "\"archive\"",
@@ -186,6 +206,8 @@
         "\"arrow-down\"",
         "\"arrow-right\"",
         "\"arrow-up\"",
+        "\"sort\"",
+        "\"at\"",
         "\"ban\"",
         "\"banknote\"",
         "\"bell\"",
@@ -227,6 +249,8 @@
         "\"file-video\"",
         "\"eye\"",
         "\"eye-off\"",
+        "\"file-text\"",
+        "\"filter\"",
         "\"folder\"",
         "\"grip\"",
         "\"folder-open\"",
@@ -247,6 +271,7 @@
         "\"maximize\"",
         "\"dashboard\"",
         "\"grid\"",
+        "\"link\"",
         "\"list\"",
         "\"loader\"",
         "\"lock\"",
@@ -273,11 +298,13 @@
         "\"reply\"",
         "\"rotate-ccw\"",
         "\"scan-search\"",
+        "\"search\"",
         "\"send\"",
         "\"settings\"",
         "\"share\"",
         "\"shield\"",
         "\"smile\"",
+        "\"sparkles\"",
         "\"compose\"",
         "\"star\"",
         "\"stop\"",
@@ -288,6 +315,7 @@
         "\"truck\"",
         "\"undo\"",
         "\"upload\"",
+        "\"user\"",
         "\"user-minus\"",
         "\"user-plus\"",
         "\"users\"",
@@ -352,6 +380,13 @@
           "name": "role",
           "type": "string",
           "description": "有含义的图标为 `img`。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "description": "传递给渲染出的 `<svg>` 的测试定位属性。",
           "default": null,
           "required": false
         }

@@ -7,9 +7,14 @@
  * - 链接走协议白名单与 rel（safe-url.ts）；不自动加载远程网站图标（同样可以把数据带出去），图标只能由使用方传入。
  */
 import { ChevronRight, Link } from 'lucide-react'
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
+import { isValidElement, useEffect, useId, useState } from 'react'
 import { useT } from '../../i18n/index.ts'
+import type { IconComponent } from '../glyph.tsx'
 import { Glyph } from '../glyph.tsx'
+import { AnyIcon } from '../Icon.tsx'
+import type { IconName } from '../iconNames.ts'
+import { isIconName } from '../iconNames.ts'
 import type { BaseProps } from '../layout.tsx'
 import { Popover } from '../overlays.tsx'
 import hidden from '../visually-hidden.module.css'
@@ -44,11 +49,13 @@ export interface SourceItem {
    */
   readonly description?: string
   /**
-   * An icon for the site, provided by the application (such as an image from its own server). Remote site icons
-   * are never loaded automatically.
-   * @zh 站点图标，由使用方提供（如自己服务器上的图片）。不会自动加载远程网站的图标。
+   * An icon for the site: a registered icon name, an icon component such as Lucide's `FileText`, or a custom node
+   * provided by the application (such as an image from its own server). Remote site icons are never loaded
+   * automatically.
+   * @zh 站点图标：已登记的图标名、Lucide 的 `FileText` 这样的图标组件，或由使用方提供的自定义节点（如自己服务器上的图片）。
+   * 不会自动加载远程网站的图标。
    */
-  readonly icon?: ReactNode
+  readonly icon?: IconName | IconComponent | ReactNode
 }
 
 /**
@@ -62,11 +69,42 @@ export interface SourcesProps extends Pick<BaseProps, 'testId'> {
    */
   readonly items: readonly SourceItem[]
   /**
-   * Shows the list expanded at first.
-   * @zh 一开始就展开列表。
+   * Whether the list is expanded (controlled). Use with `onExpandedChange`.
+   * @zh 列表是否展开（受控），与 `onExpandedChange` 配合使用。
+   */
+  readonly expanded?: boolean
+  /**
+   * Shows the list expanded at first (uncontrolled).
+   * @zh 一开始就展开列表（非受控）。
    * @default false
    */
   readonly defaultExpanded?: boolean
+  /**
+   * Called when the user toggles the list.
+   * @zh 用户切换列表展开或收起时调用。
+   */
+  readonly onExpandedChange?: (expanded: boolean) => void
+}
+
+const REACT_FORWARD_REF = Symbol.for('react.forward_ref')
+const REACT_MEMO = Symbol.for('react.memo')
+
+/** 判断是否为可作为组件渲染的图标（函数组件，或 Lucide 这类 forwardRef / memo 组件）。 */
+function isIconComponent(value: unknown): value is IconComponent {
+  if (typeof value === 'function') return true
+  if (typeof value !== 'object' || value === null || isValidElement(value)) return false
+  const tag = (value as { readonly $$typeof?: symbol }).$$typeof
+  return tag === REACT_FORWARD_REF || tag === REACT_MEMO
+}
+
+/** 来源图标：图标名或图标组件走 AnyIcon，其余当作 ReactNode 原样渲染。 */
+function SourceIcon(props: { readonly icon: IconName | IconComponent | ReactNode }) {
+  const { icon } = props
+  return (
+    <span className={styles.icon}>
+      {isIconName(icon) || isIconComponent(icon) ? <AnyIcon icon={icon} /> : icon}
+    </span>
+  )
 }
 
 /** 来源的标题：有安全地址时是链接（外部链接在新标签页打开）。 */
@@ -108,7 +146,9 @@ function SourceTitle(props: { readonly source: SourceItem; readonly className?: 
 export function Sources(props: SourcesProps) {
   const t = useT()
   const listId = useId()
-  const [expanded, setExpanded] = useState(props.defaultExpanded ?? false)
+  const isControlled = props.expanded !== undefined
+  const [innerExpanded, setInnerExpanded] = useState(props.defaultExpanded ?? false)
+  const expanded = isControlled ? props.expanded : innerExpanded
   const [opened, setOpened] = useState(expanded)
   if (expanded && !opened) setOpened(true)
   const count = props.items.length
@@ -121,7 +161,11 @@ export function Sources(props: SourcesProps) {
         data-vl-state=""
         aria-expanded={expanded}
         aria-controls={listId}
-        onClick={() => setExpanded((v) => !v)}
+        onClick={() => {
+          const next = !expanded
+          if (!isControlled) setInnerExpanded(next)
+          props.onExpandedChange?.(next)
+        }}
       >
         <Glyph icon={Link} size={14} />
         <span>{count === 1 ? t('sources.one') : t('sources.other', { count })}</span>
@@ -144,7 +188,7 @@ export function Sources(props: SourcesProps) {
                   <span className={styles.index}>{i + 1}</span>
                   <div className={styles.body}>
                     <div className={styles.line}>
-                      {item.icon && <span className={styles.icon}>{item.icon}</span>}
+                      {item.icon && <SourceIcon icon={item.icon} />}
                       <SourceTitle source={item} className={styles.title} />
                       {host && <span className={styles.host}>{host}</span>}
                     </div>
@@ -184,7 +228,7 @@ function CitationCard(props: { readonly source: SourceItem }) {
     <div className={styles.card} data-citation-card="">
       {!host && props.source.icon ? (
         <div className={styles.cardHeader}>
-          <span className={styles.icon}>{props.source.icon}</span>
+          <SourceIcon icon={props.source.icon} />
           <div className={styles.cardTitle}>{props.source.title}</div>
         </div>
       ) : (
@@ -192,7 +236,7 @@ function CitationCard(props: { readonly source: SourceItem }) {
       )}
       {host && (
         <div className={styles.cardHost}>
-          {props.source.icon && <span className={styles.icon}>{props.source.icon}</span>}
+          {props.source.icon && <SourceIcon icon={props.source.icon} />}
           {host}
         </div>
       )}

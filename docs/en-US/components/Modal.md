@@ -96,7 +96,9 @@ export function Flush() {
 | `children` | `ReactNode` | Content of the dialog, laid out with Stack / Section. It is unmounted after the dialog has closed. State owned outside the dialog survives. If `Form.useForm()` lives outside Modal, clear it with `form.resetFields()` while Form is still mounted, for example on cancellation or successful submission before closing. | — | No |
 | `onOk` | `() => void` | Called when the OK button is clicked. | — | No |
 | `onCancel` | `() => void` | Called when the user dismisses the dialog: the Cancel button, the close button, `Esc`, or a click outside the dialog (see `maskClosable`). | — | No |
+| `onOpenChange` | `(open: boolean) => void` | Called with `false` when the user dismisses the dialog (alongside `onCancel`). | — | No |
 | `okText` | `ReactNode` | Text of the OK button; the built-in text ("OK") by default. | — | No |
+| `cancelText` | `string` | Text of the Cancel button; the built-in text ("Cancel") by default. | — | No |
 | `okDisabled` | `boolean` | Disables the OK button, for example until the required fields are filled in. | — | No |
 | `okLoading` | `boolean` | Shows a loading indicator on the OK button and ignores clicks on it, while the action is running. | — | No |
 | `okTone` | `'danger'` | Semantic color of the OK button: `danger` for destructive actions such as removing or departing. | — | No |
@@ -107,5 +109,6 @@ export function Flush() {
 | `width` | `number \| string` | Width of the dialog: a number in pixels or a CSS length such as `'min(420px, 92vw)'`. | `520` | No |
 | `flush` | `boolean` | Flush content: removes the padding of the dialog, so the content lays itself out and follows the rounded corners (such as the search field and result list of a command palette). Usually combined with `title={null}`, `footer={null}` and `closable={false}`. | — | No |
 | `aria-label` | `string` | Accessible name of the dialog; needed when there is no `title`. | — | No |
+| `testId` | `string` | Test hook, rendered as `data-testid` on the dialog. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

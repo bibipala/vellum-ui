@@ -67,7 +67,7 @@ export function Tones() {
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `tone` | `'success' \| 'warning' \| 'danger' \| 'neutral' \| 'accent'` | 色调：success 正常、warning 注意、danger 异常、neutral 未激活、accent 提醒。业务含义（在线、运行中、已停用……）由调用方映射到色调，并通过 `aria-label` 说明。 | — | 是 |
+| `tone` | `'success' \| 'warning' \| 'danger' \| 'info' \| 'neutral' \| 'accent'` | 色调：success 正常、warning 注意、danger 异常、info 信息、neutral 未激活、accent 提醒。业务含义（在线、运行中、已停用……）由调用方映射到色调，并通过 `aria-label` 说明。 | — | 是 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 

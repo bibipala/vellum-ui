@@ -18,3 +18,8 @@ export const WithText: StoryObj = {
   parameters: { example: { name: 'WithText' } },
   render: () => <ex.WithText />,
 }
+export const Vertical: StoryObj = {
+  name: 'Vertical divider',
+  parameters: { example: { name: 'Vertical' } },
+  render: () => <ex.Vertical />,
+}

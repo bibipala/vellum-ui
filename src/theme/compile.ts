@@ -7,7 +7,7 @@ import type { Oklch } from '../tokens/oklch.ts'
 import { contrastRatio, formatOklch } from '../tokens/oklch.ts'
 import { primitiveColors } from '../tokens/primitive.ts'
 import type { ColorMode, SemanticColors, SemanticScale } from '../tokens/semantic.ts'
-import { defaultSpring, defaultSpringBounce, fixedGeometry } from '../tokens/semantic.ts'
+import { defaultSpring, defaultSpringBounce } from '../tokens/semantic.ts'
 import type { MotionSpring } from '../tokens/spring.ts'
 import { springEasing } from '../tokens/spring.ts'
 import { viewerStageTokens } from '../tokens/viewer-stage.ts'
@@ -80,21 +80,6 @@ export interface ThemeOverrides {
 }
 
 /**
- * A theme definition created by extendTheme: a ThemeDefinition plus overrides of compiled tokens. Accepted wherever
- * a ThemeDefinition is (ThemeProvider's `theme`, resolveTheme, extendTheme).
- * @zh extendTheme 生成的主题定义：ThemeDefinition 加上对编译后令牌的覆盖。凡是接受 ThemeDefinition 的地方都接受它
- * （ThemeProvider 的 `theme`、resolveTheme、extendTheme）。
- */
-export interface ExtendedThemeDefinition extends ThemeDefinition {
-  /**
-   * Compiled tokens to override, by name without the `--vl-` prefix: the `tokens` of all extendTheme calls, later
-   * ones winning.
-   * @zh 要覆盖的编译后令牌，键不含 `--vl-` 前缀：各次 extendTheme 的 `tokens` 合并而成，后叠加的优先。
-   */
-  readonly tokenOverrides: Readonly<Record<string, string>>
-}
-
-/**
  * A theme resolved for one color mode by resolveTheme, the input of compileTheme. `useTheme().theme` is the current
  * one.
  * @zh 由 resolveTheme 按一种明暗模式解析出的主题，是 compileTheme 的输入。`useTheme().theme` 是当前的主题。
@@ -126,31 +111,27 @@ export interface Theme {
    */
   readonly scale: SemanticScale
   /**
-   * Compiled tokens to override, by name without the `--vl-` prefix; empty for a theme that was not extended.
-   * @zh 要覆盖的编译后令牌，键不含 `--vl-` 前缀；没有经过 extendTheme 的主题为空对象。
+   * Compiled tokens to override, by name without the `--vl-` prefix; empty when the definition has no `tokens`.
+   * @zh 要覆盖的编译后令牌，键不含 `--vl-` 前缀；主题定义没有 `tokens` 时为空对象。
    */
   readonly tokenOverrides: Readonly<Record<string, string>>
 }
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
 
-const overridesOf = (def: ThemeDefinition | ExtendedThemeDefinition) =>
-  'tokenOverrides' in def ? def.tokenOverrides : {}
+const overridesOf = (def: ThemeDefinition) => def.tokens ?? {}
 
 /**
  * Resolves a theme definition for one color mode: takes its `light` or `dark` colors and keeps the scale and the
- * token overrides. `def` is a ThemeDefinition or the result of extendTheme; `mode` is `light` or `dark` (resolve a
- * `system` preference yourself first). Returns a Theme, the input of compileTheme. ThemeProvider does this itself;
- * call it to compile CSS outside React, such as at build time or in tests.
+ * token overrides. `def` is a ThemeDefinition (such as `defaultTheme` or the result of extendTheme); `mode` is
+ * `light` or `dark` (resolve a `system` preference yourself first). Returns a Theme, the input of compileTheme.
+ * ThemeProvider does this itself; call it to compile CSS outside React, such as at build time or in tests.
  * @zh 按一种明暗模式解析主题定义：取它的 `light` 或 `dark` 颜色，保留非颜色令牌与令牌覆盖。`def` 是 ThemeDefinition
- * 或 extendTheme 的结果；`mode` 是 `light` 或 `dark`（`system` 偏好要先自行解析）。返回 Theme，作为 compileTheme 的
- * 输入。ThemeProvider 会自己完成这一步；在 React 之外编译 CSS 时调用，如构建时或测试中。
+ * （如 `defaultTheme` 或 extendTheme 的结果）；`mode` 是 `light` 或 `dark`（`system` 偏好要先自行解析）。返回 Theme，
+ * 作为 compileTheme 的输入。ThemeProvider 会自己完成这一步；在 React 之外编译 CSS 时调用，如构建时或测试中。
  * @group Theme
  */
-export function resolveTheme(
-  def: ThemeDefinition | ExtendedThemeDefinition,
-  mode: ColorMode,
-): Theme {
+export function resolveTheme(def: ThemeDefinition, mode: ColorMode): Theme {
   return {
     id: def.id,
     nameKey: def.nameKey,
@@ -164,13 +145,13 @@ export function resolveTheme(
 /**
  * Creates a new theme definition from an existing one, such as the built-in `defaultTheme` with a brand accent
  * color. `overrides.colors` applies to both color modes, `light` and `dark` to one mode (after `colors`), `scale`
- * replaces fields of the non-color tokens, and `tokens` overrides compiled tokens by name. Returns an
- * ExtendedThemeDefinition to pass to ThemeProvider's `theme`; `base` is not changed. It can be applied to its own
- * result: later overrides win, and the token overrides of `base` are kept.
+ * replaces fields of the non-color tokens, and `tokens` overrides compiled tokens by name. Returns a ThemeDefinition
+ * to pass to ThemeProvider's `theme`; `base` is not changed. It can be applied to its own result: later overrides
+ * win, and the token overrides of `base` are kept.
  * @zh 在已有的主题定义上生成新的主题定义，如在内置的 `defaultTheme` 上换成品牌强调色。`overrides.colors` 用于两种
  * 明暗模式，`light`、`dark` 只用于一种模式（在 `colors` 之后叠加），`scale` 替换非颜色令牌的字段，`tokens` 按名称
- * 覆盖编译后的令牌。返回 ExtendedThemeDefinition，传给 ThemeProvider 的 `theme`；不修改 `base`。可以在它的结果上
- * 再次调用：后叠加的覆盖优先，`base` 的令牌覆盖保留。
+ * 覆盖编译后的令牌。返回 ThemeDefinition，传给 ThemeProvider 的 `theme`；不修改 `base`。可以在它的结果上再次调用：
+ * 后叠加的覆盖优先，`base` 的令牌覆盖保留。
  * @group Theme
  * @example
  * ```ts
@@ -182,17 +163,15 @@ export function resolveTheme(
  * })
  * ```
  */
-export function extendTheme(
-  base: ThemeDefinition | ExtendedThemeDefinition,
-  overrides: ThemeOverrides,
-): ExtendedThemeDefinition {
+export function extendTheme(base: ThemeDefinition, overrides: ThemeOverrides): ThemeDefinition {
+  const hasTokens = base.tokens !== undefined || overrides.tokens !== undefined
   return {
     id: overrides.id ?? base.id,
     nameKey: overrides.nameKey ?? base.nameKey,
     light: { ...base.light, ...overrides.colors, ...overrides.light },
     dark: { ...base.dark, ...overrides.colors, ...overrides.dark },
     scale: { ...base.scale, ...overrides.scale },
-    tokenOverrides: { ...overridesOf(base), ...overrides.tokens },
+    ...(hasTokens ? { tokens: { ...base.tokens, ...overrides.tokens } } : {}),
   }
 }
 
@@ -384,9 +363,9 @@ function scaleTokens(
     ...springTokens('spring', scale.motionSpring ?? defaultSpring),
     ...springTokens('spring-bounce', scale.motionSpringBounce ?? defaultSpringBounce),
     // 键盘焦点环（线宽、外扩）与输入框聚焦光环的宽度：所有组件共用这一份（antd 的取值见 theme/antd.ts）
-    'focus-ring-width': `${fixedGeometry.focusRingWidth}px`,
-    'focus-ring-offset': `${fixedGeometry.focusRingOffset}px`,
-    'focus-halo-width': `${fixedGeometry.focusHaloWidth}px`,
+    'focus-ring-width': `${scale.focusRingWidth}px`,
+    'focus-ring-offset': `${scale.focusRingOffset}px`,
+    'focus-halo-width': `${scale.focusHaloWidth}px`,
     'font-weight-heading': String(scale.fontWeightHeading),
     'letter-spacing-heading': scale.letterSpacingHeading,
     'letter-spacing-overline': scale.letterSpacingOverline,
@@ -405,8 +384,6 @@ function scaleTokens(
   }
   for (const [k, px] of Object.entries(scale.fontSize)) out[`font-size-${k}`] = `${px}px`
   for (const [k, w] of Object.entries(scale.fontWeight)) out[`font-weight-${k}`] = String(w)
-  // 小方块的圆角（复选框等）不在主题的 radius 档位里，排在最前
-  out['radius-xs'] = `${fixedGeometry.radiusXs}px`
   for (const [k, px] of Object.entries(scale.radius)) out[`radius-${k}`] = `${px}px`
   scale.space.forEach((px, i) => {
     out[`space-${i}`] = `${px}px`

@@ -4,8 +4,9 @@
 
 # Form
 
-Collects, validates and submits data. Fields go in `Form.Item` and `Form.useForm()` returns the form instance. Fields
-are validated on blur, and submitting scrolls to and focuses the first invalid field.
+Collects, validates and submits data. Fields go in `Form.Item`, dynamic lists go in `Form.List`, and
+`Form.useForm()` returns the form instance. Fields are validated on blur, and submitting scrolls to and focuses
+the first invalid field.
 
 **Interaction**: a field is validated on blur and does not interrupt typing; once it has shown an error, it is
 validated on every change, so the error disappears as soon as it is corrected; errors appear below the field.
@@ -89,6 +90,46 @@ export function WithInstance() {
 }
 ```
 
+### Dynamic list and watched values
+
+Use `Form.List` for repeatable rows and `Form.useWatch` to react to a field's current value.
+
+```tsx
+import { Button, Form, Inline, Input, Stack, Text } from 'vellum-ui'
+
+export function DynamicList() {
+  const [form] = Form.useForm<{ members: string[] }>()
+  const members = Form.useWatch<string[] | undefined>('members', form) ?? []
+  return (
+    <Form form={form} initialValues={{ members: ['Alex Morgan'] }}>
+      <Form.List name="members">
+        {(fields, { add, remove }) => (
+          <Stack gap={2}>
+            {fields.map((field) => (
+              <Inline key={field.key} gap={2} align="start">
+                <Form.Item
+                  name={field.name}
+                  rules={[{ required: true, message: 'Enter a member name' }]}
+                >
+                  <Input placeholder="Member name" />
+                </Form.Item>
+                <Button onClick={() => remove(field.name)}>Remove</Button>
+              </Inline>
+            ))}
+            <Inline gap={3} align="center">
+              <Button onClick={() => add('')}>Add member</Button>
+              <Text tone="secondary" size="sm">
+                {members.length} members
+              </Text>
+            </Inline>
+          </Stack>
+        )}
+      </Form.List>
+    </Form>
+  )
+}
+```
+
 ## Props
 
 | Prop | Type | Description | Default | Required |
@@ -132,8 +173,27 @@ children, such as a row of buttons.
 | `valuePropName` | `string` | Name of the prop of the control that holds the value, such as `checked` for Checkbox and Switch. | `'value'` | No |
 | `status` | `'error' \| 'warning' \| 'success' \| 'validating'` | Shows a status without a rule, for checks done elsewhere (such as on the server). | — | No |
 | `validateTrigger` | `string \| readonly string[]` | When this field is validated; see the `validateTrigger` of Form. | — | No |
+| `dependencies` | `readonly FieldName[]` | Fields this item depends on: when any listed field changes, this field is re-validated (for example, a confirm password field depending on the password field). | — | No |
+| `normalize` | `(value: unknown, prevValue: unknown) => unknown` | Transforms the value received from the control before storing it in the form (for example, trimming whitespace). | — | No |
 | `hidden` | `boolean` | Hides the field but keeps its value in the form. | — | No |
 | `children` | `ReactNode` | The control, such as an Input. With `name`, it receives `value` and `onChange` from the form. | — | No |
+
+Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
+
+## Form.List
+
+Dynamic list of fields bound to an array value in the form. Passes the current items (`fields`), list
+`operations` (`add`, `remove`, `move`) and list-level `meta` (`errors`) to its render-prop `children`. Use
+`field.key` as the React key and `field.name` in child `Form.Item` names (such as `[field.name, 'title']`).
+
+### Props
+
+| Prop | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `name` | `FieldName` | Name or path of the array field in the form values. | — | Yes |
+| `rules` | `readonly FormRule[]` | Validation rules for the list as a whole, such as checking the minimum number of items. | — | No |
+| `initialValue` | `readonly unknown[]` | Initial array of items. | — | No |
+| `children` | `( fields: readonly FormListField[], operations: FormListOperations, meta: { readonly errors: readonly ReactNode[] }, ) => ReactNode` | Renders the list items from the current `fields`, list `operations` and list-level validation `meta`. | — | Yes |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 
@@ -146,6 +206,15 @@ the top level of a component.
 
 ```ts
 Form.useForm<V extends object = FormValues>(): [FormInstance<V>]
+```
+
+## Form.useWatch
+
+Hook that subscribes to one field's value and re-renders only when that value changes. Pass `form` when calling
+it outside `<Form>`; inside `<Form>`, `form` can be omitted to read from the nearest form context.
+
+```ts
+Form.useWatch<T = unknown>(name: FieldName, form?: FormInstance<object>): T
 ```
 
 ## Types
@@ -162,6 +231,10 @@ The form instance returned by `Form.useForm()`: reads and writes values, validat
 | `getFieldValue` | `(name: FieldName) => unknown` | Value of one field. | — | Yes |
 | `setFieldsValue` | `(values: Partial<V>) => void` | Sets the values of some fields; the others keep their values. | — | Yes |
 | `setFieldValue` | `(name: FieldName, value: unknown) => void` | Sets the value of one field. | — | Yes |
+| `setFields` | `(fields: readonly FormFieldData[]) => void` | Updates the values, errors or touched states of several fields at once, such as applying validation errors returned by a server. | — | Yes |
+| `isFieldsTouched` | `(nameList?: readonly FieldName[], allTouched?: boolean) => boolean` | Whether the given fields (or all fields when omitted) have been touched by the user. By default returns `true` if any field is touched; pass `allTouched = true` to require every field to be touched. | — | Yes |
+| `isFieldTouched` | `(name: FieldName) => boolean` | Whether one field has been touched by the user. | — | Yes |
+| `getFieldsError` | `(nameList?: readonly FieldName[]) => readonly FormFieldError[]` | Current validation errors of the given fields, or of all fields when omitted. | — | Yes |
 | `resetFields` | `(names?: readonly FieldName[]) => void` | Resets the fields (all of them by default) to their initial values and clears the errors. | — | Yes |
 | `validateFields` | `(names?: readonly FieldName[]) => Promise<V>` | Validates the fields (all of them by default). Resolves to the values when they are valid; rejects with `{ errorFields }` otherwise. | — | Yes |
 | `submit` | `() => void` | Submits the form: validates, then calls `onFinish` or `onFinishFailed`. | — | Yes |
@@ -193,13 +266,32 @@ when the rule fails.
 | --- | --- | --- | --- | --- |
 | `required` | `boolean` | The field must have a value. | — | No |
 | `whitespace` | `boolean` | With `required`, text consisting only of spaces counts as empty. | — | No |
-| `type` | `'email' \| 'url' \| 'number' \| 'integer'` | Kind of value: an `email` address, a `url`, a `number` or an `integer`. | — | No |
+| `type` | `'email' \| 'url' \| 'number' \| 'integer' \| 'array'` | Kind of value: an `email` address, a `url`, a `number`, an `integer` or an `array`. | — | No |
 | `pattern` | `RegExp` | The text must match this regular expression. | — | No |
 | `min` | `number` | Smallest length of text or arrays, or smallest number. | — | No |
 | `max` | `number` | Largest length of text or arrays, or largest number. | — | No |
 | `len` | `number` | Exact length of text or arrays. | — | No |
 | `validator` | `(value: unknown) => string \| undefined \| Promise<string \| undefined>` | Custom check: return (or resolve to) an error text when the value is invalid, nothing when it is valid. | — | No |
 | `message` | `ReactNode` | Text shown when the rule fails. Without it, a default text in the language of the ThemeProvider is shown. | — | No |
+
+### FormListField
+
+One item in a `Form.List`: pass `key` as the React key and `name` as the index in child `Form.Item` names.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `name` | `number` | Current index of the item in the list, used in child `Form.Item` names such as `[field.name, 'title']`. | — | Yes |
+| `key` | `number` | Stable key for React list rendering; stays the same when other items are inserted, removed or moved. | — | Yes |
+
+### FormListOperations
+
+Operations to add, remove and reorder items in a `Form.List`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `add` | `(defaultValue?: unknown, insertIndex?: number) => void` | Appends an item, or inserts it at `insertIndex` when given. | — | Yes |
+| `remove` | `(index: number \| readonly number[]) => void` | Removes the item at `index`, or all items at the given indexes. | — | Yes |
+| `move` | `(from: number, to: number) => void` | Moves the item from `from` to `to`. | — | Yes |
 
 ### FormValues
 
@@ -208,6 +300,17 @@ Values of a form: field name → value.
 ```ts
 type FormValues = Record<string, unknown>
 ```
+
+### FormFieldData
+
+State of one field passed to `form.setFields()`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `name` | `FieldName` | Name or path of the field. | — | Yes |
+| `value` | `unknown` | Value to set on the field. | — | No |
+| `errors` | `readonly string[]` | Validation error messages to show on the field. | — | No |
+| `touched` | `boolean` | Marks the field as touched or untouched by the user. | — | No |
 
 ### FormFieldError
 

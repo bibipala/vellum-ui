@@ -14,12 +14,12 @@ export const Basic: StoryObj = {
   render: () => <ex.Basic />,
 }
 export const Variants: StoryObj = {
-  name: 'Variants and sizes',
+  name: 'Variants, tone and links',
   parameters: { example: { name: 'Variants' } },
   render: () => <ex.Variants />,
 }
 export const DisabledReason: StoryObj = {
-  name: 'Disabled reason',
+  name: 'Loading and disabled reason',
   parameters: { example: { name: 'DisabledReason' } },
   render: () => <ex.DisabledReason />,
 }

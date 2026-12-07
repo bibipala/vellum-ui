@@ -59,7 +59,7 @@
 | --- | --- | --- |
 | [Box](components/Box.md) | 通用容器：内边距、表面、圆角、描边都取令牌。 | 局部底色块、可滚动区域、给一组内容加内边距 |
 | [Center](components/Center.md) | 把内容在可用空间中水平、垂直居中。 | 整页或整块区域的空状态、加载指示、占位说明；居中一列中的登录表单或欢迎页 |
-| [Divider](components/Divider.md) | 分隔线：分隔同一层级中的内容，可带文字（如消息列表的日期分隔）。 | 消息列表的日期分隔、菜单与列表中的分组 |
+| [Divider](components/Divider.md) | 分隔线：分隔同一层级中的内容，可水平（可带文字，如消息列表的日期分隔）或垂直分隔行内项。 | 消息列表的日期分隔、菜单与列表中的分组、工具栏的行内分隔 |
 | [Grid](components/Grid.md) | 网格排列：固定列数，或按最小列宽自动填充。 | 卡片网格、首页入口宫格、两栏或三栏表单 |
 | [Inline](components/Inline.md) | 横向排列子元素，默认垂直居中。 | 横向排列按钮、标签、图标与文字；配合 Spacer 把后面的元素推到右侧 |
 | [Spacer](components/Spacer.md) | 弹性空白：在 Inline / Stack 中占满剩余空间，把后面的元素推到另一端。 | 工具栏里把操作按钮推到右侧 |
@@ -71,7 +71,7 @@
 | 组件 | 描述 | 常见用途 |
 | --- | --- | --- |
 | [AutoComplete](components/AutoComplete.md) | 自动补全：输入时给出建议的文本输入框；与 Select 不同，可以输入任意文字。 | 邮箱地址与域名、标签、带建议的搜索 |
-| [Avatar](components/Avatar.md) | 头像：取名称首字的字母头像。 | 会话、团队、项目的头像；列表行的 leading；账户菜单；带在线状态的成员头像 |
+| [Avatar](components/Avatar.md) | 头像：显示图片（`src`）、图标（`icon`）或名称首字。 | 会话、团队、项目的头像；列表行的 leading；账户菜单；带在线状态的成员头像 |
 | [Breadcrumb](components/Breadcrumb.md) | 面包屑：显示当前页面在层级中的位置，并链接到上级页面。 | 文件夹路径、详情页的上级页面、设置子页面 |
 | [Button](components/Button.md) | 按钮。 | 页面头的主操作、表单提交、弹窗确认 |
 | [Cascader](components/Cascader.md) | 级联选择：从多层嵌套的选项中选择，如地区 → 城市 → 区县、分类 → 子分类，每一层在单独的一列中展开。 | 地区与地址、多级分类、按路径选择文件夹 |
@@ -84,7 +84,7 @@
 | [Dropdown](components/Dropdown.md) | 下拉菜单：点击或悬停触发元素后弹出一组操作（`menu.items`）。 | 行内「更多」操作、账户菜单、主题切换、新建的多个选项 |
 | [Form](components/Form.md) | 表单：收集、校验与提交数据。 | 新建与编辑弹窗、设置页、登录 |
 | [Heading](components/Heading.md) | 标题：标题字体、字重与字距取令牌。 | 弹窗、抽屉、自定义区域中的标题 |
-| [Icon](components/Icon.md) | 线性图标（Lucide），线宽统一，按名称（`name="plus"`）或图标组件（`icon={Plus}`）指定。 | 按钮、列表行、菜单、空状态中的图标；菜单配置的 `icon` 字段用同一套名称或图标组件 |
+| [Icon](components/Icon.md) | 线性图标（Lucide），线宽统一，按名称（`icon="plus"`）或图标组件（`icon={Plus}`）指定。 | 按钮、列表行、菜单、空状态中的图标；菜单配置的 `icon` 字段用同一套名称或图标组件 |
 | [IconButton](components/IconButton.md) | 图标按钮：方形、透明底，带提示与读屏名称。 | 工具栏与列表行里的次要操作（刷新、更多、下载、关闭）；强调样式用于发送等主操作 |
 | [Input](components/Input.md) | 输入框：单行文本输入。 | 表单字段、工具栏中的搜索框、弹窗内的名称输入 |
 | [InputNumber](components/InputNumber.md) | 数字输入框：带步进按钮，数字使用等宽字形。 | 天数、时限、数量、排序号等数值设置 |
@@ -158,7 +158,7 @@
 | --- | --- | --- |
 | [Alert](components/Alert.md) | 提示条：页面或区域内需要用户注意的持续性信息（警告、限制、后续步骤），以 `tone` 区分语义。 | 功能未配置的提醒、只显示一次的密钥、危险区域的说明 |
 | [App](components/App.md) | 应用根组件：为消息条（useMessage）与危险确认（useConfirmDanger）提供上下文，使它们继承当前主题。 | 应用的根组件；独立页面或测试中需要消息条、确认框时包一层 |
-| [Drawer](components/Drawer.md) | 抽屉：从右侧滑出，在不离开当前页面的情况下查看详情或编辑较长的内容。 | 成员详情、权限设置、会话设置等需要保留列表上下文的详情与编辑 |
+| [Drawer](components/Drawer.md) | 抽屉：从右侧（设置 `placement="left"` 时从左侧）滑出，在不离开当前页面的情况下查看详情或编辑较长的内容。 | 成员详情、权限设置、会话设置等需要保留列表上下文的详情与编辑 |
 | [EmptyState](components/EmptyState.md) | 空状态：图标或插画、说明与引导操作。 | 列表为空、搜索无结果、主从分栏未选择、功能尚未配置 |
 | [ErrorState](components/ErrorState.md) | 错误状态：加载失败时代替内容显示，说明原因并提供重试。 | 列表或详情请求失败、服务连接失败、权限不足 |
 | [Loading](components/Loading.md) | 加载指示：居中的旋转指示。 | 抽屉、弹窗、面板内部的短暂加载 |
@@ -201,8 +201,8 @@
 
 组件以外的导出：主题、颜色、本地化、快捷键、流式与工具。
 
-- [主题](api/theme.md): `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `builtinThemes`, `DEFAULT_THEME_ID`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
-- [颜色](api/colors.md): `contrastRatio`, `deriveStates`, `formatOklch`, `oklch`, `relativeLuminance`, `toHex`, `CHART_CATEGORICAL_COUNT`, `CHART_RAMP_STEPS`
+- [主题](api/theme.md): `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
+- [颜色](api/colors.md): `contrastRatio`, `formatOklch`, `oklch`, `relativeLuminance`, `toHex`, `CHART_CATEGORICAL_COUNT`, `CHART_RAMP_STEPS`
 - [本地化](api/i18n.md): `builtinMessages`, `enUS`, `formatMessage`, `useT`, `zhCN`, `LocaleProvider`
 - [快捷键](api/hotkeys.md): `HotkeysProvider`, `useRegisteredHotkeys`
 - [流式](api/streaming.md): `readSSE`, `readTextStream`, `StreamResponseError`
@@ -221,11 +221,3 @@ antd 中与自研组件重复的概念已合并，只保留一个名字：`Tag` 
 基于通用组件组合业务界面，业务数据与逻辑由应用管理。
 
 机器可读的文档数据（两种语言，与本目录同源）：[`components.json`](../components.json)，经包导出 `vellum-ui/docs/components.json` 引入。
-
-## 不推荐使用
-
-仍可导入，但新代码请改用替代组件。
-
-| 组件 | 替代 |
-| --- | --- |
-| `InlineEditValue` | InlineEditProps 的每种用法各自声明值的类型；`type="select"` 的选项请用 SelectValue。 |

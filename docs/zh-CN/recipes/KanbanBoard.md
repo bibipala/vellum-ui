@@ -258,7 +258,7 @@ function PriorityMark({ priority }: { readonly priority: Priority }) {
       title={`${PRIORITIES[priority].name} priority`}
     >
       {priority === 'urgent' ? (
-        <Icon name="alert" size={14} tone="danger" />
+        <Icon icon="alert" size={14} tone="danger" />
       ) : (
         [1, 2, 3].map((n) => <span key={n} data-on={n <= PRIORITIES[priority].bars || undefined} />)
       )}
@@ -406,7 +406,7 @@ function CardDetails({
           ))}
           <Input
             size="sm"
-            prefix={<Icon name="plus" size={14} tone="tertiary" />}
+            prefix={<Icon icon="plus" size={14} tone="tertiary" />}
             placeholder="Add a step and press Enter"
             aria-label="Add a step"
             value={step}
@@ -601,7 +601,7 @@ export function KanbanBoard() {
       <header className={styles.header}>
         <div className={styles.identity}>
           <span className={styles.boardIcon}>
-            <Icon name="kanban" size={18} />
+            <Icon icon="kanban" size={18} />
           </span>
           <div className={styles.titleBlock}>
             <h1 className={styles.boardName}>Atlas web app</h1>
@@ -810,26 +810,26 @@ export function KanbanBoard() {
                         <span className={styles.meta}>
                           <span className={styles.cardId}>{card.id}</span>
                           {card.column === 'done' ? (
-                            <Icon name="check-circle" size={14} tone="success" />
+                            <Icon icon="check-circle" size={14} tone="success" />
                           ) : (
                             <PriorityMark priority={card.priority} />
                           )}
                           {card.due && card.column !== 'done' && (
                             <span className={styles.due} data-due={due}>
-                              <Icon name="calendar" size={12} />
+                              <Icon icon="calendar" size={12} />
                               {due === 'today' ? 'Today' : formatDate(card.due)}
                             </span>
                           )}
                           <span className={styles.counts}>
                             {comments > 0 && (
                               <span className={styles.stat}>
-                                <Icon name="message" size={12} />
+                                <Icon icon="message" size={12} />
                                 {comments}
                               </span>
                             )}
                             {card.attachments > 0 && (
                               <span className={styles.stat}>
-                                <Icon name="attach" size={12} />
+                                <Icon icon="attach" size={12} />
                                 {card.attachments}
                               </span>
                             )}
@@ -903,7 +903,7 @@ export function KanbanBoard() {
                   data-vl-state=""
                   onClick={() => setComposing(col.key)}
                 >
-                  <Icon name="plus" size={14} />
+                  <Icon icon="plus" size={14} />
                   Add card
                 </button>
               )}

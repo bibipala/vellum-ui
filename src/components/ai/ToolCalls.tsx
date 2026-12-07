@@ -9,9 +9,11 @@
  */
 import { Ban, ChevronRight, CircleCheck, CircleDashed, CircleX, LoaderCircle } from 'lucide-react'
 import { memo, useId, useMemo, useState } from 'react'
-import { type MessageKey, useT } from '../../i18n/index.ts'
+import type { MessageKey } from '../../i18n/index.ts'
+import { useT } from '../../i18n/index.ts'
 import { CodeBlock } from '../CodeBlock.tsx'
-import { Glyph, type GlyphTone, type IconComponent } from '../glyph.tsx'
+import type { GlyphTone, IconComponent } from '../glyph.tsx'
+import { Glyph } from '../glyph.tsx'
 import type { BaseProps } from '../layout.tsx'
 import loadingCss from '../loading.module.css'
 import collapse from './collapse.module.css'
@@ -76,6 +78,21 @@ export interface ToolCallsProps extends Pick<BaseProps, 'testId'> {
    * @zh 各个步骤，按顺序排列。
    */
   readonly items: readonly ToolCallItem[]
+  /**
+   * Keys of the steps whose details are expanded (controlled). Use with `onExpandedKeysChange`.
+   * @zh 详情处于展开状态的步骤 key（受控），与 `onExpandedKeysChange` 配合使用。
+   */
+  readonly expandedKeys?: readonly string[]
+  /**
+   * Keys of the steps expanded at first (uncontrolled).
+   * @zh 初始展开详情的步骤 key（非受控）。
+   */
+  readonly defaultExpandedKeys?: readonly string[]
+  /**
+   * Called with the new expanded keys when the user toggles a step.
+   * @zh 用户展开或收起某一步时以新的展开 key 列表调用。
+   */
+  readonly onExpandedKeysChange?: (keys: readonly string[]) => void
 }
 
 const STATUS: Record<
@@ -293,12 +310,22 @@ const ToolDetails = memo(function ToolDetails(props: {
 export function ToolCalls(props: ToolCallsProps) {
   const t = useT()
   const base = useId()
-  const [expandedKeys, setExpandedKeys] = useState<readonly string[]>([])
-  const [openedKeys, setOpenedKeys] = useState<readonly string[]>([])
+  const isControlled = props.expandedKeys !== undefined
+  const [innerExpandedKeys, setInnerExpandedKeys] = useState<readonly string[]>(
+    () => props.defaultExpandedKeys ?? [],
+  )
+  const expandedKeys = isControlled ? props.expandedKeys : innerExpandedKeys
+  const [openedKeys, setOpenedKeys] = useState<readonly string[]>(() => [...expandedKeys])
+  const missingOpened = expandedKeys.filter((k) => !openedKeys.includes(k))
+  if (missingOpened.length > 0) setOpenedKeys((prev) => [...prev, ...missingOpened])
   const toggle = (key: string) => {
     const expanding = !expandedKeys.includes(key)
-    setExpandedKeys((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]))
-    if (expanding) setOpenedKeys((opened) => (opened.includes(key) ? opened : [...opened, key]))
+    const next = expanding ? [...expandedKeys, key] : expandedKeys.filter((k) => k !== key)
+    if (!isControlled) {
+      setInnerExpandedKeys(next)
+      if (expanding && !openedKeys.includes(key)) setOpenedKeys((opened) => [...opened, key])
+    }
+    props.onExpandedKeysChange?.(next)
   }
   return (
     <div className={styles.root} data-testid={props.testId}>

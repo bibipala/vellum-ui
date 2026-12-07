@@ -99,7 +99,9 @@ export function Expanded() {
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `items` | `readonly SourceItem[]` | 来源，按编号顺序排列（第一个是 1）。 | — | 是 |
-| `defaultExpanded` | `boolean` | 一开始就展开列表。 | `false` | 否 |
+| `expanded` | `boolean` | 列表是否展开（受控），与 `onExpandedChange` 配合使用。 | — | 否 |
+| `defaultExpanded` | `boolean` | 一开始就展开列表（非受控）。 | `false` | 否 |
+| `onExpandedChange` | `(expanded: boolean) => void` | 用户切换列表展开或收起时调用。 | — | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 
@@ -107,7 +109,7 @@ export function Expanded() {
 
 ## 类型
 
-上文用到的本库类型，用 `import type { … } from 'vellum-ui/ai'` 引入。
+上文用到的本库类型：SourceItem 用 `import type { … } from 'vellum-ui/ai'` 引入，IconName、IconComponent、IconComponentProps 用 `import type { … } from 'vellum-ui'` 引入。
 
 ### SourceItem
 
@@ -119,4 +121,35 @@ Sources 与 Citation 中的一个来源。
 | `title` | `string` | 网页或文档的标题。 | — | 是 |
 | `url` | `string` | 地址。只有 http、https、mailto 与相对地址会成为链接（其他的显示为文字）；站点域名从中取得。 | — | 否 |
 | `description` | `string` | 简短的摘录或摘要。 | — | 否 |
-| `icon` | `ReactNode` | 站点图标，由使用方提供（如自己服务器上的图片）。不会自动加载远程网站的图标。 | — | 否 |
+| `icon` | `IconName \| IconComponent \| ReactNode` | 站点图标：已登记的图标名、Lucide 的 `FileText` 这样的图标组件，或由使用方提供的自定义节点（如自己服务器上的图片）。不会自动加载远程网站的图标。 | — | 否 |
+
+### IconName
+
+已登记的图标名称。只能使用这里列出的图标；它们是 Lucide 图标，名称更短（`trash` 即 Lucide 的 `Trash2`，
+`more` 即 `Ellipsis`）。运行时的全部名称见 `iconNames`。接受图标的属性也可以传图标组件代替名称（见 IconComponent）。
+
+共 126 个取值，列在 [Icon](Icon.md#类型) 页中。
+
+### IconComponent
+
+图标组件，如 Lucide 的 `Plus`（`import { Plus } from 'lucide-react'`），可以用在所有接受图标名的地方：
+`<Button icon={Plus}>`、`<Icon icon={Plus} />`、菜单项等。名称（`icon="plus"`）写起来方便，也能写在菜单配置等数据里，但只包括登记过的图标（`iconNames`）；图标组件可以是任何 Lucide 图标，也可以是自己画的 SVG。两者按同样的尺寸、线宽与
+`tone` 绘制。
+
+```ts
+type IconComponent = ComponentType<IconComponentProps>
+```
+
+### IconComponentProps
+
+Icon 传给图标组件的属性。Lucide 图标（`import { Plus } from 'lucide-react'`）都接受这些属性；其他图标库的组件、或者自己画的 SVG 组件，只要接受这些属性（或把它们传给自己的 `<svg>`）也可以使用。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `size` | `number` | 宽高（像素）。 | — | 否 |
+| `strokeWidth` | `number` | 线宽，单位是 24 × 24 视图框中的单位，已按 `size` 换算：无论图标多大，屏幕上的线宽默认都是 1.75 像素。 | — | 否 |
+| `color` | `string` | 描线颜色：`currentColor`（文字颜色）或语义色变量，如 `var(--vl-color-danger)`。 | — | 否 |
+| `aria-hidden` | `boolean` | 纯装饰的图标为 `true`（对读屏隐藏）。 | — | 否 |
+| `aria-label` | `string` | 有含义的图标的读屏名称。 | — | 否 |
+| `role` | `string` | 有含义的图标为 `img`。 | — | 否 |
+| `data-testid` | `string` | 传递给渲染出的 `<svg>` 的测试定位属性。 | — | 否 |

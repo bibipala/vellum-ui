@@ -29,6 +29,14 @@ export interface CartesianData {
 
 const field = (row: object, key: string): unknown => (row as Record<string, unknown>)[key]
 
+/** 从行数据读取原始类别值（用于 `ChartSelectInfo.x`），不合法时退回格式化后的类别文字。 */
+export function rawXValue(row: object | undefined, key: string, fallback: string): ChartXValue {
+  if (!row) return fallback
+  const value = field(row, key)
+  if (typeof value === 'string' || typeof value === 'number' || value instanceof Date) return value
+  return fallback
+}
+
 /** 类别的文字：`xFormat`，否则日期写 ISO 日期、其余 `String()`。 */
 export function categoryLabel(value: unknown, xFormat?: (value: ChartXValue) => string): string {
   if (value === null || value === undefined) return ''

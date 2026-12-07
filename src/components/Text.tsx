@@ -29,7 +29,15 @@ export interface TextProps extends BaseProps {
    * @zh 色调：primary 主要文字、secondary 次要说明、tertiary 弱提示，其余为语义色。
    * @default 'primary'
    */
-  readonly tone?: 'primary' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'warning' | 'success'
+  readonly tone?:
+    | 'primary'
+    | 'secondary'
+    | 'tertiary'
+    | 'accent'
+    | 'danger'
+    | 'warning'
+    | 'success'
+    | 'info'
   /**
    * Monospace font: IDs, code, API names, paths.
    * @zh 等宽字体：编号、代码、接口名、路径。

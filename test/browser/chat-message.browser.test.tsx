@@ -134,6 +134,23 @@ describe('Message', () => {
     expect(ms(css(spin).animationDuration)).toBe(0)
   })
 
+  it('empty 属性显式控制流式空状态：即使 children 是元素也显示「Generating」', async () => {
+    const { rerender } = await render(
+      <Message author="assistant" status="streaming" empty>
+        <div data-body="">placeholder</div>
+      </Message>,
+    )
+    expect(page.getByText('Generating').element()).toBeTruthy()
+    expect(document.querySelector('[data-body]')).toBeNull()
+    await rerender(
+      <Message author="assistant" status="streaming" empty={false}>
+        <div data-body="">hello</div>
+      </Message>,
+    )
+    expect(document.body.textContent).not.toContain('Generating')
+    expect(document.querySelector('[data-body]')?.textContent).toBe('hello')
+  })
+
   it('失败：保留内容、显示说明与「重试」；已停止：显示标注', async () => {
     const onRetry = vi.fn()
     await render(

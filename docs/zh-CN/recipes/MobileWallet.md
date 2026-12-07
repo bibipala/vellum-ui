@@ -171,7 +171,7 @@ function Chip(props: { readonly category: Category; readonly large?: boolean }) 
   const c = CATEGORIES[props.category]
   return (
     <span className={styles.chip} data-tone={c.tone} data-large={props.large || undefined}>
-      <Icon name={c.icon} size={props.large ? 24 : 18} />
+      <Icon icon={c.icon} size={props.large ? 24 : 18} />
     </span>
   )
 }
@@ -260,7 +260,7 @@ function SendSheet(props: {
     return (
       <div className={styles.success}>
         <span className={styles.successMark}>
-          <Icon name="check" size={32} />
+          <Icon icon="check" size={32} />
         </span>
         <Stack gap={1} align="center">
           <Heading level={2}>Money sent</Heading>
@@ -322,13 +322,13 @@ function SendSheet(props: {
             }
             onClick={() => press(key)}
           >
-            {key === 'back' ? <Icon name="arrow-left" size={20} /> : key}
+            {key === 'back' ? <Icon icon="arrow-left" size={20} /> : key}
           </button>
         ))}
       </div>
 
       <Input
-        prefix={<Icon name="edit" />}
+        prefix={<Icon icon="edit" />}
         placeholder="Add a note (optional)"
         aria-label="Note"
         maxLength={60}
@@ -423,7 +423,7 @@ export function MobileWallet() {
     <div className={styles.card} data-frozen={frozen || undefined}>
       <Inline justify="between">
         <span className={styles.cardBrand}>vellum</span>
-        {frozen ? <Icon name="lock" size={20} label="Frozen" /> : <Icon name="zap" size={20} />}
+        {frozen ? <Icon icon="lock" size={20} label="Frozen" /> : <Icon icon="zap" size={20} />}
       </Inline>
       <span className={styles.cardNumber}>•••• •••• •••• {hidden ? '••••' : CARD.last4}</span>
       <Inline justify="between">
@@ -470,14 +470,14 @@ export function MobileWallet() {
               aria-label={hidden ? 'Show amounts' : 'Hide amounts'}
               onClick={() => setHidden((h) => !h)}
             >
-              <Icon name={hidden ? 'eye-off' : 'eye'} size={18} />
+              <Icon icon={hidden ? 'eye-off' : 'eye'} size={18} />
             </button>
           </Inline>
           <BigAmount value={balance} hidden={hidden} />
           <Inline justify="between">
             <span className={styles.cardDigits}>•••• {CARD.last4}</span>
             <span className={styles.trend}>
-              <Icon name="arrow-up" size={14} />
+              <Icon icon="arrow-up" size={14} />
               2.4% this month
             </span>
           </Inline>
@@ -494,7 +494,7 @@ export function MobileWallet() {
               onClick={a.run}
             >
               <span className={styles.actionIcon}>
-                <Icon name={a.icon} size={22} />
+                <Icon icon={a.icon} size={22} />
               </span>
               <Text size="sm" weight="medium">
                 {a.label}
@@ -646,23 +646,23 @@ export function MobileWallet() {
         <Panel flush>
           <Stack gap={1} padding={2}>
             <ListItem
-              leading={<Icon name="user" />}
+              leading={<Icon icon="user" />}
               title="Personal details"
               onClick={() => later('Personal details')}
             />
             <ListItem
-              leading={<Icon name="lock" />}
+              leading={<Icon icon="lock" />}
               title="Security"
               description="Passcode and Face ID"
               onClick={() => later('Security')}
             />
             <ListItem
-              leading={<Icon name="bell" />}
+              leading={<Icon icon="bell" />}
               title="Notifications"
               onClick={() => later('Notifications')}
             />
             <ListItem
-              leading={<Icon name="logout" />}
+              leading={<Icon icon="logout" />}
               title="Sign out"
               onClick={() => later('Sign out')}
             />
@@ -696,7 +696,7 @@ export function MobileWallet() {
               onClick={() => setTab(t.key)}
             >
               <span className={styles.tabIcon}>
-                <Icon name={t.icon} size={20} />
+                <Icon icon={t.icon} size={20} />
               </span>
               {t.label}
             </button>

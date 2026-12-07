@@ -169,6 +169,20 @@
           "required": false
         },
         {
+          "name": "dependencies",
+          "type": "readonly FieldName[]",
+          "description": "依赖的其他字段：这些字段变化时会重新校验当前字段（例如确认密码字段依赖密码字段）。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "normalize",
+          "type": "(value: unknown, prevValue: unknown) => unknown",
+          "description": "在写入表单前转换控件传来的值（例如去除首尾空格）。",
+          "default": null,
+          "required": false
+        },
+        {
           "name": "hidden",
           "type": "boolean",
           "description": "隐藏字段，但它的值仍在表单中。",
@@ -188,9 +202,56 @@
       "native": null
     },
     {
+      "name": "Form.List",
+      "summary": "绑定到表单数组值的动态字段列表。通过 `children` 渲染函数提供当前列表项（`fields`）、列表操作（`add`、`remove`、`move`）与列表级校验信息（`meta.errors`）。用 `field.key` 作为 React key，在子\n`Form.Item` 的 `name` 中使用 `field.name`（如 `[field.name, 'title']`）。",
+      "signature": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldName",
+          "description": "数组字段在表单值中的名字或路径。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "rules",
+          "type": "readonly FormRule[]",
+          "description": "对整个列表的校验规则，如检查最少项数。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "initialValue",
+          "type": "readonly unknown[]",
+          "description": "列表的初始值。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "children",
+          "type": "( fields: readonly FormListField[], operations: FormListOperations, meta: { readonly errors: readonly ReactNode[] }, ) => ReactNode",
+          "description": "根据当前的 `fields`、列表操作 `operations` 与列表级校验信息 `meta` 渲染列表项。",
+          "default": null,
+          "required": true
+        }
+      ],
+      "modes": [],
+      "base": false,
+      "native": null
+    },
+    {
       "name": "Form.useForm",
       "summary": "创建表单实例的 hook；返回只有一个元素的数组：`const [form] = Form.useForm<Values>()`。把它传给\n`<Form form={form}>`，之后可以在表单外部读写值、校验、提交或重置，如在 Modal 底部的按钮中。`V` 是表单值的类型。与所有 hook 一样，在组件的顶层调用。",
       "signature": "Form.useForm<V extends object = FormValues>(): [FormInstance<V>]",
+      "props": [],
+      "modes": [],
+      "base": false,
+      "native": null
+    },
+    {
+      "name": "Form.useWatch",
+      "summary": "订阅单个字段的值，只在该值变化时重新渲染。在 `<Form>` 外部调用时传入 `form`；在 `<Form>` 内部调用时可省略\n`form`，自动读取最近的表单上下文。",
+      "signature": "Form.useWatch<T = unknown>(name: FieldName, form?: FormInstance<object>): T",
       "props": [],
       "modes": [],
       "base": false,
@@ -229,6 +290,34 @@
           "name": "setFieldValue",
           "type": "(name: FieldName, value: unknown) => void",
           "description": "设置一个字段的值。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "setFields",
+          "type": "(fields: readonly FormFieldData[]) => void",
+          "description": "批量更新多个字段的值、错误或已操作状态，例如把服务端返回的校验错误写入对应字段。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "isFieldsTouched",
+          "type": "(nameList?: readonly FieldName[], allTouched?: boolean) => boolean",
+          "description": "检查指定字段（省略时检查全部字段）是否被用户操作过。默认只要有一个已操作就返回 `true`；`allTouched` 为\n`true` 时要求全部都已操作。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "isFieldTouched",
+          "type": "(name: FieldName) => boolean",
+          "description": "检查单个字段是否被用户操作过。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "getFieldsError",
+          "type": "(nameList?: readonly FieldName[]) => readonly FormFieldError[]",
+          "description": "获取指定字段（省略时为全部字段）当前的校验错误。",
           "default": null,
           "required": true
         },
@@ -316,8 +405,8 @@
         },
         {
           "name": "type",
-          "type": "'email' | 'url' | 'number' | 'integer'",
-          "description": "值的种类：邮箱（`email`）、网址（`url`）、数字（`number`）或整数（`integer`）。",
+          "type": "'email' | 'url' | 'number' | 'integer' | 'array'",
+          "description": "值的种类：邮箱（`email`）、网址（`url`）、数字（`number`）、整数（`integer`）或数组（`array`）。",
           "default": null,
           "required": false
         },
@@ -367,11 +456,101 @@
       "values": []
     },
     {
+      "name": "FormListField",
+      "entry": "vellum-ui",
+      "summary": "`Form.List` 中的一项：`key` 作为 React 的 key，`name` 作为子 `Form.Item` 字段名中的下标。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "name",
+          "type": "number",
+          "description": "这一项在列表中的当前下标，用于子 `Form.Item` 的字段名，如 `[field.name, 'title']`。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "key",
+          "type": "number",
+          "description": "供 React 列表渲染使用的稳定键；增删或移动其他项时保持不变。",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "FormListOperations",
+      "entry": "vellum-ui",
+      "summary": "在 `Form.List` 中添加、删除与移动项的操作。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "add",
+          "type": "(defaultValue?: unknown, insertIndex?: number) => void",
+          "description": "追加一项；指定 `insertIndex` 时插入到该位置。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "remove",
+          "type": "(index: number | readonly number[]) => void",
+          "description": "删除指定下标的一项，或删除多个下标对应的项。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "move",
+          "type": "(from: number, to: number) => void",
+          "description": "把 `from` 位置的项移动到 `to` 位置。",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    },
+    {
       "name": "FormValues",
       "entry": "vellum-ui",
       "summary": "表单的值：字段名 → 值。",
       "definition": "type FormValues = Record<string, unknown>",
       "fields": [],
+      "values": []
+    },
+    {
+      "name": "FormFieldData",
+      "entry": "vellum-ui",
+      "summary": "传给 `form.setFields()` 的单个字段状态。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "name",
+          "type": "FieldName",
+          "description": "字段名或路径。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "unknown",
+          "description": "要设置的字段值。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "errors",
+          "type": "readonly string[]",
+          "description": "要显示在字段上的校验错误信息。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "touched",
+          "type": "boolean",
+          "description": "标记字段是否已由用户操作过。",
+          "default": null,
+          "required": false
+        }
+      ],
       "values": []
     },
     {
@@ -409,6 +588,12 @@
       "name": "WithInstance",
       "title": "表单实例",
       "description": "`Form.useForm()` 取得实例，在弹窗的确认按钮等表单外部触发校验与提交。",
+      "section": "进阶用法"
+    },
+    {
+      "name": "DynamicList",
+      "title": "动态列表与字段监听",
+      "description": "用 `Form.List` 管理可增删的列表项，用 `Form.useWatch` 响应某个字段的当前值。",
       "section": "进阶用法"
     }
   ],

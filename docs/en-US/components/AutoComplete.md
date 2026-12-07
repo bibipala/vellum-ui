@@ -90,11 +90,15 @@ export function Fixed() {
 | `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless`. | `'filled'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
+| `open` | `boolean` | The suggestion list is open (controlled). | — | No |
+| `defaultOpen` | `boolean` | The suggestion list is open initially. | — | No |
+| `onOpenChange` | `(open: boolean) => void` | Called when the suggestion list opens or closes. | — | No |
+| `ref` | `Ref<SelectRef>` | Handle of the field. | — | No |
 | `id` | `string` | Id of the input element, so that a `<label for>` can point to it (Form.Item sets it). | — | No |
 | `aria-label` | `string` | Accessible name, when there is no visible label. | — | No |
 | `aria-labelledby` | `string` | Id of the element that labels the input. | — | No |
 | `aria-describedby` | `string` | Id of the element that describes the input, such as a hint. | — | No |
-| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the input of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the two inputs of a range picker. | — | No |
 | `autoFocus` | `boolean` | Focuses the input when it mounts. | — | No |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input gets the focus. | — | No |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input loses the focus. | — | No |
@@ -114,3 +118,13 @@ A suggestion of AutoComplete.
 | --- | --- | --- | --- | --- |
 | `value` | `string` | Text filled into the field when the suggestion is chosen. | — | Yes |
 | `label` | `ReactNode` | Content shown in the list; `value` by default. | — | No |
+
+### SelectRef
+
+Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,
+TimePicker): focus and blur.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | Focuses the input. | — | Yes |
+| `blur` | `() => void` | Removes the focus. | — | Yes |

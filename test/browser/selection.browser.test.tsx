@@ -397,9 +397,18 @@ describe('ListItem', () => {
     expect(onEdit).toHaveBeenCalledOnce()
   })
 
-  it('不可点击时只是展示行：没有按钮、没有状态层', async () => {
-    const { container } = await render(<ListItem title="Lin Xiao" />)
+  it('不可点击时只是展示行：没有按钮、没有状态层；dense 减小行高', async () => {
+    const { container } = await render(
+      <>
+        <ListItem title="Default row" testId="normal" />
+        <ListItem title="Dense row" dense testId="dense" />
+      </>,
+    )
     expect(container.querySelector('button')).toBeNull()
     expect(container.querySelector('[data-vl-state]')).toBeNull()
+    const normal = page.getByTestId('normal').element()
+    const dense = page.getByTestId('dense').element()
+    expect(dense.hasAttribute('data-dense')).toBe(true)
+    expect(dense.getBoundingClientRect().height).toBeLessThan(normal.getBoundingClientRect().height)
   })
 })

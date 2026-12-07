@@ -4,7 +4,7 @@
 
 # Form
 
-表单：收集、校验与提交数据。字段放在 `Form.Item` 中，`Form.useForm()` 取得表单实例。表单在失焦时校验，提交时滚动并聚焦到第一个错误字段。
+表单：收集、校验与提交数据。字段放在 `Form.Item` 中，动态列表放在 `Form.List` 中，`Form.useForm()` 取得表单实例。表单在失焦时校验，提交时滚动并聚焦到第一个错误字段。
 
 **交互**：字段在失焦时校验，输入过程中不打断；出过错的字段改为随输入校验，改正后错误立即消失；错误显示在字段下方；提交时校验全部字段，滚动并聚焦到第一个错误字段。在 Form 或 Form.Item 上指定 `validateTrigger` 时按指定的时机校验。
 
@@ -83,6 +83,46 @@ export function WithInstance() {
 }
 ```
 
+### 动态列表与字段监听
+
+用 `Form.List` 管理可增删的列表项，用 `Form.useWatch` 响应某个字段的当前值。
+
+```tsx
+import { Button, Form, Inline, Input, Stack, Text } from 'vellum-ui'
+
+export function DynamicList() {
+  const [form] = Form.useForm<{ members: string[] }>()
+  const members = Form.useWatch<string[] | undefined>('members', form) ?? []
+  return (
+    <Form form={form} initialValues={{ members: ['Alex Morgan'] }}>
+      <Form.List name="members">
+        {(fields, { add, remove }) => (
+          <Stack gap={2}>
+            {fields.map((field) => (
+              <Inline key={field.key} gap={2} align="start">
+                <Form.Item
+                  name={field.name}
+                  rules={[{ required: true, message: 'Enter a member name' }]}
+                >
+                  <Input placeholder="Member name" />
+                </Form.Item>
+                <Button onClick={() => remove(field.name)}>Remove</Button>
+              </Inline>
+            ))}
+            <Inline gap={3} align="center">
+              <Button onClick={() => add('')}>Add member</Button>
+              <Text tone="secondary" size="sm">
+                {members.length} members
+              </Text>
+            </Inline>
+          </Stack>
+        )}
+      </Form.List>
+    </Form>
+  )
+}
+```
+
 ## 属性
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
@@ -124,8 +164,26 @@ Select 等控件）绑定到表单值中的这个字段：子元素收到 `value
 | `valuePropName` | `string` | 控件中存放值的属性名，如 Checkbox 与 Switch 的 `checked`。 | `'value'` | 否 |
 | `status` | `'error' \| 'warning' \| 'success' \| 'validating'` | 不用规则而直接显示状态，用于在别处（如服务端）完成的检查。 | — | 否 |
 | `validateTrigger` | `string \| readonly string[]` | 这个字段在什么时候校验；见 Form 的 `validateTrigger`。 | — | 否 |
+| `dependencies` | `readonly FieldName[]` | 依赖的其他字段：这些字段变化时会重新校验当前字段（例如确认密码字段依赖密码字段）。 | — | 否 |
+| `normalize` | `(value: unknown, prevValue: unknown) => unknown` | 在写入表单前转换控件传来的值（例如去除首尾空格）。 | — | 否 |
 | `hidden` | `boolean` | 隐藏字段，但它的值仍在表单中。 | — | 否 |
 | `children` | `ReactNode` | 控件，如 Input。有 `name` 时，它从表单接收 `value` 与 `onChange`。 | — | 否 |
+
+不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
+
+## Form.List
+
+绑定到表单数组值的动态字段列表。通过 `children` 渲染函数提供当前列表项（`fields`）、列表操作（`add`、`remove`、`move`）与列表级校验信息（`meta.errors`）。用 `field.key` 作为 React key，在子
+`Form.Item` 的 `name` 中使用 `field.name`（如 `[field.name, 'title']`）。
+
+### 属性
+
+| 属性 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `name` | `FieldName` | 数组字段在表单值中的名字或路径。 | — | 是 |
+| `rules` | `readonly FormRule[]` | 对整个列表的校验规则，如检查最少项数。 | — | 否 |
+| `initialValue` | `readonly unknown[]` | 列表的初始值。 | — | 否 |
+| `children` | `( fields: readonly FormListField[], operations: FormListOperations, meta: { readonly errors: readonly ReactNode[] }, ) => ReactNode` | 根据当前的 `fields`、列表操作 `operations` 与列表级校验信息 `meta` 渲染列表项。 | — | 是 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 
@@ -136,6 +194,15 @@ Select 等控件）绑定到表单值中的这个字段：子元素收到 `value
 
 ```ts
 Form.useForm<V extends object = FormValues>(): [FormInstance<V>]
+```
+
+## Form.useWatch
+
+订阅单个字段的值，只在该值变化时重新渲染。在 `<Form>` 外部调用时传入 `form`；在 `<Form>` 内部调用时可省略
+`form`，自动读取最近的表单上下文。
+
+```ts
+Form.useWatch<T = unknown>(name: FieldName, form?: FormInstance<object>): T
 ```
 
 ## 类型
@@ -152,6 +219,10 @@ Form.useForm<V extends object = FormValues>(): [FormInstance<V>]
 | `getFieldValue` | `(name: FieldName) => unknown` | 一个字段的值。 | — | 是 |
 | `setFieldsValue` | `(values: Partial<V>) => void` | 设置部分字段的值，其余字段不变。 | — | 是 |
 | `setFieldValue` | `(name: FieldName, value: unknown) => void` | 设置一个字段的值。 | — | 是 |
+| `setFields` | `(fields: readonly FormFieldData[]) => void` | 批量更新多个字段的值、错误或已操作状态，例如把服务端返回的校验错误写入对应字段。 | — | 是 |
+| `isFieldsTouched` | `(nameList?: readonly FieldName[], allTouched?: boolean) => boolean` | 检查指定字段（省略时检查全部字段）是否被用户操作过。默认只要有一个已操作就返回 `true`；`allTouched` 为 `true` 时要求全部都已操作。 | — | 是 |
+| `isFieldTouched` | `(name: FieldName) => boolean` | 检查单个字段是否被用户操作过。 | — | 是 |
+| `getFieldsError` | `(nameList?: readonly FieldName[]) => readonly FormFieldError[]` | 获取指定字段（省略时为全部字段）当前的校验错误。 | — | 是 |
 | `resetFields` | `(names?: readonly FieldName[]) => void` | 把字段（默认全部）恢复为初始值并清除错误。 | — | 是 |
 | `validateFields` | `(names?: readonly FieldName[]) => Promise<V>` | 校验字段（默认全部）。全部有效时解析为表单的值，否则以 `{ errorFields }` 拒绝。 | — | 是 |
 | `submit` | `() => void` | 提交表单：先校验，然后调用 `onFinish` 或 `onFinishFailed`。 | — | 是 |
@@ -182,13 +253,32 @@ Form.Item 的校验规则。一条规则中的多个条件必须同时满足；`
 | --- | --- | --- | --- | --- |
 | `required` | `boolean` | 必须填写。 | — | 否 |
 | `whitespace` | `boolean` | 与 `required` 一起使用：只有空格的文字也算没有填写。 | — | 否 |
-| `type` | `'email' \| 'url' \| 'number' \| 'integer'` | 值的种类：邮箱（`email`）、网址（`url`）、数字（`number`）或整数（`integer`）。 | — | 否 |
+| `type` | `'email' \| 'url' \| 'number' \| 'integer' \| 'array'` | 值的种类：邮箱（`email`）、网址（`url`）、数字（`number`）、整数（`integer`）或数组（`array`）。 | — | 否 |
 | `pattern` | `RegExp` | 文字必须匹配这个正则表达式。 | — | 否 |
 | `min` | `number` | 文字或数组的最小长度，或数字的最小值。 | — | 否 |
 | `max` | `number` | 文字或数组的最大长度，或数字的最大值。 | — | 否 |
 | `len` | `number` | 文字或数组的长度必须等于它。 | — | 否 |
 | `validator` | `(value: unknown) => string \| undefined \| Promise<string \| undefined>` | 自定义校验：值无效时返回（或解析为）错误文字，有效时什么也不返回。 | — | 否 |
 | `message` | `ReactNode` | 规则不满足时显示的文字。省略时显示随 ThemeProvider 语言的默认文字。 | — | 否 |
+
+### FormListField
+
+`Form.List` 中的一项：`key` 作为 React 的 key，`name` 作为子 `Form.Item` 字段名中的下标。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `name` | `number` | 这一项在列表中的当前下标，用于子 `Form.Item` 的字段名，如 `[field.name, 'title']`。 | — | 是 |
+| `key` | `number` | 供 React 列表渲染使用的稳定键；增删或移动其他项时保持不变。 | — | 是 |
+
+### FormListOperations
+
+在 `Form.List` 中添加、删除与移动项的操作。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `add` | `(defaultValue?: unknown, insertIndex?: number) => void` | 追加一项；指定 `insertIndex` 时插入到该位置。 | — | 是 |
+| `remove` | `(index: number \| readonly number[]) => void` | 删除指定下标的一项，或删除多个下标对应的项。 | — | 是 |
+| `move` | `(from: number, to: number) => void` | 把 `from` 位置的项移动到 `to` 位置。 | — | 是 |
 
 ### FormValues
 
@@ -197,6 +287,17 @@ Form.Item 的校验规则。一条规则中的多个条件必须同时满足；`
 ```ts
 type FormValues = Record<string, unknown>
 ```
+
+### FormFieldData
+
+传给 `form.setFields()` 的单个字段状态。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `name` | `FieldName` | 字段名或路径。 | — | 是 |
+| `value` | `unknown` | 要设置的字段值。 | — | 否 |
+| `errors` | `readonly string[]` | 要显示在字段上的校验错误信息。 | — | 否 |
+| `touched` | `boolean` | 标记字段是否已由用户操作过。 | — | 否 |
 
 ### FormFieldError
 

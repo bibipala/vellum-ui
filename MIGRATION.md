@@ -1,3 +1,41 @@
+# Upgrading to 3.0
+
+**English** | [简体中文](#升级到-30)
+
+3.0 replaces Ant Design overlays, Upload, Button, Choice controls (Switch, Checkbox, Radio, Segmented), Alert, Skeleton, Tabs, Breadcrumb, Steps, Loading, and PromptInput's TextArea with native React 19 + CSS Modules implementations, upgrades ThemeProvider to support nested scopes and explicit CSS cascade layers (`@layer vellum-defaults, antd, vellum`), and unifies the public API across all three entry points. TypeScript reports each renamed or removed symbol; the table below lists every breaking change and its replacement. For the complete release notes, see the [changelog](CHANGELOG.md).
+
+## Breaking changes summary
+
+| Removed / Changed | Replacement |
+| --- | --- |
+| `<Icon name="plus" />` | `<Icon icon="plus" />` (accepts both `IconName` and `IconComponent`, matching every other component) |
+| `<ListItem density="compact" />` | `<ListItem dense />` (matches `SegmentedBar`'s `dense`) |
+| `<Tree options={...} />` | `<Tree items={...} />` (matches Descriptions, Tabs, Timeline, Steps, Breadcrumb, Nav, ContextMenu, CommandPalette) |
+| `TreeSelectOption.title` | `TreeSelectOption.label` (matches SelectOption, CascaderOption, AutoCompleteOption) |
+| `FocusOptions` | `InputFocusOptions` (avoids shadowing DOM `FocusOptions`) |
+| `InlineEditValue` (deprecated) | Use mode-specific value types (`string`, `number \| null`, or `V \| null`) |
+| `ExtendedThemeDefinition` | `ThemeDefinition` (now includes optional `tokens?: Readonly<Record<string, string>>`) |
+| `builtinThemes`, `BuiltinThemeId`, `DEFAULT_THEME_ID` | `defaultTheme` |
+| `deriveStates`, `StateColors` | Removed from public exports (internal to theme derivation) |
+| `SemanticScale` custom objects | Include `radius.xs`, `focusRingWidth`, `focusRingOffset`, `focusHaloWidth` (or spread `defaultScale`) |
+| `@fontsource-variable/inter`, `@fontsource-variable/jetbrains-mono` | Optional `peerDependencies`: install them only if you import `vellum-ui/fonts.css` |
+| `ThemeProvider` mutating global `dayjs.locale()` | Removed for SSR and React 19 concurrency safety; call `dayjs.locale(...)` yourself if your app uses `dayjs` directly |
+| CSS selectors targeting `.ant-btn`, `.ant-switch`, `.ant-checkbox`, `.ant-radio`, `.ant-segmented`, `.ant-tabs`, `.ant-alert`, `.ant-skeleton`, `.ant-spin`, `.ant-steps`, `.ant-breadcrumb`, `.ant-modal`, `.ant-drawer`, `.ant-popover`, `.ant-popconfirm`, `.ant-tooltip`, `.ant-dropdown`, `.ant-upload` | Those components are now native CSS Modules (no `.ant-*` DOM elements); library overrides live in `@layer vellum` |
+
+## Optional font peer dependencies
+
+If your application imports `vellum-ui/fonts.css`, install the two font packages alongside `vellum-ui`:
+
+```sh
+pnpm add @fontsource-variable/inter @fontsource-variable/jetbrains-mono
+```
+
+Applications that use system fonts or their own font stack no longer install them.
+
+## CSS cascade layers
+
+`vellum-ui/styles.css` (and `core.css`) now declares `@layer vellum-defaults, antd, vellum;` and places library overrides inside `@layer vellum`. Unlayered consumer styles and any layer declared after `vellum` override library styles without specificity conflicts.
+
 # Upgrading to 2.1
 
 **English** | [简体中文](#升级到-21)
@@ -400,6 +438,44 @@ in Ant Design's `App` yourself.
 ---
 
 <a id="简体中文"></a>
+
+# 升级到 3.0
+
+[English](#upgrading-to-30) | **简体中文**
+
+3.0 将全部弹层、Upload、Button、选择类控件（Switch、Checkbox、Radio、Segmented）、Alert、Skeleton、Tabs、Breadcrumb、Steps、Loading 以及 PromptInput 的文本域替换为纯原生 React 19 + CSS Modules 实现，升级了 ThemeProvider 以支持嵌套局部主题与显式三层 CSS 级联（`@layer vellum-defaults, antd, vellum`），并统一了三个入口的公开 API。TypeScript 会标出每一处重命名或删除的符号；下表列出全部破坏性改动及替代写法。完整变更见[变更记录](CHANGELOG.md)。
+
+## 破坏性改动一览
+
+| 移除 / 变更 | 替换为 |
+| --- | --- |
+| `<Icon name="plus" />` | `<Icon icon="plus" />`（同时接受 `IconName` 与 `IconComponent`，与其他组件一致） |
+| `<ListItem density="compact" />` | `<ListItem dense />`（与 `SegmentedBar` 的 `dense` 一致） |
+| `<Tree options={...} />` | `<Tree items={...} />`（与 Descriptions、Tabs、Timeline、Steps、Breadcrumb、Nav、ContextMenu、CommandPalette 一致） |
+| `TreeSelectOption.title` | `TreeSelectOption.label`（与 SelectOption、CascaderOption、AutoCompleteOption 一致） |
+| `FocusOptions` | `InputFocusOptions`（避免遮蔽 DOM 全局 `FocusOptions`） |
+| `InlineEditValue`（已废弃） | 按模式使用对应值类型（`string`、`number \| null` 或 `V \| null`） |
+| `ExtendedThemeDefinition` | `ThemeDefinition`（已直接包含可选的 `tokens?: Readonly<Record<string, string>>`） |
+| `builtinThemes`、`BuiltinThemeId`、`DEFAULT_THEME_ID` | `defaultTheme` |
+| `deriveStates`、`StateColors` | 从公开导出中移除（改为主题派生内部实现） |
+| 自定义完整 `SemanticScale` | 补上 `radius.xs`、`focusRingWidth`、`focusRingOffset`、`focusHaloWidth`（或展开 `defaultScale`） |
+| `@fontsource-variable/inter`、`@fontsource-variable/jetbrains-mono` | 改为可选 `peerDependencies`：仅在导入 `vellum-ui/fonts.css` 时自行安装 |
+| `ThemeProvider` 修改全局 `dayjs.locale()` | 已移除以保证 SSR 与 React 19 并发渲染安全；如应用直接调用 `dayjs`，请自行调用 `dayjs.locale(...)` |
+| 依赖 `.ant-btn`、`.ant-switch`、`.ant-checkbox`、`.ant-radio`、`.ant-segmented`、`.ant-tabs`、`.ant-alert`、`.ant-skeleton`、`.ant-spin`、`.ant-steps`、`.ant-breadcrumb`、`.ant-modal`、`.ant-drawer`、`.ant-popover`、`.ant-popconfirm`、`.ant-tooltip`、`.ant-dropdown`、`.ant-upload` 的自定义 CSS | 这些组件已改为原生 CSS Modules 实现（不再渲染 `.ant-*` 元素）；组件库覆写放入 `@layer vellum` |
+
+## 字体包改为可选 peer 依赖
+
+如果应用导入了 `vellum-ui/fonts.css`，请自行安装两套字体包：
+
+```sh
+pnpm add @fontsource-variable/inter @fontsource-variable/jetbrains-mono
+```
+
+使用系统字体或自定义字体的应用不再被迫安装字体包。
+
+## CSS 级联层
+
+`vellum-ui/styles.css`（及 `core.css`）现在在顶部声明 `@layer vellum-defaults, antd, vellum;`，并将组件库样式规则放入 `@layer vellum`。使用方的未分层样式以及声明在 `vellum` 之后的层都可以直接覆盖，不再需要提高选择器优先级。
 
 # 升级到 2.1
 

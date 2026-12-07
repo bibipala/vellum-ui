@@ -220,6 +220,7 @@
  * 打开到一半时关闭、或关闭到一半时重开，都从当前位移折返，不跳动。
  */
 .drawerPanel {
+  --drawer-dir: 1;
   position: fixed;
   top: calc(var(--vl-titlebar-height) + var(--drawer-inset));
   inset-inline-end: var(--drawer-inset);
@@ -236,12 +237,22 @@
   font-size: var(--vl-font-size-md);
   line-height: var(--vl-line-height-body);
   pointer-events: auto;
-  transform: translateX(var(--drawer-offscreen));
+  transform: translateX(calc(var(--drawer-offscreen) * var(--drawer-dir)));
   transition: transform var(--vl-motion-duration-slow) var(--vl-motion-ease-spring);
 }
 
 .drawerPanel:dir(rtl) {
-  transform: translateX(calc(var(--drawer-offscreen) * -1));
+  --drawer-dir: -1;
+}
+
+.drawerPanel[data-placement="left"] {
+  --drawer-dir: -1;
+  inset-inline-start: var(--drawer-inset);
+  inset-inline-end: auto;
+}
+
+.drawerPanel[data-placement="left"]:dir(rtl) {
+  --drawer-dir: 1;
 }
 
 .drawerPanel[data-open] {
@@ -249,14 +260,10 @@
 }
 
 .drawerPanel[data-leaving] {
-  transform: translateX(var(--drawer-offscreen));
+  transform: translateX(calc(var(--drawer-offscreen) * var(--drawer-dir)));
   transition-duration: var(--vl-motion-duration-exit-slow);
   transition-timing-function: var(--vl-motion-ease-exit);
   pointer-events: none;
-}
-
-.drawerPanel[data-leaving]:dir(rtl) {
-  transform: translateX(calc(var(--drawer-offscreen) * -1));
 }
 
 .drawerHeader {

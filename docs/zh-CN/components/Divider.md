@@ -4,9 +4,9 @@
 
 # Divider
 
-分隔线：分隔同一层级中的内容，可带文字（如消息列表的日期分隔）。层次优先用间距与底色区分，只有确实需要一条线时才用它。
+分隔线：分隔同一层级中的内容，可水平（可带文字，如消息列表的日期分隔）或垂直分隔行内项。层次优先用间距与底色区分，只有确实需要一条线时才用它。
 
-**分类**：原语　**常见用途**：消息列表的日期分隔、菜单与列表中的分组
+**分类**：原语　**常见用途**：消息列表的日期分隔、菜单与列表中的分组、工具栏的行内分隔
 
 ## 引入
 
@@ -46,11 +46,33 @@ export function WithText() {
 }
 ```
 
+### 垂直分隔线
+
+`orientation="vertical"` 用于分隔行内操作或元信息。
+
+```tsx
+import { Divider, Inline, LinkButton } from 'vellum-ui'
+
+export function Vertical() {
+  return (
+    <Inline gap={0}>
+      <LinkButton>Edit</LinkButton>
+      <Divider orientation="vertical" />
+      <LinkButton>Duplicate</LinkButton>
+      <Divider orientation="vertical" />
+      <LinkButton tone="danger">Remove</LinkButton>
+    </Inline>
+  )
+}
+```
+
 ## 属性
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `children` | `ReactNode` | 线中间的文字，如消息列表中的日期。 | — | 否 |
+| `orientation` | `'horizontal' \| 'vertical'` | 分隔线的方向：`horizontal` 水平分隔区块（默认），`vertical` 垂直分隔行内操作或条目。 | `'horizontal'` | 否 |
+| `children` | `ReactNode` | 线中间的文字，如消息列表中的日期（仅在 `orientation="horizontal"` 时显示）。 | — | 否 |
 | `plain` | `boolean` | 文字用普通正文样式，而不是标题样式。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。

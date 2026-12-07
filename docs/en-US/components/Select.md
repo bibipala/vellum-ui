@@ -106,11 +106,15 @@ export function States() {
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `options` | `readonly (SelectOption<V> \| SelectOptionGroup<V>)[]` | The options, optionally in groups. | — | No |
+| `filterOption` | `boolean \| ((input: string, option: SelectOption<V>) => boolean)` | Filters options by the search text when `showSearch` is enabled: `true` (the default) matches the text extracted from each option's `label` (ignoring case), `false` disables local filtering (for remote search with `onSearch`), or a custom predicate. | — | No |
 | `onSelect` | `(value: V) => void` | Called when an option is chosen, even if it was already selected (unlike `onChange`). | — | No |
 | `popupMatchSelectWidth` | `boolean` | `true`: the list of options is exactly as wide as the field, and long options are cut off with an ellipsis. `false`: the list is at least as wide as the field and grows to fit its options. By default it is `false`, so the options of a narrow field are not cut off, and `true` for more than 100 options, which keeps the list virtualized (a list that grows to fit its options renders every option). | — | No |
 | `prefix` | `ReactNode` | Content before the selection, inside the field, such as an icon. | — | No |
 | `placeholder` | `string` | Text shown while nothing is selected. | — | No |
 | `showSearch` | `boolean` | Lets the user type to filter the options by their text. | — | No |
+| `onSearch` | `(value: string) => void` | Called with the search text as the user types while `showSearch` is enabled. | — | No |
+| `maxTagCount` | `number \| 'responsive'` | Maximum number of selected tags shown in `multiple` mode before collapsing the rest into a "+N" summary, or `'responsive'` to fit the field width. | — | No |
+| `notFoundContent` | `ReactNode` | Content shown in the dropdown when there are no matching options. | — | No |
 | `disabled` | `boolean` | Disables the field. | — | No |
 | `loading` | `boolean` | Shows a loading indicator, such as while the options are fetched. | — | No |
 | `block` | `boolean` | Fills the width of the container. Inside Form.Item the field fills the width already; use it outside forms when the field must be as wide as other inputs. | — | No |
@@ -125,7 +129,7 @@ export function States() {
 | `aria-label` | `string` | Accessible name, when there is no visible label. | — | No |
 | `aria-labelledby` | `string` | Id of the element that labels the input. | — | No |
 | `aria-describedby` | `string` | Id of the element that describes the input, such as a hint. | — | No |
-| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the input of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the two inputs of a range picker. | — | No |
 | `autoFocus` | `boolean` | Focuses the input when it mounts. | — | No |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input gets the focus. | — | No |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input loses the focus. | — | No |
@@ -200,7 +204,8 @@ A group of options of Select, with a heading.
 
 ### SelectRef
 
-Handle of Select and TreeSelect: focus and blur.
+Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,
+TimePicker): focus and blur.
 
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |

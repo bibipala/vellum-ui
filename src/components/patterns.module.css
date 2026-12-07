@@ -142,12 +142,27 @@
 }
 
 .split {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.splitGrid {
+  --split-aside-width: var(--vl-split-aside-md);
   display: grid;
+  grid-template-columns: var(--split-aside-width) minmax(0, 1fr);
   gap: var(--vl-space-4);
   min-height: 0;
   height: 100%;
 }
-.split[data-variant="flush"] {
+.split[data-aside-width="sm"] > .splitGrid {
+  --split-aside-width: var(--vl-split-aside-sm);
+}
+.split[data-aside-width="lg"] > .splitGrid {
+  --split-aside-width: var(--vl-split-aside-lg);
+}
+.split[data-variant="flush"] > .splitGrid {
   gap: 0;
 }
 .splitAside,
@@ -159,14 +174,24 @@
   overflow: auto;
 }
 /* 卡片：层次靠底色与极淡的贴近阴影，不描边 */
-.split[data-variant="panel"] > .splitAside,
-.split[data-variant="panel"] > .splitMain {
+.split[data-variant="panel"] > .splitGrid > .splitAside,
+.split[data-variant="panel"] > .splitGrid > .splitMain {
   border-radius: var(--vl-radius-xl);
   background: var(--vl-color-bg-surface);
   box-shadow: var(--vl-shadow-near);
 }
-.split[data-variant="flush"] > .splitAside {
+.split[data-variant="flush"] > .splitGrid > .splitAside {
   border-inline-end: var(--vl-border-width) solid var(--vl-color-border);
+}
+@container (max-width: 719px) {
+  .splitGrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .split[data-variant="flush"] > .splitGrid > .splitAside {
+    border-inline-end: 0;
+    border-block-end: var(--vl-border-width) solid var(--vl-color-border);
+  }
 }
 
 .panel {

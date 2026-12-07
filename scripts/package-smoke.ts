@@ -239,7 +239,16 @@ try {
   )
     .filter(([, meta]) => meta.optional)
     .map(([name]) => name)
-  assert.deepEqual(optional.sort(), ['@ant-design/x-markdown', 'echarts'], '可选的 peer 依赖')
+  assert.deepEqual(
+    optional.sort(),
+    [
+      '@ant-design/x-markdown',
+      '@fontsource-variable/inter',
+      '@fontsource-variable/jetbrains-mono',
+      'echarts',
+    ],
+    '可选的 peer 依赖',
+  )
   const link = (name: string) => {
     const target = path.join(modules, name)
     mkdirSync(path.dirname(target), { recursive: true })

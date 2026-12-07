@@ -36,7 +36,7 @@ describe('图标', () => {
   it('服务端输出的名称图标就是图标，注水一致', async () => {
     const ui = (
       <span>
-        <Icon name="plus" size={20} label="Add" />
+        <Icon icon="plus" size={20} label="Add" />
       </span>
     )
     const container = document.createElement('div')

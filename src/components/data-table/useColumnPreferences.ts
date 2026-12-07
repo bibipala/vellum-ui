@@ -9,14 +9,16 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DataTableColumn } from './DataTable.tsx'
+import type { ColumnState, DataTableColumnState } from './model.ts'
 import {
-  type ColumnState,
   clampWidth,
   DEFAULT_COLUMN_WIDTH,
   EMPTY_COLUMN_STATE,
+  fromPublicColumnState,
   layoutColumns,
   parseStoredState,
   serializeState,
+  toPublicColumnState,
   visibleColumns,
 } from './model.ts'
 
@@ -70,27 +72,72 @@ export interface ColumnPreferences<T> {
 export function useColumnPreferences<T>(
   columns: readonly DataTableColumn<T>[],
   storageKey: string | undefined,
+  columnState: DataTableColumnState | undefined,
+  onColumnStateChange: ((state: DataTableColumnState) => void) | undefined,
 ): ColumnPreferences<T> {
-  const [state, setState] = useState<ColumnState>(EMPTY_COLUMN_STATE)
+  const controlled = columnState !== undefined
+  const [innerState, setInnerState] = useState<ColumnState>(EMPTY_COLUMN_STATE)
+  // 恢复保存的状态：非受控且有 storageKey 时在绘制之前读取（服务端与注水时用默认值，不会注水不一致）
+  useLayoutEffect(() => {
+    if (controlled) return
+    setInnerState(storageKey ? (readStored(storageKey) ?? EMPTY_COLUMN_STATE) : EMPTY_COLUMN_STATE)
+  }, [controlled, storageKey])
+
+  const controlledState = useMemo(
+    () => (columnState !== undefined ? fromPublicColumnState(columns, columnState) : null),
+    [columns, columnState],
+  )
+  // 受控模式下拖动列宽期间的临时宽度：松手（commitWidth）时才通过 onColumnStateChange 提交
+  const [draftWidth, setDraftWidth] = useState<Readonly<Record<string, number>> | null>(null)
+  const baseState = controlledState ?? innerState
+  const state = useMemo(
+    () => (controlled && draftWidth !== null ? { ...baseState, width: draftWidth } : baseState),
+    [controlled, draftWidth, baseState],
+  )
+
+  const baseStateRef = useRef(baseState)
+  baseStateRef.current = baseState
   const stateRef = useRef(state)
   stateRef.current = state
-  // 恢复保存的状态：在绘制之前读取（服务端与注水时用默认值，不会注水不一致；客户端不先显示默认再跳变）
-  useLayoutEffect(() => {
-    setState(storageKey ? (readStored(storageKey) ?? EMPTY_COLUMN_STATE) : EMPTY_COLUMN_STATE)
-  }, [storageKey])
   const columnsRef = useRef(columns)
   columnsRef.current = columns
+  const controlledRef = useRef(controlled)
+  controlledRef.current = controlled
+  const onChangeRef = useRef(onColumnStateChange)
+  onChangeRef.current = onColumnStateChange
+  const draftDirtyRef = useRef(false)
+
   const persist = useCallback(
     (next: ColumnState) => {
-      if (storageKey) writeStored(storageKey, serializeState(columnsRef.current, next))
+      if (!controlledRef.current && storageKey)
+        writeStored(storageKey, serializeState(columnsRef.current, next))
+      onChangeRef.current?.(toPublicColumnState(columnsRef.current, next))
     },
     [storageKey],
   )
   const apply = useCallback(
     (next: ColumnState, save: boolean) => {
+      if (controlledRef.current) {
+        if (save) {
+          draftDirtyRef.current = false
+          stateRef.current = baseStateRef.current
+          setDraftWidth(null)
+          persist(next)
+        } else {
+          draftDirtyRef.current = true
+          stateRef.current = next
+          setDraftWidth(next.width)
+        }
+        return
+      }
       stateRef.current = next
-      setState(next)
-      if (save) persist(next)
+      setInnerState(next)
+      if (save) {
+        draftDirtyRef.current = false
+        persist(next)
+      } else {
+        draftDirtyRef.current = true
+      }
     },
     [persist],
   )
@@ -174,7 +221,16 @@ export function useColumnPreferences<T>(
     },
     [apply],
   )
-  const commitWidth = useCallback(() => persist(stateRef.current), [persist])
+  const commitWidth = useCallback(() => {
+    const dirty = draftDirtyRef.current
+    draftDirtyRef.current = false
+    const next = stateRef.current
+    if (controlledRef.current) {
+      stateRef.current = baseStateRef.current
+      setDraftWidth(null)
+    }
+    if (dirty) persist(next)
+  }, [persist])
   const resetWidth = useCallback(
     (key: string) => {
       const s = stateRef.current

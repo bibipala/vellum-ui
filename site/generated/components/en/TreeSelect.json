@@ -12,6 +12,13 @@
       "required": true
     },
     {
+      "name": "filterOption",
+      "type": "boolean | ((input: string, option: TreeSelectOption<V>) => boolean)",
+      "description": "Filters nodes by the search text when `showSearch` is enabled: `true` (the default) matches the text extracted\nfrom each node's `label` (ignoring case), `false` disables local filtering (for remote search with `onSearch`),\nor a custom predicate.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "defaultExpandAll",
       "type": "boolean",
       "description": "Expands all nodes when the list opens.",
@@ -29,6 +36,27 @@
       "name": "showSearch",
       "type": "boolean",
       "description": "Lets the user type to filter the options by their text.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onSearch",
+      "type": "(value: string) => void",
+      "description": "Called with the search text as the user types while `showSearch` is enabled.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "maxTagCount",
+      "type": "number | 'responsive'",
+      "description": "Maximum number of selected tags shown in `multiple` mode before collapsing the rest into a \"+N\" summary, or\n`'responsive'` to fit the field width.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "notFoundContent",
+      "type": "ReactNode",
+      "description": "Content shown in the dropdown when there are no matching options.",
       "default": null,
       "required": false
     },
@@ -133,7 +161,7 @@
     {
       "name": "testId",
       "type": "string",
-      "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the\ninput of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker.",
+      "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and\nColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the\ntwo inputs of a range picker.",
       "default": null,
       "required": false
     },
@@ -351,7 +379,7 @@
           "required": true
         },
         {
-          "name": "title",
+          "name": "label",
           "type": "ReactNode",
           "description": "Text of the node.",
           "default": null,
@@ -384,7 +412,7 @@
     {
       "name": "SelectRef",
       "entry": "vellum-ui",
-      "summary": "Handle of Select and TreeSelect: focus and blur.",
+      "summary": "Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,\nTimePicker): focus and blur.",
       "definition": null,
       "fields": [
         {

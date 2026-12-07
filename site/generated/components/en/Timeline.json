@@ -10,6 +10,13 @@
       "description": "The events, in chronological order.",
       "default": null,
       "required": true
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`.",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

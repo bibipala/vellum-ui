@@ -35,8 +35,36 @@
     {
       "name": "onClose",
       "type": "() => void",
-      "description": "Called when the user closes the drawer: the close button, `Esc` or a click outside the drawer.",
+      "description": "Called when the user closes the drawer: the close button, `Esc` or a click outside the drawer (see\n`maskClosable`).",
       "default": null,
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "Called with `false` when the user closes the drawer (alongside `onClose`).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "placement",
+      "type": "'right' | 'left'",
+      "description": "Side of the screen the drawer slides in from: `right` (default) or `left`.",
+      "default": "'right'",
+      "required": false
+    },
+    {
+      "name": "closable",
+      "type": "boolean",
+      "description": "Shows the close button in the header.",
+      "default": "true",
+      "required": false
+    },
+    {
+      "name": "maskClosable",
+      "type": "boolean",
+      "description": "Clicking outside the drawer closes it. Turn it off when the content must not be lost by accident.",
+      "default": "true",
       "required": false
     },
     {
@@ -44,6 +72,13 @@
       "type": "number | string",
       "description": "Width of the drawer: a number in pixels or a CSS length.",
       "default": "378",
+      "required": false
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "Accessible name of the drawer; needed when there is no `title`.",
+      "default": null,
       "required": false
     },
     {

@@ -12,27 +12,14 @@
  * 选择是选项的值。数字的比较与本地化的写法见 decimal.ts。
  */
 import { LoaderCircle, Pencil } from 'lucide-react'
-import {
-  type FocusEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react'
+import type { FocusEvent, KeyboardEvent, ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useT } from '../i18n/index.ts'
 import { compareDecimal, formatDecimal, toDecimalText } from './decimal.ts'
 import { Glyph } from './glyph.tsx'
 import styles from './inline-edit.module.css'
-import {
-  Input,
-  InputNumber,
-  type InputNumberRef,
-  type InputRef,
-  Select,
-  type SelectRef,
-} from './inputs.tsx'
+import type { InputNumberRef, InputRef, SelectRef } from './inputs.tsx'
+import { Input, InputNumber, Select } from './inputs.tsx'
 import { reportError, useIsoLayoutEffect } from './internal.ts'
 import type { BaseProps } from './layout.tsx'
 import loadingCss from './loading.module.css'
@@ -47,15 +34,6 @@ import { useDelayedPending } from './useDelayedPending.ts'
  * `options` 中选择。
  */
 export type InlineEditType = 'text' | 'number' | 'select'
-
-/**
- * Value of an InlineEdit: a string or a number.
- * @zh InlineEdit 的取值：字符串或数字。
- * @deprecated Each mode of InlineEditProps declares its own value type; for the options of `type="select"`, use
- * SelectValue.
- * @deprecatedZh InlineEditProps 的每种用法各自声明值的类型；`type="select"` 的选项请用 SelectValue。
- */
-export type InlineEditValue = SelectValue
 
 /**
  * An option of an InlineEdit with `type="select"`.

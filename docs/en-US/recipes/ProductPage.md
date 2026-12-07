@@ -437,7 +437,7 @@ export function ProductPage() {
               <Pill tone="accent">New color: Clay</Pill>
             </span>
             <span className={styles.zoomHint} aria-hidden="true">
-              <Icon name="scan-search" size={14} /> Click to enlarge
+              <Icon icon="scan-search" size={14} /> Click to enlarge
             </span>
           </div>
           <div className={styles.thumbs}>
@@ -581,7 +581,7 @@ export function ProductPage() {
             <Stack gap={3}>
               {PERKS.map((p) => (
                 <Inline key={p.title} gap={3}>
-                  <Icon name={p.icon} size={18} tone="secondary" />
+                  <Icon icon={p.icon} size={18} tone="secondary" />
                   <Text size="sm" weight="semibold">
                     {p.title}
                   </Text>
@@ -703,7 +703,7 @@ export function ProductPage() {
                 <Text size="sm" numeric>
                   {stars}
                 </Text>
-                <Icon name="star" size={12} tone="tertiary" />
+                <Icon icon="star" size={12} tone="tertiary" />
                 <Progress
                   percent={(n / PRODUCT.reviews) * 100}
                   size="sm"

@@ -12,6 +12,8 @@ import type { ControlSize } from './basic.tsx'
 import styles from './display.module.css'
 import type { IconComponent } from './glyph.tsx'
 import { Glyph } from './glyph.tsx'
+import { AnyIcon } from './Icon.tsx'
+import type { IconName } from './iconNames.ts'
 import { useIsoLayoutEffect } from './internal.ts'
 import loadingCss from './loading.module.css'
 import { useExitTransition } from './useExitTransition.ts'
@@ -53,6 +55,11 @@ interface AlertOwnProps {
    */
   readonly showIcon?: boolean
   /**
+   * Optional action shown on the right of the alert, such as a Button or LinkButton.
+   * @zh 显示在提示条右侧的操作，如 Button 或 LinkButton。
+   */
+  readonly action?: ReactNode
+  /**
    * Shows a close button; the alert disappears when it is clicked.
    * @zh 显示关闭按钮，点击后提示条消失。
    */
@@ -62,6 +69,11 @@ interface AlertOwnProps {
    * @zh 点击关闭按钮时调用。
    */
   readonly onClose?: () => void
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -88,7 +100,7 @@ const ALERT_ICON: Record<NonNullable<AlertOwnProps['tone']>, IconComponent> = {
  * @usageZh 功能未配置的提醒、只显示一次的密钥、危险区域的说明
  */
 export function Alert(props: AlertProps) {
-  const { tone = 'info', title, description, showIcon, closable, onClose } = props
+  const { tone = 'info', title, description, showIcon, action, closable, onClose, testId } = props
   const t = useT()
   const ref = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<'open' | 'leaving' | 'closed'>('open')
@@ -97,6 +109,7 @@ export function Alert(props: AlertProps) {
 
   const hasDescription =
     description !== undefined && description !== null && description !== false && description !== ''
+  const hasAction = action !== undefined && action !== null && typeof action !== 'boolean'
   const role = tone === 'danger' || tone === 'warning' ? 'alert' : 'status'
 
   const handleClose = () => {
@@ -116,6 +129,7 @@ export function Alert(props: AlertProps) {
           data-tone={tone}
           data-has-description={hasDescription ? '' : undefined}
           data-leaving={leaving ? '' : undefined}
+          data-testid={testId}
           inert={leaving || undefined}
         >
           {showIcon && (
@@ -127,6 +141,7 @@ export function Alert(props: AlertProps) {
             <div className={styles.alertTitle}>{title}</div>
             {hasDescription && <div className={styles.alertDescription}>{description}</div>}
           </div>
+          {hasAction && <div className={styles.alertAction}>{action}</div>}
           {closable && (
             <button
               type="button"
@@ -167,6 +182,11 @@ export interface DescriptionsItem {
    * @zh 字段的值。
    */
   readonly children?: ReactNode
+  /**
+   * Number of columns this field spans.
+   * @zh 这个字段跨越的列数。
+   */
+  readonly span?: number
 }
 
 /** Descriptions 自有的属性。 */
@@ -190,6 +210,11 @@ interface DescriptionsOwnProps {
    * @default 'lg'
    */
   readonly size?: ControlSize
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -210,35 +235,62 @@ export interface DescriptionsProps extends DescriptionsOwnProps {}
  * @usage Basic information on detail pages and in drawers, metadata of an API
  * @usageZh 详情页与抽屉中的基本信息、接口的元数据
  */
-export function Descriptions({ items, column, size }: DescriptionsProps) {
+export function Descriptions({ items, column, size, testId }: DescriptionsProps) {
   const fixed =
     column !== undefined && Number.isFinite(column) && column >= 1 ? Math.floor(column) : undefined
-  // 指定了列数时，最后一行排不满的话最后一个字段占满余下的列（默认的列数随窗口宽度，由样式按同样的规则处理）
-  const rest = fixed === undefined ? 0 : items.length % fixed
-  const lastSpan = rest === 0 ? undefined : (fixed as number) - rest + 1
+  // 指定了列数时按每项 span 累计当前行已占列数；最后一项未指定 span 且行未排满时自动占满余下的列
+  const spans: (number | undefined)[] = []
+  if (fixed !== undefined) {
+    let used = 0
+    for (let i = 0; i < items.length; i++) {
+      const raw = items[i]?.span
+      const explicit =
+        raw !== undefined && Number.isFinite(raw) && raw >= 1
+          ? Math.min(fixed, Math.floor(raw))
+          : undefined
+      if (explicit !== undefined) {
+        if (used + explicit > fixed) used = 0
+        used = (used + explicit) % fixed
+        spans.push(explicit > 1 ? explicit : undefined)
+      } else if (i === items.length - 1) {
+        const remaining = fixed - used
+        spans.push(remaining > 1 ? remaining : undefined)
+      } else {
+        used = (used + 1) % fixed
+        spans.push(undefined)
+      }
+    }
+  } else {
+    for (const item of items) {
+      const raw = item.span
+      const explicit =
+        raw !== undefined && Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : undefined
+      spans.push(explicit !== undefined && explicit > 1 ? explicit : undefined)
+    }
+  }
   return (
     <dl
       className={styles.descriptions}
       data-size={size}
       data-responsive={fixed === undefined ? '' : undefined}
+      data-testid={testId}
       style={
         fixed === undefined ? undefined : ({ '--descriptions-columns': fixed } as CSSProperties)
       }
     >
-      {items.map((item, index) => (
-        <div
-          key={item.key ?? index}
-          className={styles.field}
-          style={
-            lastSpan !== undefined && index === items.length - 1
-              ? { gridColumn: `span ${lastSpan}` }
-              : undefined
-          }
-        >
-          <dt className={styles.label}>{item.label}</dt>
-          <dd className={styles.value}>{item.children}</dd>
-        </div>
-      ))}
+      {items.map((item, index) => {
+        const span = spans[index]
+        return (
+          <div
+            key={item.key ?? index}
+            className={styles.field}
+            style={span !== undefined ? { gridColumn: `span ${span}` } : undefined}
+          >
+            <dt className={styles.label}>{item.label}</dt>
+            <dd className={styles.value}>{item.children}</dd>
+          </div>
+        )
+      })}
     </dl>
   )
 }
@@ -261,6 +313,16 @@ export interface TabsItem {
    */
   readonly label: ReactNode
   /**
+   * Icon before the label: a name, or an icon component such as Lucide's `Settings`.
+   * @zh 标签文字前的图标：图标名，或 Lucide 的 `Settings` 这样的图标组件。
+   */
+  readonly icon?: IconName | IconComponent
+  /**
+   * Disabled: shown but cannot be selected or focused with the arrow keys.
+   * @zh 禁用：显示但不能选择，方向键也会跳过它。
+   */
+  readonly disabled?: boolean
+  /**
    * Content shown while the tab is selected.
    * @zh 选中这个标签时显示的内容。
    */
@@ -270,8 +332,8 @@ export interface TabsItem {
 /** Tabs 自有的属性。 */
 interface TabsOwnProps {
   /**
-   * The tabs: `key`, `label` and the content in `children`.
-   * @zh 各个标签：`key`、`label` 与内容 `children`。
+   * The tabs: `key`, `label`, optional `icon`, `disabled`, and the content in `children`.
+   * @zh 各个标签：`key`、`label`、可选的 `icon` 与 `disabled`，以及内容 `children`。
    */
   readonly items: readonly TabsItem[]
   /**
@@ -282,8 +344,8 @@ interface TabsOwnProps {
    */
   readonly activeKey?: string
   /**
-   * Key of the tab selected at first (uncontrolled); the first tab by default.
-   * @zh 最初选中的标签的 key（非受控），默认为第一个标签。
+   * Key of the tab selected at first (uncontrolled); the first enabled tab by default.
+   * @zh 最初选中的标签的 key（非受控），默认为第一个未禁用的标签。
    */
   readonly defaultActiveKey?: string
   /**
@@ -291,6 +353,23 @@ interface TabsOwnProps {
    * @zh 切换标签时调用，参数是新选中的标签的 key。
    */
   readonly onChange?: (key: string) => void
+  /**
+   * Extra content shown at the end of the tab bar, such as an action button.
+   * @zh 显示在标签栏末尾的附加内容，如操作按钮。
+   */
+  readonly extra?: ReactNode
+  /**
+   * Unmounts a tab panel after it finishes leaving instead of keeping it hidden in the DOM. By default (`false`),
+   * visited panels stay mounted and hidden so their internal state is preserved when switching back.
+   * @zh 离开动画结束后卸载隐藏的标签面板，而不是保留在 DOM 中。默认（`false`）保留已访问面板的挂载状态以便切回时保留内部状态。
+   * @default false
+   */
+  readonly destroyOnHidden?: boolean
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -302,6 +381,7 @@ export interface TabsProps extends TabsOwnProps {}
 interface TabPanelEntry {
   readonly key: string
   readonly leaving: boolean
+  readonly hidden: boolean
   readonly animateIn: boolean
 }
 
@@ -309,11 +389,12 @@ function TabPanelView(props: {
   readonly id: string
   readonly labelledBy: string
   readonly leaving: boolean
+  readonly hidden: boolean
   readonly animateIn: boolean
   readonly children: ReactNode
   readonly onExited: () => void
 }) {
-  const { id, labelledBy, leaving, animateIn, children, onExited } = props
+  const { id, labelledBy, leaving, hidden, animateIn, children, onExited } = props
   const panelRef = useRef<HTMLDivElement>(null)
   useExitTransition(panelRef, leaving, onExited)
   const hasContent = children !== undefined && children !== null && children !== false
@@ -324,9 +405,10 @@ function TabPanelView(props: {
       role="tabpanel"
       aria-labelledby={labelledBy}
       aria-hidden={leaving || undefined}
+      hidden={hidden || undefined}
       inert={leaving || undefined}
       className={styles.tabPanel}
-      data-entering={animateIn && !leaving ? '' : undefined}
+      data-entering={animateIn && !leaving && !hidden ? '' : undefined}
       data-leaving={leaving ? '' : undefined}
       data-empty={hasContent ? undefined : ''}
     >
@@ -405,60 +487,76 @@ function useTabsIndicator(
  *
  * **Interaction**: the selection underline slides between tabs along the spring, and the new content fades in
  * while the previous content fades out; the selected tab only changes color, it is not bolded, and the tab widths
- * stay the same; `Tab` moves focus to the current tab, `←` / `→` move focus between tabs, and `Enter` / `Space`
- * switch to the focused tab.
+ * stay the same; `Tab` moves focus to the current tab, `←` / `→` move focus between enabled tabs (skipping
+ * `disabled` tabs), and `Enter` / `Space` switch to the focused tab.
  * @zh 标签页：在同一区域内切换几组平级内容，选中下划线在标签之间滑动。标签用 `items` 给出。选中的标签可以是非受控的
  * （`defaultActiveKey`），也可以是受控的（`activeKey` 配合 `onChange(key)`）。
  *
  * **交互**：选中下划线沿弹簧在标签之间滑动，新内容淡入、旧内容淡出；选中项只变色、不加粗，标签宽度不变；`Tab`
- * 聚焦到当前标签，`←` / `→` 在标签之间移动焦点，`Enter` / `Space` 切换。
+ * 聚焦到当前标签，`←` / `→` 在未禁用的标签之间移动焦点（跳过 `disabled` 项），`Enter` / `Space` 切换。
  * @category Basic
  * @usage Groups on a detail page (Overview / Related records), categories of a settings page
  * @usageZh 详情页的分组（基本信息 / 关联记录）、设置页的分类
  */
-export function Tabs({ items, activeKey, defaultActiveKey, onChange }: TabsProps) {
+export function Tabs({
+  items,
+  activeKey,
+  defaultActiveKey,
+  onChange,
+  extra,
+  destroyOnHidden = false,
+  testId,
+}: TabsProps) {
   const baseId = useId()
   const listRef = useRef<HTMLDivElement>(null)
   const indicatorRef = useRef<HTMLSpanElement>(null)
-  const [innerKey, setInnerKey] = useState(() => defaultActiveKey ?? items[0]?.key ?? '')
+  const firstEnabled = items.find((item) => !item.disabled)
+  const [innerKey, setInnerKey] = useState(
+    () => defaultActiveKey ?? firstEnabled?.key ?? items[0]?.key ?? '',
+  )
 
   const selectedKey =
     activeKey !== undefined
       ? activeKey
-      : items.some((item) => item.key === innerKey)
+      : items.some((item) => item.key === innerKey && !item.disabled)
         ? innerKey
-        : (items[0]?.key ?? '')
+        : (firstEnabled?.key ?? items[0]?.key ?? '')
 
-  const hasSelectedTab = items.some((item) => item.key === selectedKey)
+  const firstEnabledIndex = items.findIndex((item) => !item.disabled)
+  const hasSelectedEnabledTab = items.some((item) => item.key === selectedKey && !item.disabled)
 
   const [panels, setPanels] = useState<readonly TabPanelEntry[]>(() =>
-    selectedKey ? [{ key: selectedKey, leaving: false, animateIn: false }] : [],
+    selectedKey ? [{ key: selectedKey, leaving: false, hidden: false, animateIn: false }] : [],
   )
 
-  const activePanel = panels.find((panel) => !panel.leaving)
+  const activePanel = panels.find((panel) => !panel.leaving && !panel.hidden)
   if ((activePanel?.key ?? '') !== selectedKey) {
     const next: TabPanelEntry[] = []
     let reused = false
     for (const panel of panels) {
       if (panel.key === selectedKey) {
-        next.push({ key: panel.key, leaving: false, animateIn: true })
+        next.push({ key: panel.key, leaving: false, hidden: false, animateIn: true })
         reused = true
+      } else if (panel.hidden) {
+        if (!destroyOnHidden) next.push(panel)
       } else {
-        next.push({ key: panel.key, leaving: true, animateIn: panel.animateIn })
+        next.push({ key: panel.key, leaving: true, hidden: false, animateIn: panel.animateIn })
       }
     }
     if (!reused && selectedKey) {
-      next.push({ key: selectedKey, leaving: false, animateIn: true })
+      next.push({ key: selectedKey, leaving: false, hidden: false, animateIn: true })
     }
     setPanels(next)
+  } else if (destroyOnHidden && panels.some((panel) => panel.hidden)) {
+    setPanels(panels.filter((panel) => !panel.hidden))
   }
 
   useTabsIndicator(listRef, indicatorRef, selectedKey, items)
 
-  const select = (key: string) => {
-    if (key === selectedKey) return
-    if (activeKey === undefined) setInnerKey(key)
-    onChange?.(key)
+  const select = (item: TabsItem) => {
+    if (item.disabled || item.key === selectedKey) return
+    if (activeKey === undefined) setInnerKey(item.key)
+    onChange?.(item.key)
   }
 
   const onTabListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -466,7 +564,7 @@ export function Tabs({ items, activeKey, defaultActiveKey, onChange }: TabsProps
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const list = listRef.current
     if (!list) return
-    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')]
     if (tabs.length === 0) return
     const at = tabs.indexOf(document.activeElement as HTMLButtonElement)
     if (at < 0) return
@@ -482,41 +580,63 @@ export function Tabs({ items, activeKey, defaultActiveKey, onChange }: TabsProps
     tabs[next]?.focus()
   }
 
-  const removeLeaving = useCallback((key: string) => {
-    setPanels((prev) => prev.filter((panel) => !(panel.key === key && panel.leaving)))
+  const destroyRef = useRef(destroyOnHidden)
+  destroyRef.current = destroyOnHidden
+
+  const finishLeaving = useCallback((key: string) => {
+    setPanels((prev) => {
+      if (destroyRef.current) return prev.filter((panel) => !(panel.key === key && panel.leaving))
+      return prev.map((panel) =>
+        panel.key === key && panel.leaving
+          ? { key: panel.key, leaving: false, hidden: true, animateIn: false }
+          : panel,
+      )
+    })
   }, [])
 
   const itemByKey = new Map(items.map((item, index) => [item.key, { item, index }]))
+  const hasExtra = extra !== undefined && extra !== null && typeof extra !== 'boolean'
 
   return (
-    <div className={styles.tabs} data-vl-tabs="">
-      <div ref={listRef} role="tablist" className={styles.tabList} onKeyDown={onTabListKeyDown}>
-        {items.map((item, index) => {
-          const selected = item.key === selectedKey
-          const tabbable = selected || (!hasSelectedTab && index === 0)
-          return (
-            <button
-              key={item.key}
-              id={`${baseId}-tab-${index}`}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-controls={`${baseId}-panel-${index}`}
-              tabIndex={tabbable ? 0 : -1}
-              className={styles.tab}
-              data-vl-tabs-tab=""
-              onClick={() => select(item.key)}
-            >
-              {item.label}
-            </button>
-          )
-        })}
-        <span
-          ref={indicatorRef}
-          className={styles.tabsIndicator}
-          data-vl-tabs-indicator=""
-          aria-hidden="true"
-        />
+    <div className={styles.tabs} data-vl-tabs="" data-testid={testId}>
+      <div className={styles.tabBar}>
+        <div ref={listRef} role="tablist" className={styles.tabList} onKeyDown={onTabListKeyDown}>
+          {items.map((item, index) => {
+            const selected = item.key === selectedKey
+            const tabbable =
+              !item.disabled &&
+              (selected || (!hasSelectedEnabledTab && index === firstEnabledIndex))
+            return (
+              <button
+                key={item.key}
+                id={`${baseId}-tab-${index}`}
+                type="button"
+                role="tab"
+                disabled={item.disabled || undefined}
+                aria-selected={selected}
+                aria-controls={`${baseId}-panel-${index}`}
+                tabIndex={tabbable ? 0 : -1}
+                className={styles.tab}
+                data-vl-tabs-tab=""
+                onClick={() => select(item)}
+              >
+                {item.icon && (
+                  <span className={styles.tabIcon}>
+                    <AnyIcon icon={item.icon} size={14} />
+                  </span>
+                )}
+                {item.label}
+              </button>
+            )
+          })}
+          <span
+            ref={indicatorRef}
+            className={styles.tabsIndicator}
+            data-vl-tabs-indicator=""
+            aria-hidden="true"
+          />
+        </div>
+        {hasExtra && <div className={styles.tabExtra}>{extra}</div>}
       </div>
       <div className={styles.tabPanels}>
         {panels.map((entry) => {
@@ -528,8 +648,9 @@ export function Tabs({ items, activeKey, defaultActiveKey, onChange }: TabsProps
               id={`${baseId}-panel-${found.index}`}
               labelledBy={`${baseId}-tab-${found.index}`}
               leaving={entry.leaving}
+              hidden={entry.hidden}
               animateIn={entry.animateIn}
-              onExited={() => removeLeaving(entry.key)}
+              onExited={() => finishLeaving(entry.key)}
             >
               {found.item.children}
             </TabPanelView>
@@ -545,8 +666,14 @@ export function Tabs({ items, activeKey, defaultActiveKey, onChange }: TabsProps
 /** Divider 自有的属性。 */
 interface DividerOwnProps {
   /**
-   * Text in the middle of the line, such as a date in a message list.
-   * @zh 线中间的文字，如消息列表中的日期。
+   * Direction of the line: `horizontal` (default) between blocks, `vertical` between inline actions or items.
+   * @zh 分隔线的方向：`horizontal` 水平分隔区块（默认），`vertical` 垂直分隔行内操作或条目。
+   * @default 'horizontal'
+   */
+  readonly orientation?: 'horizontal' | 'vertical'
+  /**
+   * Text in the middle of the line, such as a date in a message list (only with `orientation="horizontal"`).
+   * @zh 线中间的文字，如消息列表中的日期（仅在 `orientation="horizontal"` 时显示）。
    */
   readonly children?: ReactNode
   /**
@@ -554,6 +681,11 @@ interface DividerOwnProps {
    * @zh 文字用普通正文样式，而不是标题样式。
    */
   readonly plain?: boolean
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -563,23 +695,36 @@ interface DividerOwnProps {
 export interface DividerProps extends DividerOwnProps {}
 
 /**
- * A divider that separates content at the same level, optionally with text (such as date separators in a message
- * list). Prefer spacing and backgrounds to express hierarchy; use a divider only when a line is really needed.
- * @zh 分隔线：分隔同一层级中的内容，可带文字（如消息列表的日期分隔）。
+ * A divider that separates content at the same level, horizontally (optionally with text, such as date separators
+ * in a message list) or vertically between inline items. Prefer spacing and backgrounds to express hierarchy; use a
+ * divider only when a line is really needed.
+ * @zh 分隔线：分隔同一层级中的内容，可水平（可带文字，如消息列表的日期分隔）或垂直分隔行内项。
  * 层次优先用间距与底色区分，只有确实需要一条线时才用它。
  * @category Primitives
- * @usage Date separators in message lists, groups in menus and lists
- * @usageZh 消息列表的日期分隔、菜单与列表中的分组
+ * @usage Date separators in message lists, groups in menus and lists, inline toolbar separators
+ * @usageZh 消息列表的日期分隔、菜单与列表中的分组、工具栏的行内分隔
  */
-export function Divider({ children, plain }: DividerProps) {
+export function Divider({ orientation = 'horizontal', children, plain, testId }: DividerProps) {
   const textId = useId()
+  if (orientation === 'vertical') {
+    return (
+      // biome-ignore lint/a11y/useSemanticElements: 行内垂直分隔线用于 Inline / 工具栏等短语上下文，hr 是块级元素不能嵌套其中
+      <span
+        role="separator"
+        aria-orientation="vertical"
+        className={styles.divider}
+        data-orientation="vertical"
+        data-testid={testId}
+      />
+    )
+  }
   if (
     children === undefined ||
     children === null ||
     typeof children === 'boolean' ||
     children === ''
   )
-    return <hr className={styles.divider} />
+    return <hr className={styles.divider} data-testid={testId} />
   // 带文字：分隔线的子元素对读屏是表现性的（不会读出），文字作为分隔线的名称
   return (
     // biome-ignore lint/a11y/useSemanticElements: hr 不能有子元素，带文字的分隔线只能是 role="separator" 的元素
@@ -589,6 +734,7 @@ export function Divider({ children, plain }: DividerProps) {
       className={styles.divider}
       data-text=""
       data-plain={plain ? '' : undefined}
+      data-testid={testId}
     >
       <span id={textId} className={styles.dividerText}>
         {children}
@@ -631,6 +777,11 @@ interface TimelineOwnProps {
    * @zh 各个事件，按时间顺序排列。
    */
   readonly items: readonly TimelineItem[]
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -647,9 +798,9 @@ export interface TimelineProps extends TimelineOwnProps {}
  * @usage Status change history, activity history, task progress
  * @usageZh 状态变更记录、操作历史、任务进度
  */
-export function Timeline({ items }: TimelineProps) {
+export function Timeline({ items, testId }: TimelineProps) {
   return (
-    <ol className={styles.timeline}>
+    <ol className={styles.timeline} data-testid={testId}>
       {items.map((item, index) => (
         <li key={item.key ?? index} className={styles.event} data-tone={item.tone ?? 'accent'}>
           <div className={styles.eventContent}>{item.content}</div>
@@ -710,6 +861,11 @@ interface SkeletonOwnProps {
    * @zh 立即显示，不做 200ms 的延迟出现。只在骨架由 useDelayedPending 控制、在它为 true 时才挂载的场景使用，避免重复延迟。
    */
   readonly immediate?: boolean
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -749,6 +905,7 @@ export function Skeleton({
   paragraph = true,
   loading = true,
   immediate,
+  testId,
   children,
 }: SkeletonProps) {
   if (!loading) return <>{children}</>
@@ -790,6 +947,7 @@ export function Skeleton({
       data-vl-skeleton=""
       data-active={active || undefined}
       data-immediate={immediate || undefined}
+      data-testid={testId}
       aria-hidden="true"
     >
       {avatar && (

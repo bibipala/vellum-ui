@@ -18,6 +18,7 @@ import {
   PageHeader,
   Panel,
   Section,
+  SplitView,
   Text,
 } from '../../src/index.ts'
 import {
@@ -273,5 +274,33 @@ describe('卡片的内边距', () => {
     const head = page.getByText('Compact card').element().parentElement as HTMLElement
     expect(getComputedStyle(body).paddingLeft).toBe('16px')
     expect(getComputedStyle(head).paddingLeft).toBe('16px')
+  })
+})
+
+describe('SplitView', () => {
+  it('asideLabel 设置 aside 的 aria-label；容器窄于 720px 时侧栏堆叠在主区域上方', async () => {
+    const { rerender } = await render(
+      <div style={{ width: 900, height: 400 }}>
+        <SplitView asideLabel="Teams" aside={<div data-testid="sv-aside">Aside</div>}>
+          <div data-testid="sv-main">Main</div>
+        </SplitView>
+      </div>,
+    )
+    const aside = page.getByRole('complementary', { name: 'Teams' }).element()
+    const main = page.getByTestId('sv-main').element().closest('section') as HTMLElement
+    expect(aside.getBoundingClientRect().right).toBeLessThanOrEqual(
+      main.getBoundingClientRect().left,
+    )
+
+    await rerender(
+      <div style={{ width: 600, height: 400 }}>
+        <SplitView asideLabel="Teams" aside={<div data-testid="sv-aside">Aside</div>}>
+          <div data-testid="sv-main">Main</div>
+        </SplitView>
+      </div>,
+    )
+    await expect
+      .poll(() => aside.getBoundingClientRect().bottom <= main.getBoundingClientRect().top + 1)
+      .toBe(true)
   })
 })

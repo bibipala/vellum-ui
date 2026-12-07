@@ -5,22 +5,20 @@
 ```ts
 
 import type { AriaRole } from 'react';
-import { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes } from 'react';
 import type { ChangeEvent } from 'react';
 import type { ComponentType } from 'react';
-import { DragEvent as DragEvent_2 } from 'react';
+import type { DragEvent as DragEvent_2 } from 'react';
 import type { FocusEvent as FocusEvent_2 } from 'react';
 import type { FormHTMLAttributes } from 'react';
-import { ForwardRefExoticComponent } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { InputHTMLAttributes } from 'react';
 import { JSX } from 'react';
 import type { KeyboardEvent as KeyboardEvent_2 } from 'react';
-import { MouseEvent as MouseEvent_2 } from 'react';
+import type { MouseEvent as MouseEvent_2 } from 'react';
 import { ReactElement } from 'react';
 import { ReactNode } from 'react';
-import { Ref } from 'react';
-import { RefAttributes } from 'react';
+import type { Ref } from 'react';
 import type { TextareaHTMLAttributes } from 'react';
 
 // @public
@@ -31,10 +29,12 @@ export function Alert(props: AlertProps): JSX.Element;
 
 // @public
 interface AlertOwnProps {
+    readonly action?: ReactNode;
     readonly closable?: boolean;
     readonly description?: ReactNode;
     readonly onClose?: () => void;
     readonly showIcon?: boolean;
+    readonly testId?: string;
     readonly title: ReactNode;
     readonly tone?: 'info' | 'success' | 'warning' | 'danger';
 }
@@ -102,14 +102,18 @@ export interface AutoCompleteOption {
 interface AutoCompleteOwnProps extends FieldAttributes {
     readonly allowClear?: boolean;
     readonly block?: boolean;
+    readonly defaultOpen?: boolean;
     readonly defaultValue?: string;
     readonly disabled?: boolean;
     readonly filterOption?: boolean | ((text: string, option: AutoCompleteOption) => boolean);
     readonly onChange?: (value: string) => void;
+    readonly onOpenChange?: (open: boolean) => void;
     readonly onSearch?: (text: string) => void;
     readonly onSelect?: (value: string) => void;
+    readonly open?: boolean;
     readonly options?: readonly AutoCompleteOption[];
     readonly placeholder?: string;
+    readonly ref?: Ref<SelectRef>;
     readonly size?: ControlSize;
     readonly status?: 'error' | 'warning';
     readonly value?: string;
@@ -125,12 +129,15 @@ export function Avatar(input: AvatarProps): JSX.Element;
 
 // @public
 export interface AvatarProps {
+    readonly alt?: string;
     readonly icon?: IconName | IconComponent;
     readonly name: string;
     readonly ring?: boolean;
     readonly size?: number;
+    readonly src?: string;
     readonly status?: StatusDotProps['tone'];
     readonly statusLabel?: string;
+    readonly testId?: string;
 }
 
 // @public
@@ -162,7 +169,7 @@ export interface BoxProps extends BaseProps {
     readonly padding?: SpaceStep;
     readonly paddingX?: SpaceStep;
     readonly paddingY?: SpaceStep;
-    readonly radius?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
+    readonly radius?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
     readonly scroll?: boolean;
     readonly surface?: 'none' | 'canvas' | 'surface' | 'sunken' | 'elevated';
 }
@@ -182,6 +189,7 @@ export interface BreadcrumbItem {
 interface BreadcrumbOwnProps {
     readonly 'aria-label'?: string;
     readonly items: readonly BreadcrumbItem[];
+    readonly testId?: string;
 }
 
 // @public
@@ -190,12 +198,6 @@ export interface BreadcrumbProps extends BreadcrumbOwnProps {
 
 // @public
 export const builtinMessages: Readonly<Record<LocaleName, Readonly<Record<MessageKey, string>>>>;
-
-// @public
-export type BuiltinThemeId = keyof typeof builtinThemes;
-
-// @public
-export const builtinThemes: Readonly<Record<'default', ThemeDefinition>>;
 
 // @public
 export function Button(props: ButtonProps): JSX.Element;
@@ -232,9 +234,15 @@ export function Cascader<V extends SelectValue = string>(props: CascaderProps<V>
 interface CascaderCommonProps<V extends SelectValue> extends FieldAttributes {
     readonly allowClear?: boolean;
     readonly block?: boolean;
+    readonly changeOnSelect?: boolean;
+    readonly defaultOpen?: boolean;
     readonly disabled?: boolean;
+    readonly maxTagCount?: number | 'responsive';
+    readonly onOpenChange?: (open: boolean) => void;
+    readonly open?: boolean;
     readonly options: readonly CascaderOption<V>[];
     readonly placeholder?: string;
+    readonly ref?: Ref<SelectRef>;
     readonly showSearch?: boolean;
     readonly size?: ControlSize;
     readonly status?: 'error' | 'warning';
@@ -369,16 +377,20 @@ export type ColorModePreference = ColorMode | 'system';
 export function ColorPicker(input: ColorPickerProps): JSX.Element;
 
 // @public
-interface ColorPickerOwnProps {
+interface ColorPickerOwnProps extends FieldAttributes {
     readonly 'aria-label'?: string;
+    readonly allowClear?: boolean;
     readonly children?: ReactElement;
+    readonly defaultOpen?: boolean;
     readonly defaultValue?: string;
     readonly disabled?: boolean;
     readonly disabledAlpha?: boolean;
     readonly onChange?: (value: string) => void;
+    readonly onChangeComplete?: (value: string) => void;
     readonly onOpenChange?: (open: boolean) => void;
     readonly open?: boolean;
     readonly presets?: readonly ColorPreset[];
+    readonly ref?: Ref<SelectRef>;
     readonly showText?: boolean;
     readonly size?: ControlSize;
     readonly value?: string;
@@ -532,10 +544,13 @@ export type ContextMenuItem = ContextMenuAction | ContextMenuDivider;
 // @public
 export interface ContextMenuProps extends Pick<BaseProps, 'testId'> {
     readonly children: ReactNode;
+    readonly defaultOpen?: boolean;
     readonly disabled?: boolean;
     readonly items: readonly ContextMenuItem[];
     readonly onOpenChange?: (open: boolean) => void;
     readonly onSelect?: (key: string) => void;
+    readonly open?: boolean;
+    readonly selectedKeys?: readonly string[];
 }
 
 // @public
@@ -600,6 +615,20 @@ export interface DataTableColumn<T> {
 }
 
 // @public
+export interface DataTableColumnState {
+    readonly hidden?: readonly string[];
+    readonly order?: readonly string[];
+    readonly pins?: Readonly<Record<string, DataTablePin>>;
+    readonly widths?: Readonly<Record<string, number>>;
+}
+
+// @public
+export interface DataTableHandle {
+    readonly resetColumns: () => void;
+    readonly scrollToRow: (index: number, align?: 'start' | 'center' | 'end' | 'auto') => void;
+}
+
+// @public
 export type DataTablePin = 'start' | 'end';
 
 // @public
@@ -608,6 +637,7 @@ export interface DataTableProps<T> extends Pick<BaseProps, 'testId'> {
     readonly bulkActions?: ReactNode;
     readonly columns: readonly DataTableColumn<T>[];
     readonly columnSettings?: boolean;
+    readonly columnState?: DataTableColumnState;
     readonly defaultSelectedKeys?: readonly string[];
     readonly defaultSort?: DataTableSort | null;
     readonly empty?: ReactNode;
@@ -617,11 +647,13 @@ export interface DataTableProps<T> extends Pick<BaseProps, 'testId'> {
     readonly height?: number;
     readonly isRowSelectable?: (row: T) => boolean;
     readonly loading?: boolean;
+    readonly onColumnStateChange?: (state: DataTableColumnState) => void;
     readonly onRetry?: () => void;
     readonly onRowClick?: (row: T, index: number) => void;
     readonly onSelectAll?: () => void;
     readonly onSelectionChange?: (keys: readonly string[]) => void;
     readonly onSortChange?: (sort: DataTableSort | null) => void;
+    readonly ref?: Ref<DataTableHandle>;
     readonly rowKey: (row: T) => string;
     readonly rowLabel?: (row: T) => string;
     readonly rows: readonly T[];
@@ -646,6 +678,8 @@ export type DataTableSortDirection = 'asc' | 'desc';
 // @public
 interface DateFieldProps extends PickerFieldProps {
     readonly disabledDate?: (date: string) => boolean;
+    readonly maxDate?: string;
+    readonly minDate?: string;
     readonly picker?: 'date' | 'month' | 'year';
     readonly showTime?: boolean;
 }
@@ -672,9 +706,6 @@ export interface DatePickerProps extends DatePickerOwnProps {
 }
 
 // @public
-export const DEFAULT_THEME_ID: BuiltinThemeId;
-
-// @public
 export const defaultScale: SemanticScale;
 
 // @public
@@ -693,9 +724,6 @@ export interface DelayedPendingOptions {
 }
 
 // @public
-export function deriveStates(base: Oklch, mode: 'light' | 'dark'): StateColors;
-
-// @public
 export function Descriptions(input: DescriptionsProps): JSX.Element;
 
 // @public
@@ -703,6 +731,7 @@ export interface DescriptionsItem {
     readonly children?: ReactNode;
     readonly key?: string;
     readonly label: ReactNode;
+    readonly span?: number;
 }
 
 // @public
@@ -710,6 +739,7 @@ interface DescriptionsOwnProps {
     readonly column?: number;
     readonly items: readonly DescriptionsItem[];
     readonly size?: ControlSize;
+    readonly testId?: string;
 }
 
 // @public
@@ -722,7 +752,9 @@ export function Divider(input: DividerProps): JSX.Element;
 // @public
 interface DividerOwnProps {
     readonly children?: ReactNode;
+    readonly orientation?: 'horizontal' | 'vertical';
     readonly plain?: boolean;
+    readonly testId?: string;
 }
 
 // @public
@@ -743,10 +775,15 @@ export function Drawer(props: DrawerProps): JSX.Element;
 
 // @public
 interface DrawerOwnProps {
+    readonly 'aria-label'?: string;
     readonly children?: ReactNode;
+    readonly closable?: boolean;
     readonly footer?: ReactNode;
+    readonly maskClosable?: boolean;
     readonly onClose?: () => void;
+    readonly onOpenChange?: (open: boolean) => void;
     readonly open?: boolean;
+    readonly placement?: 'right' | 'left';
     readonly testId?: string;
     readonly title?: ReactNode;
     readonly width?: number | string;
@@ -765,6 +802,7 @@ export interface DropdownMenu {
     readonly onClick?: (info: {
         readonly key: string;
     }) => void;
+    readonly onSelect?: (key: string) => void;
     readonly selectedKeys?: readonly string[];
 }
 
@@ -775,6 +813,7 @@ export interface DropdownMenuAction {
     readonly icon?: IconName | IconComponent;
     readonly key: string;
     readonly label: ReactNode;
+    readonly onClick?: () => void;
     readonly shortcut?: string | readonly string[];
 }
 
@@ -790,10 +829,12 @@ export type DropdownMenuItem = DropdownMenuAction | DropdownMenuDivider;
 // @public
 interface DropdownOwnProps {
     readonly children?: ReactNode;
+    readonly defaultOpen?: boolean;
     readonly menu: DropdownMenu;
     readonly onOpenChange?: (open: boolean) => void;
     readonly open?: boolean;
     readonly placement?: 'bottomLeft' | 'bottom' | 'bottomRight' | 'topLeft' | 'top' | 'topRight';
+    readonly testId?: string;
     readonly trigger?: readonly ('click' | 'hover' | 'contextMenu')[];
 }
 
@@ -815,7 +856,7 @@ export interface EmptyStateProps extends BaseProps {
 }
 
 // @public
-export const enUS: Readonly<Record<"appShell.closeNavigation" | "appShell.collapse" | "appShell.expand" | "appShell.navigation" | "appShell.openNavigation" | "appShell.skipToContent" | "breadcrumb.label" | "chart.empty" | "chart.keys" | "chart.keys.grid" | "chart.kind.area" | "chart.kind.bar" | "chart.kind.custom" | "chart.kind.donut" | "chart.kind.heatmap" | "chart.kind.line" | "chart.kind.pie" | "chart.kind.scatter" | "chart.legend" | "chart.other" | "chart.scale" | "chart.scale.diverging" | "chart.table.category" | "chart.table.label" | "chart.table.series" | "chart.table.share" | "chart.table.value" | "chart.view.chart" | "chart.view.label" | "chart.view.table" | "citation.label" | "colorMode.dark" | "colorMode.light" | "colorMode.system" | "colorPicker.label" | "commandPalette.close" | "commandPalette.empty" | "commandPalette.hotkey.close" | "commandPalette.hotkey.move" | "commandPalette.hotkey.open" | "commandPalette.label" | "commandPalette.more" | "commandPalette.navigate" | "commandPalette.placeholder" | "commandPalette.results" | "commandPalette.searchFailed" | "commandPalette.searching" | "commandPalette.select" | "confirm.cancel" | "confirm.ok" | "confirm.typeToConfirm" | "copy.copied" | "copy.copy" | "copy.failed" | "dataTable.columns" | "dataTable.columns.alwaysShown" | "dataTable.columns.lastShown" | "dataTable.columns.list" | "dataTable.columns.moveDown" | "dataTable.columns.moveUp" | "dataTable.columns.pinEnd" | "dataTable.columns.pinStart" | "dataTable.columns.reset" | "dataTable.resize" | "dataTable.select" | "dataTable.selectAll" | "dataTable.selectRow" | "empty.description" | "error.retry" | "error.title" | "filePreview.actualSize" | "filePreview.close" | "filePreview.counter" | "filePreview.download" | "filePreview.empty" | "filePreview.expand" | "filePreview.failed" | "filePreview.fit" | "filePreview.label" | "filePreview.next" | "filePreview.prev" | "filePreview.retry" | "filePreview.truncated" | "filePreview.unsupported" | "filePreview.zoomIn" | "filePreview.zoomOut" | "format.locale" | "format.missing" | "iconButton.disabledTooltip" | "image.error" | "imageGrid.empty" | "imageGrid.label" | "inlineEdit.edit" | "inlineEdit.empty" | "inlineEdit.max" | "inlineEdit.min" | "inlineEdit.range" | "inlineEdit.saveFailed" | "input.count" | "input.countNoMax" | "kbd.backspace" | "kbd.command" | "kbd.control" | "kbd.delete" | "kbd.down" | "kbd.enter" | "kbd.left" | "kbd.option" | "kbd.right" | "kbd.shift" | "kbd.space" | "kbd.tab" | "kbd.up" | "lightbox.close" | "lightbox.counter" | "lightbox.label" | "lightbox.next" | "lightbox.prev" | "lightbox.stage" | "lightbox.stage.black" | "lightbox.stage.dark" | "lightbox.stage.mid" | "markdown.image" | "markdown.newTab" | "markdown.table" | "message.assistant" | "message.failed" | "message.generating" | "message.region" | "message.retry" | "message.stopped" | "message.undo" | "message.user" | "messageActions.dislike" | "messageActions.label" | "messageActions.like" | "messageActions.retry" | "messageList.label" | "messageList.latest" | "messageList.loadingEarlier" | "messageList.newMessages" | "nav.label" | "progress.error" | "progress.success" | "promptInput.attach" | "promptInput.attachments" | "promptInput.drop" | "promptInput.label" | "promptInput.placeholder" | "promptInput.remove" | "promptInput.send" | "promptInput.stop" | "promptSuggestions.label" | "reasoning.done" | "reasoning.minutes" | "reasoning.process" | "reasoning.seconds" | "reasoning.thinking" | "segmentedBar.empty" | "segmentedBar.part" | "selectionBar.allSelected" | "selectionBar.clear" | "selectionBar.cleared" | "selectionBar.label" | "selectionBar.selectAll" | "selectionBar.selected" | "sources.one" | "sources.other" | "sparkline.empty" | "sparkline.single" | "sparkline.summary" | "spin.loading" | "splitter.label" | "statistic.delta" | "statistic.down" | "statistic.flat" | "statistic.trend" | "statistic.up" | "statusDot.accent" | "statusDot.danger" | "statusDot.neutral" | "statusDot.success" | "statusDot.warning" | "theme.default" | "toolCalls.cancelled" | "toolCalls.error" | "toolCalls.input" | "toolCalls.output" | "toolCalls.pending" | "toolCalls.running" | "toolCalls.success" | "upload.dropzone.drop" | "upload.dropzone.title" | "upload.failed" | "upload.list" | "upload.remove" | "upload.retry", string>>;
+export const enUS: Readonly<Record<"appShell.closeNavigation" | "appShell.collapse" | "appShell.expand" | "appShell.navigation" | "appShell.openNavigation" | "appShell.skipToContent" | "breadcrumb.label" | "chart.empty" | "chart.keys" | "chart.keys.grid" | "chart.kind.area" | "chart.kind.bar" | "chart.kind.custom" | "chart.kind.donut" | "chart.kind.heatmap" | "chart.kind.line" | "chart.kind.pie" | "chart.kind.scatter" | "chart.legend" | "chart.other" | "chart.scale" | "chart.scale.diverging" | "chart.table.category" | "chart.table.label" | "chart.table.series" | "chart.table.share" | "chart.table.value" | "chart.view.chart" | "chart.view.label" | "chart.view.table" | "citation.label" | "colorMode.dark" | "colorMode.light" | "colorMode.system" | "colorPicker.label" | "commandPalette.close" | "commandPalette.empty" | "commandPalette.hotkey.close" | "commandPalette.hotkey.move" | "commandPalette.hotkey.open" | "commandPalette.label" | "commandPalette.more" | "commandPalette.navigate" | "commandPalette.placeholder" | "commandPalette.results" | "commandPalette.searchFailed" | "commandPalette.searching" | "commandPalette.select" | "confirm.cancel" | "confirm.ok" | "confirm.typeToConfirm" | "copy.copied" | "copy.copy" | "copy.failed" | "dataTable.columns" | "dataTable.columns.alwaysShown" | "dataTable.columns.lastShown" | "dataTable.columns.list" | "dataTable.columns.moveDown" | "dataTable.columns.moveUp" | "dataTable.columns.pinEnd" | "dataTable.columns.pinStart" | "dataTable.columns.reset" | "dataTable.resize" | "dataTable.select" | "dataTable.selectAll" | "dataTable.selectRow" | "empty.description" | "error.retry" | "error.title" | "filePreview.actualSize" | "filePreview.close" | "filePreview.counter" | "filePreview.download" | "filePreview.empty" | "filePreview.expand" | "filePreview.failed" | "filePreview.fit" | "filePreview.label" | "filePreview.next" | "filePreview.prev" | "filePreview.retry" | "filePreview.truncated" | "filePreview.unsupported" | "filePreview.zoomIn" | "filePreview.zoomOut" | "format.locale" | "format.missing" | "iconButton.disabledTooltip" | "image.error" | "imageGrid.empty" | "imageGrid.label" | "inlineEdit.edit" | "inlineEdit.empty" | "inlineEdit.max" | "inlineEdit.min" | "inlineEdit.range" | "inlineEdit.saveFailed" | "input.count" | "input.countNoMax" | "kbd.backspace" | "kbd.command" | "kbd.control" | "kbd.delete" | "kbd.down" | "kbd.enter" | "kbd.left" | "kbd.option" | "kbd.right" | "kbd.shift" | "kbd.space" | "kbd.tab" | "kbd.up" | "lightbox.close" | "lightbox.counter" | "lightbox.label" | "lightbox.next" | "lightbox.prev" | "lightbox.stage" | "lightbox.stage.black" | "lightbox.stage.dark" | "lightbox.stage.mid" | "markdown.image" | "markdown.newTab" | "markdown.table" | "message.assistant" | "message.failed" | "message.generating" | "message.region" | "message.retry" | "message.stopped" | "message.undo" | "message.user" | "messageActions.dislike" | "messageActions.label" | "messageActions.like" | "messageActions.retry" | "messageList.label" | "messageList.latest" | "messageList.loadingEarlier" | "messageList.newMessages" | "nav.label" | "progress.error" | "progress.success" | "promptInput.attach" | "promptInput.attachments" | "promptInput.drop" | "promptInput.label" | "promptInput.placeholder" | "promptInput.remove" | "promptInput.send" | "promptInput.stop" | "promptSuggestions.label" | "reasoning.done" | "reasoning.minutes" | "reasoning.process" | "reasoning.seconds" | "reasoning.thinking" | "segmentedBar.empty" | "segmentedBar.part" | "selectionBar.allSelected" | "selectionBar.clear" | "selectionBar.cleared" | "selectionBar.label" | "selectionBar.selectAll" | "selectionBar.selected" | "sources.one" | "sources.other" | "sparkline.empty" | "sparkline.single" | "sparkline.summary" | "spin.loading" | "splitter.label" | "statistic.delta" | "statistic.down" | "statistic.flat" | "statistic.trend" | "statistic.up" | "statusDot.accent" | "statusDot.danger" | "statusDot.info" | "statusDot.neutral" | "statusDot.success" | "statusDot.warning" | "theme.default" | "toolCalls.cancelled" | "toolCalls.error" | "toolCalls.input" | "toolCalls.output" | "toolCalls.pending" | "toolCalls.running" | "toolCalls.success" | "upload.dropzone.drop" | "upload.dropzone.title" | "upload.failed" | "upload.list" | "upload.remove" | "upload.retry", string>>;
 
 // @public
 export function ErrorState(props: ErrorStateProps): JSX.Element;
@@ -830,12 +871,7 @@ export interface ErrorStateProps extends BaseProps {
 }
 
 // @public
-export interface ExtendedThemeDefinition extends ThemeDefinition {
-    readonly tokenOverrides: Readonly<Record<string, string>>;
-}
-
-// @public
-export function extendTheme(base: ThemeDefinition | ExtendedThemeDefinition, overrides: ThemeOverrides): ExtendedThemeDefinition;
+export function extendTheme(base: ThemeDefinition, overrides: ThemeOverrides): ThemeDefinition;
 
 // @public
 export interface FieldAttributes {
@@ -860,6 +896,7 @@ interface FieldOwnProps {
     readonly maxLength?: number;
     readonly onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
     readonly onPressEnter?: (event: KeyboardEvent_2<HTMLInputElement>) => void;
+    readonly prefix?: ReactNode;
     readonly showCount?: boolean;
     readonly size?: ControlSize;
     readonly status?: 'error' | 'warning';
@@ -877,7 +914,7 @@ export interface FilePreviewComponent {
     readonly Inline: (props: FilePreviewInlineProps) => JSX.Element;
 }
 
-// @public (undocumented)
+// @public
 interface FilePreviewInlineOwnProps extends SharedProps {
     readonly 'aria-label'?: string;
     readonly expandable?: boolean;
@@ -901,7 +938,7 @@ export interface FilePreviewItem {
     readonly type?: string;
 }
 
-// @public (undocumented)
+// @public
 interface FilePreviewOwnProps extends SharedProps {
     readonly 'aria-label'?: string;
     readonly index: number;
@@ -916,12 +953,6 @@ interface FilePreviewOwnProps extends SharedProps {
 // @public
 export interface FilePreviewProps extends FilePreviewOwnProps {
 }
-
-// @public
-interface FocusOptions_2 {
-    readonly cursor?: 'start' | 'end' | 'all';
-}
-export { FocusOptions_2 as FocusOptions }
 
 // @public
 const fontSizeScale: {
@@ -964,7 +995,17 @@ export function formatOklch(color: Oklch): string;
 export interface FormComponent {
     <V extends object = FormValues>(props: FormProps<V>): JSX.Element;
     readonly Item: (props: FormItemProps) => JSX.Element;
+    readonly List: (props: FormListProps) => JSX.Element;
     readonly useForm: <V extends object = FormValues>() => [FormInstance<V>];
+    readonly useWatch: <T = unknown>(name: FieldName, form?: FormInstance<object>) => T;
+}
+
+// @public
+export interface FormFieldData {
+    readonly errors?: readonly string[];
+    readonly name: FieldName;
+    readonly touched?: boolean;
+    readonly value?: unknown;
 }
 
 // @public
@@ -981,10 +1022,14 @@ export interface FormFinishFailedInfo<V extends object = FormValues> {
 
 // @public
 export interface FormInstance<V extends object = FormValues> {
+    getFieldsError(nameList?: readonly FieldName[]): readonly FormFieldError[];
     getFieldsValue(): V;
     getFieldValue(name: FieldName): unknown;
+    isFieldsTouched(nameList?: readonly FieldName[], allTouched?: boolean): boolean;
+    isFieldTouched(name: FieldName): boolean;
     resetFields(names?: readonly FieldName[]): void;
     scrollToField(name: FieldName): void;
+    setFields(fields: readonly FormFieldData[]): void;
     setFieldsValue(values: Partial<V>): void;
     setFieldValue(name: FieldName, value: unknown): void;
     submit(): void;
@@ -994,12 +1039,14 @@ export interface FormInstance<V extends object = FormValues> {
 // @public
 interface FormItemOwnProps {
     readonly children?: ReactNode;
+    readonly dependencies?: readonly FieldName[];
     readonly extra?: ReactNode;
     readonly help?: ReactNode;
     readonly hidden?: boolean;
     readonly initialValue?: unknown;
     readonly label?: ReactNode;
     readonly name?: FieldName;
+    readonly normalize?: (value: unknown, prevValue: unknown) => unknown;
     readonly required?: boolean;
     readonly rules?: readonly FormRule[];
     readonly status?: 'error' | 'warning' | 'success' | 'validating';
@@ -1009,6 +1056,33 @@ interface FormItemOwnProps {
 
 // @public
 export interface FormItemProps extends FormItemOwnProps {
+}
+
+// @public
+export interface FormListField {
+    readonly key: number;
+    readonly name: number;
+}
+
+// @public
+export interface FormListOperations {
+    add(defaultValue?: unknown, insertIndex?: number): void;
+    move(from: number, to: number): void;
+    remove(index: number | readonly number[]): void;
+}
+
+// @public
+interface FormListOwnProps {
+    readonly children: (fields: readonly FormListField[], operations: FormListOperations, meta: {
+        readonly errors: readonly ReactNode[];
+    }) => ReactNode;
+    readonly initialValue?: readonly unknown[];
+    readonly name: FieldName;
+    readonly rules?: readonly FormRule[];
+}
+
+// @public
+export interface FormListProps extends FormListOwnProps {
 }
 
 // @public
@@ -1039,7 +1113,7 @@ export interface FormRule {
     readonly min?: number;
     readonly pattern?: RegExp;
     readonly required?: boolean;
-    readonly type?: 'email' | 'url' | 'number' | 'integer';
+    readonly type?: 'email' | 'url' | 'number' | 'integer' | 'array';
     readonly validator?: (value: unknown) => string | undefined | Promise<string | undefined>;
     readonly whitespace?: boolean;
 }
@@ -1078,8 +1152,13 @@ export function Heading(input: HeadingProps): JSX.Element;
 
 // @public
 export interface HeadingProps {
+    readonly 'aria-label'?: string;
     readonly children?: ReactNode;
+    readonly id?: string;
     readonly level?: 1 | 2 | 3 | 4;
+    readonly testId?: string;
+    readonly tone?: 'primary' | 'secondary' | 'tertiary';
+    readonly truncate?: boolean;
 }
 
 // @public
@@ -1094,15 +1173,22 @@ export interface HotkeysProviderProps {
 export function Icon(input: IconProps): JSX.Element;
 
 // @public
-export const IconButton: ForwardRefExoticComponent<IconButtonProps & RefAttributes<HTMLButtonElement>>;
+export function IconButton(input: IconButtonProps): JSX.Element;
 
 // @public
-export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type' | 'className' | 'style'> {
+export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type' | 'className' | 'style' | 'color'> {
     readonly active?: boolean;
     readonly disabledReason?: string;
+    readonly download?: boolean | string;
+    readonly href?: string;
     readonly icon: IconName | IconComponent;
     readonly label: string;
+    readonly loading?: boolean;
+    readonly ref?: Ref<HTMLButtonElement | HTMLAnchorElement>;
+    readonly rel?: string;
     readonly size?: 'sm' | 'md' | 'lg';
+    readonly target?: string;
+    readonly tone?: 'neutral' | 'danger';
     readonly tooltip?: boolean;
     readonly variant?: 'ghost' | 'soft' | 'accent';
 }
@@ -1114,6 +1200,7 @@ export type IconComponent = ComponentType<IconComponentProps>;
 export interface IconComponentProps {
     readonly 'aria-hidden'?: boolean;
     readonly 'aria-label'?: string;
+    readonly 'data-testid'?: string;
     readonly color?: string;
     readonly role?: string;
     readonly size?: number;
@@ -1128,12 +1215,12 @@ export const iconNames: readonly IconName[];
 
 // @public
 export interface IconProps {
-    readonly icon?: IconComponent;
+    readonly icon?: IconName | IconComponent;
     readonly label?: string;
-    readonly name?: IconName;
     readonly size?: number;
     readonly strokeWidth?: number;
-    readonly tone?: 'inherit' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'success' | 'warning';
+    readonly testId?: string;
+    readonly tone?: 'inherit' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'success' | 'warning' | 'info';
 }
 
 // @public
@@ -1155,6 +1242,7 @@ export interface ImageGridItem {
 
 // @public
 export interface ImageGridProps {
+    readonly 'aria-label'?: string;
     readonly captionPlacement?: 'below' | 'overlay';
     readonly items: readonly ImageGridItem[];
     readonly onHover?: (index: number, item: ImageGridItem) => void;
@@ -1162,6 +1250,7 @@ export interface ImageGridProps {
     readonly onTileDragStart?: (index: number, item: ImageGridItem, event: DragEvent_2) => void;
     readonly overscan?: number;
     readonly selectedIds?: ReadonlySet<string>;
+    readonly testId?: string;
 }
 
 // @public
@@ -1173,8 +1262,9 @@ interface ImageOwnProps {
     readonly loading?: 'lazy' | 'eager';
     readonly placeholder?: ReactNode;
     readonly preview?: boolean | ImagePreviewOptions;
-    readonly radius?: 'none' | 'md' | 'lg';
+    readonly radius?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
     readonly src?: string;
+    readonly testId?: string;
     readonly width?: number | string;
 }
 
@@ -1265,9 +1355,6 @@ interface InlineEditTextProps extends InlineEditCommonProps {
 // @public
 export type InlineEditType = 'text' | 'number' | 'select';
 
-// @public @deprecated
-export type InlineEditValue = SelectValue;
-
 // @public
 export interface InlineProps extends BaseProps {
     readonly align?: Align;
@@ -1289,6 +1376,11 @@ export interface InputComponent {
     readonly Password: (props: InputPasswordProps) => JSX.Element;
     readonly Search: (props: InputSearchProps) => JSX.Element;
     readonly TextArea: (props: InputTextAreaProps) => JSX.Element;
+}
+
+// @public
+export interface InputFocusOptions {
+    readonly cursor?: 'start' | 'end' | 'all';
 }
 
 // @public
@@ -1321,13 +1413,17 @@ interface InputNumberAsNumber extends InputNumberCommonProps {
 
 // @public
 interface InputNumberCommonProps {
+    readonly allowClear?: boolean;
     readonly block?: boolean;
     readonly controls?: boolean;
+    readonly onPressEnter?: (event: KeyboardEvent_2<HTMLInputElement>) => void;
     readonly precision?: number;
+    readonly prefix?: ReactNode;
     readonly ref?: Ref<InputNumberRef>;
     readonly size?: ControlSize;
     readonly status?: 'error' | 'warning';
     readonly suffix?: ReactNode;
+    readonly variant?: 'outlined' | 'filled' | 'borderless';
 }
 
 // @public
@@ -1339,14 +1435,15 @@ export type InputNumberProps = (InputNumberAsNumber | InputNumberAsDecimal) & Om
 // @public
 export interface InputNumberRef {
     blur(): void;
-    focus(options?: FocusOptions_2): void;
+    focus(options?: InputFocusOptions): void;
+    readonly input: HTMLInputElement | null;
     readonly nativeElement?: HTMLElement | null;
+    select(): void;
 }
 
 // @public
 interface InputOwnProps extends FieldOwnProps {
     readonly numeric?: boolean;
-    readonly prefix?: ReactNode;
     readonly ref?: Ref<InputRef>;
     readonly type?: 'text' | 'email' | 'tel' | 'url' | 'search' | 'date' | 'datetime-local' | 'time' | 'month';
 }
@@ -1368,7 +1465,7 @@ export interface InputProps extends InputOwnProps, Omit<NativeProps<InputHTMLAtt
 // @public
 export interface InputRef {
     blur(): void;
-    focus(options?: FocusOptions_2): void;
+    focus(options?: InputFocusOptions): void;
     readonly input: HTMLInputElement | null;
     select(): void;
 }
@@ -1382,6 +1479,7 @@ export interface InputSearchInfo {
 interface InputSearchOwnProps extends FieldOwnProps {
     readonly loading?: boolean;
     readonly onSearch?: (value: string, info: InputSearchInfo) => void;
+    readonly prefix?: ReactNode;
     readonly ref?: Ref<InputRef>;
 }
 
@@ -1399,8 +1497,10 @@ interface InputTextAreaOwnProps {
     readonly defaultValue?: string;
     readonly maxLength?: number;
     readonly onChange?: (event: ChangeEvent<HTMLTextAreaElement>) => void;
+    readonly onPressEnter?: (event: KeyboardEvent_2<HTMLTextAreaElement>) => void;
     readonly ref?: Ref<TextAreaRef>;
     readonly showCount?: boolean;
+    readonly size?: ControlSize;
     readonly status?: 'error' | 'warning';
     readonly value?: string;
     readonly variant?: 'outlined' | 'filled' | 'borderless';
@@ -1440,22 +1540,31 @@ export interface LightboxItem {
 
 // @public
 export interface LightboxProps {
+    readonly 'aria-label'?: string;
+    readonly actions?: (item: LightboxItem) => ReactNode;
     readonly index: number;
     readonly items: readonly LightboxItem[];
     readonly onClose: () => void;
+    readonly onDownload?: (item: LightboxItem) => void;
     readonly onIndexChange?: (index: number) => void;
     readonly open: boolean;
     readonly stage?: ViewerStage;
+    readonly testId?: string;
 }
 
 // @public
-export const LinkButton: ForwardRefExoticComponent<LinkButtonProps & RefAttributes<HTMLButtonElement>>;
+export function LinkButton(input: LinkButtonProps): JSX.Element;
 
 // @public
 export interface LinkButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type' | 'className' | 'style' | 'color'> {
     readonly children: ReactNode;
     readonly disabledReason?: string;
+    readonly download?: boolean | string;
+    readonly href?: string;
     readonly icon?: IconName | IconComponent;
+    readonly ref?: Ref<HTMLButtonElement | HTMLAnchorElement>;
+    readonly rel?: string;
+    readonly target?: string;
     readonly tone?: 'accent' | 'danger';
 }
 
@@ -1467,7 +1576,7 @@ export interface ListItemProps extends BaseProps {
     readonly actions?: ReactNode;
     readonly actionsOnHover?: boolean;
     readonly current?: boolean;
-    readonly density?: 'comfortable' | 'compact';
+    readonly dense?: boolean;
     readonly description?: ReactNode;
     readonly href?: string;
     readonly leading?: ReactNode;
@@ -1540,6 +1649,7 @@ export function Modal(props: ModalProps): JSX.Element;
 // @public
 interface ModalOwnProps {
     readonly 'aria-label'?: string;
+    readonly cancelText?: string;
     readonly children?: ReactNode;
     readonly closable?: boolean;
     readonly flush?: boolean;
@@ -1552,7 +1662,9 @@ interface ModalOwnProps {
     readonly okTone?: 'danger';
     readonly onCancel?: () => void;
     readonly onOk?: () => void;
+    readonly onOpenChange?: (open: boolean) => void;
     readonly open?: boolean;
+    readonly testId?: string;
     readonly title?: ReactNode;
     readonly width?: number | string;
 }
@@ -1690,11 +1802,16 @@ export function Pagination(props: PaginationProps): JSX.Element;
 interface PaginationOwnProps {
     readonly current?: number;
     readonly defaultCurrent?: number;
+    readonly defaultPageSize?: number;
+    readonly disabled?: boolean;
+    readonly hideOnSinglePage?: boolean;
     readonly onChange?: (page: number, pageSize: number) => void;
     readonly pageSize?: number;
+    readonly pageSizeOptions?: readonly number[];
     readonly showSizeChanger?: boolean;
     readonly showTotal?: (total: number) => ReactNode;
     readonly size?: ControlSize;
+    readonly testId?: string;
     readonly total: number;
 }
 
@@ -1721,7 +1838,10 @@ interface PickerCommonProps extends FieldAttributes {
     readonly defaultOpen?: boolean;
     readonly disabled?: boolean;
     readonly loading?: boolean;
+    readonly maxTagCount?: number | 'responsive';
+    readonly notFoundContent?: ReactNode;
     readonly onOpenChange?: (open: boolean) => void;
+    readonly onSearch?: (value: string) => void;
     readonly open?: boolean;
     readonly placeholder?: string;
     readonly ref?: Ref<SelectRef>;
@@ -1735,8 +1855,12 @@ interface PickerCommonProps extends FieldAttributes {
 interface PickerFieldProps extends FieldAttributes {
     readonly allowClear?: boolean;
     readonly block?: boolean;
+    readonly defaultOpen?: boolean;
     readonly disabled?: boolean;
     readonly format?: string;
+    readonly onOpenChange?: (open: boolean) => void;
+    readonly open?: boolean;
+    readonly ref?: Ref<SelectRef>;
     readonly size?: ControlSize;
     readonly status?: 'error' | 'warning';
     readonly variant?: 'outlined' | 'filled' | 'borderless';
@@ -1763,12 +1887,19 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element;
 
 // @public
 interface PopconfirmOwnProps {
+    readonly cancelText?: string;
     readonly children?: ReactNode;
+    readonly defaultOpen?: boolean;
     readonly description?: ReactNode;
+    readonly disabled?: boolean;
     readonly okText?: ReactNode;
     readonly okTone?: 'danger';
     readonly onCancel?: () => void;
     readonly onConfirm?: () => void;
+    readonly onOpenChange?: (open: boolean) => void;
+    readonly open?: boolean;
+    readonly placement?: PopoverPlacement;
+    readonly testId?: string;
     readonly title: ReactNode;
 }
 
@@ -1786,10 +1917,13 @@ interface PopoverOwnProps {
     readonly defaultOpen?: boolean;
     readonly onOpenChange?: (open: boolean) => void;
     readonly open?: boolean;
-    readonly placement?: 'top' | 'topLeft' | 'topRight' | 'bottom' | 'bottomLeft' | 'bottomRight' | 'left' | 'right';
+    readonly placement?: PopoverPlacement;
     readonly title?: ReactNode;
     readonly trigger?: 'hover' | 'focus' | 'click' | readonly ('hover' | 'focus' | 'click')[];
 }
+
+// @public
+export type PopoverPlacement = 'top' | 'topLeft' | 'topRight' | 'bottom' | 'bottomLeft' | 'bottomRight' | 'left' | 'right';
 
 // @public
 export interface PopoverProps extends PopoverOwnProps {
@@ -1904,7 +2038,7 @@ export interface RegisteredHotkey {
 export function relativeLuminance(color: Oklch): number;
 
 // @public
-export function resolveTheme(def: ThemeDefinition | ExtendedThemeDefinition, mode: ColorMode): Theme;
+export function resolveTheme(def: ThemeDefinition, mode: ColorMode): Theme;
 
 // @public
 export function Section(props: SectionProps): JSX.Element;
@@ -1986,6 +2120,7 @@ interface SelectClearableProps<V extends SelectValue> extends SelectCommonProps<
 
 // @public
 interface SelectCommonProps<V extends SelectValue> extends PickerCommonProps {
+    readonly filterOption?: boolean | ((input: string, option: SelectOption<V>) => boolean);
     readonly onSelect?: (value: V) => void;
     readonly options?: readonly (SelectOption<V> | SelectOptionGroup<V>)[];
     readonly popupMatchSelectWidth?: boolean;
@@ -2016,14 +2151,14 @@ interface SelectMultipleProps<V extends SelectValue> extends SelectCommonProps<V
 }
 
 // @public
-export interface SelectOption<V extends SelectValue> {
+export interface SelectOption<V extends SelectValue = string> {
     readonly disabled?: boolean;
     readonly label: ReactNode;
     readonly value: V;
 }
 
 // @public
-export interface SelectOptionGroup<V extends SelectValue> {
+export interface SelectOptionGroup<V extends SelectValue = string> {
     readonly label: ReactNode;
     readonly options: readonly SelectOption<V>[];
 }
@@ -2078,6 +2213,9 @@ export interface SemanticColors {
 // @public
 export interface SemanticScale {
     readonly borderWidth: number;
+    readonly focusHaloWidth: number;
+    readonly focusRingOffset: number;
+    readonly focusRingWidth: number;
     readonly fontFamilyAccent: string;
     readonly fontFamilyBody: string;
     readonly fontFamilyHeading: string;
@@ -2096,7 +2234,7 @@ export interface SemanticScale {
     readonly motionEaseStandard: string;
     readonly motionSpring?: MotionSpring;
     readonly motionSpringBounce?: MotionSpring;
-    readonly radius: Readonly<Record<keyof typeof radiusScale, number>>;
+    readonly radius: Readonly<Record<'xs' | keyof typeof radiusScale, number>>;
     readonly space: readonly number[];
 }
 
@@ -2136,6 +2274,7 @@ interface SkeletonOwnProps {
         readonly rows?: number;
         readonly width?: number | string | readonly (number | string)[];
     };
+    readonly testId?: string;
     readonly title?: boolean | {
         readonly width?: number | string;
     };
@@ -2149,15 +2288,13 @@ export interface SkeletonProps extends SkeletonOwnProps {
 export function Slider(props: SliderProps): JSX.Element;
 
 // @public
-interface SliderCommonProps extends Pick<BaseProps, 'testId'> {
-    readonly 'aria-describedby'?: string;
-    readonly 'aria-label'?: string;
-    readonly 'aria-labelledby'?: string;
+interface SliderCommonProps extends FieldAttributes {
     readonly disabled?: boolean;
-    readonly id?: string;
+    readonly formatValue?: (value: number) => string;
     readonly marks?: Readonly<Record<number, ReactNode>>;
     readonly max?: number;
     readonly min?: number;
+    readonly ref?: Ref<SelectRef>;
     readonly step?: number | null;
 }
 
@@ -2218,6 +2355,7 @@ export interface SplitterProps extends Pick<BaseProps, 'testId'> {
     readonly min?: number;
     readonly onSizeChange?: (size: number) => void;
     readonly primary?: 'start' | 'end';
+    readonly secondaryMin?: number;
     readonly size?: number;
     readonly step?: number;
     readonly storageKey?: string;
@@ -2229,6 +2367,7 @@ export function SplitView(props: SplitViewProps): JSX.Element;
 // @public
 export interface SplitViewProps extends BaseProps {
     readonly aside: ReactNode;
+    readonly asideLabel?: string;
     readonly asideWidth?: 'sm' | 'md' | 'lg';
     readonly children?: ReactNode;
     readonly variant?: 'panel' | 'flush';
@@ -2256,15 +2395,6 @@ export interface StackProps extends BaseProps {
     readonly justify?: Justify;
     readonly padding?: SpaceStep;
     readonly scroll?: boolean;
-}
-
-// @public
-export interface StateColors {
-    readonly active: Oklch;
-    readonly base: Oklch;
-    readonly disabled: Oklch;
-    readonly hover: Oklch;
-    readonly subtle: Oklch;
 }
 
 // @public
@@ -2304,7 +2434,7 @@ export function StatusDot(props: StatusDotProps): JSX.Element;
 
 // @public
 export interface StatusDotProps extends BaseProps {
-    readonly tone: 'success' | 'warning' | 'danger' | 'neutral' | 'accent';
+    readonly tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'accent';
 }
 
 // @public
@@ -2314,6 +2444,8 @@ export function Steps(props: StepsProps): JSX.Element;
 export interface StepsItem {
     readonly content?: ReactNode;
     readonly disabled?: boolean;
+    readonly icon?: IconName | IconComponent;
+    readonly status?: 'wait' | 'process' | 'finish' | 'error';
     readonly title: ReactNode;
 }
 
@@ -2324,8 +2456,9 @@ interface StepsOwnProps {
     readonly items: readonly StepsItem[];
     readonly onChange?: (current: number) => void;
     readonly orientation?: 'horizontal' | 'vertical';
-    readonly size?: 'sm' | 'md';
+    readonly size?: ControlSize;
     readonly status?: 'wait' | 'process' | 'finish' | 'error';
+    readonly testId?: string;
 }
 
 // @public
@@ -2355,6 +2488,8 @@ export function Tabs(input: TabsProps): JSX.Element;
 // @public
 export interface TabsItem {
     readonly children?: ReactNode;
+    readonly disabled?: boolean;
+    readonly icon?: IconName | IconComponent;
     readonly key: string;
     readonly label: ReactNode;
 }
@@ -2363,8 +2498,11 @@ export interface TabsItem {
 interface TabsOwnProps {
     readonly activeKey?: string;
     readonly defaultActiveKey?: string;
+    readonly destroyOnHidden?: boolean;
+    readonly extra?: ReactNode;
     readonly items: readonly TabsItem[];
     readonly onChange?: (key: string) => void;
+    readonly testId?: string;
 }
 
 // @public
@@ -2381,7 +2519,8 @@ export { Text_2 as Text }
 // @public
 export interface TextAreaRef {
     blur(): void;
-    focus(options?: FocusOptions_2): void;
+    focus(options?: InputFocusOptions): void;
+    select(): void;
     readonly textarea: HTMLTextAreaElement | null;
 }
 
@@ -2396,7 +2535,7 @@ export interface TextProps extends BaseProps {
     readonly overline?: boolean;
     readonly size?: '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
     readonly title?: string;
-    readonly tone?: 'primary' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'warning' | 'success';
+    readonly tone?: 'primary' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'warning' | 'success' | 'info';
     readonly truncate?: boolean | 2 | 3;
     readonly weight?: 'regular' | 'medium' | 'semibold';
 }
@@ -2429,6 +2568,7 @@ export interface ThemeDefinition {
     readonly light: SemanticColors;
     readonly nameKey: string;
     readonly scale: SemanticScale;
+    readonly tokens?: Readonly<Record<string, string>>;
 }
 
 // @public
@@ -2455,12 +2595,11 @@ export interface ThemeProviderProps {
     readonly messages?: Messages;
     readonly onColorModeChange?: (mode: ColorModePreference) => void;
     readonly reducedMotion?: boolean;
-    readonly theme?: ThemeDefinition | ExtendedThemeDefinition;
+    readonly theme?: ThemeDefinition;
 }
 
 // @public
 interface TimeFieldProps extends PickerFieldProps {
-    readonly format?: string;
     readonly minuteStep?: number;
 }
 
@@ -2477,6 +2616,7 @@ export interface TimelineItem {
 // @public
 interface TimelineOwnProps {
     readonly items: readonly TimelineItem[];
+    readonly testId?: string;
 }
 
 // @public
@@ -2543,8 +2683,12 @@ export function Tooltip(input: TooltipProps): JSX.Element;
 // @public
 interface TooltipOwnProps {
     readonly children?: ReactNode;
+    readonly defaultOpen?: boolean;
     readonly mouseEnterDelay?: number;
+    readonly onOpenChange?: (open: boolean) => void;
+    readonly open?: boolean;
     readonly placement?: 'top' | 'topLeft' | 'topRight' | 'bottom' | 'bottomLeft' | 'bottomRight' | 'left' | 'right';
+    readonly testId?: string;
     readonly title?: ReactNode;
     readonly trigger?: 'hover' | 'focus' | 'click' | readonly ('hover' | 'focus' | 'click')[];
 }
@@ -2578,14 +2722,15 @@ interface TreeOwnProps<T extends TreeDataNode> {
     readonly checkedKeys?: readonly string[];
     readonly defaultCheckedKeys?: readonly string[];
     readonly defaultExpandAll?: boolean;
+    readonly defaultExpandedKeys?: readonly string[];
     readonly defaultSelectedKeys?: readonly string[];
     readonly draggable?: boolean;
     readonly expandedKeys?: readonly string[];
+    readonly items: readonly T[];
     readonly onCheck?: (keys: string[]) => void;
     readonly onDrop?: (info: TreeDropInfo<T>) => void;
     readonly onExpand?: (keys: string[]) => void;
     readonly onSelect?: (keys: string[]) => void;
-    readonly options: readonly T[];
     readonly selectedKeys?: readonly string[];
     readonly testId?: string;
 }
@@ -2614,6 +2759,7 @@ interface TreeSelectClearableProps<V extends SelectValue> extends TreeSelectComm
 // @public
 interface TreeSelectCommonProps<V extends SelectValue> extends PickerCommonProps {
     readonly defaultExpandAll?: boolean;
+    readonly filterOption?: boolean | ((input: string, option: TreeSelectOption<V>) => boolean);
     readonly options: readonly TreeSelectOption<V>[];
 }
 
@@ -2629,11 +2775,11 @@ interface TreeSelectMultipleProps<V extends SelectValue> extends TreeSelectCommo
 }
 
 // @public
-export interface TreeSelectOption<V extends SelectValue> {
+export interface TreeSelectOption<V extends SelectValue = string> {
     readonly children?: readonly TreeSelectOption<V>[];
     readonly disabled?: boolean;
+    readonly label: ReactNode;
     readonly selectable?: boolean;
-    readonly title: ReactNode;
     readonly value: V;
 }
 
@@ -2775,9 +2921,7 @@ export const viewerStages: readonly ViewerStage[];
 export const viewerStageTokens: Readonly<Record<string, string>>;
 
 // @public
-export const VirtualList: <T>(props: VirtualListProps<T> & {
-    ref?: Ref<VirtualListHandle>;
-}) => ReturnType<typeof VirtualListInner>;
+export function VirtualList<T>(props: VirtualListProps<T>): JSX.Element;
 
 // @public
 export interface VirtualListHandle {
@@ -2785,9 +2929,6 @@ export interface VirtualListHandle {
     scrollToEnd(): void;
     scrollToIndex(index: number, align?: 'start' | 'center' | 'end'): void;
 }
-
-// @public (undocumented)
-function VirtualListInner<T>(props: VirtualListProps<T>, ref: Ref<VirtualListHandle>): JSX.Element;
 
 // @public
 export interface VirtualListProps<T> {
@@ -2799,6 +2940,7 @@ export interface VirtualListProps<T> {
     readonly onReachEnd?: () => void;
     readonly onReachStart?: () => void;
     readonly overscan?: number;
+    readonly ref?: Ref<VirtualListHandle>;
     readonly renderItem: (item: T, index: number) => ReactNode;
     readonly testId?: string;
 }

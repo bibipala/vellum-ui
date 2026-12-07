@@ -38,7 +38,7 @@ const fruits = [
 
 describe('受控空选择', () => {
   const options = [{ value: 'apple', label: 'Apple' }]
-  const tree = [{ value: 'apple', title: 'Apple' }]
+  const tree = [{ value: 'apple', label: 'Apple' }]
   it.each([
     {
       name: 'Select',
@@ -188,10 +188,10 @@ describe('TreeSelect', () => {
   const tree = [
     {
       value: 'eng',
-      title: 'Engineering',
-      children: [{ value: 'frontend', title: 'Frontend' }],
+      label: 'Engineering',
+      children: [{ value: 'frontend', label: 'Frontend' }],
     },
-    { value: 'ops', title: 'Operations' },
+    { value: 'ops', label: 'Operations' },
   ]
 
   it('方向键打开并在节点间移动，Enter 选中并关闭；Esc 关闭；焦点始终在选择器上', async () => {
@@ -319,6 +319,29 @@ describe('Dropdown', () => {
     await expect.poll(() => isOpen('[data-vl-floating="dropdown"]')).toBe(false)
     expect(document.activeElement).toBe(elsewhere)
   })
+
+  it('支持 defaultOpen、testId、菜单项 onClick 与 menu.onSelect', async () => {
+    const itemClick = vi.fn()
+    const onSelect = vi.fn()
+    await render(
+      <Dropdown
+        defaultOpen
+        testId="dd-menu"
+        trigger={['click']}
+        menu={{
+          items: [{ key: 'rename', label: 'Rename', onClick: itemClick }],
+          onSelect,
+        }}
+      >
+        <Button>Actions</Button>
+      </Dropdown>,
+      { reducedMotion: true },
+    )
+    expect(page.getByTestId('dd-menu').element()).toBeDefined()
+    await userEvent.click(page.getByRole('menuitem', { name: 'Rename' }))
+    expect(itemClick).toHaveBeenCalledOnce()
+    expect(onSelect).toHaveBeenCalledWith('rename')
+  })
 })
 
 describe('Popconfirm', () => {
@@ -358,6 +381,38 @@ describe('Popconfirm', () => {
     await expect.poll(() => isOpen('[data-vl-floating="popconfirm"]')).toBe(false)
     expect(onConfirm).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it('支持 open / defaultOpen / onOpenChange、cancelText、placement、disabled 与 testId', async () => {
+    const onOpenChange = vi.fn()
+    const { unmount } = await render(
+      <Popconfirm
+        title="Delete item?"
+        cancelText="Keep"
+        placement="bottom"
+        defaultOpen
+        testId="pc-popup"
+        onOpenChange={onOpenChange}
+      >
+        <Button>Delete</Button>
+      </Popconfirm>,
+      { reducedMotion: true },
+    )
+    const popup = page.getByTestId('pc-popup').element()
+    expect(popup.textContent).toContain('Keep')
+    await userEvent.click(page.getByRole('button', { name: 'Keep' }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    await unmount()
+
+    const onDisabledOpen = vi.fn()
+    await render(
+      <Popconfirm title="Blocked?" disabled onOpenChange={onDisabledOpen}>
+        <Button>Locked</Button>
+      </Popconfirm>,
+    )
+    await userEvent.click(page.getByRole('button', { name: 'Locked' }))
+    expect(isOpen('[data-vl-floating="popconfirm"]')).toBe(false)
+    expect(onDisabledOpen).not.toHaveBeenCalled()
   })
 })
 
@@ -536,4 +591,23 @@ describe('Tooltip', () => {
       expect(visibleTooltips()).toEqual(['Appearance'])
     },
   )
+
+  it('支持受控 open / defaultOpen / onOpenChange 与 testId', async () => {
+    const onOpenChange = vi.fn()
+    const { rerender } = await render(
+      <Tooltip title="Controlled tip" open onOpenChange={onOpenChange} testId="tip-pop">
+        <Button>Info</Button>
+      </Tooltip>,
+      { reducedMotion: true },
+    )
+    expect(page.getByTestId('tip-pop').element().textContent).toBe('Controlled tip')
+    await userEvent.keyboard('{Escape}')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    await rerender(
+      <Tooltip title="Controlled tip" open={false} onOpenChange={onOpenChange} testId="tip-pop">
+        <Button>Info</Button>
+      </Tooltip>,
+    )
+    expect(document.querySelector('[data-testid="tip-pop"]')).toBeNull()
+  })
 })

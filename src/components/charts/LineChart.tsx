@@ -2,14 +2,20 @@
  * 折线图与面积图（ECharts 的 line 系列，只引入它自己需要的图表类型与组件）。
  * 外观规格见 line.ts；容器、图例、表格视图与状态见 ChartContainer。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { EChartsType } from 'echarts/core'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useT } from '../../i18n/index.ts'
 import type { ValueFormat } from '../format.ts'
-import { type ChartCommonProps, ChartContainer, commonProps } from './ChartContainer.tsx'
-import { type ChartXValue, cartesianData, cartesianTable } from './cartesian.ts'
-import { type ChartLoader, type ChartNav, ChartPlot, type PlotEnv } from './engine.tsx'
-import { type LineModel, lineOption, lineTooltip, visibleSeries } from './line.ts'
-import { type ChartSeries, legendItems, seriesModels, warnTooManySeries } from './series.ts'
+import type { ChartCommonProps, ChartSelectInfo } from './ChartContainer.tsx'
+import { ChartContainer, commonProps, useHiddenKeys } from './ChartContainer.tsx'
+import type { ChartXValue } from './cartesian.ts'
+import { cartesianData, cartesianTable, rawXValue } from './cartesian.ts'
+import type { ChartLoader, ChartNav, PlotEnv } from './engine.tsx'
+import { ChartPlot } from './engine.tsx'
+import type { LineModel } from './line.ts'
+import { lineOption, lineTooltip, visibleSeries } from './line.ts'
+import type { ChartSeries } from './series.ts'
+import { legendItems, seriesModels, warnTooManySeries } from './series.ts'
 import { tooltipText } from './tooltip.ts'
 
 /** 第一次渲染时才加载 ECharts（见 engine.tsx）。 */
@@ -115,7 +121,11 @@ function LineBase(props: LineBaseProps) {
   const { area, series, emphasis, component } = props
   const stacked = area && (props.stacked ?? false)
   const includeZero = props.includeZero ?? false
-  const [hidden, setHidden] = useState<readonly string[]>([])
+  const [hidden, setHidden] = useHiddenKeys(
+    props.hiddenKeys,
+    props.defaultHiddenKeys,
+    props.onHiddenKeysChange,
+  )
   const models = useMemo(() => seriesModels(series, emphasis), [series, emphasis])
   const data = useMemo(
     () => cartesianData(props.data, props.x, series, props.xFormat),
@@ -128,6 +138,65 @@ function LineBase(props: LineBaseProps) {
     [data, models, hidden, area, stacked, format, locale, missing, includeZero],
   )
   const build = useCallback((env: PlotEnv) => lineOption(model, env), [model])
+  const resolveSelect = useCallback(
+    (seriesIndex: number, dataIndex: number): ChartSelectInfo | null => {
+      const visible = visibleSeries(model)
+      const s = visible[seriesIndex]
+      if (!s || dataIndex < 0 || dataIndex >= data.categories.length) return null
+      const val = data.values[s.index]?.[dataIndex]
+      const num = typeof val === 'number' && Number.isFinite(val) ? val : undefined
+      const label = data.categories[dataIndex]
+      return {
+        seriesKey: s.key,
+        index: dataIndex,
+        label,
+        value: num,
+        x: rawXValue(props.data[dataIndex], props.x, label ?? ''),
+        y: num,
+      }
+    },
+    [model, data, props.data, props.x],
+  )
+  const gridClick = useCallback(
+    (chart: EChartsType, px: number, py: number) => {
+      const visible = visibleSeries(model)
+      if (visible.length === 0 || data.categories.length === 0) return null
+      if (!chart.containPixel('grid', [px, py])) return null
+      const coord = chart.convertFromPixel({ seriesIndex: 0 }, [px, py])
+      if (!Array.isArray(coord)) return null
+      const col = Math.round(Number(coord[0]))
+      if (!Number.isFinite(col) || col < 0 || col >= data.categories.length) return null
+      let bestSeries = 0
+      let bestDist = Number.POSITIVE_INFINITY
+      let pos = 0
+      let neg = 0
+      visible.forEach((s, idx) => {
+        const val = data.values[s.index]?.[col]
+        if (val === null || val === undefined) return
+        let yVal = val
+        if (stacked) {
+          if (val >= 0) {
+            pos += val
+            yVal = pos
+          } else {
+            neg += val
+            yVal = neg
+          }
+        }
+        const pt = chart.convertToPixel({ seriesIndex: idx }, [col, yVal])
+        const ptY = Array.isArray(pt) ? Number(pt[1]) : Number.NaN
+        if (Number.isFinite(ptY)) {
+          const dist = Math.abs(ptY - py)
+          if (dist < bestDist) {
+            bestDist = dist
+            bestSeries = idx
+          }
+        }
+      })
+      return { seriesIndex: bestSeries, dataIndex: col }
+    },
+    [model, data, stacked],
+  )
   const nav = useMemo<ChartNav>(
     () => ({
       cols: data.categories.length,
@@ -173,6 +242,10 @@ function LineBase(props: LineBaseProps) {
         load={LOAD}
         build={build}
         nav={nav}
+        renderer={props.renderer}
+        onSelect={props.onSelect}
+        resolveSelect={resolveSelect}
+        gridClick={gridClick}
         label={props.title ?? kind}
         kind={kind}
         hint={t('chart.keys')}

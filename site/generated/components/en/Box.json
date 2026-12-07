@@ -34,7 +34,7 @@
     },
     {
       "name": "radius",
-      "type": "'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full'",
+      "type": "'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full'",
       "description": "Corner radius step.",
       "default": "'none'",
       "required": false

@@ -28,8 +28,22 @@
     {
       "name": "pageSize",
       "type": "number",
-      "description": "Number of items per page.",
+      "description": "Number of items per page (controlled).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultPageSize",
+      "type": "number",
+      "description": "Initial number of items per page (uncontrolled).",
       "default": "10",
+      "required": false
+    },
+    {
+      "name": "pageSizeOptions",
+      "type": "readonly number[]",
+      "description": "Page sizes offered in the page size selector, such as `[10, 20, 50, 100]`.",
+      "default": null,
       "required": false
     },
     {
@@ -47,6 +61,20 @@
       "required": false
     },
     {
+      "name": "hideOnSinglePage",
+      "type": "boolean",
+      "description": "Hides pagination when there is only one page.",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "description": "Disables all page buttons and controls.",
+      "default": "false",
+      "required": false
+    },
+    {
       "name": "showTotal",
       "type": "(total: number) => ReactNode",
       "description": "Text before the page numbers, built from the total number of items, such as \"128 items\".",
@@ -58,6 +86,13 @@
       "type": "'sm' | 'md' | 'lg'",
       "description": "Size: `sm` under tables and in panels.",
       "default": "'md'",
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`.",
+      "default": null,
       "required": false
     }
   ],

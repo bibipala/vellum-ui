@@ -67,6 +67,27 @@ interface TooltipOwnProps {
    */
   readonly trigger?: 'hover' | 'focus' | 'click' | readonly ('hover' | 'focus' | 'click')[]
   /**
+   * Whether the tooltip is open (controlled).
+   * @zh 提示气泡是否显示（受控）。
+   */
+  readonly open?: boolean
+  /**
+   * Whether the tooltip is open at first (uncontrolled).
+   * @zh 提示气泡最初是否显示（非受控）。
+   * @default false
+   */
+  readonly defaultOpen?: boolean
+  /**
+   * Called when the tooltip opens or closes.
+   * @zh 提示气泡打开或关闭时调用。
+   */
+  readonly onOpenChange?: (open: boolean) => void
+  /**
+   * Test id, rendered as `data-testid` on the tooltip popup.
+   * @zh 测试定位，输出为提示气泡弹层的 `data-testid`。
+   */
+  readonly testId?: string
+  /**
    * The trigger: one element that accepts events and a ref.
    * @zh 触发元素：一个能接收事件与 ref 的元素。
    */
@@ -134,6 +155,7 @@ export function FloatingTooltip(props: {
   readonly virtualRect?: VirtualRect | null
   readonly placement?: Placement
   readonly id?: string
+  readonly testId?: string
   readonly nonInteractive?: boolean
   readonly onMouseEnter?: () => void
   readonly onMouseLeave?: () => void
@@ -146,6 +168,7 @@ export function FloatingTooltip(props: {
     virtualRect = null,
     placement = 'top',
     id,
+    testId,
     nonInteractive,
     onMouseEnter,
     onMouseLeave,
@@ -188,6 +211,7 @@ export function FloatingTooltip(props: {
       data-open={isOpen ? '' : undefined}
       data-leaving={isLeaving ? '' : undefined}
       data-non-interactive={nonInteractive ? '' : undefined}
+      data-testid={testId}
       onMouseEnter={nonInteractive ? undefined : onMouseEnter}
       onMouseLeave={nonInteractive ? undefined : onMouseLeave}
       {...scopeProps}
@@ -218,12 +242,25 @@ export function FloatingTooltip(props: {
  * @usageZh 解释禁用原因、补充图标或缩写的含义、显示被截断的完整文字
  */
 export function Tooltip(input: TooltipProps) {
-  const { title, placement = 'top', mouseEnterDelay = 0.5, trigger = 'hover', children } = input
+  const {
+    title,
+    placement = 'top',
+    mouseEnterDelay = 0.5,
+    trigger = 'hover',
+    open: openProp,
+    defaultOpen = false,
+    onOpenChange,
+    testId,
+    children,
+  } = input
   const suppressed = useContext(TooltipSuppressedContext)
   const suppressedRef = useRef(suppressed)
   suppressedRef.current = suppressed
   const tooltipId = useId()
-  const [open, setOpen] = useState(false)
+  const [innerOpen, setInnerOpen] = useState(defaultOpen)
+  const open = openProp ?? innerOpen
+  const openRef = useRef(open)
+  openRef.current = open
   const [triggerEl, setTriggerEl] = useState<Element | null>(null)
   const triggerElRef = useRef<Element | null>(null)
   const popupElRef = useRef<HTMLDivElement | null>(null)
@@ -254,10 +291,19 @@ export function Tooltip(input: TooltipProps) {
     clearLeave()
   }, [clearEnter, clearLeave])
 
+  const setOpenState = useCallback(
+    (next: boolean) => {
+      if (openRef.current === next) return
+      if (openProp === undefined) setInnerOpen(next)
+      onOpenChange?.(next)
+    },
+    [openProp, onOpenChange],
+  )
+
   const closeNow = useCallback(() => {
     clearTimers()
-    setOpen(false)
-  }, [clearTimers])
+    setOpenState(false)
+  }, [clearTimers, setOpenState])
 
   // 全局热切换：打开新提示时上一个立即让位；被弹层抑制而关闭时不记为「热」
   useEffect(() => {
@@ -318,9 +364,9 @@ export function Tooltip(input: TooltipProps) {
     clearLeave()
     leaveTimer.current = setTimeout(() => {
       leaveTimer.current = undefined
-      setOpen(false)
+      setOpenState(false)
     }, TOOLTIP_LEAVE_MS)
-  }, [clearEnter, clearLeave])
+  }, [clearEnter, clearLeave, setOpenState])
 
   const handleMouseEnter = (e: MouseEvent<HTMLElement>) => {
     captureFromEvent(e.currentTarget)
@@ -330,12 +376,12 @@ export function Tooltip(input: TooltipProps) {
     const delayMs = mouseEnterDelay * 1000
     if (tooltipWarm() || delayMs <= 0) {
       clearEnter()
-      setOpen(true)
+      setOpenState(true)
     } else {
       clearEnter()
       enterTimer.current = setTimeout(() => {
         enterTimer.current = undefined
-        if (!suppressedRef.current) setOpen(true)
+        if (!suppressedRef.current) setOpenState(true)
       }, delayMs)
     }
   }
@@ -351,11 +397,11 @@ export function Tooltip(input: TooltipProps) {
     if (suppressed || noTitle) return
     if (hasFocus) {
       clearTimers()
-      setOpen(true)
+      setOpenState(true)
     } else if (hasHover && e.currentTarget.matches(':focus-visible')) {
       // 键盘焦点立即显示；鼠标点击得到的焦点仍按悬停延迟
       clearTimers()
-      setOpen(true)
+      setOpenState(true)
     }
   }
 
@@ -367,7 +413,7 @@ export function Tooltip(input: TooltipProps) {
     captureFromEvent(e.currentTarget)
     if (!hasClick || suppressed || noTitle) return
     clearTimers()
-    setOpen((v) => !v)
+    setOpenState(!openRef.current)
   }
 
   const canAttach = isValidElement<TriggerProps>(children) && children.type !== Fragment
@@ -438,6 +484,7 @@ export function Tooltip(input: TooltipProps) {
         anchorEl={triggerEl}
         placement={placement}
         id={tooltipId}
+        testId={testId}
         popupRef={popupElRef}
         onMouseEnter={hasHover ? clearLeave : undefined}
         onMouseLeave={hasHover ? scheduleLeave : undefined}

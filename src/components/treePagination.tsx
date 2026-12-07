@@ -68,12 +68,17 @@ interface TreeOwnProps<T extends TreeDataNode> {
    * receive the original objects.
    * @zh 节点：`key`、`title`、`children` 与 `disabled`。节点上可以带其他字段，`onDrop` 等回调收到的是原来的对象。
    */
-  readonly options: readonly T[]
+  readonly items: readonly T[]
   /**
    * Expands all nodes at first.
    * @zh 最初展开全部节点。
    */
   readonly defaultExpandAll?: boolean
+  /**
+   * Keys of the nodes expanded at first (uncontrolled).
+   * @zh 最初展开的节点的 key（非受控）。
+   */
+  readonly defaultExpandedKeys?: readonly string[]
   /**
    * Keys of the expanded nodes (controlled).
    * @zh 展开的节点的 key（受控）。
@@ -130,8 +135,8 @@ interface TreeOwnProps<T extends TreeDataNode> {
    */
   readonly draggable?: boolean
   /**
-   * Called when a dragged node is dropped. The tree does not move the node itself: update `options`.
-   * @zh 拖动的节点放下时调用。树不会自己移动节点：请更新 `options`。
+   * Called when a dragged node is dropped. The tree does not move the node itself: update `items`.
+   * @zh 拖动的节点放下时调用。树不会自己移动节点：请更新 `items`。
    */
   readonly onDrop?: (info: TreeDropInfo<T>) => void
   /**
@@ -183,16 +188,17 @@ function keyProps(props: Readonly<Record<string, readonly string[] | undefined>>
  * @usageZh 团队层级、文件夹树、权限树
  */
 export function Tree<T extends TreeDataNode = TreeDataNode>(props: TreeProps<T>) {
-  const { options, onExpand, onSelect, onCheck, onDrop, draggable, testId } = props
+  const { items, onExpand, onSelect, onCheck, onDrop, draggable, testId } = props
   const [antData, byKey] = useMemo(() => {
     const map = new Map<string, T>()
-    return [toAntNodes(options, map), map] as const
-  }, [options])
+    return [toAntNodes(items, map), map] as const
+  }, [items])
   return (
     <AntTree
       treeData={antData}
       {...keyProps({
         expandedKeys: props.expandedKeys,
+        defaultExpandedKeys: props.defaultExpandedKeys,
         selectedKeys: props.selectedKeys,
         defaultSelectedKeys: props.defaultSelectedKeys,
         checkedKeys: props.checkedKeys,
@@ -248,11 +254,21 @@ interface PaginationOwnProps {
    */
   readonly defaultCurrent?: number
   /**
-   * Number of items per page.
-   * @zh 每页的条数。
-   * @default 10
+   * Number of items per page (controlled).
+   * @zh 每页的条数（受控）。
    */
   readonly pageSize?: number
+  /**
+   * Initial number of items per page (uncontrolled).
+   * @zh 最初的每页条数（非受控）。
+   * @default 10
+   */
+  readonly defaultPageSize?: number
+  /**
+   * Page sizes offered in the page size selector, such as `[10, 20, 50, 100]`.
+   * @zh 每页条数选择器提供的选项，如 `[10, 20, 50, 100]`。
+   */
+  readonly pageSizeOptions?: readonly number[]
   /**
    * Called with the new page and page size when the page or the page size changes.
    * @zh 翻页或改变每页条数时调用，参数是新的页码与每页条数。
@@ -264,6 +280,18 @@ interface PaginationOwnProps {
    */
   readonly showSizeChanger?: boolean
   /**
+   * Hides pagination when there is only one page.
+   * @zh 只有一页时隐藏分页器。
+   * @default false
+   */
+  readonly hideOnSinglePage?: boolean
+  /**
+   * Disables all page buttons and controls.
+   * @zh 禁用全部翻页按钮与控件。
+   * @default false
+   */
+  readonly disabled?: boolean
+  /**
    * Text before the page numbers, built from the total number of items, such as "128 items".
    * @zh 页码前的文字，由总条数生成，如「共 128 条」。
    */
@@ -274,6 +302,11 @@ interface PaginationOwnProps {
    * @default 'md'
    */
   readonly size?: ControlSize
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -299,12 +332,14 @@ export interface PaginationProps extends PaginationOwnProps {}
  * @usageZh 卡片列表、搜索结果等非表格列表的分页
  */
 export function Pagination(props: PaginationProps) {
-  const { showTotal, size, ...rest } = props
+  const { showTotal, size, pageSizeOptions, testId, ...rest } = props
   return (
     <AntPagination
       {...rest}
       size={toAntSize(size)}
+      pageSizeOptions={pageSizeOptions ? [...pageSizeOptions] : undefined}
       showTotal={showTotal && ((total) => showTotal(total))}
+      {...(testId === undefined ? {} : { 'data-testid': testId })}
     />
   )
 }

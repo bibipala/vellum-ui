@@ -44,9 +44,9 @@ export function Basic() {
 
 ## Variants
 
-### Compact row with actions on hover
+### Dense row with actions on hover
 
-A file list: compact density, and the actions appear only on hover.
+A file list: `dense` reduces the row height, and the actions appear only on hover.
 
 ```tsx
 import { Icon, IconButton, ListItem, Text } from 'vellum-ui'
@@ -54,8 +54,8 @@ import { Icon, IconButton, ListItem, Text } from 'vellum-ui'
 export function CompactWithActions() {
   return (
     <ListItem
-      density="compact"
-      leading={<Icon name="file-image" />}
+      dense
+      leading={<Icon icon="file-image" />}
       title="cover.png"
       meta={<Text numeric>48.2 MB</Text>}
       actionsOnHover
@@ -81,20 +81,9 @@ import { Icon, ListItem, Stack } from 'vellum-ui'
 export function Links() {
   return (
     <Stack as="nav" gap={1} aria-label="Project">
-      <ListItem
-        density="compact"
-        leading={<Icon name="home" />}
-        title="Overview"
-        href="#overview"
-        current
-      />
-      <ListItem density="compact" leading={<Icon name="users" />} title="Members" href="#members" />
-      <ListItem
-        density="compact"
-        leading={<Icon name="settings" />}
-        title="Settings"
-        href="#settings"
-      />
+      <ListItem dense leading={<Icon icon="home" />} title="Overview" href="#overview" current />
+      <ListItem dense leading={<Icon icon="users" />} title="Members" href="#members" />
+      <ListItem dense leading={<Icon icon="settings" />} title="Settings" href="#settings" />
     </Stack>
   )
 }
@@ -144,7 +133,7 @@ export function States() {
 | `current` | `boolean` | The current item, such as the page being shown in a list of links or the open conversation: it looks selected and is announced as current (`aria-current`, `page` for a link with `href`). | — | No |
 | `href` | `string` | Turns the whole row into a link to this address (`<a>`): it can be opened in a new tab and its address copied. Focused with `Tab` and followed with `Enter`. With `onClick` as well, `onClick` runs first; call `event.preventDefault()` there for client-side routing. | — | No |
 | `onClick` | `(event: MouseEvent<HTMLElement>) => void` | Click on the whole row; when provided (without `href`), the body is a button that can be focused with `Tab` and triggered with `Enter` or `Space`. | — | No |
-| `density` | `'comfortable' \| 'compact'` | Row density: `comfortable` suits conversations and members; `compact` suits files and tree-like entries. | `'comfortable'` | No |
+| `dense` | `boolean` | Compact row height, for dense lists such as files and tree-like entries. | `false` | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 

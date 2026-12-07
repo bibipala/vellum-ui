@@ -7,7 +7,7 @@
 [文档站](https://bibipala.github.io/vellum-ui/) · [组件参考](docs/zh-CN/README.md) ·
 [贡献指南](CONTRIBUTING.md#简体中文) · [变更记录](CHANGELOG.md)
 
-版本号以语义化版本为基础；破坏性改动列在[更新日志](CHANGELOG.md)中，升级步骤见[迁移指南](MIGRATION.md#升级到-21)。
+版本号以语义化版本为基础；破坏性改动列在[更新日志](CHANGELOG.md)中，升级步骤见[迁移指南](MIGRATION.md#升级到-30)。
 
 ## 特性
 
@@ -16,7 +16,7 @@
   刷新。状态色（悬停、按下、浅底）在 OKLCH 色彩空间派生，并按 WCAG AA 校验文字对比度。
 - **组件**：应用布局、表单、导航、数据表格、图表、AI 对话、流式内容与媒体查看器。完整清单见[组件参考](docs/zh-CN/README.md)。
 - **内置交互规范**：悬停与按下使用统一的状态层，键盘焦点环一致，加载指示延迟出现、不闪，动效时长来自令牌。
-- **语言**：内置英文（默认）与简体中文，也可以传入自己的文本表。封装的 Ant Design 组件与 dayjs 的语言随之切换。
+- **语言**：内置英文（默认）与简体中文，也可以传入自己的文本表。封装的 Ant Design 组件的语言随之切换。
 - **双语文档**：每个组件都有英文与简体中文的文档页（示例与属性表），从 TSDoc 生成；Storybook 与机器可读的
   `components.json` 同时包含两种语言。
 - **默认不重置页面样式**：必需的样式不改写 `body`、标题与滚动条；页面级样式可选。其中的 Ant Design 选择器也会影响同页直接使用的 Ant Design 控件。
@@ -58,11 +58,12 @@ pnpm add /path/to/vellum-ui-<version>.tgz react react-dom
 
 `pnpm pack` 会自动构建。
 
-- `react` 与 `react-dom`（19+）是 peer 依赖。ECharts（`echarts`）与 Ant Design X 的 Markdown 解析器
-  （`@ant-design/x-markdown`）是可选的 peer 依赖：使用 `vellum-ui/charts` 与 `vellum-ui/ai` 时安装；即使没有渲染图表或
-  Markdown，打包器也会为整个入口解析它们。Ant Design、dayjs、图标库（`lucide-react`）、`@tanstack/react-virtual` 与字体
-  是普通依赖。它们都不会打进包内，你的应用中每个依赖只有一份。ECharts 与 Markdown 渲染器在第一次渲染图表或 Markdown
-  时才用 `import()` 加载，你的打包器会把它们放进单独的分块。
+- `react` 与 `react-dom`（19+）是 peer 依赖。ECharts（`echarts`）、Ant Design X 的 Markdown 解析器
+  （`@ant-design/x-markdown`）以及两套可变字体（`@fontsource-variable/inter`、`@fontsource-variable/jetbrains-mono`）
+  是可选的 peer 依赖：使用 `vellum-ui/charts` 时安装 `echarts`，使用 `vellum-ui/ai` 时安装 `@ant-design/x-markdown`，
+  导入 `vellum-ui/fonts.css` 时再安装字体包；即使没有渲染图表或 Markdown，打包器也会为整个入口解析它们。Ant Design、
+  dayjs、图标库（`lucide-react`）与 `@tanstack/react-virtual` 是普通依赖。它们都不会打进包内，你的应用中每个依赖只有
+  一份。ECharts 与 Markdown 渲染器在第一次渲染图表或 Markdown 时才用 `import()` 加载，你的打包器会把它们放进单独的分块。
 - 包内是 ES 模块（每个源码模块一个文件，没有用到的组件可以被 tree-shaking 去掉）、TypeScript 声明和普通 CSS 文件。
   请使用能处理 CSS 导入的打包器（Vite、webpack、Rspack、Next.js 等）。
 
@@ -116,11 +117,10 @@ export function Root() {
 <ThemeProvider locale={{ 'spin.loading': 'Chargement', 'error.retry': 'Réessayer' }}>…</ThemeProvider>
 ```
 
-内置的文本表导出为 `enUS` 与 `zhCN`；全部键见 `MessageKey` 类型。切换 `locale` 时，封装的 Ant Design 组件的语言包与
-dayjs 的全局语言（`en` 或 `zh-cn`）一起切换。
+内置的文本表导出为 `enUS` 与 `zhCN`；全部键见 `MessageKey` 类型。切换 `locale` 时，封装的 Ant Design 组件的语言包一起切换。
 
 要让页面中的一部分以另一种语言显示（例如文档中的预览），用 `LocaleProvider` 包住它。它切换其中的内置文本与封装的
-Ant Design 组件的语言包，主题与明暗沿用外层的 `ThemeProvider`，也不改变 dayjs 的全局语言：
+Ant Design 组件的语言包，主题与明暗沿用外层的 `ThemeProvider`：
 
 ```tsx
 <LocaleProvider locale="en-US">{preview}</LocaleProvider>

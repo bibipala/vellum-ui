@@ -116,6 +116,9 @@ export function Running() {
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `items` | `readonly ToolCallItem[]` | 各个步骤，按顺序排列。 | — | 是 |
+| `expandedKeys` | `readonly string[]` | 详情处于展开状态的步骤 key（受控），与 `onExpandedKeysChange` 配合使用。 | — | 否 |
+| `defaultExpandedKeys` | `readonly string[]` | 初始展开详情的步骤 key（非受控）。 | — | 否 |
+| `onExpandedKeysChange` | `(keys: readonly string[]) => void` | 用户展开或收起某一步时以新的展开 key 列表调用。 | — | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 

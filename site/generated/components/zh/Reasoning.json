@@ -7,14 +7,42 @@
     {
       "name": "thinking",
       "type": "boolean",
-      "description": "模型还在思考：显示加载指示与「思考中」，内容展开。变为 `false` 时内容自动收起（用户手动展开或收起过的除外）。",
+      "description": "模型还在思考：显示加载指示与「思考中」，内容展开。变为 `false` 时内容自动收起（受控或用户手动切换过的除外）。",
       "default": "false",
       "required": false
     },
     {
       "name": "duration",
       "type": "number",
-      "description": "思考用时（毫秒），显示为「已思考 12 秒」。省略时测量 `thinking` 从开到关的时间；也无法测量时（如之后重新打开的对话），标题为「思考过程」。",
+      "description": "思考用时（毫秒），显示为「已思考 12 秒」。省略时测量 `thinking` 从开（或 `startedAt`）到关的时间；也无法测量时（如之后重新打开的对话），标题为「思考过程」。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "startedAt",
+      "type": "number",
+      "description": "思考开始时的时间戳（毫秒，来自 `Date.now()`）。在虚拟化的 MessageList 中传入后，即使思考期间经历卸载与重新挂载，测得的用时也不会丢失。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "expanded",
+      "type": "boolean",
+      "description": "思考内容是否展开（受控），与 `onExpandedChange` 配合使用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultExpanded",
+      "type": "boolean",
+      "description": "初始展开状态（非受控）。省略时在 `thinking` 期间自动展开、思考结束后自动收起。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onExpandedChange",
+      "type": "(expanded: boolean) => void",
+      "description": "用户切换思考标题展开或收起时调用。",
       "default": null,
       "required": false
     },

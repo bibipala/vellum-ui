@@ -7,10 +7,11 @@
 A resizable split between two panes: drag the handle, or focus it and use the keyboard.
 
 **Interaction**: hovering the handle adds the shared state layer and shows a grip; dragging follows the pointer
-(also when it leaves the handle) and keeps the pressed state. `Tab` focuses the handle and shows the focus
-ring; `←` / `→` (`↑` / `↓` when vertical) resize by `step`, four times as much with `Shift`; `Home` collapses
-the primary pane to `min`, `End` expands it to `max`, and `Enter` toggles between collapsed and the previous
-size. Screen readers read the handle as a separator with its current size (`aria-valuenow`).
+(also when it leaves the handle) and keeps the pressed state; double-clicking the handle resets the size to
+`defaultSize`. `Tab` focuses the handle and shows the focus ring; `←` / `→` (`↑` / `↓` when vertical) resize by
+`step`, four times as much with `Shift`; `Home` collapses the primary pane to `min`, `End` expands it to `max`,
+and `Enter` toggles between collapsed and the previous size. Screen readers read the handle as a separator with
+its current size (`aria-valuenow`).
 
 **Category**: Patterns · **Common uses**: A resizable sidebar or list next to details, editors with a preview, a resizable bottom panel
 
@@ -125,7 +126,8 @@ export function Remembered() {
 | `defaultSize` | `number` | Initial size of the primary pane in pixels (uncontrolled). | `280` | No |
 | `onSizeChange` | `(size: number) => void` | Called with the new size while dragging and after each keyboard step. | — | No |
 | `min` | `number` | Smallest size of the primary pane in pixels; `Home` collapses the pane to it. | `0` | No |
-| `max` | `number` | Largest size of the primary pane in pixels; `End` expands the pane to it. Never larger than the Splitter itself. | — | No |
+| `max` | `number` | Largest size of the primary pane in pixels; `End` expands the pane to it. Never larger than the Splitter itself (minus the handle and `secondaryMin`). | — | No |
+| `secondaryMin` | `number` | Smallest size of the secondary pane in pixels; clamps the maximum size of the primary pane so the secondary pane keeps at least this much room. | `0` | No |
 | `step` | `number` | Pixels per arrow key press; with `Shift`, four times as much. | `16` | No |
 | `storageKey` | `string` | Saves the size on this device (in `localStorage` under this key) and restores it on the next visit. Use a key that is unique in your application, such as `'files.sidebar'`. | — | No |
 | `aria-label` | `string` | Accessible name of the handle, "Resize" by default (follows `locale`); name what it resizes, such as "Resize the sidebar". | — | No |

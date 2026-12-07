@@ -463,7 +463,7 @@ function Shell(props: {
             href={hrefOf({ lang, page: { kind: 'home' } })}
           >
             <span className={styles.mark}>
-              <Icon name="layers" size={16} />
+              <Icon icon="layers" size={16} />
             </span>
             {t.siteName}
             <span className={styles.brandDocs}>{t.docs}</span>
@@ -479,7 +479,7 @@ function Shell(props: {
             data-vl-state=""
             onClick={() => setSearchOpen(true)}
           >
-            <Icon name="search" size={16} />
+            <Icon icon="search" size={16} />
             <span className={styles.searchLabel}>{t.search}</span>
             <span className={styles.searchKey}>
               <Kbd keys="mod+k" />

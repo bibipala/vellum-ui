@@ -116,6 +116,8 @@
   },
   "peerDependencies": {
     "@ant-design/x-markdown": "^2.10.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "echarts": "^6.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -124,14 +126,18 @@
     "@ant-design/x-markdown": {
       "optional": true
     },
+    "@fontsource-variable/inter": {
+      "optional": true
+    },
+    "@fontsource-variable/jetbrains-mono": {
+      "optional": true
+    },
     "echarts": {
       "optional": true
     }
   },
   "dependencies": {
     "@ant-design/cssinjs": "^2.1.2",
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@tanstack/react-virtual": "^3.14.24",
     "antd": "^6.7.0",
     "dayjs": "^1.11.11",
@@ -140,6 +146,8 @@
   "devDependencies": {
     "@ant-design/x-markdown": "^2.10.0",
     "@biomejs/biome": "^2.6.4",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@microsoft/api-extractor": "7.60.1",
     "@storybook/react-vite": "^10.6.5",
     "@types/node": "^24.19.2",

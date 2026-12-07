@@ -33,6 +33,13 @@
       "required": false
     },
     {
+      "name": "action",
+      "type": "ReactNode",
+      "description": "Optional action shown on the right of the alert, such as a Button or LinkButton.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "closable",
       "type": "boolean",
       "description": "Shows a close button; the alert disappears when it is clicked.",
@@ -43,6 +50,13 @@
       "name": "onClose",
       "type": "() => void",
       "description": "Called when the close button is clicked.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`.",
       "default": null,
       "required": false
     }

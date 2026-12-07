@@ -33,19 +33,19 @@ cssVar(token: string): string
 
 ## extendTheme
 
-在已有的主题定义上生成新的主题定义，如在内置的 `defaultTheme` 上换成品牌强调色。`overrides.colors` 用于两种明暗模式，`light`、`dark` 只用于一种模式（在 `colors` 之后叠加），`scale` 替换非颜色令牌的字段，`tokens` 按名称覆盖编译后的令牌。返回 ExtendedThemeDefinition，传给 ThemeProvider 的 `theme`；不修改 `base`。可以在它的结果上再次调用：后叠加的覆盖优先，`base` 的令牌覆盖保留。
+在已有的主题定义上生成新的主题定义，如在内置的 `defaultTheme` 上换成品牌强调色。`overrides.colors` 用于两种明暗模式，`light`、`dark` 只用于一种模式（在 `colors` 之后叠加），`scale` 替换非颜色令牌的字段，`tokens` 按名称覆盖编译后的令牌。返回 ThemeDefinition，传给 ThemeProvider 的 `theme`；不修改 `base`。可以在它的结果上再次调用：后叠加的覆盖优先，`base` 的令牌覆盖保留。
 
 ```ts
-extendTheme(base: ThemeDefinition | ExtendedThemeDefinition, overrides: ThemeOverrides): ExtendedThemeDefinition
+extendTheme(base: ThemeDefinition, overrides: ThemeOverrides): ThemeDefinition
 ```
 
 ## resolveTheme
 
 按一种明暗模式解析主题定义：取它的 `light` 或 `dark` 颜色，保留非颜色令牌与令牌覆盖。`def` 是 ThemeDefinition
-或 extendTheme 的结果；`mode` 是 `light` 或 `dark`（`system` 偏好要先自行解析）。返回 Theme，作为 compileTheme 的输入。ThemeProvider 会自己完成这一步；在 React 之外编译 CSS 时调用，如构建时或测试中。
+（如 `defaultTheme` 或 extendTheme 的结果）；`mode` 是 `light` 或 `dark`（`system` 偏好要先自行解析）。返回 Theme，作为 compileTheme 的输入。ThemeProvider 会自己完成这一步；在 React 之外编译 CSS 时调用，如构建时或测试中。
 
 ```ts
-resolveTheme(def: ThemeDefinition | ExtendedThemeDefinition, mode: ColorMode): Theme
+resolveTheme(def: ThemeDefinition, mode: ColorMode): Theme
 ```
 
 ## toCssText
@@ -72,7 +72,7 @@ toCssText(vars: CssVars, selector?: string): string
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `theme` | `ThemeDefinition \| ExtendedThemeDefinition` | 主题，含浅色与深色两套颜色：默认为 `defaultTheme`，或用 extendTheme 生成的自定义主题。运行时更换会重新编译 CSS 变量。 | `defaultTheme` | 否 |
+| `theme` | `ThemeDefinition` | 主题，含浅色与深色两套颜色：默认为 `defaultTheme`，或用 extendTheme 生成的自定义主题。运行时更换会重新编译 CSS 变量。 | `defaultTheme` | 否 |
 | `colorMode` | `ColorModePreference` | 明暗偏好（受控）：`light`、`dark` 或 `system`。偏好保存在别处（如用户设置）时与 `onColorModeChange` 一起使用；省略时由内部保存，初值为 `defaultColorMode`。 | — | 否 |
 | `defaultColorMode` | `ColorModePreference` | 初始的明暗偏好（非受控）；`system` 跟随操作系统。 | `'light'` | 否 |
 | `defaultViewerStage` | `'mid' \| 'dark' \| 'black'` | FilePreview 与 Lightbox 看图背景的初始档位：`mid`、`dark` 或 `black`。用户可以在它们的工具栏中切换，代码中用 `useTheme().setViewerStage` 切换。 | `'dark'` | 否 |
@@ -90,22 +90,6 @@ ThemeProvider 之内使用，否则抛出错误。用于主题与明暗模式的
 
 ```ts
 useTheme(): ThemeContextValue
-```
-
-## builtinThemes
-
-按 ID 排列的内置主题。目前只有一个：`default`（与 `defaultTheme` 是同一个对象）。
-
-```ts
-const builtinThemes: Readonly<Record<'default', ThemeDefinition>>
-```
-
-## DEFAULT_THEME_ID
-
-默认内置主题的 ID `'default'`：`defaultTheme` 在 `builtinThemes` 中的键。
-
-```ts
-const DEFAULT_THEME_ID: BuiltinThemeId
 ```
 
 ## defaultTheme
@@ -145,7 +129,7 @@ const primitives.primitiveColors: Readonly<Record<string, Readonly<Record<string
 
 ## defaultScale
 
-默认主题的非颜色语义令牌：`fontStacks` 中的字体栈、11–44px 的字号、基于 4px 网格的间距（0–64px）、8–20px 的圆角、120 / 200 / 280ms 的过渡，以及弹簧 `defaultSpring`、`defaultSpringBounce`。手写主题定义时可以展开它，只修改个别字段。
+默认主题的非颜色语义令牌：`fontStacks` 中的字体栈、11–44px 的字号、基于 4px 网格的间距（0–64px）、4–20px 的圆角、焦点几何尺寸（2 / 2 / 3px）、120 / 200 / 280ms 的过渡，以及弹簧 `defaultSpring`、`defaultSpringBounce`。手写主题定义时可以展开它，只修改个别字段。
 
 ```ts
 const defaultScale: SemanticScale
@@ -219,7 +203,7 @@ const viewerStageTokens: Readonly<Record<string, string>>
 | `mode` | `'light' \| 'dark'` | 解析主题时使用的明暗模式。 | — | 是 |
 | `colors` | `SemanticColors` | 该模式的语义颜色。 | — | 是 |
 | `scale` | `SemanticScale` | 非颜色的语义令牌。 | — | 是 |
-| `tokenOverrides` | `Readonly<Record<string, string>>` | 要覆盖的编译后令牌，键不含 `--vl-` 前缀；没有经过 extendTheme 的主题为空对象。 | — | 是 |
+| `tokenOverrides` | `Readonly<Record<string, string>>` | 要覆盖的编译后令牌，键不含 `--vl-` 前缀；主题定义没有 `tokens` 时为空对象。 | — | 是 |
 
 ### CssVars
 
@@ -232,8 +216,7 @@ type CssVars = Readonly<Record<string, string>>
 
 ### ThemeDefinition
 
-主题定义：浅色与深色两套语义颜色，加上非颜色令牌。传给 ThemeProvider 的 `theme`；在已有主题上生成变体用
-extendTheme。
+主题定义：浅色与深色两套语义颜色、非颜色令牌，以及可选的编译后令牌覆盖。传给 ThemeProvider 的 `theme`；在已有主题上生成变体用 extendTheme。
 
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
@@ -242,19 +225,7 @@ extendTheme。
 | `light` | `SemanticColors` | 浅色模式的语义颜色。 | — | 是 |
 | `dark` | `SemanticColors` | 深色模式的语义颜色。 | — | 是 |
 | `scale` | `SemanticScale` | 非颜色语义令牌：字体、字号、间距、圆角、动效。 | — | 是 |
-
-### ExtendedThemeDefinition
-
-extendTheme 生成的主题定义：ThemeDefinition 加上对编译后令牌的覆盖。凡是接受 ThemeDefinition 的地方都接受它（ThemeProvider 的 `theme`、resolveTheme、extendTheme）。
-
-| 字段 | 类型 | 说明 | 默认值 | 必填 |
-| --- | --- | --- | --- | --- |
-| `tokenOverrides` | `Readonly<Record<string, string>>` | 要覆盖的编译后令牌，键不含 `--vl-` 前缀：各次 extendTheme 的 `tokens` 合并而成，后叠加的优先。 | — | 是 |
-| `id` | `string` | 主题 ID，如 `default`；写到 `<html>` 的 `data-vl-theme` 上。 | — | 是 |
-| `nameKey` | `string` | 主题显示名称的文本键，如 `theme.default`（「Vellum」），供主题选择器使用。 | — | 是 |
-| `light` | `SemanticColors` | 浅色模式的语义颜色。 | — | 是 |
-| `dark` | `SemanticColors` | 深色模式的语义颜色。 | — | 是 |
-| `scale` | `SemanticScale` | 非颜色语义令牌：字体、字号、间距、圆角、动效。 | — | 是 |
+| `tokens` | `Readonly<Record<string, string>>` | 直接覆盖编译后的令牌，键是不含 `--vl-` 前缀的名称（如 `color-accent`、`viewer-bg-dark`），两种模式都生效。组件令牌（控件高度等由组件库维护的尺寸）不受覆盖影响。 | — | 否 |
 
 ### ThemeOverrides
 
@@ -316,14 +287,6 @@ useTheme 返回的当前主题及其设置函数。
 | `setColorMode` | `(mode: ColorModePreference) => void` | 修改明暗偏好并调用 `onColorModeChange`。`colorMode` 受控时，新的值传回后才生效。 | — | 是 |
 | `setViewerStage` | `(stage: ViewerStage) => void` | 修改 FilePreview 与 Lightbox 的看图背景。不会保存：只在 ThemeProvider 挂载期间有效。 | — | 是 |
 
-### BuiltinThemeId
-
-内置主题的 ID：`'default'`。
-
-```ts
-type BuiltinThemeId = keyof typeof builtinThemes
-```
-
 ### SemanticScale
 
 与颜色无关的语义令牌：字体、字号、间距、圆角、动效。主题可以替换（extendTheme 的 `scale`）。尺寸单位为像素，时长单位为毫秒。
@@ -339,7 +302,10 @@ type BuiltinThemeId = keyof typeof builtinThemes
 | `lineHeightBody` | `number` | 正文的行高，倍数（`1.55`）。 | — | 是 |
 | `lineHeightHeading` | `number` | 标题的行高，倍数（`1.2`）。 | — | 是 |
 | `space` | `readonly number[]` | 间距档位（像素），下标 0–8；编译为 `space-0` … `space-8`。 | — | 是 |
-| `radius` | `Readonly<Record<keyof typeof radiusScale, number>>` | 圆角（像素）：`sm` 小控件、`md` 控件、`lg` 菜单与消息条、`xl` 卡片、`2xl` 对话框、`full` 胶囊与圆形；编译为 `radius-<名称>`。 | — | 是 |
+| `radius` | `Readonly<Record<'xs' \| keyof typeof radiusScale, number>>` | 圆角（像素）：`xs` 复选框等小方块、`sm` 小控件、`md` 控件、`lg` 菜单与消息条、`xl` 卡片、`2xl` 对话框、`full` 胶囊与圆形；编译为 `radius-<名称>`。 | — | 是 |
+| `focusRingWidth` | `number` | 键盘焦点环的线宽（像素，`focus-ring-width`，默认 `2`）。 | — | 是 |
+| `focusRingOffset` | `number` | 键盘焦点环向外扩出的距离（像素，`focus-ring-offset`，默认 `2`）。 | — | 是 |
+| `focusHaloWidth` | `number` | 输入类控件聚焦时外圈光环的宽度（像素，`focus-halo-width`，默认 `3`）。 | — | 是 |
 | `borderWidth` | `number` | 描边与分隔线的宽度（像素）。 | — | 是 |
 | `motionDurationFast` | `number` | 快速过渡的时长，如悬停（毫秒，`motion-duration-fast`）。 | — | 是 |
 | `motionDurationBase` | `number` | 基础过渡的时长，如选中指示、对话框（毫秒，`motion-duration-base`）。 | — | 是 |
@@ -411,7 +377,7 @@ type ViewerStage = 'mid' | 'dark' | 'black'
 
 内置文本的键，如 `empty.description`、`confirm.ok`，即 `enUS` 的键。键属于公共接口，文字不属于。
 
-取值: `"theme.default"`, `"colorMode.light"`, `"colorMode.dark"`, `"colorMode.system"`, `"empty.description"`, `"spin.loading"`, `"error.title"`, `"error.retry"`, `"confirm.ok"`, `"confirm.cancel"`, `"confirm.typeToConfirm"`, `"iconButton.disabledTooltip"`, `"message.region"`, `"message.undo"`, `"imageGrid.empty"`, `"imageGrid.label"`, `"lightbox.label"`, `"lightbox.close"`, `"lightbox.prev"`, `"lightbox.next"`, `"lightbox.stage"`, `"lightbox.stage.mid"`, `"lightbox.stage.dark"`, `"lightbox.stage.black"`, `"lightbox.counter"`, `"filePreview.label"`, `"filePreview.close"`, `"filePreview.prev"`, `"filePreview.next"`, `"filePreview.counter"`, `"filePreview.zoomIn"`, `"filePreview.zoomOut"`, `"filePreview.actualSize"`, `"filePreview.fit"`, `"filePreview.download"`, `"filePreview.expand"`, `"filePreview.unsupported"`, `"filePreview.failed"`, `"filePreview.retry"`, `"filePreview.truncated"`, `"filePreview.empty"`, `"upload.dropzone.title"`, `"upload.dropzone.drop"`, `"upload.list"`, `"upload.failed"`, `"upload.retry"`, `"upload.remove"`, `"appShell.skipToContent"`, `"appShell.collapse"`, `"appShell.expand"`, `"appShell.openNavigation"`, `"appShell.closeNavigation"`, `"appShell.navigation"`, `"nav.label"`, `"breadcrumb.label"`, `"colorPicker.label"`, `"input.count"`, `"input.countNoMax"`, `"image.error"`, `"statusDot.success"`, `"statusDot.warning"`, `"statusDot.danger"`, `"statusDot.neutral"`, `"statusDot.accent"`, `"copy.copy"`, `"copy.copied"`, `"copy.failed"`, `"kbd.space"`, `"kbd.command"`, `"kbd.control"`, `"kbd.option"`, `"kbd.shift"`, `"kbd.enter"`, `"kbd.backspace"`, `"kbd.delete"`, `"kbd.tab"`, `"kbd.up"`, `"kbd.down"`, `"kbd.left"`, `"kbd.right"`, `"splitter.label"`, `"commandPalette.label"`, `"commandPalette.placeholder"`, `"commandPalette.results"`, `"commandPalette.empty"`, `"commandPalette.more"`, `"commandPalette.searching"`, `"commandPalette.searchFailed"`, `"commandPalette.navigate"`, `"commandPalette.select"`, `"commandPalette.close"`, `"commandPalette.hotkey.close"`, `"commandPalette.hotkey.move"`, `"commandPalette.hotkey.open"`, `"format.locale"`, `"format.missing"`, `"chart.other"`, `"sparkline.summary"`, `"sparkline.single"`, `"sparkline.empty"`, `"statistic.up"`, `"statistic.down"`, `"statistic.flat"`, `"statistic.delta"`, `"statistic.trend"`, `"segmentedBar.part"`, `"segmentedBar.empty"`, `"progress.success"`, `"progress.error"`, `"chart.view.label"`, `"chart.view.chart"`, `"chart.view.table"`, `"chart.legend"`, `"chart.empty"`, `"chart.kind.line"`, `"chart.kind.area"`, `"chart.kind.bar"`, `"chart.kind.pie"`, `"chart.kind.donut"`, `"chart.kind.scatter"`, `"chart.kind.heatmap"`, `"chart.kind.custom"`, `"chart.keys"`, `"chart.keys.grid"`, `"chart.table.category"`, `"chart.table.value"`, `"chart.table.share"`, `"chart.table.series"`, `"chart.table.label"`, `"chart.scale"`, `"chart.scale.diverging"`, `"markdown.newTab"`, `"markdown.image"`, `"markdown.table"`, `"reasoning.thinking"`, `"reasoning.done"`, `"reasoning.process"`, `"reasoning.seconds"`, `"reasoning.minutes"`, `"toolCalls.pending"`, `"toolCalls.running"`, `"toolCalls.success"`, `"toolCalls.error"`, `"toolCalls.cancelled"`, `"toolCalls.input"`, `"toolCalls.output"`, `"sources.one"`, `"sources.other"`, `"citation.label"`, `"messageList.label"`, `"messageList.latest"`, `"messageList.newMessages"`, `"messageList.loadingEarlier"`, `"message.user"`, `"message.assistant"`, `"message.generating"`, `"message.failed"`, `"message.retry"`, `"message.stopped"`, `"messageActions.label"`, `"messageActions.retry"`, `"messageActions.like"`, `"messageActions.dislike"`, `"promptInput.label"`, `"promptInput.placeholder"`, `"promptInput.send"`, `"promptInput.stop"`, `"promptInput.attach"`, `"promptInput.attachments"`, `"promptInput.remove"`, `"promptInput.drop"`, `"promptSuggestions.label"`, `"inlineEdit.edit"`, `"inlineEdit.empty"`, `"inlineEdit.saveFailed"`, `"inlineEdit.range"`, `"inlineEdit.min"`, `"inlineEdit.max"`, `"selectionBar.label"`, `"selectionBar.selected"`, `"selectionBar.allSelected"`, `"selectionBar.selectAll"`, `"selectionBar.clear"`, `"selectionBar.cleared"`, `"dataTable.select"`, `"dataTable.selectAll"`, `"dataTable.selectRow"`, `"dataTable.resize"`, `"dataTable.columns"`, `"dataTable.columns.list"`, `"dataTable.columns.moveUp"`, `"dataTable.columns.moveDown"`, `"dataTable.columns.pinStart"`, `"dataTable.columns.pinEnd"`, `"dataTable.columns.alwaysShown"`, `"dataTable.columns.lastShown"`, `"dataTable.columns.reset"`
+取值: `"theme.default"`, `"colorMode.light"`, `"colorMode.dark"`, `"colorMode.system"`, `"empty.description"`, `"spin.loading"`, `"error.title"`, `"error.retry"`, `"confirm.ok"`, `"confirm.cancel"`, `"confirm.typeToConfirm"`, `"iconButton.disabledTooltip"`, `"message.region"`, `"message.undo"`, `"imageGrid.empty"`, `"imageGrid.label"`, `"lightbox.label"`, `"lightbox.close"`, `"lightbox.prev"`, `"lightbox.next"`, `"lightbox.stage"`, `"lightbox.stage.mid"`, `"lightbox.stage.dark"`, `"lightbox.stage.black"`, `"lightbox.counter"`, `"filePreview.label"`, `"filePreview.close"`, `"filePreview.prev"`, `"filePreview.next"`, `"filePreview.counter"`, `"filePreview.zoomIn"`, `"filePreview.zoomOut"`, `"filePreview.actualSize"`, `"filePreview.fit"`, `"filePreview.download"`, `"filePreview.expand"`, `"filePreview.unsupported"`, `"filePreview.failed"`, `"filePreview.retry"`, `"filePreview.truncated"`, `"filePreview.empty"`, `"upload.dropzone.title"`, `"upload.dropzone.drop"`, `"upload.list"`, `"upload.failed"`, `"upload.retry"`, `"upload.remove"`, `"appShell.skipToContent"`, `"appShell.collapse"`, `"appShell.expand"`, `"appShell.openNavigation"`, `"appShell.closeNavigation"`, `"appShell.navigation"`, `"nav.label"`, `"breadcrumb.label"`, `"colorPicker.label"`, `"input.count"`, `"input.countNoMax"`, `"image.error"`, `"statusDot.success"`, `"statusDot.warning"`, `"statusDot.danger"`, `"statusDot.info"`, `"statusDot.neutral"`, `"statusDot.accent"`, `"copy.copy"`, `"copy.copied"`, `"copy.failed"`, `"kbd.space"`, `"kbd.command"`, `"kbd.control"`, `"kbd.option"`, `"kbd.shift"`, `"kbd.enter"`, `"kbd.backspace"`, `"kbd.delete"`, `"kbd.tab"`, `"kbd.up"`, `"kbd.down"`, `"kbd.left"`, `"kbd.right"`, `"splitter.label"`, `"commandPalette.label"`, `"commandPalette.placeholder"`, `"commandPalette.results"`, `"commandPalette.empty"`, `"commandPalette.more"`, `"commandPalette.searching"`, `"commandPalette.searchFailed"`, `"commandPalette.navigate"`, `"commandPalette.select"`, `"commandPalette.close"`, `"commandPalette.hotkey.close"`, `"commandPalette.hotkey.move"`, `"commandPalette.hotkey.open"`, `"format.locale"`, `"format.missing"`, `"chart.other"`, `"sparkline.summary"`, `"sparkline.single"`, `"sparkline.empty"`, `"statistic.up"`, `"statistic.down"`, `"statistic.flat"`, `"statistic.delta"`, `"statistic.trend"`, `"segmentedBar.part"`, `"segmentedBar.empty"`, `"progress.success"`, `"progress.error"`, `"chart.view.label"`, `"chart.view.chart"`, `"chart.view.table"`, `"chart.legend"`, `"chart.empty"`, `"chart.kind.line"`, `"chart.kind.area"`, `"chart.kind.bar"`, `"chart.kind.pie"`, `"chart.kind.donut"`, `"chart.kind.scatter"`, `"chart.kind.heatmap"`, `"chart.kind.custom"`, `"chart.keys"`, `"chart.keys.grid"`, `"chart.table.category"`, `"chart.table.value"`, `"chart.table.share"`, `"chart.table.series"`, `"chart.table.label"`, `"chart.scale"`, `"chart.scale.diverging"`, `"markdown.newTab"`, `"markdown.image"`, `"markdown.table"`, `"reasoning.thinking"`, `"reasoning.done"`, `"reasoning.process"`, `"reasoning.seconds"`, `"reasoning.minutes"`, `"toolCalls.pending"`, `"toolCalls.running"`, `"toolCalls.success"`, `"toolCalls.error"`, `"toolCalls.cancelled"`, `"toolCalls.input"`, `"toolCalls.output"`, `"sources.one"`, `"sources.other"`, `"citation.label"`, `"messageList.label"`, `"messageList.latest"`, `"messageList.newMessages"`, `"messageList.loadingEarlier"`, `"message.user"`, `"message.assistant"`, `"message.generating"`, `"message.failed"`, `"message.retry"`, `"message.stopped"`, `"messageActions.label"`, `"messageActions.retry"`, `"messageActions.like"`, `"messageActions.dislike"`, `"promptInput.label"`, `"promptInput.placeholder"`, `"promptInput.send"`, `"promptInput.stop"`, `"promptInput.attach"`, `"promptInput.attachments"`, `"promptInput.remove"`, `"promptInput.drop"`, `"promptSuggestions.label"`, `"inlineEdit.edit"`, `"inlineEdit.empty"`, `"inlineEdit.saveFailed"`, `"inlineEdit.range"`, `"inlineEdit.min"`, `"inlineEdit.max"`, `"selectionBar.label"`, `"selectionBar.selected"`, `"selectionBar.allSelected"`, `"selectionBar.selectAll"`, `"selectionBar.clear"`, `"selectionBar.cleared"`, `"dataTable.select"`, `"dataTable.selectAll"`, `"dataTable.selectRow"`, `"dataTable.resize"`, `"dataTable.columns"`, `"dataTable.columns.list"`, `"dataTable.columns.moveUp"`, `"dataTable.columns.moveDown"`, `"dataTable.columns.pinStart"`, `"dataTable.columns.pinEnd"`, `"dataTable.columns.alwaysShown"`, `"dataTable.columns.lastShown"`, `"dataTable.columns.reset"`
 
 ### Oklch
 

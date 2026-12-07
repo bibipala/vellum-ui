@@ -38,10 +38,15 @@ export function Basic() {
 | `total` | `number` | Total number of items. | — | Yes |
 | `current` | `number` | Current page, starting at 1 (controlled). | — | No |
 | `defaultCurrent` | `number` | Page shown at first (uncontrolled). | `1` | No |
-| `pageSize` | `number` | Number of items per page. | `10` | No |
+| `pageSize` | `number` | Number of items per page (controlled). | — | No |
+| `defaultPageSize` | `number` | Initial number of items per page (uncontrolled). | `10` | No |
+| `pageSizeOptions` | `readonly number[]` | Page sizes offered in the page size selector, such as `[10, 20, 50, 100]`. | — | No |
 | `onChange` | `(page: number, pageSize: number) => void` | Called with the new page and page size when the page or the page size changes. | — | No |
 | `showSizeChanger` | `boolean` | Shows the page size selector. By default it is shown when `total` is more than 50. | — | No |
+| `hideOnSinglePage` | `boolean` | Hides pagination when there is only one page. | `false` | No |
+| `disabled` | `boolean` | Disables all page buttons and controls. | `false` | No |
 | `showTotal` | `(total: number) => ReactNode` | Text before the page numbers, built from the total number of items, such as "128 items". | — | No |
 | `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` under tables and in panels. | `'md'` | No |
+| `testId` | `string` | Test id, rendered as `data-testid`. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

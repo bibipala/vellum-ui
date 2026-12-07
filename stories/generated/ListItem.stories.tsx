@@ -14,7 +14,7 @@ export const Basic: StoryObj = {
   render: () => <ex.Basic />,
 }
 export const CompactWithActions: StoryObj = {
-  name: 'Compact row with actions on hover',
+  name: 'Dense row with actions on hover',
   parameters: { example: { name: 'CompactWithActions' } },
   render: () => <ex.CompactWithActions />,
 }

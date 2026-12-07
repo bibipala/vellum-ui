@@ -52,6 +52,20 @@
       "description": "选中的格子 ID（显示强调色选中环）。",
       "default": null,
       "required": false
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "网格区域的读屏名称；省略时为「图片网格」。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为滚动元素的 `data-testid`。",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

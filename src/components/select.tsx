@@ -4,6 +4,7 @@
  */
 import { Select as AntSelect, TreeSelect as AntTreeSelect } from 'antd'
 import type { FocusEvent, JSX, KeyboardEvent, ReactNode, Ref } from 'react'
+import { isValidElement, useMemo } from 'react'
 import type { ControlSize } from './basic.tsx'
 import { treeSwitcherIcon } from './display.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
@@ -14,10 +15,28 @@ import { normalizeSelectionValue, toAntSize, withInjected } from './internal.ts'
 // 值与 onChange 不经过这里，按 SelectValue 带类型地交给 antd（见各组件）
 type Loose = Record<string, unknown>
 
+/** 递归提取 ReactNode 中的纯文本，供 showSearch 默认筛选在 label 为 JSX 时也能匹配。 */
+function extractNodeText(node: ReactNode): string {
+  if (typeof node === 'string') return node
+  if (typeof node === 'number' || typeof node === 'bigint') return String(node)
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (Array.isArray(node)) return node.map(extractNodeText).join('')
+  if (isValidElement<{ readonly children?: ReactNode }>(node)) {
+    return extractNodeText(node.props.children)
+  }
+  if (typeof node === 'object' && Symbol.iterator in node) {
+    let text = ''
+    for (const item of node as Iterable<ReactNode>) text += extractNodeText(item)
+    return text
+  }
+  return ''
+}
+
 /**
- * Attributes shared by composite inputs (Select, TreeSelect, Cascader, AutoComplete, date and time pickers): the
- * id, accessible names, the test id and focus events.
- * @zh 复合输入组件（Select、TreeSelect、Cascader、AutoComplete、日期与时间选择）共有的属性：id、读屏名称、测试定位与焦点事件。
+ * Attributes shared by composite inputs (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, date and
+ * time pickers): the id, accessible names, the test id and focus events.
+ * @zh 复合输入组件（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、日期与时间选择）共有的属性：
+ * id、读屏名称、测试定位与焦点事件。
  */
 export interface FieldAttributes {
   /**
@@ -41,10 +60,11 @@ export interface FieldAttributes {
    */
   readonly 'aria-describedby'?: string
   /**
-   * Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the
-   * input of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker.
-   * @zh 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、
-   * TimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。
+   * Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and
+   * ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the
+   * two inputs of a range picker.
+   * @zh 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上，
+   * DatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。
    */
   readonly testId?: string
   /**
@@ -70,8 +90,10 @@ export interface FieldAttributes {
 }
 
 /**
- * Handle of Select and TreeSelect: focus and blur.
- * @zh Select、TreeSelect 的句柄：聚焦与失焦。
+ * Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,
+ * TimePicker): focus and blur.
+ * @zh 复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：
+ * 聚焦与失焦。
  */
 export interface SelectRef {
   /**
@@ -99,7 +121,7 @@ export type SelectValue = string | number
  * An option of Select.
  * @zh Select 的一个选项。
  */
-export interface SelectOption<V extends SelectValue> {
+export interface SelectOption<V extends SelectValue = string> {
   /**
    * Value of the option.
    * @zh 选项的值。
@@ -121,7 +143,7 @@ export interface SelectOption<V extends SelectValue> {
  * A group of options of Select, with a heading.
  * @zh Select 的一组选项，带分组标题。
  */
-export interface SelectOptionGroup<V extends SelectValue> {
+export interface SelectOptionGroup<V extends SelectValue = string> {
   /**
    * Heading of the group.
    * @zh 分组标题。
@@ -146,6 +168,22 @@ interface PickerCommonProps extends FieldAttributes {
    * @zh 可以输入文字筛选选项。
    */
   readonly showSearch?: boolean
+  /**
+   * Called with the search text as the user types while `showSearch` is enabled.
+   * @zh 开启 `showSearch` 后，用户输入搜索文字时调用。
+   */
+  readonly onSearch?: (value: string) => void
+  /**
+   * Maximum number of selected tags shown in `multiple` mode before collapsing the rest into a "+N" summary, or
+   * `'responsive'` to fit the field width.
+   * @zh 多选时最多显示的标签数，超出部分折叠为「+N」，设为 `'responsive'` 时按框宽自适应。
+   */
+  readonly maxTagCount?: number | 'responsive'
+  /**
+   * Content shown in the dropdown when there are no matching options.
+   * @zh 没有匹配选项时在下拉列表中显示的内容。
+   */
+  readonly notFoundContent?: ReactNode
   /**
    * Disables the field.
    * @zh 禁用。
@@ -209,6 +247,14 @@ interface SelectCommonProps<V extends SelectValue> extends PickerCommonProps {
    * @zh 选项，可以分组。
    */
   readonly options?: readonly (SelectOption<V> | SelectOptionGroup<V>)[]
+  /**
+   * Filters options by the search text when `showSearch` is enabled: `true` (the default) matches the text extracted
+   * from each option's `label` (ignoring case), `false` disables local filtering (for remote search with `onSearch`),
+   * or a custom predicate.
+   * @zh 开启 `showSearch` 时按搜索文字筛选选项：`true`（默认）匹配从选项 `label` 中提取的文字（不区分大小写），
+   * `false` 关闭本地筛选（配合 `onSearch` 做远程搜索），也可以传入自定义筛选函数。
+   */
+  readonly filterOption?: boolean | ((input: string, option: SelectOption<V>) => boolean)
   /**
    * Called when an option is chosen, even if it was already selected (unlike `onChange`).
    * @zh 选择一个选项时调用，即使它本来就是选中的（与 `onChange` 不同）。
@@ -377,10 +423,24 @@ export function Select<V extends SelectValue = string>(props: SelectMultipleProp
  */
 export function Select<V extends SelectValue = string>(props: SelectProps<V>): JSX.Element
 export function Select<V extends SelectValue = string>(props: SelectProps<V>) {
-  const { block, size, multiple, value, defaultValue, onChange, testId, ...rest } = props
+  const { block, size, multiple, value, defaultValue, onChange, testId, filterOption, ...rest } =
+    props
   const label = useFieldLabel(rest)
   // onChange 是各用法的函数类型的联合，不能直接调用；antd 按 mode 给出一个值或值的数组
   const change = onChange as ((value: V | readonly V[] | null) => void) | undefined
+  // 默认按 label 提取的纯文本筛选（支持 ReactNode label，不区分大小写）；自定义函数跳过分组头对象
+  const antFilterOption =
+    filterOption === false
+      ? false
+      : typeof filterOption === 'function'
+        ? (input: string, option?: SelectOption<V> | SelectOptionGroup<V>) => {
+            if (!option || 'options' in option) return false
+            return filterOption(input, option)
+          }
+        : (input: string, option?: SelectOption<V> | SelectOptionGroup<V>) => {
+            if (!option) return false
+            return extractNodeText(option.label).toLowerCase().includes(input.toLowerCase())
+          }
   return (
     <AntSelect<V | readonly V[]>
       {...(rest as Loose)}
@@ -395,8 +455,7 @@ export function Select<V extends SelectValue = string>(props: SelectProps<V>) {
       mode={multiple ? 'multiple' : undefined}
       size={toAntSize(size)}
       popupMatchSelectWidth={rest.popupMatchSelectWidth ?? matchPopupWidth(rest.options)}
-      // 选项按文字筛选：antd 默认按 value 筛选，界面上看到的是文字
-      optionFilterProp="label"
+      filterOption={antFilterOption as never}
       className={withInjected(block ? styles.block : undefined, rest)}
     />
   )
@@ -408,7 +467,7 @@ export function Select<V extends SelectValue = string>(props: SelectProps<V>) {
  * A node of TreeSelect.
  * @zh TreeSelect 的一个节点。
  */
-export interface TreeSelectOption<V extends SelectValue> {
+export interface TreeSelectOption<V extends SelectValue = string> {
   /**
    * Value of the node.
    * @zh 节点的值。
@@ -418,7 +477,7 @@ export interface TreeSelectOption<V extends SelectValue> {
    * Text of the node.
    * @zh 节点的文字。
    */
-  readonly title: ReactNode
+  readonly label: ReactNode
   /**
    * Child nodes.
    * @zh 子节点。
@@ -443,6 +502,14 @@ interface TreeSelectCommonProps<V extends SelectValue> extends PickerCommonProps
    * @zh 节点树。
    */
   readonly options: readonly TreeSelectOption<V>[]
+  /**
+   * Filters nodes by the search text when `showSearch` is enabled: `true` (the default) matches the text extracted
+   * from each node's `label` (ignoring case), `false` disables local filtering (for remote search with `onSearch`),
+   * or a custom predicate.
+   * @zh 开启 `showSearch` 时按搜索文字筛选节点：`true`（默认）匹配从节点 `label` 中提取的文字（不区分大小写），
+   * `false` 关闭本地筛选（配合 `onSearch` 做远程搜索），也可以传入自定义筛选函数。
+   */
+  readonly filterOption?: boolean | ((input: string, option: TreeSelectOption<V>) => boolean)
   /**
    * Expands all nodes when the list opens.
    * @zh 打开时展开全部节点。
@@ -601,6 +668,30 @@ export type TreeSelectProps<V extends SelectValue = string> =
 
 const SHOW_CHECKED = { all: 'SHOW_ALL', parent: 'SHOW_PARENT', child: 'SHOW_CHILD' } as const
 
+interface AntTreeNode<V extends SelectValue> {
+  readonly value: V
+  readonly title: ReactNode
+  readonly children?: AntTreeNode<V>[]
+  readonly disabled?: boolean
+  readonly selectable?: boolean
+}
+
+function mapTreeOptions<V extends SelectValue>(
+  nodes: readonly TreeSelectOption<V>[],
+  byValue: Map<V, TreeSelectOption<V>>,
+): AntTreeNode<V>[] {
+  return nodes.map((node) => {
+    byValue.set(node.value, node)
+    return {
+      value: node.value,
+      title: node.label,
+      disabled: node.disabled,
+      selectable: node.selectable,
+      ...(node.children ? { children: mapTreeOptions(node.children, byValue) } : {}),
+    }
+  })
+}
+
 // 两个重载：多选的签名不是联合类型。属性是联合类型时，单选的 `V | null` 会把多选的数组也当作 V 的候选，
 // 字面量数组（`defaultValue={['a']}`）推断出错误的值类型；先匹配多选的签名就没有这个问题（见 test/value-types.typecheck.tsx）
 /**
@@ -638,10 +729,35 @@ export function TreeSelect<V extends SelectValue = string>(props: TreeSelectProp
     defaultValue,
     onChange,
     testId,
+    filterOption,
     ...rest
   } = props
   const label = useFieldLabel(rest)
   const change = onChange as ((value: V | readonly V[] | null) => void) | undefined
+  const { treeData, byValue } = useMemo(() => {
+    const map = new Map<V, TreeSelectOption<V>>()
+    return { treeData: mapTreeOptions(options, map), byValue: map }
+  }, [options])
+  const antFilterTreeNode =
+    filterOption === false
+      ? false
+      : typeof filterOption === 'function'
+        ? (input: string, node: Loose) => {
+            const original = byValue.get(node.value as V)
+            return filterOption(
+              input,
+              original ?? {
+                value: node.value as V,
+                label: node.title as ReactNode,
+                disabled: node.disabled as boolean | undefined,
+                selectable: node.selectable as boolean | undefined,
+              },
+            )
+          }
+        : (input: string, node: Loose) =>
+            extractNodeText(node.title as ReactNode)
+              .toLowerCase()
+              .includes(input.toLowerCase())
   return (
     // antd 的类型不含 null，但 rc-tree-select 把 null 当作受控的空选择（与 Select 一致）
     <AntTreeSelect<V | readonly V[] | null>
@@ -651,15 +767,14 @@ export function TreeSelect<V extends SelectValue = string>(props: TreeSelectProp
       onChange={change && ((v) => change(v ?? null))}
       value={normalizeSelectionValue(value, multiple || checkable)}
       defaultValue={normalizeSelectionValue(defaultValue, multiple || checkable)}
-      treeData={options as unknown as Loose[]}
+      treeData={treeData as unknown as Loose[]}
       treeDefaultExpandAll={defaultExpandAll}
       switcherIcon={treeSwitcherIcon}
       multiple={multiple}
       treeCheckable={checkable}
       // 静态成员（AntTreeSelect.SHOW_PARENT 等）的值就是这些字符串；不在模块顶层读取它们，以免打包工具保留整个 TreeSelect
       showCheckedStrategy={showChecked ? SHOW_CHECKED[showChecked] : undefined}
-      // 按节点文字筛选（antd 默认按 value）
-      treeNodeFilterProp="title"
+      filterTreeNode={antFilterTreeNode as never}
       size={toAntSize(size)}
       className={withInjected(block ? styles.block : undefined, rest)}
     />

@@ -2,9 +2,11 @@
  * 图片查看器（灯箱）。背景使用中性的看图背景令牌（viewer-*），默认无色偏，避免背景色偏影响对图片颜色的判断。
  * 实现就是只有图片的文件预览（file-preview/FilePreview.tsx），文字用 lightbox.* 的键。
  */
-import { useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useMemo } from 'react'
 import type { ViewerStage } from '../tokens/viewer-stage.ts'
-import { type FilePreviewItem, imageTexts, PreviewDialog } from './file-preview/FilePreview.tsx'
+import type { FilePreviewItem } from './file-preview/FilePreview.tsx'
+import { imageTexts, PreviewDialog } from './file-preview/FilePreview.tsx'
 
 /**
  * One image of a Lightbox.
@@ -65,6 +67,26 @@ export interface LightboxProps {
    * @zh 指定背景档位；省略时使用 ThemeProvider 中的看图背景档位，并可在工具栏切换。
    */
   readonly stage?: ViewerStage
+  /**
+   * Your own buttons in the toolbar for the image shown, such as "Share" or "Show in folder"; use IconButton.
+   * @zh 工具栏中针对当前图片的自定义按钮，如「分享」「在文件夹中显示」；用 IconButton。
+   */
+  readonly actions?: (item: LightboxItem) => ReactNode
+  /**
+   * Shows a "Download" button and is called when it is pressed; no button when omitted.
+   * @zh 显示「下载」按钮，按下时调用；省略时不显示。
+   */
+  readonly onDownload?: (item: LightboxItem) => void
+  /**
+   * Accessible name of the dialog; "Image viewer" when omitted.
+   * @zh 对话框的读屏名称；省略时为「图片查看器」。
+   */
+  readonly 'aria-label'?: string
+  /**
+   * Test id, rendered as `data-testid` on the dialog.
+   * @zh 测试定位，输出为对话框的 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -95,21 +117,53 @@ export interface LightboxProps {
  * @usage Previewing images, enlarging an image while picking images
  * @usageZh 图片预览、选图时放大查看
  */
-export function Lightbox({ open, items, index, onIndexChange, onClose, stage }: LightboxProps) {
-  const files = useMemo(
-    () =>
-      items.map(
-        (item): FilePreviewItem => ({
-          id: item.id,
-          name: item.alt ?? '',
-          src: item.src,
-          // 不按文件名判断：Lightbox 的每一项都是图片
-          type: 'image/*',
-          alt: item.alt ?? '',
-        }),
-      ),
-    [items],
+export function Lightbox({
+  open,
+  items,
+  index,
+  onIndexChange,
+  onClose,
+  stage,
+  actions,
+  onDownload,
+  'aria-label': ariaLabel,
+  testId,
+}: LightboxProps) {
+  const { files, byFile } = useMemo(() => {
+    const map = new WeakMap<FilePreviewItem, LightboxItem>()
+    const list = items.map((item): FilePreviewItem => {
+      const file: FilePreviewItem = {
+        id: item.id,
+        name: item.alt ?? '',
+        src: item.src,
+        // 不按文件名判断：Lightbox 的每一项都是图片
+        type: 'image/*',
+        alt: item.alt ?? '',
+      }
+      map.set(file, item)
+      return file
+    })
+    return { files: list, byFile: map }
+  }, [items])
+
+  const resolveItem = useCallback(
+    (file: FilePreviewItem): LightboxItem =>
+      byFile.get(file) ?? {
+        id: file.id,
+        src: file.src ?? '',
+        ...(file.alt ? { alt: file.alt } : {}),
+      },
+    [byFile],
   )
+  const renderActions = useCallback(
+    (file: FilePreviewItem) => actions?.(resolveItem(file)),
+    [actions, resolveItem],
+  )
+  const handleDownload = useCallback(
+    (file: FilePreviewItem) => onDownload?.(resolveItem(file)),
+    [onDownload, resolveItem],
+  )
+
   return (
     <PreviewDialog
       open={open}
@@ -118,6 +172,10 @@ export function Lightbox({ open, items, index, onIndexChange, onClose, stage }: 
       onIndexChange={onIndexChange}
       onClose={onClose}
       stage={stage}
+      aria-label={ariaLabel}
+      testId={testId}
+      actions={actions ? renderActions : undefined}
+      onDownload={onDownload ? handleDownload : undefined}
       texts={imageTexts}
     />
   )

@@ -33,6 +33,34 @@
       "required": false
     },
     {
+      "name": "open",
+      "type": "boolean",
+      "description": "Whether the tooltip is open (controlled).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "Whether the tooltip is open at first (uncontrolled).",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "Called when the tooltip opens or closes.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid` on the tooltip popup.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "children",
       "type": "ReactNode",
       "description": "The trigger: one element that accepts events and a ref.",

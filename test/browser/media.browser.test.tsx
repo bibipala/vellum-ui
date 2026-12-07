@@ -10,6 +10,7 @@ import {
   ImageGrid,
   type ImageGridItem,
   Lightbox,
+  type LightboxItem,
   VirtualList,
   type VirtualListHandle,
 } from '../../src/index.ts'
@@ -255,6 +256,24 @@ describe('ImageGrid', () => {
     const visible = tiles().filter((t) => photoNumber(t) <= gridColumns() * 3)
     expect(visible.map(photoNumber)).toContain(6)
   })
+
+  it('支持 testId 与自定义 aria-label（省略 aria-label 时用内置读屏名称）', async () => {
+    const { rerender } = await render(
+      <Frame>
+        <ImageGrid items={images(4)} testId="gallery-grid" />
+      </Frame>,
+    )
+    const grid = page.getByTestId('gallery-grid').element()
+    expect(grid.tagName).toBe('SECTION')
+    expect(grid.getAttribute('aria-label')).toBe('Image grid')
+
+    await rerender(
+      <Frame>
+        <ImageGrid items={images(4)} testId="gallery-grid" aria-label="Project photos" />
+      </Frame>,
+    )
+    expect(grid.getAttribute('aria-label')).toBe('Project photos')
+  })
 })
 
 const shots = [
@@ -285,6 +304,30 @@ const dialog = () => document.querySelector('[role="dialog"][aria-modal="true"]'
 // 轨道上并排放着前后各一项：看的是当前项的大图
 const shown = () =>
   (dialog()?.querySelector('[data-current] img[data-full]') as HTMLImageElement | null)?.alt
+
+function ExtendedLightbox(props: {
+  readonly onDownload: (item: LightboxItem) => void
+  readonly onAction: (item: LightboxItem) => void
+}) {
+  const [index, setIndex] = useState(1)
+  return (
+    <Lightbox
+      open
+      items={shots}
+      index={index}
+      onIndexChange={setIndex}
+      onClose={() => {}}
+      testId="photo-lightbox"
+      aria-label="Gallery viewer"
+      onDownload={props.onDownload}
+      actions={(item) => (
+        <button type="button" onClick={() => props.onAction(item)}>
+          Star {item.alt}
+        </button>
+      )}
+    />
+  )
+}
 
 describe('Lightbox', () => {
   it('打开时焦点在「关闭」上；← / → 切换（首尾循环）；Esc 关闭，焦点回到打开前的元素', async () => {
@@ -360,6 +403,33 @@ describe('Lightbox', () => {
     await rerender(view())
     expect(dialog()?.getAttribute('data-vl-viewer-stage')).toBe('black')
     await expect.element(page.getByRole('button', { name: 'Black', pressed: true })).toBeVisible()
+  })
+
+  it('支持 testId、aria-label、actions 与 onDownload，并把原始 LightboxItem 传给回调', async () => {
+    const onDownload = vi.fn()
+    const onAction = vi.fn()
+    const { rerender } = await render(
+      <ExtendedLightbox onDownload={onDownload} onAction={onAction} />,
+    )
+    const el = page.getByTestId('photo-lightbox').element()
+    expect(el.getAttribute('role')).toBe('dialog')
+    expect(el.getAttribute('aria-label')).toBe('Gallery viewer')
+
+    await userEvent.click(page.getByRole('button', { name: 'Star Forest trail' }))
+    expect(onAction).toHaveBeenLastCalledWith(shots[1])
+    await userEvent.click(page.getByRole('button', { name: 'Download' }))
+    expect(onDownload).toHaveBeenLastCalledWith(shots[1])
+
+    await userEvent.keyboard('{ArrowRight}')
+    await expect.element(page.getByRole('button', { name: 'Star City at night' })).toBeVisible()
+    await userEvent.click(page.getByRole('button', { name: 'Download' }))
+    expect(onDownload).toHaveBeenLastCalledWith(shots[2])
+
+    // 未传 onDownload 时不渲染下载按钮
+    await rerender(
+      <Lightbox open items={shots} index={0} onClose={() => {}} testId="photo-lightbox" />,
+    )
+    expect(page.getByRole('button', { name: 'Download' }).query()).toBeNull()
   })
 })
 

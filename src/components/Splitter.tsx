@@ -10,17 +10,8 @@
  * - `storageKey` 时把尺寸保存在本机（localStorage），挂载时读取；读取放在 layout effect 中，服务端与水合时用默认值，
  *   不会水合不匹配，客户端在绘制前换成保存的值，不闪。
  */
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useT } from '../i18n/index.ts'
 import type { BaseProps } from './layout.tsx'
 import styles from './splitter.module.css'
@@ -72,10 +63,17 @@ export interface SplitterProps extends Pick<BaseProps, 'testId'> {
   readonly min?: number
   /**
    * Largest size of the primary pane in pixels; `End` expands the pane to it. Never larger than the Splitter
-   * itself.
-   * @zh 主窗格的最大像素尺寸；`End` 把窗格展开到这个尺寸。不会超过 Splitter 本身。
+   * itself (minus the handle and `secondaryMin`).
+   * @zh 主窗格的最大像素尺寸；`End` 把窗格展开到这个尺寸。不会超过 Splitter 本身（扣除手柄与 `secondaryMin`）。
    */
   readonly max?: number
+  /**
+   * Smallest size of the secondary pane in pixels; clamps the maximum size of the primary pane so the secondary
+   * pane keeps at least this much room.
+   * @zh 次窗格的最小像素尺寸；限制主窗格的最大尺寸，保证次窗格至少保留这么多空间。
+   * @default 0
+   */
+  readonly secondaryMin?: number
   /**
    * Pixels per arrow key press; with `Shift`, four times as much.
    * @zh 每按一次方向键调整的像素；按住 `Shift` 时为 4 倍。
@@ -123,15 +121,17 @@ function writeStored(key: string, size: number) {
  * A resizable split between two panes: drag the handle, or focus it and use the keyboard.
  *
  * **Interaction**: hovering the handle adds the shared state layer and shows a grip; dragging follows the pointer
- * (also when it leaves the handle) and keeps the pressed state. `Tab` focuses the handle and shows the focus
- * ring; `←` / `→` (`↑` / `↓` when vertical) resize by `step`, four times as much with `Shift`; `Home` collapses
- * the primary pane to `min`, `End` expands it to `max`, and `Enter` toggles between collapsed and the previous
- * size. Screen readers read the handle as a separator with its current size (`aria-valuenow`).
+ * (also when it leaves the handle) and keeps the pressed state; double-clicking the handle resets the size to
+ * `defaultSize`. `Tab` focuses the handle and shows the focus ring; `←` / `→` (`↑` / `↓` when vertical) resize by
+ * `step`, four times as much with `Shift`; `Home` collapses the primary pane to `min`, `End` expands it to `max`,
+ * and `Enter` toggles between collapsed and the previous size. Screen readers read the handle as a separator with
+ * its current size (`aria-valuenow`).
  * @zh 可拖拽分栏：两个窗格之间的手柄可以拖动，也可以聚焦后用键盘调整。
  *
- * **交互**：悬停手柄时叠加统一状态层并出现握把；拖动时跟随指针（移出手柄也一样），保持按下的状态。`Tab` 聚焦手柄显示焦点环；
- * `←` / `→`（纵向时 `↑` / `↓`）按 `step` 调整，按住 `Shift` 时为 4 倍；`Home` 把主窗格收起到 `min`，`End` 展开到 `max`，
- * `Enter` 在收起与之前的尺寸之间切换。读屏把手柄读作分隔条，并读出当前尺寸（`aria-valuenow`）。
+ * **交互**：悬停手柄时叠加统一状态层并出现握把；拖动时跟随指针（移出手柄也一样），保持按下的状态；双击手柄将尺寸重置为
+ * `defaultSize`。`Tab` 聚焦手柄显示焦点环；`←` / `→`（纵向时 `↑` / `↓`）按 `step` 调整，按住 `Shift` 时为 4 倍；
+ * `Home` 把主窗格收起到 `min`，`End` 展开到 `max`，`Enter` 在收起与之前的尺寸之间切换。读屏把手柄读作分隔条，并读出
+ * 当前尺寸（`aria-valuenow`）。
  * @category Patterns
  * @usage A resizable sidebar or list next to details, editors with a preview, a resizable bottom panel
  * @usageZh 可调宽度的侧栏或列表加详情、带预览的编辑器、可调高度的底部面板
@@ -141,8 +141,10 @@ export function Splitter(props: SplitterProps) {
   const horizontal = (props.direction ?? 'horizontal') === 'horizontal'
   const primary = props.primary ?? 'start'
   const min = Math.max(0, props.min ?? 0)
+  const secondaryMin = Math.max(0, props.secondaryMin ?? 0)
   const step = props.step ?? DEFAULT_STEP
-  const [inner, setInner] = useState(props.defaultSize ?? DEFAULT_SIZE)
+  const defaultSize = props.defaultSize ?? DEFAULT_SIZE
+  const [inner, setInner] = useState(defaultSize)
   const [available, setAvailable] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -183,10 +185,9 @@ export function Splitter(props: SplitterProps) {
     return () => observer.disconnect()
   }, [measureAvailable])
 
-  const upper = Math.min(
-    props.max ?? Number.POSITIVE_INFINITY,
-    available ?? Number.POSITIVE_INFINITY,
-  )
+  const secondaryCap =
+    available !== null ? Math.max(0, available - secondaryMin) : Number.POSITIVE_INFINITY
+  const upper = Math.min(props.max ?? Number.POSITIVE_INFINITY, secondaryCap)
   const effectiveMin = Math.min(min, upper)
   const max = Math.max(effectiveMin, upper)
   const clamp = useCallback(
@@ -239,10 +240,9 @@ export function Splitter(props: SplitterProps) {
     const stored = readStored(storageKey)
     if (stored === null) return
     const avail = measureAvailable()
-    const boundUpper = Math.min(
-      props.max ?? Number.POSITIVE_INFINITY,
-      avail !== null && avail > 0 ? avail : Number.POSITIVE_INFINITY,
-    )
+    const availCap =
+      avail !== null && avail > 0 ? Math.max(0, avail - secondaryMin) : Number.POSITIVE_INFINITY
+    const boundUpper = Math.min(props.max ?? Number.POSITIVE_INFINITY, availCap)
     const boundMin = Math.min(min, boundUpper)
     const clamped = Math.round(Math.min(boundUpper, Math.max(boundMin, stored)))
     if (props.size === undefined) setInner(clamped)
@@ -327,11 +327,16 @@ export function Splitter(props: SplitterProps) {
       if (current > effectiveMin) restore.current = current
       next = effectiveMin
     } else if (e.key === 'Enter') {
-      next = restore.current ?? props.defaultSize ?? DEFAULT_SIZE
+      next = restore.current ?? defaultSize
       restore.current = null
     } else return
     e.preventDefault()
     persist(change(next))
+  }
+
+  const onDoubleClick = () => {
+    restore.current = null
+    persist(change(defaultSize))
   }
 
   const sizeStyle = horizontal ? { width: current } : { height: current }
@@ -371,6 +376,7 @@ export function Splitter(props: SplitterProps) {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
+        onDoubleClick={onDoubleClick}
         onKeyDown={onKeyDown}
       />
       <div

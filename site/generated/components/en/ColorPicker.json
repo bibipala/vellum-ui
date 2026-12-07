@@ -7,7 +7,7 @@
     {
       "name": "value",
       "type": "string",
-      "description": "Current color as a hex string (controlled), such as `#2d6bf3`, or `#2d6bf380` with transparency.",
+      "description": "Current color as a hex string (controlled), such as `#2d6bf3`, or `#2d6bf380` with transparency. Pass `\"\"` for a\ncleared value.",
       "default": null,
       "required": false
     },
@@ -21,8 +21,22 @@
     {
       "name": "onChange",
       "type": "(value: string) => void",
-      "description": "Called with the new color as a lowercase hex string (with alpha when it is not opaque).",
+      "description": "Called with the new color as a lowercase hex string (with alpha when it is not opaque), or `\"\"` when cleared\nwith `allowClear`.",
       "default": null,
+      "required": false
+    },
+    {
+      "name": "onChangeComplete",
+      "type": "(value: string) => void",
+      "description": "Called once when picking finishes (dragging ends, a preset is clicked, text is entered, or cleared), with the\nsame hex string as `onChange`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "allowClear",
+      "type": "boolean",
+      "description": "Shows a clear button in the panel; clearing passes `\"\"` to `onChange` and `onChangeComplete`.",
+      "default": "false",
       "required": false
     },
     {
@@ -68,6 +82,13 @@
       "required": false
     },
     {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "The panel is open initially.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "onOpenChange",
       "type": "(open: boolean) => void",
       "description": "Called when the panel opens or closes.",
@@ -85,6 +106,69 @@
       "name": "children",
       "type": "ReactElement",
       "description": "Custom trigger instead of the swatch, such as a Button.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<SelectRef>",
+      "description": "Handle of the picker.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "description": "Id of the input element, so that a `<label for>` can point to it (Form.Item sets it).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-labelledby",
+      "type": "string",
+      "description": "Id of the element that labels the input.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-describedby",
+      "type": "string",
+      "description": "Id of the element that describes the input, such as a hint.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and\nColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the\ntwo inputs of a range picker.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "autoFocus",
+      "type": "boolean",
+      "description": "Focuses the input when it mounts.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onFocus",
+      "type": "(event: FocusEvent<HTMLElement>) => void",
+      "description": "Called when the input gets the focus.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onBlur",
+      "type": "(event: FocusEvent<HTMLElement>) => void",
+      "description": "Called when the input loses the focus.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onKeyDown",
+      "type": "(event: KeyboardEvent<HTMLElement>) => void",
+      "description": "Called on key presses in the input.",
       "default": null,
       "required": false
     }
@@ -111,6 +195,29 @@
           "name": "colors",
           "type": "readonly string[]",
           "description": "Colors in the group, as CSS color strings such as `#2D6BF3`.",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "SelectRef",
+      "entry": "vellum-ui",
+      "summary": "Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,\nTimePicker): focus and blur.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "focus",
+          "type": "() => void",
+          "description": "Focuses the input.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "blur",
+          "type": "() => void",
+          "description": "Removes the focus.",
           "default": null,
           "required": true
         }

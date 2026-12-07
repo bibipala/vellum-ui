@@ -50,11 +50,13 @@ export function Basic() {
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `menu` | `DropdownMenu` | The menu: `items`, `onClick` and `selectedKeys`. | — | Yes |
+| `menu` | `DropdownMenu` | The menu: `items`, `onClick` / `onSelect` and `selectedKeys`. | — | Yes |
 | `trigger` | `readonly ('click' \| 'hover' \| 'contextMenu')[]` | What opens the menu: `click`, `hover` or `contextMenu` (right click). | `['hover']` | No |
 | `placement` | `'bottomLeft' \| 'bottom' \| 'bottomRight' \| 'topLeft' \| 'top' \| 'topRight'` | Position of the menu relative to the trigger. | `'bottomLeft'` | No |
 | `open` | `boolean` | Whether the menu is open (controlled). | — | No |
+| `defaultOpen` | `boolean` | Whether the menu is open at first (uncontrolled). | `false` | No |
 | `onOpenChange` | `(open: boolean) => void` | Called when the menu opens or closes. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid` on the menu popup. | — | No |
 | `children` | `ReactNode` | The trigger: one element that accepts events and a ref, usually a Button or an IconButton. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
@@ -71,6 +73,7 @@ The menu of a Dropdown.
 | --- | --- | --- | --- | --- |
 | `items` | `readonly DropdownMenuItem[]` | Menu items: actions and dividers (`{ type: 'divider' }`). | — | Yes |
 | `onClick` | `(info: { readonly key: string }) => void` | Called with the key of the chosen item; the menu closes afterwards. | — | No |
+| `onSelect` | `(key: string) => void` | Called with the key of the chosen item (consistent with ContextMenu); the menu closes afterwards. | — | No |
 | `selectedKeys` | `readonly string[]` | Keys of the items shown as selected, such as the current option of a settings menu. | — | No |
 
 ### DropdownMenuItem
@@ -93,6 +96,7 @@ An action in a Dropdown menu.
 | `danger` | `boolean` | Destructive action, shown in the danger color. | — | No |
 | `disabled` | `boolean` | Disabled: shown but cannot be chosen. | — | No |
 | `shortcut` | `string \| readonly string[]` | Shortcut hint shown at the end of the item with Kbd, such as `'mod+c'`. Only a hint: register the shortcut itself with useHotkeys. | — | No |
+| `onClick` | `() => void` | Called when this item is chosen. | — | No |
 
 ### DropdownMenuDivider
 
@@ -136,3 +140,4 @@ component of another icon set, or an SVG of your own, works too if it accepts th
 | `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
 | `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
 | `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |

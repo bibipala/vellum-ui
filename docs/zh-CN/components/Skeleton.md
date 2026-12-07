@@ -53,5 +53,6 @@ export function WithAvatar() {
 | `loading` | `boolean` | 为 true 时显示占位，之后显示 `children`。没有 `children` 时始终显示占位。 | `true` | 否 |
 | `children` | `ReactNode` | 加载完成后显示的内容（`loading` 为 false 时显示）。 | — | 否 |
 | `immediate` | `boolean` | 立即显示，不做 200ms 的延迟出现。只在骨架由 useDelayedPending 控制、在它为 true 时才挂载的场景使用，避免重复延迟。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。

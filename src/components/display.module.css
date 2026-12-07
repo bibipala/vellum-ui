@@ -78,6 +78,13 @@
   overflow-wrap: break-word;
 }
 
+.alertAction {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--vl-space-2);
+}
+
 .alertClose {
   display: inline-flex;
   flex: none;
@@ -109,9 +116,28 @@
   min-width: 0;
 }
 
+.tabBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--vl-space-4);
+  min-width: 0;
+}
+
+.tabBar::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  border-block-end: var(--vl-border-width) solid var(--vl-color-border);
+  pointer-events: none;
+}
+
 .tabList {
   position: relative;
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   align-items: center;
   gap: var(--vl-space-6);
   margin-inline: calc(var(--vl-space-1) * -1);
@@ -120,17 +146,15 @@
   scrollbar-width: none;
 }
 
-.tabList::before {
-  content: "";
-  position: absolute;
-  inset-inline: var(--vl-space-1);
-  bottom: 0;
-  border-block-end: var(--vl-border-width) solid var(--vl-color-border);
-  pointer-events: none;
-}
-
 .tabList::-webkit-scrollbar {
   display: none;
+}
+
+.tabExtra {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--vl-space-2);
 }
 
 .tab {
@@ -138,6 +162,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
+  gap: var(--vl-space-2);
   margin-block: var(--vl-space-1);
   padding: var(--vl-space-2) 0;
   border: 0;
@@ -153,10 +178,22 @@
   transition: color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
 }
 
+.tabIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
 @media (hover: hover) {
-  .tab:hover {
+  .tab:hover:not(:disabled) {
     color: var(--vl-color-text-primary);
   }
+}
+
+.tab:disabled {
+  color: var(--vl-color-text-tertiary);
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .tab[aria-selected="true"] {
@@ -216,6 +253,10 @@
 
 .tabPanel[data-empty] {
   padding-block-start: 0;
+}
+
+.tabPanel[hidden] {
+  display: none;
 }
 
 @starting-style {
@@ -336,6 +377,19 @@
   padding-inline: 1em;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.divider[data-orientation="vertical"] {
+  display: inline-block;
+  clear: none;
+  width: 0;
+  min-width: 0;
+  height: 1em;
+  margin: 0 var(--vl-space-2);
+  border-block-start: 0;
+  border-inline-start: var(--vl-border-width) solid var(--vl-color-border);
+  vertical-align: middle;
+  align-self: center;
 }
 
 /* —— Timeline —— */

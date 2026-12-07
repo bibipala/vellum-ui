@@ -531,6 +531,7 @@ export function Assistant() {
 | `loadingStart` | `boolean` | 为 true 时在顶部显示「正在加载更早的消息」，并且不再调用 `onReachStart`。 | — | 否 |
 | `empty` | `ReactNode` | 没有消息时显示，如欢迎语与 PromptSuggestions。 | — | 否 |
 | `aria-label` | `string` | 列表的读屏名称，默认「对话」。 | — | 否 |
+| `ref` | `Ref<MessageListHandle>` | 用于滚动到末端、滚动到指定项或检查是否在末端的句柄。 | — | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 
@@ -558,3 +559,17 @@ MessageList 的属性随用法不同。上表中的属性适用于所有用法�
 | --- | --- | --- | --- | --- |
 | `streaming` | `boolean` | 最后一条消息生成中时设置：列表标记为 `aria-busy`；变回 false 时读屏读一次 `getAnnouncement` 给出的最后一条消息（而不是逐段播报）。 | — | 否 |
 | `getAnnouncement` | `(item: T) => string \| undefined` | 回复完成（`streaming` 变回 false）时读屏读一次的文字，参数是最后一条消息：通常是它的文字，失败或被停止的回复给一句简短的说明。Markdown 格式的回复，有不带标记的文字时用它，否则读屏可能读出标记符号。返回 `undefined` 时不播报。 | — | 是 |
+
+## 类型
+
+上文用到的本库类型，用 `import type { … } from 'vellum-ui/ai'` 引入。
+
+### MessageListHandle
+
+通过 ref 控制 MessageList 的滚动。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `scrollToEnd` | `(options?: { readonly smooth?: boolean }) => void` | 滚动到末端并恢复贴底，如发送消息之后。`smooth` 为平滑滚动（减少动态效果时直接跳到末端）。 | — | 是 |
+| `scrollToIndex` | `(index: number, align?: 'start' \| 'center' \| 'end') => void` | 滚动到某条消息；不在末端时暂停贴底。 | — | 是 |
+| `isAtEnd` | `() => boolean` | 视图是否在末端（24px 以内）。 | — | 是 |

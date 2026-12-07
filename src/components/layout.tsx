@@ -380,7 +380,7 @@ export interface BoxProps extends BaseProps {
    * @zh 圆角档位。
    * @default 'none'
    */
-  readonly radius?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full'
+  readonly radius?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full'
   /**
    * Shows a hairline border. Hierarchy comes from backgrounds: separate blocks with `surface`, and use a border
    * only where an outline is really needed, such as drop zones and placeholders.

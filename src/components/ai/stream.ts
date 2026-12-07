@@ -51,10 +51,12 @@ export interface ReadStreamOptions {
 
 /**
  * Thrown by `readTextStream` and `readSSE` when they are given a `fetch` response whose status is not 2xx, or which
- * has no body. `status` is the HTTP status of the response; `name` is `'StreamResponseError'`. It is thrown when the
- * iteration starts (at the first `next()`), not when the function is called.
+ * has no body. `status` is the HTTP status of the response, `response` is the original `Response` when available, and
+ * `name` is `'StreamResponseError'`. It is thrown when the iteration starts (at the first `next()`), not when the
+ * function is called.
  * @zh `readTextStream` 与 `readSSE` 收到状态码不是 2xx、或没有响应体的 `fetch` 响应时抛出。`status` 是响应的 HTTP
- * 状态码；`name` 为 `'StreamResponseError'`。在开始迭代时（第一次 `next()`）抛出，而不是调用函数时。
+ * 状态码，`response` 是原始的 `Response` 对象（可用时），`name` 为 `'StreamResponseError'`。在开始迭代时
+ * （第一次 `next()`）抛出，而不是调用函数时。
  * @group Streaming
  */
 export class StreamResponseError extends Error {
@@ -63,10 +65,17 @@ export class StreamResponseError extends Error {
    * @zh 响应的 HTTP 状态码。
    */
   readonly status: number
-  constructor(status: number, message: string) {
+  /**
+   * The original `Response` object, when available, so callers can inspect headers (such as `Retry-After`) or read an
+   * error body.
+   * @zh 原始的 `Response` 对象（可用时），便于读取响应头（如 `Retry-After`）或错误响应体。
+   */
+  readonly response?: Response
+  constructor(status: number, message: string, response?: Response) {
     super(message)
     this.name = 'StreamResponseError'
     this.status = status
+    if (response !== undefined) this.response = response
   }
 }
 
@@ -88,8 +97,12 @@ function isResponse(source: StreamSource): source is Response {
 function bodyOf(source: StreamSource): ReadableStream<Uint8Array> {
   if (!isResponse(source)) return source
   if (!source.ok)
-    throw new StreamResponseError(source.status, `Request failed with status ${source.status}`)
-  if (!source.body) throw new StreamResponseError(source.status, 'The response has no body')
+    throw new StreamResponseError(
+      source.status,
+      `Request failed with status ${source.status}`,
+      source,
+    )
+  if (!source.body) throw new StreamResponseError(source.status, 'The response has no body', source)
   return source.body
 }
 

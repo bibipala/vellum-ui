@@ -52,6 +52,13 @@
       "description": "立即显示，不做 200ms 的延迟出现。只在骨架由 useDelayedPending 控制、在它为 true 时才挂载的场景使用，避免重复延迟。",
       "default": null,
       "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为 `data-testid`。",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

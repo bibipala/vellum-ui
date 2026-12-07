@@ -8,7 +8,8 @@
  *   其中的内容在第一次展开时才渲染，之后收起也保留，只是隐藏，读屏与 Tab 都跳过。
  */
 import { Brain, ChevronRight, LoaderCircle } from 'lucide-react'
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useT } from '../../i18n/index.ts'
 import { Glyph } from '../glyph.tsx'
 import type { BaseProps } from '../layout.tsx'
@@ -24,19 +25,42 @@ import styles from './reasoning.module.css'
 export interface ReasoningProps extends Pick<BaseProps, 'testId'> {
   /**
    * The model is still thinking: a loading indicator and "Thinking" are shown, and the content is expanded.
-   * When it becomes `false`, the content collapses (unless the user has expanded or collapsed it).
-   * @zh 模型还在思考：显示加载指示与「思考中」，内容展开。变为 `false` 时内容自动收起（用户手动展开或收起过的除外）。
+   * When it becomes `false`, the content collapses (unless controlled or the user has expanded or collapsed it).
+   * @zh 模型还在思考：显示加载指示与「思考中」，内容展开。变为 `false` 时内容自动收起（受控或用户手动切换过的除外）。
    * @default false
    */
   readonly thinking?: boolean
   /**
    * How long the thinking took, in milliseconds, shown as "Thought for 12s". When omitted, the time between
-   * `thinking` turning on and off is measured; when that is unknown too (for example a conversation opened again
-   * later), the header says "Thought process".
-   * @zh 思考用时（毫秒），显示为「已思考 12 秒」。省略时测量 `thinking` 从开到关的时间；也无法测量时（如之后重新打开的
+   * `thinking` turning on (or `startedAt`) and off is measured; when that is unknown too (for example a conversation
+   * opened again later), the header says "Thought process".
+   * @zh 思考用时（毫秒），显示为「已思考 12 秒」。省略时测量 `thinking` 从开（或 `startedAt`）到关的时间；也无法测量时（如之后重新打开的
    * 对话），标题为「思考过程」。
    */
   readonly duration?: number
+  /**
+   * Timestamp in milliseconds (from `Date.now()`) when thinking began. Pass this inside a virtualized MessageList so
+   * the measured duration survives unmounting and remounting while `thinking` is still active.
+   * @zh 思考开始时的时间戳（毫秒，来自 `Date.now()`）。在虚拟化的 MessageList 中传入后，即使思考期间经历卸载与重新挂载，
+   * 测得的用时也不会丢失。
+   */
+  readonly startedAt?: number
+  /**
+   * Whether the reasoning content is expanded (controlled). Use with `onExpandedChange`.
+   * @zh 思考内容是否展开（受控），与 `onExpandedChange` 配合使用。
+   */
+  readonly expanded?: boolean
+  /**
+   * Initial expanded state (uncontrolled). When omitted, it automatically expands while `thinking` and collapses when
+   * thinking finishes.
+   * @zh 初始展开状态（非受控）。省略时在 `thinking` 期间自动展开、思考结束后自动收起。
+   */
+  readonly defaultExpanded?: boolean
+  /**
+   * Called when the user toggles the reasoning header.
+   * @zh 用户切换思考标题展开或收起时调用。
+   */
+  readonly onExpandedChange?: (expanded: boolean) => void
   /**
    * The reasoning text, usually a StreamingText or a Markdown that streams in while `thinking`. It is shown in
    * the secondary text color.
@@ -70,26 +94,32 @@ export function Reasoning(props: ReasoningProps) {
   const t = useT()
   const thinking = props.thinking ?? false
   const contentId = useId()
+  const isControlled = props.expanded !== undefined
   // 用户的选择：null 表示还没有手动切换过，跟随 thinking 自动展开与收起
-  const [chosen, setChosen] = useState<boolean | null>(null)
-  const expanded = chosen ?? thinking
+  const [chosen, setChosen] = useState<boolean | null>(() => props.defaultExpanded ?? null)
+  const expanded = isControlled ? props.expanded : (chosen ?? thinking)
   // 内容在第一次展开时才渲染（一开始就收起的长对话中不渲染看不见的思考内容），之后收起也保留
   const [opened, setOpened] = useState(expanded)
   if (expanded && !opened) setOpened(true)
 
-  // 没有传入时长时，测量 thinking 从开到关的时间
+  // 没有传入时长时，测量 thinking 从开（或 startedAt）到关的时间
+  const validStartedAt =
+    typeof props.startedAt === 'number' && Number.isFinite(props.startedAt)
+      ? props.startedAt
+      : undefined
   const started = useRef<number | null>(null)
   const [measured, setMeasured] = useState<number | undefined>(undefined)
   useEffect(() => {
     if (thinking) {
-      started.current ??= Date.now()
+      if (validStartedAt !== undefined) started.current = validStartedAt
+      else started.current ??= Date.now()
       return
     }
     if (started.current !== null) {
-      setMeasured(Date.now() - started.current)
+      setMeasured(Math.max(0, Date.now() - started.current))
       started.current = null
     }
-  }, [thinking])
+  }, [thinking, validStartedAt])
 
   const propDuration =
     typeof props.duration === 'number' && Number.isFinite(props.duration)
@@ -119,7 +149,11 @@ export function Reasoning(props: ReasoningProps) {
           className={styles.toggle}
           aria-expanded={expanded}
           aria-controls={contentId}
-          onClick={() => setChosen(!expanded)}
+          onClick={() => {
+            const next = !expanded
+            if (!isControlled) setChosen(next)
+            props.onExpandedChange?.(next)
+          }}
         >
           <span data-reasoning-label="">{label}</span>
           <span className={styles.chevron}>

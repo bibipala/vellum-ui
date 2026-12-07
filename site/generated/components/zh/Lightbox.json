@@ -45,6 +45,34 @@
       "description": "指定背景档位；省略时使用 ThemeProvider 中的看图背景档位，并可在工具栏切换。",
       "default": null,
       "required": false
+    },
+    {
+      "name": "actions",
+      "type": "(item: LightboxItem) => ReactNode",
+      "description": "工具栏中针对当前图片的自定义按钮，如「分享」「在文件夹中显示」；用 IconButton。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onDownload",
+      "type": "(item: LightboxItem) => void",
+      "description": "显示「下载」按钮，按下时调用；省略时不显示。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "对话框的读屏名称；省略时为「图片查看器」。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为对话框的 `data-testid`。",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

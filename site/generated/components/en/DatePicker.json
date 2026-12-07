@@ -54,9 +54,23 @@
       "required": false
     },
     {
+      "name": "minDate",
+      "type": "string",
+      "description": "Earliest selectable date as an ISO string, such as `2026-01-01`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "maxDate",
+      "type": "string",
+      "description": "Latest selectable date as an ISO string, such as `2026-12-31`.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "format",
       "type": "string",
-      "description": "Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). It does not change the\nformat of the value.",
+      "description": "Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). On DatePicker it does\nnot change the value format; on TimePicker, omitting seconds from the format also omits seconds from the value\n(`HH:mm` instead of `HH:mm:ss`).",
       "default": null,
       "required": false
     },
@@ -103,6 +117,34 @@
       "required": false
     },
     {
+      "name": "open",
+      "type": "boolean",
+      "description": "The popup panel is open (controlled).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "The popup panel is open initially.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "Called when the popup panel opens or closes.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<SelectRef>",
+      "description": "Handle of the picker.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "id",
       "type": "string",
       "description": "Id of the input element, so that a `<label for>` can point to it (Form.Item sets it).",
@@ -133,7 +175,7 @@
     {
       "name": "testId",
       "type": "string",
-      "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the\ninput of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker.",
+      "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and\nColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the\ntwo inputs of a range picker.",
       "default": null,
       "required": false
     },
@@ -225,9 +267,23 @@
           "required": false
         },
         {
+          "name": "minDate",
+          "type": "string",
+          "description": "Earliest selectable date as an ISO string, such as `2026-01-01`.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "maxDate",
+          "type": "string",
+          "description": "Latest selectable date as an ISO string, such as `2026-12-31`.",
+          "default": null,
+          "required": false
+        },
+        {
           "name": "format",
           "type": "string",
-          "description": "Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). It does not change the\nformat of the value.",
+          "description": "Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). On DatePicker it does\nnot change the value format; on TimePicker, omitting seconds from the format also omits seconds from the value\n(`HH:mm` instead of `HH:mm:ss`).",
           "default": null,
           "required": false
         },
@@ -274,6 +330,34 @@
           "required": false
         },
         {
+          "name": "open",
+          "type": "boolean",
+          "description": "The popup panel is open (controlled).",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "description": "The popup panel is open initially.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "description": "Called when the popup panel opens or closes.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "ref",
+          "type": "Ref<SelectRef>",
+          "description": "Handle of the picker.",
+          "default": null,
+          "required": false
+        },
+        {
           "name": "id",
           "type": "string",
           "description": "Id of the input element, so that a `<label for>` can point to it (Form.Item sets it).",
@@ -304,7 +388,7 @@
         {
           "name": "testId",
           "type": "string",
-          "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the\ninput of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker.",
+          "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and\nColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the\ntwo inputs of a range picker.",
           "default": null,
           "required": false
         },
@@ -342,7 +426,31 @@
       "native": null
     }
   ],
-  "types": [],
+  "types": [
+    {
+      "name": "SelectRef",
+      "entry": "vellum-ui",
+      "summary": "Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,\nTimePicker): focus and blur.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "focus",
+          "type": "() => void",
+          "description": "Focuses the input.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "blur",
+          "type": "() => void",
+          "description": "Removes the focus.",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    }
+  ],
   "examples": [
     {
       "name": "Basic",

@@ -53,5 +53,20 @@ export function Basic() {
 | `empty` | `ReactNode` | 内容为空时显示。 | — | 否 |
 | `aria-label` | `string` | 读屏名称。 | — | 否 |
 | `testId` | `string` | 测试定位，输出为滚动元素的 `data-testid`。 | — | 否 |
+| `ref` | `Ref<VirtualListHandle>` | 用于滚动到指定行或列表底部的句柄。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
+
+## 类型
+
+上文用到的本库类型，用 `import type { … } from 'vellum-ui'` 引入。
+
+### VirtualListHandle
+
+通过 `ref` 控制 VirtualList 的滚动。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `scrollToIndex` | `(index: number, align?: 'start' \| 'center' \| 'end') => void` | 滚动到指定下标的行，默认按 `'start'` 对齐。 | — | 是 |
+| `scrollToEnd` | `() => void` | 滚动到列表底部。 | — | 是 |
+| `isAtEnd` | `() => boolean` | 当前是否位于底部（容差约一行半）。 | — | 是 |

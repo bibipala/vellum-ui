@@ -39,7 +39,7 @@ vellum-ui 使用独立的公共 API，包括内部基于 Ant Design 实现的组
 | --- | --- |
 | Button | `primary`（每个区域一个）、`default`、`dashed`、`text` |
 | IconButton | `ghost`（默认）、`soft`、`accent` |
-| Input、Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker | `filled`（默认）、`outlined`、`borderless` |
+| Input、InputNumber、Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker | `filled`（默认）、`outlined`、`borderless` |
 | Radio.Group | `default`、`button` |
 | Progress | `line`（默认）、`circle` |
 | PageSkeleton | `list`、`detail`、`split` |
@@ -91,7 +91,7 @@ vellum-ui 使用独立的公共 API，包括内部基于 Ant Design 实现的组
 
 Form.Item 向字段控件提供 `value` 与 `onChange`，控件上无需重复设置。Checkbox 与 Switch 需在 Form.Item 上设置 `valuePropName="checked"`。
 
-选项是普通对象：Select（分组为 `{ label, options }`）、Checkbox.Group、Radio.Group、Segmented 用 `{ value, label, disabled }`；TreeSelect 用 `{ value, title, children, disabled, selectable }`；Cascader 用 `{ value, label, children, disabled }`。Select、TreeSelect、Cascader、Checkbox.Group 以值的类型为类型参数（默认 `string`）；Segmented 会推断，也可以显式写出：`<Segmented<Range> … />`。
+选项是普通对象：Select（分组为 `{ label, options }`）、Checkbox.Group、Radio.Group、Segmented 用 `{ value, label, disabled }`；TreeSelect 用 `{ value, label, children, disabled, selectable }`；Cascader 用 `{ value, label, children, disabled }`。Select、TreeSelect、Cascader、Checkbox.Group 以值的类型为类型参数（默认 `string`）；Segmented 会推断，也可以显式写出：`<Segmented<Range> … />`。
 
 ### 「没有值」是 `null`
 
@@ -134,7 +134,7 @@ ColorPicker 接收十六进制字符串（`'#2d6bf3'`），新颜色以小写的
 
 ## 弹层开关
 
-可以受控的弹层接收 `open`、`onOpenChange(open)`，有些还接收 `defaultOpen`：Dropdown、Popover（也有 `defaultOpen`）、Select 与 TreeSelect（也有 `defaultOpen`）、ColorPicker、ContextMenu（只有 `onOpenChange`）、CommandPalette（`open` 与 `onOpenChange` 必填），以及 Image 的预览（`preview={{ open, onOpenChange }}`）。
+可以受控的弹层接收 `open`、`onOpenChange(open)` 与 `defaultOpen`：Dropdown、Popover、Popconfirm、Tooltip、Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker、ColorPicker、ContextMenu、Modal（`open` / `onOpenChange` / `onCancel`）、Drawer（`open` / `onOpenChange` / `onClose`）、CommandPalette（`open` 与 `onOpenChange` 必填），以及 Image 的预览（`preview={{ open, onOpenChange }}`）。
 
 Modal、Drawer、FilePreview 与 Lightbox 均为受控组件。Modal 提供 `open`、`onOk`、`onCancel`；Drawer、FilePreview 与 Lightbox 提供 `open`、`onClose`。应用需将 `open` 设为 `false` 才能关闭弹层。在 `onOk` 中，应等待操作成功后再关闭。
 
@@ -152,14 +152,14 @@ Tooltip 与 Popconfirm 是非受控的。
   | IconButton、LinkButton | `<button>` | `HTMLButtonElement` |
   | Input、Input.Password、Input.Search | `<input>` | `InputRef`：`focus({ cursor })`、`blur()`、`select()`、`input` |
   | Input.TextArea | `<textarea>` | `TextAreaRef`：`focus()`、`blur()`、`textarea` |
-  | InputNumber | `<input>` | `InputNumberRef`：`focus()`、`blur()`、`nativeElement` |
+  | InputNumber | `<input>` | `InputNumberRef`：`focus()`、`blur()`、`select()`、`input`、`nativeElement` |
   | Checkbox、Radio | `<input>` | `HTMLInputElement` |
   | Switch | `<button role="switch">` | `HTMLButtonElement` |
   | Segmented | `<div>` | `HTMLDivElement` |
   | Checkbox.Group、Radio.Group | `<div>` | |
   | Form | `<form>` | `HTMLFormElement` |
 
-- **复合输入组件**（Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker）只接收 `id`、`aria-label`、`aria-labelledby`、`aria-describedby`、`testId`（输出为 `data-testid`）、`autoFocus`、`onFocus`、`onBlur`、`onKeyDown`（类型 `FieldAttributes`）。Select 与 TreeSelect 接收 `SelectRef` 类型的 ref（`focus()`、`blur()`），其他的不接收 ref。
+- **复合输入组件**（Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker、ColorPicker、Slider）接收 `id`、`aria-label`、`aria-labelledby`、`aria-describedby`、`testId`（输出为 `data-testid`）、`autoFocus`、`onFocus`、`onBlur`、`onKeyDown`（类型 `FieldAttributes`），并接收 `SelectRef` 类型的 ref（`focus()`、`blur()`）。
 - **布局组件、模式组件与大多数展示组件**（Stack、Page、Panel、DataTable、EmptyState、ListItem、图表等）接收 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 - **弹层与容器**（Modal、Drawer、Dropdown、Tooltip、Popover、Popconfirm、Alert、Descriptions、Tabs、Pagination、Timeline、Steps、Breadcrumb、App、Image）不接收原生属性，也不接收 ref。Drawer 与 Tree 接收 `testId`；Modal 的确认按钮用 `okTestId`，没有标题时用 `aria-label`。测试中按角色与读屏名称查找其他组件，或者用带 `testId` 的 Box 包住它们。
 
@@ -167,7 +167,7 @@ Tooltip 与 Popconfirm 是非受控的。
 
 ## 组件库自身的文字
 
-组件库文案（空状态、操作标签、选择器与分页标签、默认无障碍名称）随 ThemeProvider 的 `locale` 切换：`'en-US'`（默认）、`'zh-CN'` 或自定义文本表。缺少的键回退到英文，`messages` 可覆盖单个条目。切换 `locale` 同时切换所封装的 Ant Design 组件语言与 dayjs 的全局语言。应用文案由应用的翻译提供。
+组件库文案（空状态、操作标签、选择器与分页标签、默认无障碍名称）随 ThemeProvider 的 `locale` 切换：`'en-US'`（默认）、`'zh-CN'` 或自定义文本表。缺少的键回退到英文，`messages` 可覆盖单个条目。切换 `locale` 同时切换所封装的 Ant Design 组件语言。应用文案由应用的翻译提供。
 
 ## 如果你熟悉 Ant Design
 
@@ -175,7 +175,7 @@ Tooltip 与 Popconfirm 是非受控的。
 
 | Ant Design API | vellum-ui API |
 | --- | --- |
-| `import { … } from 'antd'`、`@ant-design/icons`、`lucide-react` | 从 `vellum-ui` 导入（图表从 `vellum-ui/charts`，AI 组件从 `vellum-ui/ai`）；图标按名称引用：`<Icon name="trash" />`，凡是有 `icon` 属性的组件（Button、IconButton、LinkButton、Pill、EmptyState、Avatar、Segmented 的选项、菜单项）都写 `icon="trash"`；也可以用同样的方式传 Lucide 的图标组件（`icon={Trash2}`，见[图标](building-pages.md#图标名称或组件)） |
+| `import { … } from 'antd'`、`@ant-design/icons`、`lucide-react` | 从 `vellum-ui` 导入（图表从 `vellum-ui/charts`，AI 组件从 `vellum-ui/ai`）；图标按名称引用：`<Icon icon="trash" />`，凡是有 `icon` 属性的组件（Button、IconButton、LinkButton、Pill、EmptyState、Avatar、Segmented 的选项、菜单项）都写 `icon="trash"`；也可以用同样的方式传 Lucide 的图标组件（`icon={Trash2}`，见[图标](building-pages.md#图标名称或组件)） |
 | `<ConfigProvider theme={…}>` | `<ThemeProvider theme={extendTheme(defaultTheme, { … })}>` |
 | 静态调用 `message.success()`、`Modal.confirm()`；`App.useApp()` | 在 `<App>` 之内用 `useMessage()` 与 `useConfirmDanger()` |
 | `style`、`className`、`classNames`、`styles` | 语义参数；用 Stack、Inline、Grid、Box 排版 |

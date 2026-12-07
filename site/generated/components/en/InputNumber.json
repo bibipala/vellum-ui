@@ -33,6 +33,27 @@
       "required": false
     },
     {
+      "name": "variant",
+      "type": "'outlined' | 'filled' | 'borderless'",
+      "description": "Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin\nborder) or `borderless` (no background, for fields inside other surfaces).",
+      "default": "'filled'",
+      "required": false
+    },
+    {
+      "name": "allowClear",
+      "type": "boolean",
+      "description": "Shows a clear button while the field has a value.",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "prefix",
+      "type": "ReactNode",
+      "description": "Content before the number, inside the field, such as a currency symbol. The field grows by the width of the\nprefix, so the number keeps the room it has without one.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "suffix",
       "type": "ReactNode",
       "description": "Content after the number, inside the field, such as a unit. The field grows by the width of the suffix, so\nthe number keeps the room it has without one.",
@@ -40,9 +61,16 @@
       "required": false
     },
     {
+      "name": "onPressEnter",
+      "type": "(event: KeyboardEvent<HTMLInputElement>) => void",
+      "description": "Called when `Enter` is pressed.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "block",
       "type": "boolean",
-      "description": "Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a\nnumber of about eight digits and its suffix.",
+      "description": "Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a\nnumber of about eight digits and its prefix or suffix.",
       "default": "false",
       "required": false
     },
@@ -173,12 +201,12 @@
     {
       "name": "InputNumberRef",
       "entry": "vellum-ui",
-      "summary": "Handle of InputNumber: focus, blur, and the native element.",
+      "summary": "Handle of InputNumber: focus, blur, select, and the native elements.",
       "definition": null,
       "fields": [
         {
           "name": "focus",
-          "type": "(options?: FocusOptions) => void",
+          "type": "(options?: InputFocusOptions) => void",
           "description": "Focuses the field; `cursor` places the cursor or selects the text.",
           "default": null,
           "required": true
@@ -187,6 +215,20 @@
           "name": "blur",
           "type": "() => void",
           "description": "Removes the focus.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "select",
+          "type": "() => void",
+          "description": "Selects all text.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "input",
+          "type": "HTMLInputElement | null",
+          "description": "The native `<input>` element.",
           "default": null,
           "required": true
         },
@@ -201,7 +243,7 @@
       "values": []
     },
     {
-      "name": "FocusOptions",
+      "name": "InputFocusOptions",
       "entry": "vellum-ui",
       "summary": "Where to put the cursor when focusing a text field: at the `start`, at the `end`, or select `all` of the text.",
       "definition": null,

@@ -160,7 +160,7 @@ function Pager(props: { readonly lang: DocLanguage; readonly context: PageContex
           href={hrefOf({ lang: props.lang, page: prev.page })}
         >
           <span className={styles.pagerHint}>
-            <Icon name="arrow-left" size={14} />
+            <Icon icon="arrow-left" size={14} />
             {t.previous}
           </span>
           <span className={styles.pagerTitle}>{prev.label}</span>
@@ -175,7 +175,7 @@ function Pager(props: { readonly lang: DocLanguage; readonly context: PageContex
         >
           <span className={styles.pagerHint}>
             {t.next}
-            <Icon name="arrow-right" size={14} />
+            <Icon icon="arrow-right" size={14} />
           </span>
           <span className={styles.pagerTitle}>{next.label}</span>
         </a>

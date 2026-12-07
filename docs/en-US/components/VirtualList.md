@@ -55,5 +55,20 @@ export function Basic() {
 | `empty` | `ReactNode` | Shown when there are no items. | — | No |
 | `aria-label` | `string` | Accessible name. | — | No |
 | `testId` | `string` | Test id, rendered as `data-testid` on the scrolling element. | — | No |
+| `ref` | `Ref<VirtualListHandle>` | Handle for scrolling to a row or the end of the list. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
+
+## Types
+
+Types of this library used above. Import them with `import type { … } from 'vellum-ui'`.
+
+### VirtualListHandle
+
+Controls the scrolling of a VirtualList through `ref`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `scrollToIndex` | `(index: number, align?: 'start' \| 'center' \| 'end') => void` | Scrolls to the row at `index` with the given alignment (`'start'` by default). | — | Yes |
+| `scrollToEnd` | `() => void` | Scrolls to the end of the list. | — | Yes |
+| `isAtEnd` | `() => boolean` | Whether the scroll position is currently at the end (within about 1.5 rows). | — | Yes |

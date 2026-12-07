@@ -279,6 +279,7 @@ export function Conversation() {
 | `maxFiles` | `number` | 附件的最多个数。 | — | 否 |
 | `onReject` | `(file: File, reason: PromptInputRejectReason) => void` | 每个没有加入附件的文件都会以原因调用。 | — | 否 |
 | `actions` | `ReactNode` | 底栏中发送按钮之前的自定义控件，如模型选择。 | — | 否 |
+| `ref` | `Ref<PromptInputHandle>` | 用于以命令式聚焦或失焦文本框的句柄。 | — | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 
@@ -304,3 +305,12 @@ PromptInput 提交的内容：文字（去掉首尾空白）与附件。
 ```ts
 type PromptInputRejectReason = 'type' | 'size' | 'count'
 ```
+
+### PromptInputHandle
+
+通过 ref 控制 PromptInput。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | 把键盘焦点移到文本框。 | — | 是 |
+| `blur` | `() => void` | 让文本框失去焦点。 | — | 是 |

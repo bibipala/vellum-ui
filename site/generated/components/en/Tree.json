@@ -5,7 +5,7 @@
   "signature": null,
   "props": [
     {
-      "name": "options",
+      "name": "items",
       "type": "readonly T[]",
       "description": "The nodes: `key`, `title`, `children` and `disabled`. Nodes may carry other fields; callbacks such as `onDrop`\nreceive the original objects.",
       "default": null,
@@ -15,6 +15,13 @@
       "name": "defaultExpandAll",
       "type": "boolean",
       "description": "Expands all nodes at first.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultExpandedKeys",
+      "type": "readonly string[]",
+      "description": "Keys of the nodes expanded at first (uncontrolled).",
       "default": null,
       "required": false
     },
@@ -98,7 +105,7 @@
     {
       "name": "onDrop",
       "type": "(info: TreeDropInfo<T>) => void",
-      "description": "Called when a dragged node is dropped. The tree does not move the node itself: update `options`.",
+      "description": "Called when a dragged node is dropped. The tree does not move the node itself: update `items`.",
       "default": null,
       "required": false
     },

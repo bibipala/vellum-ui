@@ -91,7 +91,9 @@ export function Flush() {
 | `children` | `ReactNode` | 对话框的内容，用 Stack / Section 排版。关闭后内容随之卸载，但外部持有的状态保留。如果 `Form.useForm()` 在 Modal 外创建，在 Form 仍挂载时调用 `form.resetFields()`，例如取消或提交成功后、关闭之前。 | — | 否 |
 | `onOk` | `() => void` | 点击确认按钮时调用。 | — | 否 |
 | `onCancel` | `() => void` | 用户放弃对话框时调用：「取消」按钮、关闭按钮、`Esc`，或者点击对话框外（见 `maskClosable`）。 | — | 否 |
+| `onOpenChange` | `(open: boolean) => void` | 用户关闭对话框时调用，参数为 `false`（与 `onCancel` 同时触发）。 | — | 否 |
 | `okText` | `ReactNode` | 确认按钮的文字，默认为内置文本（「确定」）。 | — | 否 |
+| `cancelText` | `string` | 取消按钮的文字，默认为内置文本（「取消」）。 | — | 否 |
 | `okDisabled` | `boolean` | 禁用确认按钮，例如在必填项填写完整之前。 | — | 否 |
 | `okLoading` | `boolean` | 操作进行中：确认按钮显示加载指示并忽略点击。 | — | 否 |
 | `okTone` | `'danger'` | 确认按钮的语义色：`danger` 用于移除、离职办理等危险操作。 | — | 否 |
@@ -102,5 +104,6 @@ export function Flush() {
 | `width` | `number \| string` | 对话框的宽度：像素数，或者 CSS 长度，如 `'min(420px, 92vw)'`。 | `520` | 否 |
 | `flush` | `boolean` | 内容贴边：去掉对话框的内边距，内容自己排版并贴合圆角（如命令面板的搜索框与结果列表）。通常同时设置 `title={null}`、`footer={null}`、`closable={false}`。 | — | 否 |
 | `aria-label` | `string` | 对话框的读屏名称；没有 `title` 时需要提供。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为对话框的 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。

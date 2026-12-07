@@ -12,6 +12,13 @@
       "required": false
     },
     {
+      "name": "filterOption",
+      "type": "boolean | ((input: string, option: SelectOption<V>) => boolean)",
+      "description": "开启 `showSearch` 时按搜索文字筛选选项：`true`（默认）匹配从选项 `label` 中提取的文字（不区分大小写），\n`false` 关闭本地筛选（配合 `onSearch` 做远程搜索），也可以传入自定义筛选函数。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "onSelect",
       "type": "(value: V) => void",
       "description": "选择一个选项时调用，即使它本来就是选中的（与 `onChange` 不同）。",
@@ -43,6 +50,27 @@
       "name": "showSearch",
       "type": "boolean",
       "description": "可以输入文字筛选选项。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onSearch",
+      "type": "(value: string) => void",
+      "description": "开启 `showSearch` 后，用户输入搜索文字时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "maxTagCount",
+      "type": "number | 'responsive'",
+      "description": "多选时最多显示的标签数，超出部分折叠为「+N」，设为 `'responsive'` 时按框宽自适应。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "notFoundContent",
+      "type": "ReactNode",
+      "description": "没有匹配选项时在下拉列表中显示的内容。",
       "default": null,
       "required": false
     },
@@ -147,7 +175,7 @@
     {
       "name": "testId",
       "type": "string",
-      "description": "测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、\nTimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。",
+      "description": "测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上，\nDatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。",
       "default": null,
       "required": false
     },
@@ -365,7 +393,7 @@
     {
       "name": "SelectRef",
       "entry": "vellum-ui",
-      "summary": "Select、TreeSelect 的句柄：聚焦与失焦。",
+      "summary": "复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。",
       "definition": null,
       "fields": [
         {

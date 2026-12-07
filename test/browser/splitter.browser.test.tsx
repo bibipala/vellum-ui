@@ -178,4 +178,28 @@ describe('Splitter：storageKey', () => {
     await render(<Frame storageKey="test.splitter" defaultSize={210} />)
     expect(now()).toBe(210)
   })
+
+  it('secondaryMin 限制主窗格最大值，双击手柄重置回 defaultSize 并写入 storageKey', async () => {
+    const onSizeChange = vi.fn()
+    await render(
+      <Frame
+        width={600}
+        defaultSize={220}
+        min={100}
+        secondaryMin={200}
+        storageKey="test.splitter"
+        onSizeChange={onSizeChange}
+      />,
+    )
+    // 600 - 8(手柄) - 200(secondaryMin) = 392
+    expect(handle().getAttribute('aria-valuemax')).toBe('392')
+    handle().focus()
+    await userEvent.keyboard('{End}')
+    expect(now()).toBe(392)
+    expect(localStorage.getItem('test.splitter')).toBe('392')
+    await userEvent.dblClick(handle())
+    expect(now()).toBe(220)
+    expect(onSizeChange).toHaveBeenLastCalledWith(220)
+    expect(localStorage.getItem('test.splitter')).toBe('220')
+  })
 })

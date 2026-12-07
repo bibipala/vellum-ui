@@ -26,6 +26,13 @@
       "required": false
     },
     {
+      "name": "asideLabel",
+      "type": "string",
+      "description": "侧栏的读屏名称（输出为 `<aside>` 的 `aria-label`），如「团队列表」「会话列表」。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "variant",
       "type": "'panel' | 'flush'",
       "description": "外观：panel 为两块独立面板（页面内使用）；flush 为贴边分割线（全屏界面使用）。",

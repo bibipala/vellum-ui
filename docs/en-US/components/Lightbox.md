@@ -86,6 +86,10 @@ export function Basic() {
 | `onIndexChange` | `(index: number) => void` | Called when switching to another image. | — | No |
 | `onClose` | `() => void` | Called when closing (`Esc`, the close button, clicking outside the image, dragging it away). | — | Yes |
 | `stage` | `'mid' \| 'dark' \| 'black'` | Fixed background step; when omitted, the viewer background from ThemeProvider is used and can be changed in the toolbar. | — | No |
+| `actions` | `(item: LightboxItem) => ReactNode` | Your own buttons in the toolbar for the image shown, such as "Share" or "Show in folder"; use IconButton. | — | No |
+| `onDownload` | `(item: LightboxItem) => void` | Shows a "Download" button and is called when it is pressed; no button when omitted. | — | No |
+| `aria-label` | `string` | Accessible name of the dialog; "Image viewer" when omitted. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid` on the dialog. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 

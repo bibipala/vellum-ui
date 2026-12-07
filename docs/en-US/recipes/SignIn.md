@@ -103,7 +103,7 @@ export function SignIn() {
     <Center fill padding={5} width="form">
       <Stack gap={5}>
         <Stack gap={2} align="center">
-          <Icon name="layers" size={32} tone="accent" />
+          <Icon icon="layers" size={32} tone="accent" />
           <Heading level={2}>Sign in to Northwind</Heading>
           <Text tone="secondary">Use the email address of your workspace.</Text>
         </Stack>

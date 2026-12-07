@@ -55,10 +55,10 @@ export function checkPacked(manifest: ReleaseManifest, hasFile: (file: string) =
   for (const file of [
     ...PACKED_ENTRIES.flatMap(([, file]) => [
       `dist/${file}.js`,
-      `dist/${file}.js.map`,
       `dist/${file}.d.ts`,
       `dist/${file}.d.ts.map`,
     ]),
+    'dist/components/basic.js.map',
     ...PACKED_STYLES.map((style) => `dist/${style}.css`),
     'llms.txt',
     'docs/components.json',

@@ -70,8 +70,12 @@ export function InSetting() {
 | `controls` | `boolean` | 显示步进按钮。 | `true` | 否 |
 | `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置。 | — | 否 |
+| `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边）或 `borderless` 无底色（用于其他表面内部）。 | `'filled'` | 否 |
+| `allowClear` | `boolean` | 有值时显示清除按钮。 | `false` | 否 |
+| `prefix` | `ReactNode` | 数字前面、框内的内容，如货币符号。输入框随前缀加宽，数字的可用宽度与没有前缀时相同。 | — | 否 |
 | `suffix` | `ReactNode` | 数字后面、框内的内容，如单位。输入框随后缀加宽，数字的可用宽度与没有后缀时相同。 | — | 否 |
-| `block` | `boolean` | 占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与后缀。 | `false` | 否 |
+| `onPressEnter` | `(event: KeyboardEvent<HTMLInputElement>) => void` | 按下 `Enter` 时调用。 | — | 否 |
+| `block` | `boolean` | 占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与前后缀。 | `false` | 否 |
 | `ref` | `Ref<InputNumberRef>` | 输入框的句柄。 | — | 否 |
 
 另外支持原生元素的属性（`InputHTMLAttributes`），如 `disabled`、`onClick`。
@@ -118,15 +122,17 @@ number（清空时为 `null`）。
 
 ### InputNumberRef
 
-InputNumber 的句柄：聚焦、失焦，以及原生元素。
+InputNumber 的句柄：聚焦、失焦、选中文字，以及原生元素。
 
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `focus` | `(options?: FocusOptions) => void` | 聚焦输入框；`cursor` 指定光标位置或选中文字。 | — | 是 |
+| `focus` | `(options?: InputFocusOptions) => void` | 聚焦输入框；`cursor` 指定光标位置或选中文字。 | — | 是 |
 | `blur` | `() => void` | 移除焦点。 | — | 是 |
+| `select` | `() => void` | 选中全部文字。 | — | 是 |
+| `input` | `HTMLInputElement \| null` | 原生的 `<input>` 元素。 | — | 是 |
 | `nativeElement` | `HTMLElement \| null` | 输入框的外层元素。 | — | 否 |
 
-### FocusOptions
+### InputFocusOptions
 
 聚焦文本框时光标的位置：开头（`start`）、末尾（`end`），或选中全部文字（`all`）。
 

@@ -61,10 +61,10 @@ export interface FormRule {
    */
   readonly whitespace?: boolean
   /**
-   * Kind of value: an `email` address, a `url`, a `number` or an `integer`.
-   * @zh 值的种类：邮箱（`email`）、网址（`url`）、数字（`number`）或整数（`integer`）。
+   * Kind of value: an `email` address, a `url`, a `number`, an `integer` or an `array`.
+   * @zh 值的种类：邮箱（`email`）、网址（`url`）、数字（`number`）、整数（`integer`）或数组（`array`）。
    */
-  readonly type?: 'email' | 'url' | 'number' | 'integer'
+  readonly type?: 'email' | 'url' | 'number' | 'integer' | 'array'
   /**
    * The text must match this regular expression.
    * @zh 文字必须匹配这个正则表达式。
@@ -115,6 +115,33 @@ export interface FormFieldError {
 }
 
 /**
+ * State of one field passed to `form.setFields()`.
+ * @zh 传给 `form.setFields()` 的单个字段状态。
+ */
+export interface FormFieldData {
+  /**
+   * Name or path of the field.
+   * @zh 字段名或路径。
+   */
+  readonly name: FieldName
+  /**
+   * Value to set on the field.
+   * @zh 要设置的字段值。
+   */
+  readonly value?: unknown
+  /**
+   * Validation error messages to show on the field.
+   * @zh 要显示在字段上的校验错误信息。
+   */
+  readonly errors?: readonly string[]
+  /**
+   * Marks the field as touched or untouched by the user.
+   * @zh 标记字段是否已由用户操作过。
+   */
+  readonly touched?: boolean
+}
+
+/**
  * What `onFinishFailed` receives: the values and the fields that failed validation.
  * @zh `onFinishFailed` 收到的内容：表单的值与校验失败的字段。
  */
@@ -156,6 +183,29 @@ export interface FormInstance<V extends object = FormValues> {
    * @zh 设置一个字段的值。
    */
   setFieldValue(name: FieldName, value: unknown): void
+  /**
+   * Updates the values, errors or touched states of several fields at once, such as applying validation errors
+   * returned by a server.
+   * @zh 批量更新多个字段的值、错误或已操作状态，例如把服务端返回的校验错误写入对应字段。
+   */
+  setFields(fields: readonly FormFieldData[]): void
+  /**
+   * Whether the given fields (or all fields when omitted) have been touched by the user. By default returns `true`
+   * if any field is touched; pass `allTouched = true` to require every field to be touched.
+   * @zh 检查指定字段（省略时检查全部字段）是否被用户操作过。默认只要有一个已操作就返回 `true`；`allTouched` 为
+   * `true` 时要求全部都已操作。
+   */
+  isFieldsTouched(nameList?: readonly FieldName[], allTouched?: boolean): boolean
+  /**
+   * Whether one field has been touched by the user.
+   * @zh 检查单个字段是否被用户操作过。
+   */
+  isFieldTouched(name: FieldName): boolean
+  /**
+   * Current validation errors of the given fields, or of all fields when omitted.
+   * @zh 获取指定字段（省略时为全部字段）当前的校验错误。
+   */
+  getFieldsError(nameList?: readonly FieldName[]): readonly FormFieldError[]
   /**
    * Resets the fields (all of them by default) to their initial values and clears the errors.
    * @zh 把字段（默认全部）恢复为初始值并清除错误。
@@ -313,6 +363,17 @@ interface FormItemOwnProps {
    */
   readonly validateTrigger?: string | readonly string[]
   /**
+   * Fields this item depends on: when any listed field changes, this field is re-validated (for example, a confirm
+   * password field depending on the password field).
+   * @zh 依赖的其他字段：这些字段变化时会重新校验当前字段（例如确认密码字段依赖密码字段）。
+   */
+  readonly dependencies?: readonly FieldName[]
+  /**
+   * Transforms the value received from the control before storing it in the form (for example, trimming whitespace).
+   * @zh 在写入表单前转换控件传来的值（例如去除首尾空格）。
+   */
+  readonly normalize?: (value: unknown, prevValue: unknown) => unknown
+  /**
    * Hides the field but keeps its value in the form.
    * @zh 隐藏字段，但它的值仍在表单中。
    */
@@ -330,8 +391,84 @@ interface FormItemOwnProps {
  */
 export interface FormItemProps extends FormItemOwnProps {}
 
+/**
+ * One item in a `Form.List`: pass `key` as the React key and `name` as the index in child `Form.Item` names.
+ * @zh `Form.List` 中的一项：`key` 作为 React 的 key，`name` 作为子 `Form.Item` 字段名中的下标。
+ */
+export interface FormListField {
+  /**
+   * Current index of the item in the list, used in child `Form.Item` names such as `[field.name, 'title']`.
+   * @zh 这一项在列表中的当前下标，用于子 `Form.Item` 的字段名，如 `[field.name, 'title']`。
+   */
+  readonly name: number
+  /**
+   * Stable key for React list rendering; stays the same when other items are inserted, removed or moved.
+   * @zh 供 React 列表渲染使用的稳定键；增删或移动其他项时保持不变。
+   */
+  readonly key: number
+}
+
+/**
+ * Operations to add, remove and reorder items in a `Form.List`.
+ * @zh 在 `Form.List` 中添加、删除与移动项的操作。
+ */
+export interface FormListOperations {
+  /**
+   * Appends an item, or inserts it at `insertIndex` when given.
+   * @zh 追加一项；指定 `insertIndex` 时插入到该位置。
+   */
+  add(defaultValue?: unknown, insertIndex?: number): void
+  /**
+   * Removes the item at `index`, or all items at the given indexes.
+   * @zh 删除指定下标的一项，或删除多个下标对应的项。
+   */
+  remove(index: number | readonly number[]): void
+  /**
+   * Moves the item from `from` to `to`.
+   * @zh 把 `from` 位置的项移动到 `to` 位置。
+   */
+  move(from: number, to: number): void
+}
+
+/** Form.List 自有的属性。 */
+interface FormListOwnProps {
+  /**
+   * Name or path of the array field in the form values.
+   * @zh 数组字段在表单值中的名字或路径。
+   */
+  readonly name: FieldName
+  /**
+   * Validation rules for the list as a whole, such as checking the minimum number of items.
+   * @zh 对整个列表的校验规则，如检查最少项数。
+   */
+  readonly rules?: readonly FormRule[]
+  /**
+   * Initial array of items.
+   * @zh 列表的初始值。
+   */
+  readonly initialValue?: readonly unknown[]
+  /**
+   * Renders the list items from the current `fields`, list `operations` and list-level validation `meta`.
+   * @zh 根据当前的 `fields`、列表操作 `operations` 与列表级校验信息 `meta` 渲染列表项。
+   */
+  readonly children: (
+    fields: readonly FormListField[],
+    operations: FormListOperations,
+    meta: { readonly errors: readonly ReactNode[] },
+  ) => ReactNode
+}
+
+/**
+ * Props of Form.List.
+ * @zh Form.List 属性。
+ */
+export interface FormListProps extends FormListOwnProps {}
+
 /** 使用方是否在 Form 上指定了 validateTrigger：指定了就照原样使用，不再按「先失焦、出错后随输入」调整。 */
 const CustomTriggerContext = createContext(false)
+
+/** 当前所在的 Form.List 前缀路径，供嵌套在其中的 Form.Item 拼接完整路径（用于出错跟踪与滚动聚焦）。 */
+const FormListPrefixContext = createContext<readonly (string | number)[]>([])
 
 /** 提交时滚动到第一个错误字段并聚焦（docs/11 §6.2「表单」）。 */
 const SCROLL_TO_FIRST_ERROR = { focus: true, block: 'center' } as const
@@ -455,18 +592,25 @@ function FormItem({
   status,
   rules,
   validateTrigger,
+  normalize,
   name,
   ...rest
 }: FormItemProps) {
   const customTrigger = useContext(CustomTriggerContext)
   const origItemRef = useContext(FormItemRefContext)
+  const listPrefix = useContext(FormListPrefixContext)
   const labelId = useId()
   // 有标签又有 name 的表单项：把标签文本包在带 id 的元素里并通过 FieldLabelContext 提供给控件，
   // 让 Slider、ColorPicker、Checkbox.Group、Radio.Group、Segmented 等非原生可标注控件也能获得读屏名称，
   // 同时覆盖外层 SettingRow 的上下文；没有标签或没有 name 时保留外层上下文，免得控件没有名称
   const hasLabel = rendersLabel(label) && name !== undefined
   const fieldLabel = useMemo(() => ({ labelledBy: labelId }), [labelId])
-  const key = name !== undefined ? fieldKey(name) : null
+  const nameKey = name !== undefined ? fieldKey(name) : null
+  const key = useMemo(() => {
+    if (nameKey === null) return null
+    if (listPrefix.length === 0) return nameKey
+    return JSON.stringify([...listPrefix, ...(JSON.parse(nameKey) as (string | number)[])])
+  }, [listPrefix, nameKey])
   // 出过错的字段改为随输入校验（改正时错误立即消失）；此前只在失焦时校验，输入过程中不打断
   const adaptive =
     !customTrigger && validateTrigger === undefined && key !== null && Boolean(rules?.length)
@@ -485,6 +629,11 @@ function FormItem({
       ? cloneElement(children, { ref: composedRef })
       : children
   const antRules = useMemo(() => rules?.map(toAntRule), [rules])
+  const antNormalize = useMemo(
+    () =>
+      normalize ? (value: unknown, prevValue: unknown) => normalize(value, prevValue) : undefined,
+    [normalize],
+  )
   const effectiveTrigger = adaptive
     ? errored
       ? ['onBlur', 'onChange']
@@ -499,6 +648,7 @@ function FormItem({
       messageVariables={hasLabel && typeof label === 'string' ? { label } : undefined}
       validateStatus={status}
       rules={antRules}
+      normalize={antNormalize}
       validateTrigger={effectiveTrigger}
     >
       {child}
@@ -511,6 +661,41 @@ function FormItem({
   )
 }
 
+function FormList({ name, rules, initialValue, children }: FormListProps) {
+  const parentPrefix = useContext(FormListPrefixContext)
+  const nameKey = fieldKey(name)
+  const listPrefix = useMemo(
+    () => [...parentPrefix, ...(JSON.parse(nameKey) as (string | number)[])],
+    [parentPrefix, nameKey],
+  )
+  const antRules = useMemo(() => rules?.map(toAntRule), [rules])
+  const antInitialValue = useMemo(
+    () => (initialValue ? [...initialValue] : undefined),
+    [initialValue],
+  )
+  return (
+    <FormListPrefixContext.Provider value={listPrefix}>
+      <AntForm.List
+        name={name as string | number | (string | number)[]}
+        rules={antRules as Parameters<typeof AntForm.List>[0]['rules']}
+        initialValue={antInitialValue}
+      >
+        {(fields, operation, meta) =>
+          children(
+            fields.map(({ name: fieldName, key }) => ({ name: fieldName, key })),
+            {
+              add: (defaultValue, insertIndex) => operation.add(defaultValue, insertIndex),
+              remove: (index) => operation.remove(typeof index === 'number' ? index : [...index]),
+              move: (from, to) => operation.move(from, to),
+            },
+            { errors: meta.errors },
+          )
+        }
+      </AntForm.List>
+    </FormListPrefixContext.Provider>
+  )
+}
+
 function useForm<V extends object = FormValues>(): [FormInstance<V>] {
   const [antForm] = AntForm.useForm()
   const wrapped = useMemo<FormInstance<V>>(() => {
@@ -520,6 +705,35 @@ function useForm<V extends object = FormValues>(): [FormInstance<V>] {
       getFieldValue: (name) => antForm.getFieldValue(name as AntNamePath),
       setFieldsValue: (values) => antForm.setFieldsValue(values),
       setFieldValue: (name, value) => antForm.setFieldValue(name as AntNamePath, value),
+      setFields: (fields) => {
+        const tracker = formTrackers.get(instance)
+        if (tracker) {
+          for (const field of fields) {
+            if (field.errors && field.errors.length > 0) tracker.mark(fieldKey(field.name))
+            else if (field.errors !== undefined) tracker.clear([field.name])
+          }
+        }
+        antForm.setFields(
+          fields.map(({ name, errors, ...rest }) => ({
+            ...rest,
+            name: name as AntNamePath,
+            ...(errors !== undefined ? { errors: [...errors] } : {}),
+          })),
+        )
+      },
+      isFieldsTouched: (nameList, allTouched) => {
+        if (nameList === undefined) {
+          return allTouched === undefined
+            ? antForm.isFieldsTouched()
+            : antForm.isFieldsTouched(allTouched)
+        }
+        return antForm.isFieldsTouched(nameList as AntNamePath[], allTouched)
+      },
+      isFieldTouched: (name) => antForm.isFieldTouched(name as AntNamePath),
+      getFieldsError: (nameList) =>
+        antForm
+          .getFieldsError(nameList as AntNamePath[] | undefined)
+          .map(({ name, errors }) => ({ name, errors })),
       resetFields: (names) => {
         formTrackers.get(instance)?.clear(names)
         antForm.resetFields(names as AntNamePath[] | undefined)
@@ -533,6 +747,12 @@ function useForm<V extends object = FormValues>(): [FormInstance<V>] {
     return instance
   }, [antForm])
   return [wrapped]
+}
+
+function useWatch<T = unknown>(name: FieldName, form?: FormInstance<object>): T {
+  type AntNamePath = Parameters<AntFormInstance['getFieldValue']>[0]
+  const antForm = form ? (rawAntForms.get(form) ?? (form as unknown as AntFormInstance)) : undefined
+  return AntForm.useWatch(name as AntNamePath, antForm) as T
 }
 
 /**
@@ -558,6 +778,15 @@ export interface FormComponent {
    */
   readonly Item: (props: FormItemProps) => JSX.Element
   /**
+   * Dynamic list of fields bound to an array value in the form. Passes the current items (`fields`), list
+   * `operations` (`add`, `remove`, `move`) and list-level `meta` (`errors`) to its render-prop `children`. Use
+   * `field.key` as the React key and `field.name` in child `Form.Item` names (such as `[field.name, 'title']`).
+   * @zh 绑定到表单数组值的动态字段列表。通过 `children` 渲染函数提供当前列表项（`fields`）、列表操作
+   * （`add`、`remove`、`move`）与列表级校验信息（`meta.errors`）。用 `field.key` 作为 React key，在子
+   * `Form.Item` 的 `name` 中使用 `field.name`（如 `[field.name, 'title']`）。
+   */
+  readonly List: (props: FormListProps) => JSX.Element
+  /**
    * Hook that creates a form instance; returns a one-element array, `const [form] = Form.useForm<Values>()`. Pass
    * it to `<Form form={form}>`, then use it to read and set values, validate, submit or reset from outside the form,
    * such as from a button in the footer of a Modal. `V` is the type of the form values. Like any hook, call it at
@@ -567,17 +796,25 @@ export interface FormComponent {
    * 与所有 hook 一样，在组件的顶层调用。
    */
   readonly useForm: <V extends object = FormValues>() => [FormInstance<V>]
+  /**
+   * Hook that subscribes to one field's value and re-renders only when that value changes. Pass `form` when calling
+   * it outside `<Form>`; inside `<Form>`, `form` can be omitted to read from the nearest form context.
+   * @zh 订阅单个字段的值，只在该值变化时重新渲染。在 `<Form>` 外部调用时传入 `form`；在 `<Form>` 内部调用时可省略
+   * `form`，自动读取最近的表单上下文。
+   */
+  readonly useWatch: <T = unknown>(name: FieldName, form?: FormInstance<object>) => T
 }
 
 /**
- * Collects, validates and submits data. Fields go in `Form.Item` and `Form.useForm()` returns the form instance. Fields
- * are validated on blur, and submitting scrolls to and focuses the first invalid field.
+ * Collects, validates and submits data. Fields go in `Form.Item`, dynamic lists go in `Form.List`, and
+ * `Form.useForm()` returns the form instance. Fields are validated on blur, and submitting scrolls to and focuses
+ * the first invalid field.
  *
  * **Interaction**: a field is validated on blur and does not interrupt typing; once it has shown an error, it is
  * validated on every change, so the error disappears as soon as it is corrected; errors appear below the field.
  * Submitting validates all fields, then scrolls to and focuses the first invalid one. When `validateTrigger` is set
  * on Form or Form.Item, validation follows it instead.
- * @zh 表单：收集、校验与提交数据。字段放在 `Form.Item` 中，`Form.useForm()` 取得表单实例。
+ * @zh 表单：收集、校验与提交数据。字段放在 `Form.Item` 中，动态列表放在 `Form.List` 中，`Form.useForm()` 取得表单实例。
  * 表单在失焦时校验，提交时滚动并聚焦到第一个错误字段。
  *
  * **交互**：字段在失焦时校验，输入过程中不打断；出过错的字段改为随输入校验，改正后错误立即消失；错误显示在字段下方；
@@ -588,5 +825,7 @@ export interface FormComponent {
  */
 export const Form: FormComponent = /* @__PURE__ */ Object.assign(FormRoot, {
   Item: FormItem,
+  List: FormList,
   useForm,
+  useWatch,
 })

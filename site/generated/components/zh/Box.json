@@ -34,7 +34,7 @@
     },
     {
       "name": "radius",
-      "type": "'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full'",
+      "type": "'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full'",
       "description": "圆角档位。",
       "default": "'none'",
       "required": false

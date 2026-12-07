@@ -7,9 +7,11 @@ import {
   type ColumnState,
   canMove,
   clampWidth,
+  type DataTableColumnState,
   DEFAULT_COLUMN_WIDTH,
   EMPTY_COLUMN_STATE,
   FLEX_MIN_WIDTH,
+  fromPublicColumnState,
   isHidden,
   layoutColumns,
   type ModelColumn,
@@ -20,6 +22,7 @@ import {
   resolveOrder,
   serializeState,
   sortRows,
+  toPublicColumnState,
   visibleColumns,
 } from '../src/components/data-table/model.ts'
 
@@ -246,5 +249,74 @@ describe('布局', () => {
     )
     expect(plain.hasFlex).toBe(true)
     expect(plain.flexMinWidth).toBe(FLEX_MIN_WIDTH)
+  })
+})
+
+describe('受控列状态（DataTableColumnState）', () => {
+  it('空对象对应默认状态；所有维度来回转换无损', () => {
+    expect(fromPublicColumnState(cols, {})).toEqual(EMPTY_COLUMN_STATE)
+    expect(toPublicColumnState(cols, EMPTY_COLUMN_STATE)).toEqual({})
+
+    const internal = state({
+      order: ['owner', 'name', 'status', 'size', 'actions'],
+      hidden: { owner: true },
+      pin: { size: 'start' },
+      width: { name: 300 },
+    })
+    const pub = toPublicColumnState(cols, internal)
+    expect(pub).toEqual({
+      order: ['owner', 'name', 'status', 'size', 'actions'],
+      // status 本身 defaultHidden，owner 被用户隐藏：公开状态列出全部隐藏列
+      hidden: ['owner', 'status'],
+      // actions 本身 pin: 'end'，size 被用户固定到 start：公开状态列出全部固定列
+      pins: { size: 'start', actions: 'end' },
+      widths: { name: 300 },
+    } satisfies DataTableColumnState)
+    expect(fromPublicColumnState(cols, pub)).toEqual(internal)
+  })
+
+  it('显示 defaultHidden 列与取消默认固定列分别产出空数组与空对象，并能无损还原', () => {
+    const shownAll = state({ hidden: { status: false } })
+    expect(toPublicColumnState(cols, shownAll)).toEqual({ hidden: [] })
+    expect(fromPublicColumnState(cols, { hidden: [] })).toEqual(shownAll)
+
+    const unpinnedAll = state({ pin: { actions: null } })
+    expect(toPublicColumnState(cols, unpinnedAll)).toEqual({ pins: {} })
+    expect(fromPublicColumnState(cols, { pins: {} })).toEqual(unpinnedAll)
+  })
+
+  it('忽略 hideable: false 的隐藏项与非法宽度；顺序恢复默认时省略 order', () => {
+    const converted = fromPublicColumnState(cols, {
+      hidden: ['name', 'owner'],
+      widths: { name: 280, owner: -10, size: Number.NaN },
+    })
+    expect(converted.hidden).toEqual({ owner: true, status: false })
+    expect(converted.width).toEqual({ name: 280 })
+    // 顺序等于列定义默认顺序时，toPublicColumnState 省略 order
+    const defaultOrdered = state({ order: ['name', 'owner', 'status', 'size', 'actions'] })
+    expect(toPublicColumnState(cols, defaultOrdered)).toEqual({})
+  })
+
+  it('保留未知列与原型同名列的偏好', () => {
+    const key = '__proto__'
+    const protoCols: ModelColumn[] = [{ key, width: 120 }, { key: 'owner' }]
+    const input: DataTableColumnState = {
+      order: ['owner', key, 'gone'],
+      hidden: ['gone'],
+      pins: JSON.parse('{"__proto__":"start","gone":"end"}') as Record<string, 'start' | 'end'>,
+      widths: JSON.parse('{"__proto__":180,"gone":90}') as Record<string, number>,
+    }
+    const internal = fromPublicColumnState(protoCols, input)
+    expect(Object.hasOwn(internal.pin, key)).toBe(true)
+    expect(Object.hasOwn(internal.width, key)).toBe(true)
+    const back = toPublicColumnState(protoCols, internal)
+    expect(back.order).toEqual(['owner', key, 'gone'])
+    expect(back.hidden).toEqual(['gone'])
+    expect(back.pins && Object.hasOwn(back.pins, key)).toBe(true)
+    expect(back.pins?.[key]).toBe('start')
+    expect(back.pins?.gone).toBe('end')
+    expect(back.widths && Object.hasOwn(back.widths, key)).toBe(true)
+    expect(back.widths?.[key]).toBe(180)
+    expect(back.widths?.gone).toBe(90)
   })
 })

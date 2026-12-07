@@ -366,6 +366,33 @@ export interface HeadingProps {
    */
   readonly level?: 1 | 2 | 3 | 4
   /**
+   * Tone of the heading text: `primary` (default), `secondary` or `tertiary`.
+   * @zh 标题文字的色调：`primary` 主要（默认）、`secondary` 次要或 `tertiary` 弱提示。
+   * @default 'primary'
+   */
+  readonly tone?: 'primary' | 'secondary' | 'tertiary'
+  /**
+   * Truncates overflowing text to a single line with an ellipsis.
+   * @zh 超出时单行省略。
+   * @default false
+   */
+  readonly truncate?: boolean
+  /**
+   * `id` of the rendered heading element.
+   * @zh 渲染出的标题元素的 `id`。
+   */
+  readonly id?: string
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
+  /**
+   * Accessible name, rendered as `aria-label`.
+   * @zh 读屏名称，输出为 `aria-label`。
+   */
+  readonly 'aria-label'?: string
+  /**
    * Heading text.
    * @zh 标题文字。
    */
@@ -380,7 +407,26 @@ export interface HeadingProps {
  * @usage Titles in dialogs, drawers and custom areas
  * @usageZh 弹窗、抽屉、自定义区域中的标题
  */
-export function Heading({ level = 2, children }: HeadingProps) {
+export function Heading({
+  level = 2,
+  tone = 'primary',
+  truncate = false,
+  id,
+  testId,
+  'aria-label': ariaLabel,
+  children,
+}: HeadingProps) {
   const Tag = `h${level}` as const
-  return <Tag className={cx(styles.heading, styles[`h${level}`])}>{children}</Tag>
+  return (
+    <Tag
+      id={id}
+      data-testid={testId}
+      aria-label={ariaLabel}
+      className={cx(styles.heading, styles[`h${level}`])}
+      data-tone={tone}
+      data-truncate={truncate || undefined}
+    >
+      {children}
+    </Tag>
+  )
 }

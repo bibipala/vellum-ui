@@ -353,6 +353,21 @@
   letter-spacing: var(--vl-letter-spacing-heading);
 }
 
+.heading[data-tone="secondary"] {
+  color: var(--vl-color-text-secondary);
+}
+
+.heading[data-tone="tertiary"] {
+  color: var(--vl-color-text-tertiary);
+}
+
+.heading[data-truncate] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .h1 {
   font-size: var(--vl-font-size-2xl);
 }

@@ -36,6 +36,11 @@ export function Basic() {
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `level` | `1 \| 2 \| 3 \| 4` | 标题级别，同时决定元素（`h1` … `h4`）与字号：1 页面标题（通常由 Page 生成，2xl）、2 区块标题（xl）、 3 小节标题（lg）、4 最低一级的标题，与正文同字号（md）。Section 的级别与字号与此相同。 | `2` | 否 |
+| `tone` | `'primary' \| 'secondary' \| 'tertiary'` | 标题文字的色调：`primary` 主要（默认）、`secondary` 次要或 `tertiary` 弱提示。 | `'primary'` | 否 |
+| `truncate` | `boolean` | 超出时单行省略。 | `false` | 否 |
+| `id` | `string` | 渲染出的标题元素的 `id`。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`。 | — | 否 |
+| `aria-label` | `string` | 读屏名称，输出为 `aria-label`。 | — | 否 |
 | `children` | `ReactNode` | 标题文字。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。

@@ -2,14 +2,19 @@
  * 柱状图（分组、堆叠、横向）：ECharts 的自定义系列逐个画柱，只引入它自己需要的图表类型与组件。
  * 外观规格见 bar.ts；容器、图例、表格视图与状态见 ChartContainer。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useT } from '../../i18n/index.ts'
 import type { ValueFormat } from '../format.ts'
-import { type BarModel, barOption, barSegments, barTooltip, visibleBars } from './bar.ts'
-import { type ChartCommonProps, ChartContainer, commonProps } from './ChartContainer.tsx'
-import { type ChartXValue, cartesianData, cartesianTable } from './cartesian.ts'
-import { type ChartLoader, type ChartNav, ChartPlot, type PlotEnv } from './engine.tsx'
-import { type ChartSeries, legendItems, seriesModels, warnTooManySeries } from './series.ts'
+import type { BarModel } from './bar.ts'
+import { barOption, barSegments, barTooltip, visibleBars } from './bar.ts'
+import type { ChartCommonProps, ChartSelectInfo } from './ChartContainer.tsx'
+import { ChartContainer, commonProps, useHiddenKeys } from './ChartContainer.tsx'
+import type { ChartXValue } from './cartesian.ts'
+import { cartesianData, cartesianTable, rawXValue } from './cartesian.ts'
+import type { ChartLoader, ChartNav, PlotEnv } from './engine.tsx'
+import { ChartPlot } from './engine.tsx'
+import type { ChartSeries } from './series.ts'
+import { legendItems, seriesModels, warnTooManySeries } from './series.ts'
 import { tooltipText } from './tooltip.ts'
 
 /** 第一次渲染时才加载 ECharts（见 engine.tsx）。 */
@@ -116,7 +121,11 @@ export function BarChart<T extends object>(props: BarChartProps<T>) {
   const series = props.series as readonly ChartSeries[]
   const emphasis = props.emphasis as string | undefined
   const rowsData = props.data as readonly object[]
-  const [hidden, setHidden] = useState<readonly string[]>([])
+  const [hidden, setHidden] = useHiddenKeys(
+    props.hiddenKeys,
+    props.defaultHiddenKeys,
+    props.onHiddenKeysChange,
+  )
   const models = useMemo(() => seriesModels(series, emphasis), [series, emphasis])
   const data = useMemo(
     () => cartesianData(rowsData, props.x, series, props.xFormat),
@@ -139,6 +148,25 @@ export function BarChart<T extends object>(props: BarChartProps<T>) {
     [data, models, hidden, orientation, stacked, showValues, format, locale, missing],
   )
   const build = useCallback((env: PlotEnv) => barOption(model, env), [model])
+  const resolveSelect = useCallback(
+    (seriesIndex: number, dataIndex: number): ChartSelectInfo | null => {
+      const visible = visibleBars(model)
+      const s = visible[seriesIndex]
+      if (!s || dataIndex < 0 || dataIndex >= data.categories.length) return null
+      const val = data.values[s.index]?.[dataIndex]
+      const num = typeof val === 'number' && Number.isFinite(val) ? val : undefined
+      const label = data.categories[dataIndex]
+      return {
+        seriesKey: s.key,
+        index: dataIndex,
+        label,
+        value: num,
+        x: rawXValue(rowsData[dataIndex], props.x, label ?? ''),
+        y: num,
+      }
+    },
+    [model, data, rowsData, props.x],
+  )
   const nav = useMemo<ChartNav>(() => {
     const segments = barSegments(model)
     const vertical = orientation === 'vertical'
@@ -186,6 +214,9 @@ export function BarChart<T extends object>(props: BarChartProps<T>) {
         load={LOAD}
         build={build}
         nav={nav}
+        renderer={props.renderer}
+        onSelect={props.onSelect}
+        resolveSelect={resolveSelect}
         label={props.title ?? kind}
         kind={kind}
         hint={t('chart.keys')}

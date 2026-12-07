@@ -217,3 +217,58 @@ it('共享加载失败后，只重试一个图表，两个图表都恢复', asyn
   await rendered(plot('Second'))
   expect(page.getByRole('button', { name: 'Retry' }).query()).toBeNull()
 })
+
+function ToggleVisible() {
+  const [hidden, setHidden] = useState(false)
+  const [width, setWidth] = useState(500)
+  return (
+    <>
+      <button type="button" onClick={() => setHidden((v) => !v)}>
+        Toggle
+      </button>
+      <button type="button" onClick={() => setWidth(720)}>
+        Resize
+      </button>
+      <div style={{ display: hidden ? 'none' : 'block', width }}>
+        <LineChart title="Preserved" data={rows} x="month" series={series} />
+      </div>
+    </>
+  )
+}
+
+describe('容器暂时 0×0 与 Canvas 渲染器', () => {
+  it('容器暂时隐藏为 0×0 时保留 ECharts 实例，恢复可见后只 resize 不重建', async () => {
+    await render(<ToggleVisible />)
+    const el = plot('Preserved')
+    await rendered(el)
+    const svgBefore = el.querySelector('svg')
+    expect(svgBefore).not.toBeNull()
+    const widthBefore = Number(svgBefore?.getAttribute('width'))
+
+    // 隐藏容器（尺寸变为 0×0）：ECharts 实例与 SVG 节点均保留
+    await userEvent.click(page.getByRole('button', { name: 'Toggle' }))
+    await settle(100)
+    expect(el.querySelector('svg')).toBe(svgBefore)
+
+    // 改变宽度并重新显示：仍为同一个 SVG 实例，且已 resize 到新宽度
+    await userEvent.click(page.getByRole('button', { name: 'Resize' }))
+    await userEvent.click(page.getByRole('button', { name: 'Toggle' }))
+    await expect
+      .poll(() => Number(el.querySelector('svg')?.getAttribute('width')), { timeout: 5000 })
+      .toBeGreaterThan(widthBefore + 150)
+    await expect.poll(() => el.dataset.rendered, { timeout: 5000 }).toBe('true')
+    expect(el.querySelector('svg')).toBe(svgBefore)
+  })
+
+  it('renderer="canvas" 在引擎中直接初始化 Canvas 渲染器', async () => {
+    await render(
+      <div style={{ width: 600 }}>
+        <LineChart title="Canvas line" data={rows} x="month" series={series} renderer="canvas" />
+      </div>,
+    )
+    const el = plot('Canvas line')
+    await expect.poll(() => el.dataset.rendered, { timeout: 5000 }).toBe('true')
+    expect(el.querySelector('canvas')).not.toBeNull()
+    expect(el.querySelector('svg')).toBeNull()
+  })
+})

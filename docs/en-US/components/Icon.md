@@ -4,7 +4,7 @@
 
 # Icon
 
-A line icon (Lucide) with a consistent stroke width, given by name (`name="plus"`) or as an icon component
+A line icon (Lucide) with a consistent stroke width, given by name (`icon="plus"`) or as an icon component
 (`icon={Plus}`).
 
 Names cover the registered icons (`iconNames`). A component can be any Lucide icon, or an SVG of your own that
@@ -20,7 +20,7 @@ import { Icon } from 'vellum-ui'
 
 ## Basic usage
 
-Referenced by name; the color follows the text color.
+Referenced by name with `icon`; the color follows the text color or a semantic `tone`.
 
 ```tsx
 import { Icon, Inline } from 'vellum-ui'
@@ -28,10 +28,11 @@ import { Icon, Inline } from 'vellum-ui'
 export function Basic() {
   return (
     <Inline gap={3}>
-      <Icon name="folder" />
-      <Icon name="messages" />
-      <Icon name="users" size={20} />
-      <Icon name="alert" label="Warning" />
+      <Icon icon="folder" />
+      <Icon icon="messages" />
+      <Icon icon="users" size={20} />
+      <Icon icon="info" tone="info" label="Info" />
+      <Icon icon="alert" tone="warning" label="Warning" />
     </Inline>
   )
 }
@@ -41,12 +42,12 @@ export function Basic() {
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `name` | `IconName` | Icon name, see `iconNames` (only registered icons can be used). Give `name` or `icon`; with neither, Icon renders an empty space of the same size. | — | No |
-| `icon` | `IconComponent` | Icon component instead of a name, such as Lucide's `Plus`; it takes precedence over `name`. Any Lucide icon works, not only the registered ones. | — | No |
+| `icon` | `IconName \| IconComponent` | Icon to render: a registered name (`iconNames`) or an icon component such as Lucide's `Plus`. When omitted, Icon renders an empty space of the same size. | — | No |
 | `size` | `number` | Size in pixels, 16 by default. | `16` | No |
 | `strokeWidth` | `number` | Stroke width, 1.75 by default (thin but crisp). | `1.75` | No |
-| `tone` | `'inherit' \| 'secondary' \| 'tertiary' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | Color: `inherit` follows the text color (default); the others are semantic colors. State colors such as hover and selected are controlled by the surrounding element. | `'inherit'` | No |
+| `tone` | `'inherit' \| 'secondary' \| 'tertiary' \| 'accent' \| 'danger' \| 'success' \| 'warning' \| 'info'` | Color: `inherit` follows the text color (default); the others are semantic colors. State colors such as hover and selected are controlled by the surrounding element. | `'inherit'` | No |
 | `label` | `string` | Text label for meaningful icons; omit it for purely decorative icons (hidden from screen readers). | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid` on the `<svg>`. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 
@@ -60,7 +61,7 @@ Name of a registered icon. Only the icons listed here can be used; they are Luci
 (`trash` is Lucide's `Trash2`, `more` is `Ellipsis`). All names at runtime: `iconNames`. Props that take an
 icon also accept an icon component instead of a name (see IconComponent).
 
-Values: `"search"`, `"link"`, `"at"`, `"sort"`, `"filter"`, `"user"`, `"sparkles"`, `"file-text"`, `"activity"`, `"aperture"`, `"archive"`, `"arrow-left"`, `"arrow-down"`, `"arrow-right"`, `"arrow-up"`, `"ban"`, `"banknote"`, `"bell"`, `"bell-off"`, `"book"`, `"bot"`, `"braces"`, `"brain"`, `"briefcase"`, `"building"`, `"calendar"`, `"chart"`, `"check"`, `"chevron-down"`, `"chevron-left"`, `"chevron-right"`, `"alert"`, `"check-circle"`, `"circle-dashed"`, `"x-circle"`, `"approval"`, `"clock"`, `"code"`, `"columns"`, `"command"`, `"contact"`, `"copy"`, `"enter"`, `"crown"`, `"database"`, `"download"`, `"more"`, `"external-link"`, `"file"`, `"file-archive"`, `"file-audio"`, `"file-code"`, `"file-image"`, `"file-video"`, `"eye"`, `"eye-off"`, `"folder"`, `"grip"`, `"folder-open"`, `"project"`, `"handshake"`, `"hard-drive"`, `"hash"`, `"home"`, `"hourglass"`, `"image"`, `"images"`, `"inbox"`, `"info"`, `"kanban"`, `"key"`, `"finance"`, `"layers"`, `"maximize"`, `"dashboard"`, `"grid"`, `"list"`, `"loader"`, `"lock"`, `"logout"`, `"message"`, `"messages"`, `"monitor"`, `"move"`, `"moon"`, `"org"`, `"package"`, `"rows"`, `"palette"`, `"sidebar"`, `"attach"`, `"edit"`, `"pin"`, `"pin-start"`, `"pin-end"`, `"plus"`, `"power"`, `"receipt"`, `"refresh"`, `"reply"`, `"rotate-ccw"`, `"scan-search"`, `"send"`, `"settings"`, `"share"`, `"shield"`, `"smile"`, `"compose"`, `"star"`, `"stop"`, `"sun"`, `"thumbs-down"`, `"thumbs-up"`, `"trash"`, `"truck"`, `"undo"`, `"upload"`, `"user-minus"`, `"user-plus"`, `"users"`, `"wallet"`, `"webhook"`, `"close"`, `"zap"`, `"zoom-in"`, `"zoom-out"`
+Values: `"activity"`, `"aperture"`, `"archive"`, `"arrow-left"`, `"arrow-down"`, `"arrow-right"`, `"arrow-up"`, `"sort"`, `"at"`, `"ban"`, `"banknote"`, `"bell"`, `"bell-off"`, `"book"`, `"bot"`, `"braces"`, `"brain"`, `"briefcase"`, `"building"`, `"calendar"`, `"chart"`, `"check"`, `"chevron-down"`, `"chevron-left"`, `"chevron-right"`, `"alert"`, `"check-circle"`, `"circle-dashed"`, `"x-circle"`, `"approval"`, `"clock"`, `"code"`, `"columns"`, `"command"`, `"contact"`, `"copy"`, `"enter"`, `"crown"`, `"database"`, `"download"`, `"more"`, `"external-link"`, `"file"`, `"file-archive"`, `"file-audio"`, `"file-code"`, `"file-image"`, `"file-video"`, `"eye"`, `"eye-off"`, `"file-text"`, `"filter"`, `"folder"`, `"grip"`, `"folder-open"`, `"project"`, `"handshake"`, `"hard-drive"`, `"hash"`, `"home"`, `"hourglass"`, `"image"`, `"images"`, `"inbox"`, `"info"`, `"kanban"`, `"key"`, `"finance"`, `"layers"`, `"maximize"`, `"dashboard"`, `"grid"`, `"link"`, `"list"`, `"loader"`, `"lock"`, `"logout"`, `"message"`, `"messages"`, `"monitor"`, `"move"`, `"moon"`, `"org"`, `"package"`, `"rows"`, `"palette"`, `"sidebar"`, `"attach"`, `"edit"`, `"pin"`, `"pin-start"`, `"pin-end"`, `"plus"`, `"power"`, `"receipt"`, `"refresh"`, `"reply"`, `"rotate-ccw"`, `"scan-search"`, `"search"`, `"send"`, `"settings"`, `"share"`, `"shield"`, `"smile"`, `"sparkles"`, `"compose"`, `"star"`, `"stop"`, `"sun"`, `"thumbs-down"`, `"thumbs-up"`, `"trash"`, `"truck"`, `"undo"`, `"upload"`, `"user"`, `"user-minus"`, `"user-plus"`, `"users"`, `"wallet"`, `"webhook"`, `"close"`, `"zap"`, `"zoom-in"`, `"zoom-out"`
 
 ### IconComponent
 
@@ -87,3 +88,4 @@ component of another icon set, or an SVG of your own, works too if it accepts th
 | `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
 | `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
 | `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |

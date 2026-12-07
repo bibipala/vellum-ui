@@ -6,11 +6,9 @@
 
 import type { AriaRole } from 'react';
 import type { ComponentType } from 'react';
-import { ForwardRefExoticComponent } from 'react';
 import { JSX } from 'react';
 import { ReactNode } from 'react';
-import { Ref } from 'react';
-import { RefAttributes } from 'react';
+import type { Ref } from 'react';
 
 // @public
 interface BaseProps {
@@ -36,6 +34,7 @@ type IconComponent = ComponentType<IconComponentProps>;
 interface IconComponentProps {
     readonly 'aria-hidden'?: boolean;
     readonly 'aria-label'?: string;
+    readonly 'data-testid'?: string;
     readonly color?: string;
     readonly role?: string;
     readonly size?: number;
@@ -82,9 +81,7 @@ export type MessageAuthor = 'user' | 'assistant';
 export type MessageFeedback = 'like' | 'dislike' | null;
 
 // @public
-export const MessageList: <T>(props: MessageListProps<T> & {
-    ref?: Ref<MessageListHandle>;
-}) => ReturnType<typeof MessageListInner>;
+export function MessageList<T>(props: MessageListProps<T>): JSX.Element;
 
 // @public
 interface MessageListCommonProps<T> extends Pick<BaseProps, 'testId'> {
@@ -96,6 +93,7 @@ interface MessageListCommonProps<T> extends Pick<BaseProps, 'testId'> {
     readonly loadingStart?: boolean;
     readonly onReachStart?: () => void;
     readonly overscan?: number;
+    readonly ref?: Ref<MessageListHandle>;
     readonly renderItem: (item: T, index: number) => ReactNode;
 }
 
@@ -107,9 +105,6 @@ export interface MessageListHandle {
     }): void;
     scrollToIndex(index: number, align?: 'start' | 'center' | 'end'): void;
 }
-
-// @public (undocumented)
-function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHandle>): JSX.Element;
 
 // @public
 export type MessageListProps<T> = MessageListStaticProps<T> | MessageListStreamingProps<T>;
@@ -132,6 +127,7 @@ export interface MessageProps extends Pick<BaseProps, 'testId'> {
     readonly author: MessageAuthor;
     readonly avatar?: ReactNode;
     readonly children?: ReactNode;
+    readonly empty?: boolean;
     readonly error?: ReactNode;
     readonly meta?: ReactNode;
     readonly name?: string;
@@ -147,7 +143,7 @@ export type MessageStatus = 'done' | 'streaming' | 'error' | 'stopped';
 const NAMES: readonly ['activity', 'aperture', 'archive', 'arrow-left', 'arrow-down', 'arrow-right', 'arrow-up', 'sort', 'at', 'ban', 'banknote', 'bell', 'bell-off', 'book', 'bot', 'braces', 'brain', 'briefcase', 'building', 'calendar', 'chart', 'check', 'chevron-down', 'chevron-left', 'chevron-right', 'alert', 'check-circle', 'circle-dashed', 'x-circle', 'approval', 'clock', 'code', 'columns', 'command', 'contact', 'copy', 'enter', 'crown', 'database', 'download', 'more', 'external-link', 'file', 'file-archive', 'file-audio', 'file-code', 'file-image', 'file-video', 'eye', 'eye-off', 'file-text', 'filter', 'folder', 'grip', 'folder-open', 'project', 'handshake', 'hard-drive', 'hash', 'home', 'hourglass', 'image', 'images', 'inbox', 'info', 'kanban', 'key', 'finance', 'layers', 'maximize', 'dashboard', 'grid', 'link', 'list', 'loader', 'lock', 'logout', 'message', 'messages', 'monitor', 'move', 'moon', 'org', 'package', 'rows', 'palette', 'sidebar', 'attach', 'edit', 'pin', 'pin-start', 'pin-end', 'plus', 'power', 'receipt', 'refresh', 'reply', 'rotate-ccw', 'scan-search', 'search', 'send', 'settings', 'share', 'shield', 'smile', 'sparkles', 'compose', 'star', 'stop', 'sun', 'thumbs-down', 'thumbs-up', 'trash', 'truck', 'undo', 'upload', 'user', 'user-minus', 'user-plus', 'users', 'wallet', 'webhook', 'close', 'zap', 'zoom-in', 'zoom-out'];
 
 // @public
-export const PromptInput: ForwardRefExoticComponent<PromptInputProps & RefAttributes<PromptInputHandle>>;
+export function PromptInput(props: PromptInputProps): JSX.Element;
 
 // @public
 export interface PromptInputHandle {
@@ -176,6 +172,7 @@ export interface PromptInputProps extends Pick<BaseProps, 'testId'> {
     readonly onStop?: () => void;
     readonly onSubmit?: (message: PromptInputSubmit) => void;
     readonly placeholder?: string;
+    readonly ref?: Ref<PromptInputHandle>;
     readonly value?: string;
 }
 
@@ -226,7 +223,11 @@ export function Reasoning(props: ReasoningProps): JSX.Element;
 // @public
 export interface ReasoningProps extends Pick<BaseProps, 'testId'> {
     readonly children?: ReactNode;
+    readonly defaultExpanded?: boolean;
     readonly duration?: number;
+    readonly expanded?: boolean;
+    readonly onExpandedChange?: (expanded: boolean) => void;
+    readonly startedAt?: number;
     readonly thinking?: boolean;
 }
 
@@ -241,7 +242,7 @@ export interface ServerSentEvent {
 // @public
 export interface SourceItem {
     readonly description?: string;
-    readonly icon?: ReactNode;
+    readonly icon?: IconName | IconComponent | ReactNode;
     readonly key?: string;
     readonly title: string;
     readonly url?: string;
@@ -253,7 +254,9 @@ export function Sources(props: SourcesProps): JSX.Element | null;
 // @public
 export interface SourcesProps extends Pick<BaseProps, 'testId'> {
     readonly defaultExpanded?: boolean;
+    readonly expanded?: boolean;
     readonly items: readonly SourceItem[];
+    readonly onExpandedChange?: (expanded: boolean) => void;
 }
 
 // @public
@@ -267,7 +270,8 @@ export interface StreamingTextProps extends Pick<BaseProps, 'testId' | 'id'> {
 
 // @public
 export class StreamResponseError extends Error {
-    constructor(status: number, message: string);
+    constructor(status: number, message: string, response?: Response);
+    readonly response?: Response;
     readonly status: number;
 }
 
@@ -303,7 +307,10 @@ export function ToolCalls(props: ToolCallsProps): JSX.Element;
 
 // @public
 export interface ToolCallsProps extends Pick<BaseProps, 'testId'> {
+    readonly defaultExpandedKeys?: readonly string[];
+    readonly expandedKeys?: readonly string[];
     readonly items: readonly ToolCallItem[];
+    readonly onExpandedKeysChange?: (keys: readonly string[]) => void;
 }
 
 // @public

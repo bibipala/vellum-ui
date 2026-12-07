@@ -16,20 +16,6 @@ large text and graphical objects.
 contrastRatio(a: Oklch, b: Oklch): number
 ```
 
-## deriveStates
-
-Derives the hover, active, disabled and subtle colors from a base color. The theme compiler uses only the subtle
-color, for `--vl-color-accent-subtle` and the subtle backgrounds of the status colors: the components show hover
-and press with the shared state layer, not with separate colors. `mode` is the color mode the color is used in:
-in light mode hover is lighter (+0.06) and active darker (-0.08); in dark mode the other way round, because on a
-dark background lighter means closer to the user. Disabled keeps 30% of the chroma at 45% opacity; subtle has a
-fixed lightness (0.95 in light mode, 0.3 in dark mode) and 25% of the chroma. Returns the five colors as
-StateColors.
-
-```ts
-deriveStates(base: Oklch, mode: 'light' | 'dark'): StateColors
-```
-
 ## formatOklch
 
 Formats a color as a CSS `oklch()` string, such as `oklch(57% 0.215 263)` or `oklch(25% 0.03 263 / 0.1)` with
@@ -103,15 +89,3 @@ derived by changing the lightness look alike in light and dark mode. Create one 
 | `c` | `number` | Chroma, 0 (gray) to about 0.4 (the most saturated colors). | — | Yes |
 | `h` | `number` | Hue angle in degrees, 0–360 (about 25 red, 150 green, 263 the blue of the default accent color). | — | Yes |
 | `alpha` | `number` | Opacity, 0–1; opaque when omitted. | — | No |
-
-### StateColors
-
-The interaction states derived from a base color by deriveStates.
-
-| Field | Type | Description | Default | Required |
-| --- | --- | --- | --- | --- |
-| `base` | `Oklch` | The base color itself. | — | Yes |
-| `hover` | `Oklch` | Hover color. | — | Yes |
-| `active` | `Oklch` | Pressed (active) color. | — | Yes |
-| `disabled` | `Oklch` | Disabled color: less chroma, 45% opacity. | — | Yes |
-| `subtle` | `Oklch` | Subtle background: low chroma and close to the background, such as for selected rows and tags. | — | Yes |

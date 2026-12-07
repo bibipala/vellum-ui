@@ -97,6 +97,8 @@ export function Empty() {
 | `onTileDragStart` | `(index: number, item: ImageGridItem, event: DragEvent) => void` | 设置后格子可拖动，在 dragstart 中回调（在这里写入拖拽数据或发起自定义拖拽）。 | — | 否 |
 | `captionPlacement` | `'below' \| 'overlay'` | 说明文字的位置：`below`（默认）在格子下方；`overlay` 悬停时以渐变浮层叠在图片底部，网格更干净、图片更突出（浮层使用中性的看图背景令牌）。 | `'below'` | 否 |
 | `selectedIds` | `ReadonlySet<string>` | 选中的格子 ID（显示强调色选中环）。 | — | 否 |
+| `aria-label` | `string` | 网格区域的读屏名称；省略时为「图片网格」。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为滚动元素的 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 

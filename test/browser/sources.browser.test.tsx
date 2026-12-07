@@ -6,8 +6,10 @@
  *   有安全地址时编号是链接，否则是按钮；
  * - Markdown 的 `sources`：`[1]` 渲染为 Citation，没有来源的编号保持文字；流式到达时同样渲染。
  */
-import { describe, expect, it } from 'vitest'
-import { Citation, Markdown, type SourceItem, Sources } from '../../src/ai.ts'
+import { FileText } from 'lucide-react'
+import { describe, expect, it, vi } from 'vitest'
+import type { SourceItem } from '../../src/ai.ts'
+import { Citation, Markdown, Sources } from '../../src/ai.ts'
 import {
   css,
   expectFocusRing,
@@ -94,6 +96,32 @@ describe('Sources', () => {
     await render(<Sources items={SOURCES} />, { locale: 'zh-CN' })
     expect(page.getByRole('button', { name: '3 个来源' }).element()).toBeTruthy()
   })
+
+  it('受控 expanded / onExpandedChange；icon 支持图标名、图标组件与 ReactNode', async () => {
+    const onExpanded = vi.fn()
+    const iconSources: readonly SourceItem[] = [
+      { title: 'Guide', url: 'https://example.com/guide', icon: 'book' },
+      { title: 'Spec', url: '/docs/spec', icon: FileText },
+      { title: 'Custom', icon: <span data-custom-icon="">*</span> },
+    ]
+    const view = await render(
+      <Sources testId="s" items={iconSources} expanded={false} onExpandedChange={onExpanded} />,
+    )
+    const b = page.getByRole('button', { name: '3 sources' }).element() as HTMLButtonElement
+    expect(b.getAttribute('aria-expanded')).toBe('false')
+    await userEvent.click(b)
+    expect(onExpanded).toHaveBeenCalledWith(true)
+    expect(b.getAttribute('aria-expanded')).toBe('false')
+
+    await view.rerender(
+      <Sources testId="s" items={iconSources} expanded onExpandedChange={onExpanded} />,
+    )
+    expect(b.getAttribute('aria-expanded')).toBe('true')
+    const root = page.getByTestId('s').element()
+    expect(root.querySelector('.lucide-book-open')).not.toBeNull()
+    expect(root.querySelector('.lucide-file-text')).not.toBeNull()
+    expect(root.querySelector('[data-custom-icon]')?.textContent).toBe('*')
+  })
 })
 
 describe('Citation', () => {
@@ -154,6 +182,19 @@ describe('Citation', () => {
     expect(card()?.textContent).toContain('Should not be a link.')
     // 没有域名（不是 http、https）
     expect(card()?.textContent).not.toContain('javascript')
+  })
+
+  it('Citation 卡片支持图标名与图标组件', async () => {
+    await render(
+      <Citation
+        index={1}
+        source={{ title: 'Spec', url: 'https://example.com/spec', icon: FileText }}
+      />,
+    )
+    const marker = page.getByRole('link', { name: 'Source 1: Spec' }).element()
+    await userEvent.hover(marker)
+    await expect.poll(cardOpen).toBe(true)
+    expect(card()?.querySelector('.lucide-file-text')).not.toBeNull()
   })
 })
 

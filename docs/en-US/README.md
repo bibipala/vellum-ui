@@ -59,7 +59,7 @@ Whole products from different fields, each with a look of its own: the component
 | --- | --- | --- |
 | [Box](components/Box.md) | A general-purpose container whose padding, surface, radius and border all come from tokens. | Local background blocks, scrollable areas, padding around a group of content |
 | [Center](components/Center.md) | Centers its content horizontally and vertically in the available space. | Empty states, loading indicators and placeholder notes for a whole page or area; a sign-in form or a welcome page in a centered column |
-| [Divider](components/Divider.md) | A divider that separates content at the same level, optionally with text (such as date separators in a message list). | Date separators in message lists, groups in menus and lists |
+| [Divider](components/Divider.md) | A divider that separates content at the same level, horizontally (optionally with text, such as date separators in a message list) or vertically between inline items. | Date separators in message lists, groups in menus and lists, inline toolbar separators |
 | [Grid](components/Grid.md) | Arranges children in a grid, with a fixed number of columns or filled automatically by a minimum column width. | Card grids, grids of entry points on a home page, two- or three-column forms |
 | [Inline](components/Inline.md) | Lays out children horizontally, vertically centered by default. | Buttons, tags, icons and text side by side; with a Spacer, pushing the rest to the right |
 | [Spacer](components/Spacer.md) | Flexible space that fills the remaining space in an Inline or Stack and pushes the following elements to the other end. | Pushing the action buttons of a toolbar to the right |
@@ -71,7 +71,7 @@ Whole products from different fields, each with a look of its own: the component
 | Component | Description | Common uses |
 | --- | --- | --- |
 | [AutoComplete](components/AutoComplete.md) | AutoComplete is a text input that suggests values while typing; unlike Select, any text can be entered. | Email addresses and domains, tags, search with suggestions |
-| [Avatar](components/Avatar.md) | A letter avatar showing the first character of a name. | Avatars of conversations, teams and projects; `leading` of list items; account menus; online status |
+| [Avatar](components/Avatar.md) | A letter or image avatar showing an image (`src`), an icon (`icon`) or the first character of a name. | Avatars of conversations, teams and projects; `leading` of list items; account menus; online status |
 | [Breadcrumb](components/Breadcrumb.md) | Breadcrumb shows where the current page is in the hierarchy and links to its parent pages. | Folder paths, the parent pages of a detail page, settings subpages |
 | [Button](components/Button.md) | Buttons trigger an action. | Primary action of a page header, form submission, confirming a dialog |
 | [Cascader](components/Cascader.md) | Cascader picks a value from options nested in several levels, such as region → city → district or category → subcategory; each level opens in its own column. | Regions and addresses, nested categories, choosing a folder by path |
@@ -84,7 +84,7 @@ Whole products from different fields, each with a look of its own: the component
 | [Dropdown](components/Dropdown.md) | Dropdown menu: a list of actions (`menu.items`) that opens when the trigger is clicked or hovered. | "More" actions in a row, account menus, theme switching, several options for creating something |
 | [Form](components/Form.md) | Collects, validates and submits data. | Create and edit dialogs, settings pages, sign-in |
 | [Heading](components/Heading.md) | A heading whose font, weight and letter spacing come from tokens. | Titles in dialogs, drawers and custom areas |
-| [Icon](components/Icon.md) | A line icon (Lucide) with a consistent stroke width, given by name (`name="plus"`) or as an icon component (`icon={Plus}`). | Icons in buttons, list items, menus and empty states; menu items take the same names or components |
+| [Icon](components/Icon.md) | A line icon (Lucide) with a consistent stroke width, given by name (`icon="plus"`) or as an icon component (`icon={Plus}`). | Icons in buttons, list items, menus and empty states; menu items take the same names or components |
 | [IconButton](components/IconButton.md) | A square icon button with a transparent background, a tooltip and an accessible name. | Secondary actions in toolbars and list items (refresh, more, download, close); accent style for Send |
 | [Input](components/Input.md) | Single-line text input. | Form fields, search fields in toolbars, entering a name in a dialog |
 | [InputNumber](components/InputNumber.md) | Numeric input with step buttons and tabular numbers. | Numeric settings such as days, time limits, quantities and sort order |
@@ -158,7 +158,7 @@ Whole products from different fields, each with a look of its own: the component
 | --- | --- | --- |
 | [Alert](components/Alert.md) | An alert for persistent information on a page or in an area that needs the user's attention (warnings, limits, next steps); `tone` sets the meaning. | Reminders that a feature is not configured, secrets shown only once, notes in a danger zone |
 | [App](components/App.md) | Root component of the application: provides the context for messages (useMessage) and danger confirmations (useConfirmDanger), so that they use the current theme. | Root component of the application; wrap standalone pages or tests that need messages or confirmations |
-| [Drawer](components/Drawer.md) | Drawer that slides in from the right, for viewing details or editing longer content without leaving the current page. | Details and editing that keep the context of a list, such as member details, permission settings or conversation settings |
+| [Drawer](components/Drawer.md) | Drawer that slides in from the right (or `left` with `placement="left"`), for viewing details or editing longer content without leaving the current page. | Details and editing that keep the context of a list, such as member details, permission settings or conversation settings |
 | [EmptyState](components/EmptyState.md) | Empty state: an icon or illustration, an explanation and a call to action. | Empty lists, searches without results, nothing selected in a split view, features not configured yet |
 | [ErrorState](components/ErrorState.md) | Error state: shown instead of the content when loading fails, with the reason and a way to retry. | Failed requests for a list or details, lost connection to a service, missing permissions |
 | [Loading](components/Loading.md) | Loading indicator: a centered spinner. | Short loading inside drawers, dialogs and panels |
@@ -201,8 +201,8 @@ Whole products from different fields, each with a look of its own: the component
 
 Exports other than components: theme, colors, localization, shortcuts, streaming and utilities.
 
-- [Theme](api/theme.md): `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `builtinThemes`, `DEFAULT_THEME_ID`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
-- [Colors](api/colors.md): `contrastRatio`, `deriveStates`, `formatOklch`, `oklch`, `relativeLuminance`, `toHex`, `CHART_CATEGORICAL_COUNT`, `CHART_RAMP_STEPS`
+- [Theme](api/theme.md): `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
+- [Colors](api/colors.md): `contrastRatio`, `formatOklch`, `oklch`, `relativeLuminance`, `toHex`, `CHART_CATEGORICAL_COUNT`, `CHART_RAMP_STEPS`
 - [Localization](api/i18n.md): `builtinMessages`, `enUS`, `formatMessage`, `useT`, `zhCN`, `LocaleProvider`
 - [Keyboard shortcuts](api/hotkeys.md): `HotkeysProvider`, `useRegisteredHotkeys`
 - [Streaming](api/streaming.md): `readSSE`, `readTextStream`, `StreamResponseError`
@@ -221,11 +221,3 @@ Concepts of antd that duplicate the components of this library are merged under 
 Compose application-specific interfaces from these general-purpose components.
 
 Machine-readable documentation data in both languages (generated from the same source): [`components.json`](../components.json), imported as `vellum-ui/docs/components.json`.
-
-## Deprecated
-
-Still importable, but use the replacement in new code.
-
-| Component | Replacement |
-| --- | --- |
-| `InlineEditValue` | Each mode of InlineEditProps declares its own value type; for the options of `type="select"`, use SelectValue. |

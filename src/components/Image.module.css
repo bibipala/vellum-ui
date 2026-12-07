@@ -13,8 +13,24 @@
   border-radius: 0;
 }
 
+.root[data-radius="sm"] {
+  border-radius: var(--vl-radius-sm);
+}
+
 .root[data-radius="lg"] {
   border-radius: var(--vl-radius-lg);
+}
+
+.root[data-radius="xl"] {
+  border-radius: var(--vl-radius-xl);
+}
+
+.root[data-radius="2xl"] {
+  border-radius: var(--vl-radius-2xl);
+}
+
+.root[data-radius="full"] {
+  border-radius: var(--vl-radius-full);
 }
 
 /* 图片框：可以预览时是按钮（预览从它飞出、飞回，圆角随之） */

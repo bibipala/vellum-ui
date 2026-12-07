@@ -205,7 +205,7 @@ The spacing steps `0`–`8` that the `gap`, `padding` and similar props of the c
 
 ## Corner radius
 
-Corner radius steps. `radius-xs` is for small squares such as checkboxes; it is not part of the theme scale (change it with `tokens`).
+Corner radius steps. `radius-xs` is for small squares such as checkboxes.
 
 | Token | Value |
 | --- | --- |

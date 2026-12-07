@@ -2,16 +2,8 @@
  * 媒体网格：虚拟滚动，DOM 节点数与条目数量无关，一万张图片也能稳定滚动。
  */
 import { useVirtualizer } from '@tanstack/react-virtual'
-import {
-  type DragEvent,
-  memo,
-  type ReactNode,
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import type { DragEvent, ReactNode } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../i18n/index.ts'
 import { EmptyState } from './feedback.tsx'
 import styles from './ImageGrid.module.css'
@@ -104,6 +96,16 @@ export interface ImageGridProps {
    * @zh 选中的格子 ID（显示强调色选中环）。
    */
   readonly selectedIds?: ReadonlySet<string>
+  /**
+   * Accessible name of the grid region; "Image grid" when omitted.
+   * @zh 网格区域的读屏名称；省略时为「图片网格」。
+   */
+  readonly 'aria-label'?: string
+  /**
+   * Test id, rendered as `data-testid` on the scrolling element.
+   * @zh 测试定位，输出为滚动元素的 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 interface Layout {
@@ -282,6 +284,8 @@ export function ImageGrid({
   onTileDragStart,
   captionPlacement = 'below',
   selectedIds,
+  'aria-label': ariaLabel,
+  testId,
 }: ImageGridProps) {
   const t = useT()
   const scrollRef = useRef<HTMLElement>(null)
@@ -373,7 +377,8 @@ export function ImageGrid({
     <section
       ref={scrollRef}
       className={styles.scroller}
-      aria-label={t('imageGrid.label')}
+      aria-label={ariaLabel ?? t('imageGrid.label')}
+      data-testid={testId}
       onBlur={retained.onBlur}
     >
       {items.length === 0 ? (

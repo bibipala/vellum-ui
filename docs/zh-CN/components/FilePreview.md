@@ -82,7 +82,7 @@ export function Basic() {
     src: file.src ?? '',
     alt: file.name,
     caption: file.name,
-    fallback: <Icon name={file.name.endsWith('.pdf') ? 'file' : 'file-text'} size={28} />,
+    fallback: <Icon icon={file.name.endsWith('.pdf') ? 'file' : 'file-text'} size={28} />,
   }))
   return (
     <DemoFrame>
@@ -167,7 +167,7 @@ export function Inline() {
             {files.map((file) => (
               <ListItem
                 key={file.id}
-                density="compact"
+                dense
                 title={file.name}
                 selected={selected?.id === file.id}
                 onClick={() => setSelected(file)}
@@ -264,7 +264,7 @@ export function Custom() {
     <>
       <Stack gap={1}>
         {files.map((file, i) => (
-          <ListItem key={file.id} density="compact" title={file.name} onClick={() => setIndex(i)} />
+          <ListItem key={file.id} dense title={file.name} onClick={() => setIndex(i)} />
         ))}
       </Stack>
       <FilePreview

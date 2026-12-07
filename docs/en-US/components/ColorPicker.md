@@ -82,18 +82,30 @@ export function Disabled() {
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `value` | `string` | Current color as a hex string (controlled), such as `#2d6bf3`, or `#2d6bf380` with transparency. | — | No |
+| `value` | `string` | Current color as a hex string (controlled), such as `#2d6bf3`, or `#2d6bf380` with transparency. Pass `""` for a cleared value. | — | No |
 | `defaultValue` | `string` | Initial color (uncontrolled); any CSS color string. | — | No |
-| `onChange` | `(value: string) => void` | Called with the new color as a lowercase hex string (with alpha when it is not opaque). | — | No |
+| `onChange` | `(value: string) => void` | Called with the new color as a lowercase hex string (with alpha when it is not opaque), or `""` when cleared with `allowClear`. | — | No |
+| `onChangeComplete` | `(value: string) => void` | Called once when picking finishes (dragging ends, a preset is clicked, text is entered, or cleared), with the same hex string as `onChange`. | — | No |
+| `allowClear` | `boolean` | Shows a clear button in the panel; clearing passes `""` to `onChange` and `onChangeComplete`. | `false` | No |
 | `presets` | `readonly ColorPreset[]` | Groups of preset colors shown below the panel. | — | No |
 | `showText` | `boolean` | Shows the value as text next to the swatch. | — | No |
 | `disabledAlpha` | `boolean` | Hides the alpha slider: the color is always opaque. | — | No |
 | `disabled` | `boolean` | Disables the picker. | — | No |
 | `size` | `'sm' \| 'md' \| 'lg'` | Size of the swatch. | `'md'` | No |
 | `open` | `boolean` | The panel is open (controlled). | — | No |
+| `defaultOpen` | `boolean` | The panel is open initially. | — | No |
 | `onOpenChange` | `(open: boolean) => void` | Called when the panel opens or closes. | — | No |
 | `aria-label` | `string` | Accessible name of the built-in trigger; the built-in text by default ("Color"). Not used when `children` provides a custom trigger. | — | No |
 | `children` | `ReactElement` | Custom trigger instead of the swatch, such as a Button. | — | No |
+| `ref` | `Ref<SelectRef>` | Handle of the picker. | — | No |
+| `id` | `string` | Id of the input element, so that a `<label for>` can point to it (Form.Item sets it). | — | No |
+| `aria-labelledby` | `string` | Id of the element that labels the input. | — | No |
+| `aria-describedby` | `string` | Id of the element that describes the input, such as a hint. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the two inputs of a range picker. | — | No |
+| `autoFocus` | `boolean` | Focuses the input when it mounts. | — | No |
+| `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input gets the focus. | — | No |
+| `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input loses the focus. | — | No |
+| `onKeyDown` | `(event: KeyboardEvent<HTMLElement>) => void` | Called on key presses in the input. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 
@@ -109,3 +121,13 @@ A group of preset colors offered by ColorPicker.
 | --- | --- | --- | --- | --- |
 | `label` | `ReactNode` | Title of the group. | — | Yes |
 | `colors` | `readonly string[]` | Colors in the group, as CSS color strings such as `#2D6BF3`. | — | Yes |
+
+### SelectRef
+
+Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,
+TimePicker): focus and blur.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | Focuses the input. | — | Yes |
+| `blur` | `() => void` | Removes the focus. | — | Yes |

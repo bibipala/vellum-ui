@@ -5,7 +5,7 @@
  * - 超过 maxSlices 时合并为「其他」（弱化色、随语言），表格视图仍列出全部原始项；
  * - 图例隐藏扇区后其他扇区颜色不变。
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DonutChart, PieChart } from '../../src/charts.ts'
 import { liftColor, toHexColor } from '../../src/components/charts/color.ts'
 import { centerOf, fills, plot, rendered, settled, tableView, visibleTooltip } from './charts.tsx'
@@ -100,5 +100,38 @@ describe('PieChart / DonutChart', () => {
     await expect.poll(() => slicesOf(token('color-chart-1')).length).toBe(0)
     expect(slicesOf(token('color-chart-2'))).toHaveLength(1)
     expect(slicesOf(token('color-chart-4'))).toHaveLength(1)
+  })
+
+  it('onSelect：点击扇区与键盘 Enter 均返回对应扇区信息', async () => {
+    const onSelect = vi.fn()
+    await render(
+      <div style={{ width: 600 }}>
+        <PieChart title={TITLE} data={data} onSelect={onSelect} />
+      </div>,
+    )
+    const el = plot(TITLE)
+    await rendered(el)
+    const slice = () => slicesOf(token('color-chart-1'))[0] as SVGPathElement
+    await settled(() => slice().getAttribute('d') ?? '')
+    const box = el.getBoundingClientRect()
+    const c = centerOf(slice())
+    await userEvent.click(el, { position: { x: c.x - box.left, y: c.y - box.top } })
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).toHaveBeenLastCalledWith({
+      seriesKey: 'search',
+      index: 0,
+      label: 'Search',
+      value: 480,
+    })
+
+    el.focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Enter}')
+    expect(onSelect).toHaveBeenCalledTimes(2)
+    expect(onSelect).toHaveBeenLastCalledWith({
+      seriesKey: 'direct',
+      index: 1,
+      label: 'Direct',
+      value: 320,
+    })
   })
 })

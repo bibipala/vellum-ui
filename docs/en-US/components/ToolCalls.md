@@ -123,6 +123,9 @@ export function Running() {
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `items` | `readonly ToolCallItem[]` | The steps, in order. | — | Yes |
+| `expandedKeys` | `readonly string[]` | Keys of the steps whose details are expanded (controlled). Use with `onExpandedKeysChange`. | — | No |
+| `defaultExpandedKeys` | `readonly string[]` | Keys of the steps expanded at first (uncontrolled). | — | No |
+| `onExpandedKeysChange` | `(keys: readonly string[]) => void` | Called with the new expanded keys when the user toggles a step. | — | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 

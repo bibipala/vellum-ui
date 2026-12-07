@@ -544,6 +544,7 @@ export function Assistant() {
 | `loadingStart` | `boolean` | Shows "Loading earlier messages" at the top and stops calling `onReachStart` while true. | — | No |
 | `empty` | `ReactNode` | Shown when there are no messages, such as a welcome text with PromptSuggestions. | — | No |
 | `aria-label` | `string` | Accessible name of the list; "Conversation" by default. | — | No |
+| `ref` | `Ref<MessageListHandle>` | Handle to scroll to the end, scroll to an index, or check whether the list is at the end. | — | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 
@@ -573,3 +574,17 @@ of view and not rendered, and two identical replies in a row are both announced.
 | --- | --- | --- | --- | --- |
 | `streaming` | `boolean` | Set while the last message is being generated: the list is marked `aria-busy`, and when it turns off, screen readers hear `getAnnouncement` of the last message once (instead of every piece as it arrives). | — | No |
 | `getAnnouncement` | `(item: T) => string \| undefined` | The text that screen readers hear once when the reply is finished (`streaming` turns off), for the last message: usually its text, or a short note for a reply that failed or was stopped. For a reply in Markdown, give the text without the markup when you have it, since screen readers may read the markup characters. Return `undefined` to announce nothing. | — | Yes |
+
+## Types
+
+Types of this library used above. Import them with `import type { … } from 'vellum-ui/ai'`.
+
+### MessageListHandle
+
+Controls the scrolling of a MessageList through `ref`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `scrollToEnd` | `(options?: { readonly smooth?: boolean }) => void` | Scrolls to the end and follows new content again, for example after sending a message. `smooth` animates the scroll (it jumps when motion is reduced). | — | Yes |
+| `scrollToIndex` | `(index: number, align?: 'start' \| 'center' \| 'end') => void` | Scrolls to a message; following pauses unless it ends at the end. | — | Yes |
+| `isAtEnd` | `() => boolean` | Whether the view is at the end (within 24 px). | — | Yes |

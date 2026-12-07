@@ -23,7 +23,7 @@ Versions are based on semantic versioning; breaking changes are listed in the [c
 - **Interaction guidelines built in**: one state layer for hover and press, a consistent keyboard
   focus ring, delayed loading indicators that do not flash, and motion durations from tokens.
 - **Languages**: English (default) and Simplified Chinese built in, or your own text table. The
-  language of the wrapped Ant Design components and of dayjs follows along.
+  language of the wrapped Ant Design components follows along.
 - **Bilingual documentation**: every component has a page with examples and props in English and
   Simplified Chinese, generated from the TSDoc; Storybook and the machine-readable
   `components.json` carry both languages.
@@ -69,10 +69,12 @@ pnpm add /path/to/vellum-ui-<version>.tgz react react-dom
 
 `pnpm pack` runs the build automatically.
 
-- `react` and `react-dom` (19+) are peer dependencies. ECharts (`echarts`) and the Markdown parser of Ant Design
-  X (`@ant-design/x-markdown`) are optional peer dependencies: install them when you use `vellum-ui/charts` and
-  `vellum-ui/ai`; your bundler resolves them for the whole entry, even if you do not render a chart or a
-  Markdown. Ant Design, dayjs, the icon set (`lucide-react`), `@tanstack/react-virtual` and the fonts are regular
+- `react` and `react-dom` (19+) are peer dependencies. ECharts (`echarts`), the Markdown parser of Ant Design
+  X (`@ant-design/x-markdown`), and the variable fonts (`@fontsource-variable/inter`,
+  `@fontsource-variable/jetbrains-mono`) are optional peer dependencies: install `echarts` for
+  `vellum-ui/charts`, `@ant-design/x-markdown` for `vellum-ui/ai`, and the font packages only if you import
+  `vellum-ui/fonts.css`; your bundler resolves chart/AI peers for the whole entry, even if you do not render a
+  chart or a Markdown. Ant Design, dayjs, the icon set (`lucide-react`) and `@tanstack/react-virtual` are regular
   dependencies. None of them is bundled into the package, so your application keeps a single copy of each. ECharts
   and the Markdown renderer are loaded with `import()` the first time a chart or a Markdown renders, so your
   bundler puts them in separate chunks.
@@ -132,13 +134,11 @@ root.
 ```
 
 The built-in tables are exported as `enUS` and `zhCN`; the keys are listed by the `MessageKey`
-type. Switching `locale` also switches the locale of the wrapped Ant Design components and the
-global locale of dayjs (`en` or `zh-cn`).
+type. Switching `locale` also switches the locale of the wrapped Ant Design components.
 
 To show part of a page in another language (for example a documentation preview), wrap it in
 `LocaleProvider`. It switches the built-in texts and the locale of the wrapped Ant Design components
-inside it, and keeps the theme and mode of the surrounding `ThemeProvider` and the global
-locale of dayjs:
+inside it, and keeps the theme and mode of the surrounding `ThemeProvider`:
 
 ```tsx
 <LocaleProvider locale="en-US">{preview}</LocaleProvider>

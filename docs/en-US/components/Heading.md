@@ -37,6 +37,11 @@ export function Basic() {
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `level` | `1 \| 2 \| 3 \| 4` | Heading level, which sets both the element (`h1` … `h4`) and the size: 1 for the page title (usually rendered by Page, 2xl), 2 for block titles (xl), 3 for subsection titles (lg), 4 for the lowest titles, at body size (md). Section uses the same levels and sizes. | `2` | No |
+| `tone` | `'primary' \| 'secondary' \| 'tertiary'` | Tone of the heading text: `primary` (default), `secondary` or `tertiary`. | `'primary'` | No |
+| `truncate` | `boolean` | Truncates overflowing text to a single line with an ellipsis. | `false` | No |
+| `id` | `string` | `id` of the rendered heading element. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`. | — | No |
+| `aria-label` | `string` | Accessible name, rendered as `aria-label`. | — | No |
 | `children` | `ReactNode` | Heading text. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

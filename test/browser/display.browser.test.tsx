@@ -43,6 +43,14 @@ describe('Divider', () => {
     const textBox = rect(text)
     expect(Number.parseFloat(before.width) * 2 + textBox.width).toBeCloseTo(box.width, 0)
   })
+
+  it('orientation="vertical" 渲染为垂直分隔线', async () => {
+    await render(<Divider orientation="vertical" testId="vdiv" />)
+    const div = page.getByTestId('vdiv').element()
+    expect(div.getAttribute('role')).toBe('separator')
+    expect(div.getAttribute('aria-orientation')).toBe('vertical')
+    expect(css(div).borderLeftWidth).toBe('1px')
+  })
 })
 
 describe('Timeline', () => {
@@ -268,5 +276,52 @@ describe('Tabs', () => {
     expect(focused()).toBe(page.getByRole('tab', { name: 'Settings' }).element())
     await userEvent.keyboard('{Home}')
     expect(focused()).toBe(page.getByRole('tab', { name: 'Overview' }).element())
+  })
+
+  it('支持 disabled（方向键跳过）、icon、extra 与 destroyOnHidden', async () => {
+    const onChange = vi.fn()
+    const { unmount } = await render(
+      <Tabs
+        testId="tabs-ext"
+        extra={<button type="button">Extra action</button>}
+        onChange={onChange}
+        items={[
+          { key: 'a', label: 'First', icon: 'home', children: <input aria-label="First input" /> },
+          { key: 'b', label: 'Disabled', disabled: true, children: 'Blocked' },
+          { key: 'c', label: 'Third', children: 'Third panel' },
+        ]}
+      />,
+    )
+    expect(page.getByTestId('tabs-ext').element()).toBeDefined()
+    expect(page.getByRole('button', { name: 'Extra action' }).element()).toBeDefined()
+    expect(page.getByRole('tab', { name: 'Disabled' }).element()).toBeDisabled()
+    await userEvent.fill(page.getByRole('textbox', { name: 'First input' }), 'kept')
+    await userEvent.click(page.getByRole('tab', { name: 'First' }))
+    // 方向键跳过禁用的中间标签
+    await userEvent.keyboard('{ArrowRight}')
+    expect(focused()).toBe(page.getByRole('tab', { name: 'Third' }).element())
+    await userEvent.keyboard('{Enter}')
+    expect(onChange).toHaveBeenLastCalledWith('c')
+    await expect.element(page.getByRole('tabpanel')).toHaveTextContent('Third panel')
+    // destroyOnHidden 默认为 false：切回后输入内容保留
+    await userEvent.click(page.getByRole('tab', { name: 'First' }))
+    await expect.element(page.getByRole('textbox', { name: 'First input' })).toHaveValue('kept')
+    await unmount()
+
+    await render(
+      <Tabs
+        destroyOnHidden
+        items={[
+          { key: 'a', label: 'First', children: <input aria-label="First input" /> },
+          { key: 'c', label: 'Third', children: 'Third panel' },
+        ]}
+      />,
+      { reducedMotion: true },
+    )
+    await userEvent.fill(page.getByRole('textbox', { name: 'First input' }), 'ephemeral')
+    await userEvent.click(page.getByRole('tab', { name: 'Third' }))
+    await expect.element(page.getByRole('tabpanel')).toHaveTextContent('Third panel')
+    await userEvent.click(page.getByRole('tab', { name: 'First' }))
+    await expect.element(page.getByRole('textbox', { name: 'First input' })).toHaveValue('')
   })
 })

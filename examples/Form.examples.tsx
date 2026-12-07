@@ -1,4 +1,4 @@
-import { Button, Form, Inline, Input, Select, Switch } from 'vellum-ui'
+import { Button, Form, Inline, Input, Select, Stack, Switch, Text } from 'vellum-ui'
 
 /**
  * Basic usage
@@ -60,6 +60,45 @@ export function WithInstance() {
         </Button>
         <Button onClick={() => form.resetFields()}>Reset</Button>
       </Inline>
+    </Form>
+  )
+}
+
+/**
+ * Dynamic list and watched values
+ * Use `Form.List` for repeatable rows and `Form.useWatch` to react to a field's current value.
+ * @zh 动态列表与字段监听
+ * 用 `Form.List` 管理可增删的列表项，用 `Form.useWatch` 响应某个字段的当前值。
+ * @section Advanced
+ */
+export function DynamicList() {
+  const [form] = Form.useForm<{ members: string[] }>()
+  const members = Form.useWatch<string[] | undefined>('members', form) ?? []
+  return (
+    <Form form={form} initialValues={{ members: ['Alex Morgan'] }}>
+      <Form.List name="members">
+        {(fields, { add, remove }) => (
+          <Stack gap={2}>
+            {fields.map((field) => (
+              <Inline key={field.key} gap={2} align="start">
+                <Form.Item
+                  name={field.name}
+                  rules={[{ required: true, message: 'Enter a member name' }]}
+                >
+                  <Input placeholder="Member name" />
+                </Form.Item>
+                <Button onClick={() => remove(field.name)}>Remove</Button>
+              </Inline>
+            ))}
+            <Inline gap={3} align="center">
+              <Button onClick={() => add('')}>Add member</Button>
+              <Text tone="secondary" size="sm">
+                {members.length} members
+              </Text>
+            </Inline>
+          </Stack>
+        )}
+      </Form.List>
     </Form>
   )
 }

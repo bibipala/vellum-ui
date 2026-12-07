@@ -46,9 +46,16 @@ export function Basic() {
 | `title` | `ReactNode` | 要确认的问题，如「移除这位成员？」。 | — | 是 |
 | `description` | `ReactNode` | 问题下方的说明：会发生什么。 | — | 否 |
 | `okText` | `ReactNode` | 确认按钮的文字，默认为内置文本（「确定」）。 | — | 否 |
+| `cancelText` | `string` | 取消按钮的文字，默认为内置文本（「取消」）。 | — | 否 |
 | `okTone` | `'danger'` | 确认按钮的语义色：`danger` 用于危险操作。 | — | 否 |
+| `placement` | `'top' \| 'topLeft' \| 'topRight' \| 'bottom' \| 'bottomLeft' \| 'bottomRight' \| 'left' \| 'right'` | 气泡相对触发元素的位置。 | `'top'` | 否 |
+| `open` | `boolean` | 气泡确认是否打开（受控）。 | — | 否 |
+| `defaultOpen` | `boolean` | 气泡确认最初是否打开（非受控）。 | `false` | 否 |
+| `onOpenChange` | `(open: boolean) => void` | 气泡确认打开或关闭时调用。 | — | 否 |
+| `disabled` | `boolean` | 禁用：点击触发元素时不弹出确认气泡。 | `false` | 否 |
 | `onConfirm` | `() => void` | 用户确认时调用。返回 Promise 时，确认按钮显示加载指示，气泡在 Promise 完成后才关闭。 | — | 否 |
 | `onCancel` | `() => void` | 用户点击「取消」时调用。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为弹层的 `data-testid`。 | — | 否 |
 | `children` | `ReactNode` | 触发元素：一个能接收事件与 ref 的元素，通常是 Button 或 LinkButton。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。

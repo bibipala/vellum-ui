@@ -812,7 +812,9 @@ export function LargeData() {
 | `isRowSelectable` | `(row: T) => boolean` | Whether a row can be selected; rows that cannot have a disabled checkbox and are skipped by "select all". All rows are checked again whenever this function changes: an inline function checks them on every render, which is fine for most tables. For many rows, pass a stable function (`useCallback`) that changes when what it reads changes. | — | No |
 | `rowLabel` | `(row: T) => string` | Name of a row for screen readers, such as its title: the checkbox is read as "Select Alex Morgan". Without it, the content of the first column is used. | — | No |
 | `columnSettings` | `boolean` | Shows the column settings button on the right of the toolbar: users can show and hide columns, change their order, pin them, and restore the defaults. | `false` | No |
-| `storageKey` | `string` | Saves the column widths, order, visibility and pinning on this device (in `localStorage` under this key) and restores them on the next visit. Use a key that is unique in your application, such as `'files.table'`. Saved columns that no longer exist are ignored; new columns appear as defined. | — | No |
+| `storageKey` | `string` | Saves the column widths, order, visibility and pinning on this device (in `localStorage` under this key) and restores them on the next visit. Use a key that is unique in your application, such as `'files.table'`. Saved columns that no longer exist are ignored; new columns appear as defined. Ignored when `columnState` is set. | — | No |
+| `columnState` | `DataTableColumnState` | Controlled column preferences (order, hidden columns, pinning and widths). Use it with `onColumnStateChange` to persist preferences in your own store (such as SQLite or an application store); when set, `storageKey` is ignored. | — | No |
+| `onColumnStateChange` | `(state: DataTableColumnState) => void` | Called when the user changes column order, visibility, pinning or width (after finishing a resize), or resets columns to defaults. | — | No |
 | `height` | `number` | Height of the table area in pixels (without the toolbar and the footer): the rows scroll inside it and the header stays at the top. | — | No |
 | `fill` | `boolean` | Fills the height of the parent (a flex column or an element with a height): the rows scroll inside and the header stays at the top. | — | No |
 | `virtual` | `boolean` | Renders only the visible rows. On by default with `height` or `fill` and more than 100 rows; it needs one of them to know the visible area. | — | No |
@@ -826,6 +828,7 @@ export function LargeData() {
 | `totalCount` | `number` | Number of all rows (all pages), when the table shows one page. Passed to the SelectionBar: it says "All N selected" once everything is selected, and offers "Select all N" before that with `onSelectAll`. When some rows cannot be selected (`isRowSelectable`), pass the number of rows that can. | — | No |
 | `onSelectAll` | `() => void` | Selects all rows of all pages (offered by the SelectionBar when `totalCount` is larger than the selection). | — | No |
 | `onRowClick` | `(row: T, index: number) => void` | Called when a row is clicked (not when clicking a link, a button, a checkbox or another control in it, or when selecting text). Rows are not focusable: also put a link or a button that does the same thing in the main column, so that keyboard and screen reader users can open the row. | — | No |
+| `ref` | `Ref<DataTableHandle>` | Imperative handle for scrolling to a row or resetting columns. | — | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 
@@ -866,3 +869,33 @@ The current sorting of a DataTable: which column and in which direction. `null` 
 | --- | --- | --- | --- | --- |
 | `key` | `string` | The `key` of the sorted column. | — | Yes |
 | `direction` | `'asc' \| 'desc'` | Direction: `asc` ascending, `desc` descending. | — | Yes |
+
+### DataTableColumnState
+
+Column preferences of a DataTable: order, hidden columns, pinned columns and widths. Pass it as `columnState` with
+`onColumnStateChange` to store preferences yourself (for example in SQLite or an application store). Omitting a
+field uses the defaults defined on `columns`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `order` | `readonly string[]` | Column keys in display order; omitted to use the default order of `columns`. | — | No |
+| `hidden` | `readonly string[]` | Keys of the hidden columns; omitted to use each column's `defaultHidden`. An empty array shows every column. | — | No |
+| `pins` | `Readonly<Record<string, DataTablePin>>` | Pinned columns (`key` → `'start'` or `'end'`); omitted to use each column's `pin`. An empty object unpins every column. | — | No |
+| `widths` | `Readonly<Record<string, number>>` | Overridden column widths in pixels (`key` → width); omitted to use each column's `width`. | — | No |
+
+### DataTableHandle
+
+Imperative handle of DataTable, obtained through `ref`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `scrollToRow` | `(index: number, align?: 'start' \| 'center' \| 'end' \| 'auto') => void` | Scrolls to the row at `index` (in the currently displayed order) with the given alignment (`'auto'` by default). | — | Yes |
+| `resetColumns` | `() => void` | Restores column order, visibility, pinning and widths to the defaults defined on `columns`. | — | Yes |
+
+### DataTablePin
+
+Where a column is pinned: `start` (the left in left-to-right layouts) or `end`.
+
+```ts
+type DataTablePin = 'start' | 'end'
+```

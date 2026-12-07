@@ -24,6 +24,13 @@
       "description": "Size: `sm` in drawers and panels, where the fields are close together.",
       "default": "'lg'",
       "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`.",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],
@@ -55,6 +62,13 @@
           "name": "children",
           "type": "ReactNode",
           "description": "Value of the field.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "span",
+          "type": "number",
+          "description": "Number of columns this field spans.",
           "default": null,
           "required": false
         }

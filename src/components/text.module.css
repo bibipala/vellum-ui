@@ -54,6 +54,9 @@
 .text[data-tone="success"] {
   color: var(--vl-color-success-text);
 }
+.text[data-tone="info"] {
+  color: var(--vl-color-info-text);
+}
 .text[data-mono] {
   font-family: var(--vl-font-family-mono);
   /* 代码中不用连字：`=>` 不能显示成 ⇒，`!=` 不能显示成 ≠，读者要看到实际输入的字符 */

@@ -143,6 +143,13 @@
       "description": "底栏中发送按钮之前的自定义控件，如模型选择。",
       "default": null,
       "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<PromptInputHandle>",
+      "description": "用于以命令式聚焦或失焦文本框的句柄。",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],
@@ -179,6 +186,29 @@
       "summary": "文件没有加入附件的原因：`type` 不符合 `accept`，`size` 超过 `maxSize`，`count` 会超过 `maxFiles`。",
       "definition": "type PromptInputRejectReason = 'type' | 'size' | 'count'",
       "fields": [],
+      "values": []
+    },
+    {
+      "name": "PromptInputHandle",
+      "entry": "vellum-ui/ai",
+      "summary": "通过 ref 控制 PromptInput。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "focus",
+          "type": "() => void",
+          "description": "把键盘焦点移到文本框。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "blur",
+          "type": "() => void",
+          "description": "让文本框失去焦点。",
+          "default": null,
+          "required": true
+        }
+      ],
       "values": []
     }
   ],

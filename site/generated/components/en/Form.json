@@ -169,6 +169,20 @@
           "required": false
         },
         {
+          "name": "dependencies",
+          "type": "readonly FieldName[]",
+          "description": "Fields this item depends on: when any listed field changes, this field is re-validated (for example, a confirm\npassword field depending on the password field).",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "normalize",
+          "type": "(value: unknown, prevValue: unknown) => unknown",
+          "description": "Transforms the value received from the control before storing it in the form (for example, trimming whitespace).",
+          "default": null,
+          "required": false
+        },
+        {
           "name": "hidden",
           "type": "boolean",
           "description": "Hides the field but keeps its value in the form.",
@@ -188,9 +202,56 @@
       "native": null
     },
     {
+      "name": "Form.List",
+      "summary": "Dynamic list of fields bound to an array value in the form. Passes the current items (`fields`), list\n`operations` (`add`, `remove`, `move`) and list-level `meta` (`errors`) to its render-prop `children`. Use\n`field.key` as the React key and `field.name` in child `Form.Item` names (such as `[field.name, 'title']`).",
+      "signature": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldName",
+          "description": "Name or path of the array field in the form values.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "rules",
+          "type": "readonly FormRule[]",
+          "description": "Validation rules for the list as a whole, such as checking the minimum number of items.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "initialValue",
+          "type": "readonly unknown[]",
+          "description": "Initial array of items.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "children",
+          "type": "( fields: readonly FormListField[], operations: FormListOperations, meta: { readonly errors: readonly ReactNode[] }, ) => ReactNode",
+          "description": "Renders the list items from the current `fields`, list `operations` and list-level validation `meta`.",
+          "default": null,
+          "required": true
+        }
+      ],
+      "modes": [],
+      "base": false,
+      "native": null
+    },
+    {
       "name": "Form.useForm",
       "summary": "Hook that creates a form instance; returns a one-element array, `const [form] = Form.useForm<Values>()`. Pass\nit to `<Form form={form}>`, then use it to read and set values, validate, submit or reset from outside the form,\nsuch as from a button in the footer of a Modal. `V` is the type of the form values. Like any hook, call it at\nthe top level of a component.",
       "signature": "Form.useForm<V extends object = FormValues>(): [FormInstance<V>]",
+      "props": [],
+      "modes": [],
+      "base": false,
+      "native": null
+    },
+    {
+      "name": "Form.useWatch",
+      "summary": "Hook that subscribes to one field's value and re-renders only when that value changes. Pass `form` when calling\nit outside `<Form>`; inside `<Form>`, `form` can be omitted to read from the nearest form context.",
+      "signature": "Form.useWatch<T = unknown>(name: FieldName, form?: FormInstance<object>): T",
       "props": [],
       "modes": [],
       "base": false,
@@ -229,6 +290,34 @@
           "name": "setFieldValue",
           "type": "(name: FieldName, value: unknown) => void",
           "description": "Sets the value of one field.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "setFields",
+          "type": "(fields: readonly FormFieldData[]) => void",
+          "description": "Updates the values, errors or touched states of several fields at once, such as applying validation errors\nreturned by a server.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "isFieldsTouched",
+          "type": "(nameList?: readonly FieldName[], allTouched?: boolean) => boolean",
+          "description": "Whether the given fields (or all fields when omitted) have been touched by the user. By default returns `true`\nif any field is touched; pass `allTouched = true` to require every field to be touched.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "isFieldTouched",
+          "type": "(name: FieldName) => boolean",
+          "description": "Whether one field has been touched by the user.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "getFieldsError",
+          "type": "(nameList?: readonly FieldName[]) => readonly FormFieldError[]",
+          "description": "Current validation errors of the given fields, or of all fields when omitted.",
           "default": null,
           "required": true
         },
@@ -316,8 +405,8 @@
         },
         {
           "name": "type",
-          "type": "'email' | 'url' | 'number' | 'integer'",
-          "description": "Kind of value: an `email` address, a `url`, a `number` or an `integer`.",
+          "type": "'email' | 'url' | 'number' | 'integer' | 'array'",
+          "description": "Kind of value: an `email` address, a `url`, a `number`, an `integer` or an `array`.",
           "default": null,
           "required": false
         },
@@ -367,11 +456,101 @@
       "values": []
     },
     {
+      "name": "FormListField",
+      "entry": "vellum-ui",
+      "summary": "One item in a `Form.List`: pass `key` as the React key and `name` as the index in child `Form.Item` names.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "name",
+          "type": "number",
+          "description": "Current index of the item in the list, used in child `Form.Item` names such as `[field.name, 'title']`.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "key",
+          "type": "number",
+          "description": "Stable key for React list rendering; stays the same when other items are inserted, removed or moved.",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "FormListOperations",
+      "entry": "vellum-ui",
+      "summary": "Operations to add, remove and reorder items in a `Form.List`.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "add",
+          "type": "(defaultValue?: unknown, insertIndex?: number) => void",
+          "description": "Appends an item, or inserts it at `insertIndex` when given.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "remove",
+          "type": "(index: number | readonly number[]) => void",
+          "description": "Removes the item at `index`, or all items at the given indexes.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "move",
+          "type": "(from: number, to: number) => void",
+          "description": "Moves the item from `from` to `to`.",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    },
+    {
       "name": "FormValues",
       "entry": "vellum-ui",
       "summary": "Values of a form: field name → value.",
       "definition": "type FormValues = Record<string, unknown>",
       "fields": [],
+      "values": []
+    },
+    {
+      "name": "FormFieldData",
+      "entry": "vellum-ui",
+      "summary": "State of one field passed to `form.setFields()`.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "name",
+          "type": "FieldName",
+          "description": "Name or path of the field.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "unknown",
+          "description": "Value to set on the field.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "errors",
+          "type": "readonly string[]",
+          "description": "Validation error messages to show on the field.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "touched",
+          "type": "boolean",
+          "description": "Marks the field as touched or untouched by the user.",
+          "default": null,
+          "required": false
+        }
+      ],
       "values": []
     },
     {
@@ -409,6 +588,12 @@
       "name": "WithInstance",
       "title": "Form instance",
       "description": "`Form.useForm()` returns an instance that validates and submits the form from outside, such as the confirm\nbutton of a dialog.",
+      "section": "Advanced"
+    },
+    {
+      "name": "DynamicList",
+      "title": "Dynamic list and watched values",
+      "description": "Use `Form.List` for repeatable rows and `Form.useWatch` to react to a field's current value.",
       "section": "Advanced"
     }
   ],

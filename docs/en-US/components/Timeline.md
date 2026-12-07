@@ -40,6 +40,7 @@ export function Basic() {
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `items` | `readonly TimelineItem[]` | The events, in chronological order. | — | Yes |
+| `testId` | `string` | Test id, rendered as `data-testid`. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 

@@ -7,7 +7,7 @@
     {
       "name": "value",
       "type": "string",
-      "description": "当前颜色（受控），十六进制字符串，如 `#2d6bf3`；带透明度时如 `#2d6bf380`。",
+      "description": "当前颜色（受控），十六进制字符串，如 `#2d6bf3`；带透明度时如 `#2d6bf380`。空字符串 `\"\"` 表示已清除。",
       "default": null,
       "required": false
     },
@@ -21,8 +21,22 @@
     {
       "name": "onChange",
       "type": "(value: string) => void",
-      "description": "颜色变化时调用，参数是小写的十六进制字符串（不透明时不带透明度）。",
+      "description": "颜色变化时调用，参数是小写的十六进制字符串（不透明时不带透明度），开启 `allowClear` 并清除时为 `\"\"`。",
       "default": null,
+      "required": false
+    },
+    {
+      "name": "onChangeComplete",
+      "type": "(value: string) => void",
+      "description": "选色完成时调用一次（拖动结束、点击预设、输入文字或清除时），参数格式与 `onChange` 相同。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "allowClear",
+      "type": "boolean",
+      "description": "在面板中显示清除按钮；清除时向 `onChange` 与 `onChangeComplete` 传入 `\"\"`。",
+      "default": "false",
       "required": false
     },
     {
@@ -68,6 +82,13 @@
       "required": false
     },
     {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "面板初始是否打开。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "onOpenChange",
       "type": "(open: boolean) => void",
       "description": "面板打开或关闭时调用。",
@@ -85,6 +106,69 @@
       "name": "children",
       "type": "ReactElement",
       "description": "自定义的触发元素（代替色块），如 Button。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<SelectRef>",
+      "description": "颜色选择器的句柄。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "description": "输入元素的 id，供 `<label for>` 指向（Form.Item 会设置）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-labelledby",
+      "type": "string",
+      "description": "作为标签的元素的 id。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-describedby",
+      "type": "string",
+      "description": "说明这个输入的元素（如提示文字）的 id。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上，\nDatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "autoFocus",
+      "type": "boolean",
+      "description": "挂载时聚焦。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onFocus",
+      "type": "(event: FocusEvent<HTMLElement>) => void",
+      "description": "获得焦点时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onBlur",
+      "type": "(event: FocusEvent<HTMLElement>) => void",
+      "description": "失去焦点时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onKeyDown",
+      "type": "(event: KeyboardEvent<HTMLElement>) => void",
+      "description": "在输入框中按键时调用。",
       "default": null,
       "required": false
     }
@@ -111,6 +195,29 @@
           "name": "colors",
           "type": "readonly string[]",
           "description": "组内的颜色，CSS 颜色字符串，如 `#2D6BF3`。",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "SelectRef",
+      "entry": "vellum-ui",
+      "summary": "复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "focus",
+          "type": "() => void",
+          "description": "聚焦。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "blur",
+          "type": "() => void",
+          "description": "移除焦点。",
           "default": null,
           "required": true
         }

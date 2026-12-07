@@ -10,6 +10,27 @@
       "description": "The steps, in order.",
       "default": null,
       "required": true
+    },
+    {
+      "name": "expandedKeys",
+      "type": "readonly string[]",
+      "description": "Keys of the steps whose details are expanded (controlled). Use with `onExpandedKeysChange`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultExpandedKeys",
+      "type": "readonly string[]",
+      "description": "Keys of the steps expanded at first (uncontrolled).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onExpandedKeysChange",
+      "type": "(keys: readonly string[]) => void",
+      "description": "Called with the new expanded keys when the user toggles a step.",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

@@ -10,8 +10,8 @@ between tabs. Provide the tabs with `items`. The selected tab is uncontrolled (`
 
 **Interaction**: the selection underline slides between tabs along the spring, and the new content fades in
 while the previous content fades out; the selected tab only changes color, it is not bolded, and the tab widths
-stay the same; `Tab` moves focus to the current tab, `←` / `→` move focus between tabs, and `Enter` / `Space`
-switch to the focused tab.
+stay the same; `Tab` moves focus to the current tab, `←` / `→` move focus between enabled tabs (skipping
+`disabled` tabs), and `Enter` / `Space` switch to the focused tab.
 
 **Category**: Basic · **Common uses**: Groups on a detail page (Overview / Related records), categories of a settings page
 
@@ -81,10 +81,13 @@ export function Controlled() {
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `items` | `readonly TabsItem[]` | The tabs: `key`, `label` and the content in `children`. | — | Yes |
+| `items` | `readonly TabsItem[]` | The tabs: `key`, `label`, optional `icon`, `disabled`, and the content in `children`. | — | Yes |
 | `activeKey` | `string` | Key of the selected tab (controlled): the tabs show it, and switching only calls `onChange`, so update it there. Use it when the selected tab lives elsewhere, such as in the URL. The name pairs with `defaultActiveKey`. | — | No |
-| `defaultActiveKey` | `string` | Key of the tab selected at first (uncontrolled); the first tab by default. | — | No |
+| `defaultActiveKey` | `string` | Key of the tab selected at first (uncontrolled); the first enabled tab by default. | — | No |
 | `onChange` | `(key: string) => void` | Called with the key of the newly selected tab. | — | No |
+| `extra` | `ReactNode` | Extra content shown at the end of the tab bar, such as an action button. | — | No |
+| `destroyOnHidden` | `boolean` | Unmounts a tab panel after it finishes leaving instead of keeping it hidden in the DOM. By default (`false`), visited panels stay mounted and hidden so their internal state is preserved when switching back. | `false` | No |
+| `testId` | `string` | Test id, rendered as `data-testid`. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 
@@ -100,4 +103,41 @@ A tab of Tabs.
 | --- | --- | --- | --- | --- |
 | `key` | `string` | Unique key, passed to `onChange`. | — | Yes |
 | `label` | `ReactNode` | Text of the tab. | — | Yes |
+| `icon` | `IconName \| IconComponent` | Icon before the label: a name, or an icon component such as Lucide's `Settings`. | — | No |
+| `disabled` | `boolean` | Disabled: shown but cannot be selected or focused with the arrow keys. | — | No |
 | `children` | `ReactNode` | Content shown while the tab is selected. | — | No |
+
+### IconName
+
+Name of a registered icon. Only the icons listed here can be used; they are Lucide icons under shorter names
+(`trash` is Lucide's `Trash2`, `more` is `Ellipsis`). All names at runtime: `iconNames`. Props that take an
+icon also accept an icon component instead of a name (see IconComponent).
+
+126 values, listed on the [Icon](Icon.md#types) page.
+
+### IconComponent
+
+An icon component, such as Lucide's `Plus` (`import { Plus } from 'lucide-react'`), accepted wherever an icon name
+is: `<Button icon={Plus}>`, `<Icon icon={Plus} />`, menu items and so on. Names (`icon="plus"`) are convenient
+and work in data such as menu configurations, but cover only the registered icons (`iconNames`); a component can
+be any Lucide icon, or an SVG of your own. Both are drawn with the same size, stroke width and `tone`.
+
+```ts
+type IconComponent = ComponentType<IconComponentProps>
+```
+
+### IconComponentProps
+
+Props that Icon passes to an icon component. Lucide icons (`import { Plus } from 'lucide-react'`) accept them; a
+component of another icon set, or an SVG of your own, works too if it accepts them, or passes them on to its
+`<svg>`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `size` | `number` | Width and height in pixels. | — | No |
+| `strokeWidth` | `number` | Stroke width in the units of a 24 × 24 view box, already scaled for `size`: the line is 1.75 px wide on screen by default, whatever the size. | — | No |
+| `color` | `string` | Stroke color: `currentColor` (the text color) or a semantic color variable, such as `var(--vl-color-danger)`. | — | No |
+| `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
+| `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
+| `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |

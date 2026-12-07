@@ -42,23 +42,23 @@ cssVar(token: string): string
 
 Creates a new theme definition from an existing one, such as the built-in `defaultTheme` with a brand accent
 color. `overrides.colors` applies to both color modes, `light` and `dark` to one mode (after `colors`), `scale`
-replaces fields of the non-color tokens, and `tokens` overrides compiled tokens by name. Returns an
-ExtendedThemeDefinition to pass to ThemeProvider's `theme`; `base` is not changed. It can be applied to its own
-result: later overrides win, and the token overrides of `base` are kept.
+replaces fields of the non-color tokens, and `tokens` overrides compiled tokens by name. Returns a ThemeDefinition
+to pass to ThemeProvider's `theme`; `base` is not changed. It can be applied to its own result: later overrides
+win, and the token overrides of `base` are kept.
 
 ```ts
-extendTheme(base: ThemeDefinition | ExtendedThemeDefinition, overrides: ThemeOverrides): ExtendedThemeDefinition
+extendTheme(base: ThemeDefinition, overrides: ThemeOverrides): ThemeDefinition
 ```
 
 ## resolveTheme
 
 Resolves a theme definition for one color mode: takes its `light` or `dark` colors and keeps the scale and the
-token overrides. `def` is a ThemeDefinition or the result of extendTheme; `mode` is `light` or `dark` (resolve a
-`system` preference yourself first). Returns a Theme, the input of compileTheme. ThemeProvider does this itself;
-call it to compile CSS outside React, such as at build time or in tests.
+token overrides. `def` is a ThemeDefinition (such as `defaultTheme` or the result of extendTheme); `mode` is
+`light` or `dark` (resolve a `system` preference yourself first). Returns a Theme, the input of compileTheme.
+ThemeProvider does this itself; call it to compile CSS outside React, such as at build time or in tests.
 
 ```ts
-resolveTheme(def: ThemeDefinition | ExtendedThemeDefinition, mode: ColorMode): Theme
+resolveTheme(def: ThemeDefinition, mode: ColorMode): Theme
 ```
 
 ## toCssText
@@ -91,7 +91,7 @@ regardless of selector specificity or order; see the custom styles guide for usi
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `theme` | `ThemeDefinition \| ExtendedThemeDefinition` | The theme, with its light and dark colors: `defaultTheme` by default, or your own created with extendTheme. Changing it at runtime recompiles the CSS variables. | `defaultTheme` | No |
+| `theme` | `ThemeDefinition` | The theme, with its light and dark colors: `defaultTheme` by default, or your own created with extendTheme. Changing it at runtime recompiles the CSS variables. | `defaultTheme` | No |
 | `colorMode` | `ColorModePreference` | Color mode preference (controlled): `light`, `dark` or `system`. Use it with `onColorModeChange` when the preference is stored elsewhere, such as in the user settings; without it, the preference is kept inside and starts at `defaultColorMode`. | — | No |
 | `defaultColorMode` | `ColorModePreference` | Initial color mode preference (uncontrolled); `system` follows the operating system. | `'light'` | No |
 | `defaultViewerStage` | `'mid' \| 'dark' \| 'black'` | Initial viewer background of FilePreview and Lightbox: `mid`, `dark` or `black`. Users can switch it in their toolbar, and code with `useTheme().setViewerStage`. | `'dark'` | No |
@@ -110,22 +110,6 @@ color mode switchers.
 
 ```ts
 useTheme(): ThemeContextValue
-```
-
-## builtinThemes
-
-The built-in themes by ID. There is one, `default` (the same object as `defaultTheme`).
-
-```ts
-const builtinThemes: Readonly<Record<'default', ThemeDefinition>>
-```
-
-## DEFAULT_THEME_ID
-
-ID of the default built-in theme, `'default'`: the key of `defaultTheme` in `builtinThemes`.
-
-```ts
-const DEFAULT_THEME_ID: BuiltinThemeId
 ```
 
 ## defaultTheme
@@ -173,9 +157,8 @@ const primitives.primitiveColors: Readonly<Record<string, Readonly<Record<string
 ## defaultScale
 
 The non-color semantic tokens of the default theme: the font stacks of `fontStacks`, font sizes 11–44 px, spacing
-on a 4 px grid (0–64 px), radii 8–20 px, transitions of 120 / 200 / 280 ms and the springs `defaultSpring` and
-`defaultSpringBounce`. Spread it to change single fields
-when defining a theme by hand.
+on a 4 px grid (0–64 px), radii 4–20 px, focus geometry (2 / 2 / 3 px), transitions of 120 / 200 / 280 ms and the
+springs `defaultSpring` and `defaultSpringBounce`. Spread it to change single fields when defining a theme by hand.
 
 ```ts
 const defaultScale: SemanticScale
@@ -258,7 +241,7 @@ one.
 | `mode` | `'light' \| 'dark'` | The color mode the theme was resolved for. | — | Yes |
 | `colors` | `SemanticColors` | The semantic colors of that mode. | — | Yes |
 | `scale` | `SemanticScale` | The non-color semantic tokens. | — | Yes |
-| `tokenOverrides` | `Readonly<Record<string, string>>` | Compiled tokens to override, by name without the `--vl-` prefix; empty for a theme that was not extended. | — | Yes |
+| `tokenOverrides` | `Readonly<Record<string, string>>` | Compiled tokens to override, by name without the `--vl-` prefix; empty when the definition has no `tokens`. | — | Yes |
 
 ### CssVars
 
@@ -271,8 +254,8 @@ type CssVars = Readonly<Record<string, string>>
 
 ### ThemeDefinition
 
-A theme: semantic colors for light and for dark mode, plus the non-color tokens. Pass it to ThemeProvider's
-`theme`; create variants of an existing theme with extendTheme.
+A theme: semantic colors for light and for dark mode, the non-color tokens, and optional compiled token overrides.
+Pass it to ThemeProvider's `theme`; create variants of an existing theme with extendTheme.
 
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
@@ -281,20 +264,7 @@ A theme: semantic colors for light and for dark mode, plus the non-color tokens.
 | `light` | `SemanticColors` | Semantic colors in light mode. | — | Yes |
 | `dark` | `SemanticColors` | Semantic colors in dark mode. | — | Yes |
 | `scale` | `SemanticScale` | Non-color semantic tokens: fonts, sizes, spacing, radius, motion. | — | Yes |
-
-### ExtendedThemeDefinition
-
-A theme definition created by extendTheme: a ThemeDefinition plus overrides of compiled tokens. Accepted wherever
-a ThemeDefinition is (ThemeProvider's `theme`, resolveTheme, extendTheme).
-
-| Field | Type | Description | Default | Required |
-| --- | --- | --- | --- | --- |
-| `tokenOverrides` | `Readonly<Record<string, string>>` | Compiled tokens to override, by name without the `--vl-` prefix: the `tokens` of all extendTheme calls, later ones winning. | — | Yes |
-| `id` | `string` | Theme ID, such as `default`; written to `data-vl-theme` on `<html>`. | — | Yes |
-| `nameKey` | `string` | Text key of the display name of the theme, such as `theme.default` ("Vellum"), for theme pickers. | — | Yes |
-| `light` | `SemanticColors` | Semantic colors in light mode. | — | Yes |
-| `dark` | `SemanticColors` | Semantic colors in dark mode. | — | Yes |
-| `scale` | `SemanticScale` | Non-color semantic tokens: fonts, sizes, spacing, radius, motion. | — | Yes |
+| `tokens` | `Readonly<Record<string, string>>` | Compiled tokens to override directly, by name without the `--vl-` prefix (such as `color-accent` or `viewer-bg-dark`), in both modes. Component tokens (control heights and other sizes maintained by the library) are not affected by overrides. | — | No |
 
 ### ThemeOverrides
 
@@ -359,14 +329,6 @@ The current theme and its setters, returned by useTheme.
 | `setColorMode` | `(mode: ColorModePreference) => void` | Changes the color mode preference and calls `onColorModeChange`. With a controlled `colorMode`, the change takes effect when the new value is passed back. | — | Yes |
 | `setViewerStage` | `(stage: ViewerStage) => void` | Changes the viewer background of FilePreview and Lightbox. The choice is not stored: it lasts while ThemeProvider is mounted. | — | Yes |
 
-### BuiltinThemeId
-
-ID of a built-in theme: `'default'`.
-
-```ts
-type BuiltinThemeId = keyof typeof builtinThemes
-```
-
 ### SemanticScale
 
 The non-color semantic tokens: fonts, sizes, spacing, radius, motion. A theme may replace them (`scale` of
@@ -383,7 +345,10 @@ extendTheme). Sizes are in pixels and durations in milliseconds.
 | `lineHeightBody` | `number` | Line height of body text, as a factor (`1.55`). | — | Yes |
 | `lineHeightHeading` | `number` | Line height of headings, as a factor (`1.2`). | — | Yes |
 | `space` | `readonly number[]` | Spacing steps in pixels, index 0–8; compiled to `space-0` … `space-8`. | — | Yes |
-| `radius` | `Readonly<Record<keyof typeof radiusScale, number>>` | Corner radii in pixels: `sm` small controls, `md` controls, `lg` menus and messages, `xl` cards, `2xl` dialogs, `full` pills and circles; compiled to `radius-<name>`. | — | Yes |
+| `radius` | `Readonly<Record<'xs' \| keyof typeof radiusScale, number>>` | Corner radii in pixels: `xs` small squares such as checkboxes, `sm` small controls, `md` controls, `lg` menus and messages, `xl` cards, `2xl` dialogs, `full` pills and circles; compiled to `radius-<name>`. | — | Yes |
+| `focusRingWidth` | `number` | Width of the keyboard focus ring in pixels (`focus-ring-width`, `2` by default). | — | Yes |
+| `focusRingOffset` | `number` | Outward offset of the keyboard focus ring in pixels (`focus-ring-offset`, `2` by default). | — | Yes |
+| `focusHaloWidth` | `number` | Width of the outer focus halo around focused input fields in pixels (`focus-halo-width`, `3` by default). | — | Yes |
 | `borderWidth` | `number` | Width of borders and dividers in pixels. | — | Yes |
 | `motionDurationFast` | `number` | Fast transitions such as hover, in milliseconds (`motion-duration-fast`). | — | Yes |
 | `motionDurationBase` | `number` | Base transitions such as indicators and dialogs, in milliseconds (`motion-duration-base`). | — | Yes |
@@ -460,7 +425,7 @@ subtle variants are derived from them in OKLCH when the theme is compiled. Each 
 Key of a built-in text, such as `empty.description` or `confirm.ok`: the keys of `enUS`. The keys are part of the
 public API; the texts are not.
 
-Values: `"theme.default"`, `"colorMode.light"`, `"colorMode.dark"`, `"colorMode.system"`, `"empty.description"`, `"spin.loading"`, `"error.title"`, `"error.retry"`, `"confirm.ok"`, `"confirm.cancel"`, `"confirm.typeToConfirm"`, `"iconButton.disabledTooltip"`, `"message.region"`, `"message.undo"`, `"imageGrid.empty"`, `"imageGrid.label"`, `"lightbox.label"`, `"lightbox.close"`, `"lightbox.prev"`, `"lightbox.next"`, `"lightbox.stage"`, `"lightbox.stage.mid"`, `"lightbox.stage.dark"`, `"lightbox.stage.black"`, `"lightbox.counter"`, `"filePreview.label"`, `"filePreview.close"`, `"filePreview.prev"`, `"filePreview.next"`, `"filePreview.counter"`, `"filePreview.zoomIn"`, `"filePreview.zoomOut"`, `"filePreview.actualSize"`, `"filePreview.fit"`, `"filePreview.download"`, `"filePreview.expand"`, `"filePreview.unsupported"`, `"filePreview.failed"`, `"filePreview.retry"`, `"filePreview.truncated"`, `"filePreview.empty"`, `"upload.dropzone.title"`, `"upload.dropzone.drop"`, `"upload.list"`, `"upload.failed"`, `"upload.retry"`, `"upload.remove"`, `"appShell.skipToContent"`, `"appShell.collapse"`, `"appShell.expand"`, `"appShell.openNavigation"`, `"appShell.closeNavigation"`, `"appShell.navigation"`, `"nav.label"`, `"breadcrumb.label"`, `"colorPicker.label"`, `"input.count"`, `"input.countNoMax"`, `"image.error"`, `"statusDot.success"`, `"statusDot.warning"`, `"statusDot.danger"`, `"statusDot.neutral"`, `"statusDot.accent"`, `"copy.copy"`, `"copy.copied"`, `"copy.failed"`, `"kbd.space"`, `"kbd.command"`, `"kbd.control"`, `"kbd.option"`, `"kbd.shift"`, `"kbd.enter"`, `"kbd.backspace"`, `"kbd.delete"`, `"kbd.tab"`, `"kbd.up"`, `"kbd.down"`, `"kbd.left"`, `"kbd.right"`, `"splitter.label"`, `"commandPalette.label"`, `"commandPalette.placeholder"`, `"commandPalette.results"`, `"commandPalette.empty"`, `"commandPalette.more"`, `"commandPalette.searching"`, `"commandPalette.searchFailed"`, `"commandPalette.navigate"`, `"commandPalette.select"`, `"commandPalette.close"`, `"commandPalette.hotkey.close"`, `"commandPalette.hotkey.move"`, `"commandPalette.hotkey.open"`, `"format.locale"`, `"format.missing"`, `"chart.other"`, `"sparkline.summary"`, `"sparkline.single"`, `"sparkline.empty"`, `"statistic.up"`, `"statistic.down"`, `"statistic.flat"`, `"statistic.delta"`, `"statistic.trend"`, `"segmentedBar.part"`, `"segmentedBar.empty"`, `"progress.success"`, `"progress.error"`, `"chart.view.label"`, `"chart.view.chart"`, `"chart.view.table"`, `"chart.legend"`, `"chart.empty"`, `"chart.kind.line"`, `"chart.kind.area"`, `"chart.kind.bar"`, `"chart.kind.pie"`, `"chart.kind.donut"`, `"chart.kind.scatter"`, `"chart.kind.heatmap"`, `"chart.kind.custom"`, `"chart.keys"`, `"chart.keys.grid"`, `"chart.table.category"`, `"chart.table.value"`, `"chart.table.share"`, `"chart.table.series"`, `"chart.table.label"`, `"chart.scale"`, `"chart.scale.diverging"`, `"markdown.newTab"`, `"markdown.image"`, `"markdown.table"`, `"reasoning.thinking"`, `"reasoning.done"`, `"reasoning.process"`, `"reasoning.seconds"`, `"reasoning.minutes"`, `"toolCalls.pending"`, `"toolCalls.running"`, `"toolCalls.success"`, `"toolCalls.error"`, `"toolCalls.cancelled"`, `"toolCalls.input"`, `"toolCalls.output"`, `"sources.one"`, `"sources.other"`, `"citation.label"`, `"messageList.label"`, `"messageList.latest"`, `"messageList.newMessages"`, `"messageList.loadingEarlier"`, `"message.user"`, `"message.assistant"`, `"message.generating"`, `"message.failed"`, `"message.retry"`, `"message.stopped"`, `"messageActions.label"`, `"messageActions.retry"`, `"messageActions.like"`, `"messageActions.dislike"`, `"promptInput.label"`, `"promptInput.placeholder"`, `"promptInput.send"`, `"promptInput.stop"`, `"promptInput.attach"`, `"promptInput.attachments"`, `"promptInput.remove"`, `"promptInput.drop"`, `"promptSuggestions.label"`, `"inlineEdit.edit"`, `"inlineEdit.empty"`, `"inlineEdit.saveFailed"`, `"inlineEdit.range"`, `"inlineEdit.min"`, `"inlineEdit.max"`, `"selectionBar.label"`, `"selectionBar.selected"`, `"selectionBar.allSelected"`, `"selectionBar.selectAll"`, `"selectionBar.clear"`, `"selectionBar.cleared"`, `"dataTable.select"`, `"dataTable.selectAll"`, `"dataTable.selectRow"`, `"dataTable.resize"`, `"dataTable.columns"`, `"dataTable.columns.list"`, `"dataTable.columns.moveUp"`, `"dataTable.columns.moveDown"`, `"dataTable.columns.pinStart"`, `"dataTable.columns.pinEnd"`, `"dataTable.columns.alwaysShown"`, `"dataTable.columns.lastShown"`, `"dataTable.columns.reset"`
+Values: `"theme.default"`, `"colorMode.light"`, `"colorMode.dark"`, `"colorMode.system"`, `"empty.description"`, `"spin.loading"`, `"error.title"`, `"error.retry"`, `"confirm.ok"`, `"confirm.cancel"`, `"confirm.typeToConfirm"`, `"iconButton.disabledTooltip"`, `"message.region"`, `"message.undo"`, `"imageGrid.empty"`, `"imageGrid.label"`, `"lightbox.label"`, `"lightbox.close"`, `"lightbox.prev"`, `"lightbox.next"`, `"lightbox.stage"`, `"lightbox.stage.mid"`, `"lightbox.stage.dark"`, `"lightbox.stage.black"`, `"lightbox.counter"`, `"filePreview.label"`, `"filePreview.close"`, `"filePreview.prev"`, `"filePreview.next"`, `"filePreview.counter"`, `"filePreview.zoomIn"`, `"filePreview.zoomOut"`, `"filePreview.actualSize"`, `"filePreview.fit"`, `"filePreview.download"`, `"filePreview.expand"`, `"filePreview.unsupported"`, `"filePreview.failed"`, `"filePreview.retry"`, `"filePreview.truncated"`, `"filePreview.empty"`, `"upload.dropzone.title"`, `"upload.dropzone.drop"`, `"upload.list"`, `"upload.failed"`, `"upload.retry"`, `"upload.remove"`, `"appShell.skipToContent"`, `"appShell.collapse"`, `"appShell.expand"`, `"appShell.openNavigation"`, `"appShell.closeNavigation"`, `"appShell.navigation"`, `"nav.label"`, `"breadcrumb.label"`, `"colorPicker.label"`, `"input.count"`, `"input.countNoMax"`, `"image.error"`, `"statusDot.success"`, `"statusDot.warning"`, `"statusDot.danger"`, `"statusDot.info"`, `"statusDot.neutral"`, `"statusDot.accent"`, `"copy.copy"`, `"copy.copied"`, `"copy.failed"`, `"kbd.space"`, `"kbd.command"`, `"kbd.control"`, `"kbd.option"`, `"kbd.shift"`, `"kbd.enter"`, `"kbd.backspace"`, `"kbd.delete"`, `"kbd.tab"`, `"kbd.up"`, `"kbd.down"`, `"kbd.left"`, `"kbd.right"`, `"splitter.label"`, `"commandPalette.label"`, `"commandPalette.placeholder"`, `"commandPalette.results"`, `"commandPalette.empty"`, `"commandPalette.more"`, `"commandPalette.searching"`, `"commandPalette.searchFailed"`, `"commandPalette.navigate"`, `"commandPalette.select"`, `"commandPalette.close"`, `"commandPalette.hotkey.close"`, `"commandPalette.hotkey.move"`, `"commandPalette.hotkey.open"`, `"format.locale"`, `"format.missing"`, `"chart.other"`, `"sparkline.summary"`, `"sparkline.single"`, `"sparkline.empty"`, `"statistic.up"`, `"statistic.down"`, `"statistic.flat"`, `"statistic.delta"`, `"statistic.trend"`, `"segmentedBar.part"`, `"segmentedBar.empty"`, `"progress.success"`, `"progress.error"`, `"chart.view.label"`, `"chart.view.chart"`, `"chart.view.table"`, `"chart.legend"`, `"chart.empty"`, `"chart.kind.line"`, `"chart.kind.area"`, `"chart.kind.bar"`, `"chart.kind.pie"`, `"chart.kind.donut"`, `"chart.kind.scatter"`, `"chart.kind.heatmap"`, `"chart.kind.custom"`, `"chart.keys"`, `"chart.keys.grid"`, `"chart.table.category"`, `"chart.table.value"`, `"chart.table.share"`, `"chart.table.series"`, `"chart.table.label"`, `"chart.scale"`, `"chart.scale.diverging"`, `"markdown.newTab"`, `"markdown.image"`, `"markdown.table"`, `"reasoning.thinking"`, `"reasoning.done"`, `"reasoning.process"`, `"reasoning.seconds"`, `"reasoning.minutes"`, `"toolCalls.pending"`, `"toolCalls.running"`, `"toolCalls.success"`, `"toolCalls.error"`, `"toolCalls.cancelled"`, `"toolCalls.input"`, `"toolCalls.output"`, `"sources.one"`, `"sources.other"`, `"citation.label"`, `"messageList.label"`, `"messageList.latest"`, `"messageList.newMessages"`, `"messageList.loadingEarlier"`, `"message.user"`, `"message.assistant"`, `"message.generating"`, `"message.failed"`, `"message.retry"`, `"message.stopped"`, `"messageActions.label"`, `"messageActions.retry"`, `"messageActions.like"`, `"messageActions.dislike"`, `"promptInput.label"`, `"promptInput.placeholder"`, `"promptInput.send"`, `"promptInput.stop"`, `"promptInput.attach"`, `"promptInput.attachments"`, `"promptInput.remove"`, `"promptInput.drop"`, `"promptSuggestions.label"`, `"inlineEdit.edit"`, `"inlineEdit.empty"`, `"inlineEdit.saveFailed"`, `"inlineEdit.range"`, `"inlineEdit.min"`, `"inlineEdit.max"`, `"selectionBar.label"`, `"selectionBar.selected"`, `"selectionBar.allSelected"`, `"selectionBar.selectAll"`, `"selectionBar.clear"`, `"selectionBar.cleared"`, `"dataTable.select"`, `"dataTable.selectAll"`, `"dataTable.selectRow"`, `"dataTable.resize"`, `"dataTable.columns"`, `"dataTable.columns.list"`, `"dataTable.columns.moveUp"`, `"dataTable.columns.moveDown"`, `"dataTable.columns.pinStart"`, `"dataTable.columns.pinEnd"`, `"dataTable.columns.alwaysShown"`, `"dataTable.columns.lastShown"`, `"dataTable.columns.reset"`
 
 ### Oklch
 

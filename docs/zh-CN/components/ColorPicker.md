@@ -80,18 +80,30 @@ export function Disabled() {
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `value` | `string` | 当前颜色（受控），十六进制字符串，如 `#2d6bf3`；带透明度时如 `#2d6bf380`。 | — | 否 |
+| `value` | `string` | 当前颜色（受控），十六进制字符串，如 `#2d6bf3`；带透明度时如 `#2d6bf380`。空字符串 `""` 表示已清除。 | — | 否 |
 | `defaultValue` | `string` | 初始颜色（非受控），任意 CSS 颜色字符串。 | — | 否 |
-| `onChange` | `(value: string) => void` | 颜色变化时调用，参数是小写的十六进制字符串（不透明时不带透明度）。 | — | 否 |
+| `onChange` | `(value: string) => void` | 颜色变化时调用，参数是小写的十六进制字符串（不透明时不带透明度），开启 `allowClear` 并清除时为 `""`。 | — | 否 |
+| `onChangeComplete` | `(value: string) => void` | 选色完成时调用一次（拖动结束、点击预设、输入文字或清除时），参数格式与 `onChange` 相同。 | — | 否 |
+| `allowClear` | `boolean` | 在面板中显示清除按钮；清除时向 `onChange` 与 `onChangeComplete` 传入 `""`。 | `false` | 否 |
 | `presets` | `readonly ColorPreset[]` | 面板下方的预设颜色分组。 | — | 否 |
 | `showText` | `boolean` | 在色块旁以文字显示取值。 | — | 否 |
 | `disabledAlpha` | `boolean` | 隐藏透明度滑块：颜色总是不透明。 | — | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
 | `size` | `'sm' \| 'md' \| 'lg'` | 色块的尺寸。 | `'md'` | 否 |
 | `open` | `boolean` | 面板是否打开（受控）。 | — | 否 |
+| `defaultOpen` | `boolean` | 面板初始是否打开。 | — | 否 |
 | `onOpenChange` | `(open: boolean) => void` | 面板打开或关闭时调用。 | — | 否 |
 | `aria-label` | `string` | 内置触发块的读屏名称，默认为内置文本（「颜色」）。用 `children` 自定义触发元素时不使用。 | — | 否 |
 | `children` | `ReactElement` | 自定义的触发元素（代替色块），如 Button。 | — | 否 |
+| `ref` | `Ref<SelectRef>` | 颜色选择器的句柄。 | — | 否 |
+| `id` | `string` | 输入元素的 id，供 `<label for>` 指向（Form.Item 会设置）。 | — | 否 |
+| `aria-labelledby` | `string` | 作为标签的元素的 id。 | — | 否 |
+| `aria-describedby` | `string` | 说明这个输入的元素（如提示文字）的 id。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上， DatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。 | — | 否 |
+| `autoFocus` | `boolean` | 挂载时聚焦。 | — | 否 |
+| `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | 获得焦点时调用。 | — | 否 |
+| `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | 失去焦点时调用。 | — | 否 |
+| `onKeyDown` | `(event: KeyboardEvent<HTMLElement>) => void` | 在输入框中按键时调用。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 
@@ -107,3 +119,12 @@ ColorPicker 提供的一组预设颜色。
 | --- | --- | --- | --- | --- |
 | `label` | `ReactNode` | 分组标题。 | — | 是 |
 | `colors` | `readonly string[]` | 组内的颜色，CSS 颜色字符串，如 `#2D6BF3`。 | — | 是 |
+
+### SelectRef
+
+复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | 聚焦。 | — | 是 |
+| `blur` | `() => void` | 移除焦点。 | — | 是 |

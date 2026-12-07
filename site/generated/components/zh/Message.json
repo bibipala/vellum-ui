@@ -19,6 +19,13 @@
       "required": false
     },
     {
+      "name": "empty",
+      "type": "boolean",
+      "description": "为 `true` 时把消息体视为空，`streaming` 状态下即使 `children` 是 `<Markdown content=\"\" streaming />` 这样的元素也会显示「正在生成」指示。省略时根据 `children` 自动判断。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "name",
       "type": "string",
       "description": "作者名称：显示在内容上方，也是消息的读屏名称。不传时不显示，读屏读「你」或「助手」。",

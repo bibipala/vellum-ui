@@ -105,7 +105,21 @@
     {
       "name": "storageKey",
       "type": "string",
-      "description": "Saves the column widths, order, visibility and pinning on this device (in `localStorage` under this key) and\nrestores them on the next visit. Use a key that is unique in your application, such as `'files.table'`.\nSaved columns that no longer exist are ignored; new columns appear as defined.",
+      "description": "Saves the column widths, order, visibility and pinning on this device (in `localStorage` under this key) and\nrestores them on the next visit. Use a key that is unique in your application, such as `'files.table'`.\nSaved columns that no longer exist are ignored; new columns appear as defined. Ignored when `columnState` is set.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "columnState",
+      "type": "DataTableColumnState",
+      "description": "Controlled column preferences (order, hidden columns, pinning and widths). Use it with `onColumnStateChange` to\npersist preferences in your own store (such as SQLite or an application store); when set, `storageKey` is\nignored.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onColumnStateChange",
+      "type": "(state: DataTableColumnState) => void",
+      "description": "Called when the user changes column order, visibility, pinning or width (after finishing a resize), or resets\ncolumns to defaults.",
       "default": null,
       "required": false
     },
@@ -197,6 +211,13 @@
       "name": "onRowClick",
       "type": "(row: T, index: number) => void",
       "description": "Called when a row is clicked (not when clicking a link, a button, a checkbox or another control in it, or\nwhen selecting text). Rows are not focusable: also put a link or a button that does the same thing in the\nmain column, so that keyboard and screen reader users can open the row.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<DataTableHandle>",
+      "description": "Imperative handle for scrolling to a row or resetting columns.",
       "default": null,
       "required": false
     }
@@ -341,6 +362,74 @@
           "required": true
         }
       ],
+      "values": []
+    },
+    {
+      "name": "DataTableColumnState",
+      "entry": "vellum-ui",
+      "summary": "Column preferences of a DataTable: order, hidden columns, pinned columns and widths. Pass it as `columnState` with\n`onColumnStateChange` to store preferences yourself (for example in SQLite or an application store). Omitting a\nfield uses the defaults defined on `columns`.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "order",
+          "type": "readonly string[]",
+          "description": "Column keys in display order; omitted to use the default order of `columns`.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "hidden",
+          "type": "readonly string[]",
+          "description": "Keys of the hidden columns; omitted to use each column's `defaultHidden`. An empty array shows every column.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "pins",
+          "type": "Readonly<Record<string, DataTablePin>>",
+          "description": "Pinned columns (`key` → `'start'` or `'end'`); omitted to use each column's `pin`. An empty object unpins every\ncolumn.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "widths",
+          "type": "Readonly<Record<string, number>>",
+          "description": "Overridden column widths in pixels (`key` → width); omitted to use each column's `width`.",
+          "default": null,
+          "required": false
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "DataTableHandle",
+      "entry": "vellum-ui",
+      "summary": "Imperative handle of DataTable, obtained through `ref`.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "scrollToRow",
+          "type": "(index: number, align?: 'start' | 'center' | 'end' | 'auto') => void",
+          "description": "Scrolls to the row at `index` (in the currently displayed order) with the given alignment (`'auto'` by default).",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "resetColumns",
+          "type": "() => void",
+          "description": "Restores column order, visibility, pinning and widths to the defaults defined on `columns`.",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "DataTablePin",
+      "entry": "vellum-ui",
+      "summary": "Where a column is pinned: `start` (the left in left-to-right layouts) or `end`.",
+      "definition": "type DataTablePin = 'start' | 'end'",
+      "fields": [],
       "values": []
     }
   ],

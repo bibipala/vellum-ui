@@ -2,15 +2,17 @@
  * 饼图与环形图（ECharts 的 pie 系列，只引入它自己需要的图表类型与组件）。
  * 外观规格见 pie.ts；容器、图例、表格视图与状态见 ChartContainer。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useT } from '../../i18n/index.ts'
-import { CHART_SLOTS, type ValueFormat } from '../format.ts'
-import { type ChartCommonProps, ChartContainer, commonProps } from './ChartContainer.tsx'
-import { type ChartLoader, type ChartNav, ChartPlot, type PlotEnv } from './engine.tsx'
+import type { ValueFormat } from '../format.ts'
+import { CHART_SLOTS } from '../format.ts'
+import type { ChartCommonProps, ChartSelectInfo } from './ChartContainer.tsx'
+import { ChartContainer, commonProps, useHiddenKeys } from './ChartContainer.tsx'
+import type { ChartLoader, ChartNav, PlotEnv } from './engine.tsx'
+import { ChartPlot } from './engine.tsx'
+import type { PieChartDatum, PieModel } from './pie.ts'
 import {
   DEFAULT_MAX_SLICES,
-  type PieChartDatum,
-  type PieModel,
   pieAnnouncement,
   pieOption,
   pieSlices,
@@ -75,7 +77,11 @@ function PieBase(props: PieChartProps & { readonly donut: boolean }) {
     props.maxSlices !== undefined && Number.isFinite(props.maxSlices)
       ? props.maxSlices
       : DEFAULT_MAX_SLICES
-  const [hidden, setHidden] = useState<readonly string[]>([])
+  const [hidden, setHidden] = useHiddenKeys(
+    props.hiddenKeys,
+    props.defaultHiddenKeys,
+    props.onHiddenKeysChange,
+  )
   const component = donut ? 'DonutChart' : 'PieChart'
   useEffect(() => {
     if (maxSlices > CHART_SLOTS)
@@ -92,6 +98,21 @@ function PieBase(props: PieChartProps & { readonly donut: boolean }) {
   )
   const slices = useMemo(() => pieSlices(data, maxSlices, otherName), [data, maxSlices, otherName])
   const build = useCallback((env: PlotEnv) => pieOption(model, env), [model])
+  const resolveSelect = useCallback(
+    (_seriesIndex: number, dataIndex: number): ChartSelectInfo | null => {
+      const shown = visibleSlices(model)
+      const slice = shown[dataIndex]
+      if (!slice) return null
+      const originalIndex = data.findIndex((d) => d.key === slice.key)
+      return {
+        seriesKey: slice.key,
+        index: originalIndex >= 0 ? originalIndex : dataIndex,
+        label: slice.name,
+        value: slice.value,
+      }
+    },
+    [model, data],
+  )
   const nav = useMemo<ChartNav>(() => {
     const count = visibleSlices(model).length
     return {
@@ -128,6 +149,9 @@ function PieBase(props: PieChartProps & { readonly donut: boolean }) {
         load={LOAD}
         build={build}
         nav={nav}
+        renderer={props.renderer}
+        onSelect={props.onSelect}
+        resolveSelect={resolveSelect}
         label={props.title ?? kind}
         kind={kind}
         hint={t('chart.keys')}

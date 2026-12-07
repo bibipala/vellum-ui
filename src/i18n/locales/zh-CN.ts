@@ -70,6 +70,7 @@ export const zhCN: Readonly<Record<keyof typeof enUS, string>> = Object.freeze({
   'statusDot.success': '正常',
   'statusDot.warning': '注意',
   'statusDot.danger': '异常',
+  'statusDot.info': '信息',
   'statusDot.neutral': '未激活',
   'statusDot.accent': '提醒',
   'copy.copy': '复制',

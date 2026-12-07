@@ -297,12 +297,27 @@ export interface SemanticScale {
    */
   readonly space: readonly number[]
   /**
-   * Corner radii in pixels: `sm` small controls, `md` controls, `lg` menus and messages, `xl` cards, `2xl` dialogs,
-   * `full` pills and circles; compiled to `radius-<name>`.
-   * @zh 圆角（像素）：`sm` 小控件、`md` 控件、`lg` 菜单与消息条、`xl` 卡片、`2xl` 对话框、`full` 胶囊与圆形；编译为
-   * `radius-<名称>`。
+   * Corner radii in pixels: `xs` small squares such as checkboxes, `sm` small controls, `md` controls, `lg` menus
+   * and messages, `xl` cards, `2xl` dialogs, `full` pills and circles; compiled to `radius-<name>`.
+   * @zh 圆角（像素）：`xs` 复选框等小方块、`sm` 小控件、`md` 控件、`lg` 菜单与消息条、`xl` 卡片、`2xl` 对话框、`full`
+   * 胶囊与圆形；编译为 `radius-<名称>`。
    */
-  readonly radius: Readonly<Record<keyof typeof radiusScale, number>>
+  readonly radius: Readonly<Record<'xs' | keyof typeof radiusScale, number>>
+  /**
+   * Width of the keyboard focus ring in pixels (`focus-ring-width`, `2` by default).
+   * @zh 键盘焦点环的线宽（像素，`focus-ring-width`，默认 `2`）。
+   */
+  readonly focusRingWidth: number
+  /**
+   * Outward offset of the keyboard focus ring in pixels (`focus-ring-offset`, `2` by default).
+   * @zh 键盘焦点环向外扩出的距离（像素，`focus-ring-offset`，默认 `2`）。
+   */
+  readonly focusRingOffset: number
+  /**
+   * Width of the outer focus halo around focused input fields in pixels (`focus-halo-width`, `3` by default).
+   * @zh 输入类控件聚焦时外圈光环的宽度（像素，`focus-halo-width`，默认 `3`）。
+   */
+  readonly focusHaloWidth: number
   /**
    * Width of borders and dividers in pixels.
    * @zh 描边与分隔线的宽度（像素）。
@@ -389,11 +404,11 @@ export const fontStacks = {
 
 /**
  * The non-color semantic tokens of the default theme: the font stacks of `fontStacks`, font sizes 11–44 px, spacing
- * on a 4 px grid (0–64 px), radii 8–20 px, transitions of 120 / 200 / 280 ms and the springs `defaultSpring` and
- * `defaultSpringBounce`. Spread it to change single fields
- * when defining a theme by hand.
- * @zh 默认主题的非颜色语义令牌：`fontStacks` 中的字体栈、11–44px 的字号、基于 4px 网格的间距（0–64px）、8–20px 的
- * 圆角、120 / 200 / 280ms 的过渡，以及弹簧 `defaultSpring`、`defaultSpringBounce`。手写主题定义时可以展开它，只修改个别字段。
+ * on a 4 px grid (0–64 px), radii 4–20 px, focus geometry (2 / 2 / 3 px), transitions of 120 / 200 / 280 ms and the
+ * springs `defaultSpring` and `defaultSpringBounce`. Spread it to change single fields when defining a theme by hand.
+ * @zh 默认主题的非颜色语义令牌：`fontStacks` 中的字体栈、11–44px 的字号、基于 4px 网格的间距（0–64px）、4–20px 的
+ * 圆角、焦点几何尺寸（2 / 2 / 3px）、120 / 200 / 280ms 的过渡，以及弹簧 `defaultSpring`、`defaultSpringBounce`。
+ * 手写主题定义时可以展开它，只修改个别字段。
  * @group Theme
  */
 export const defaultScale: SemanticScale = {
@@ -406,7 +421,10 @@ export const defaultScale: SemanticScale = {
   lineHeightBody: 1.55,
   lineHeightHeading: 1.2,
   space: spaceScale,
-  radius: radiusScale,
+  radius: { xs: 4, ...radiusScale },
+  focusRingWidth: 2,
+  focusRingOffset: 2,
+  focusHaloWidth: 3,
   borderWidth: 1,
   // 悬停 120ms、选中指示与对话框 200ms、抽屉与页面 280ms
   motionDurationFast: 120,
@@ -421,19 +439,3 @@ export const defaultScale: SemanticScale = {
   letterSpacingHeading: '-0.01em',
   letterSpacingOverline: '0.02em',
 }
-
-/**
- * 不在主题 scale 里的几何尺寸（px），唯一的一份取值：编译为令牌（`focus-ring-width`、`focus-ring-offset`、
- * `focus-halo-width`、`radius-xs`，见 theme/compile.ts），也传给 antd（theme/antd.ts 的 lineWidthFocus、
- * controlOutlineWidth、聚焦光环与复选框圆角）。组件库内部使用，不从入口导出；主题要改它们用 tokenOverrides。
- */
-export const fixedGeometry = {
-  /** 键盘焦点环的线宽 */
-  focusRingWidth: 2,
-  /** 键盘焦点环向外扩出的距离（画在元素内侧的焦点环取线宽的负值） */
-  focusRingOffset: 2,
-  /** 输入类控件聚焦时外圈光环的宽度 */
-  focusHaloWidth: 3,
-  /** 小方块的圆角：复选框、任务列表的勾选框、分段条的色块（控件的 sm 圆角放在 16px 的方块上过圆，像圆点） */
-  radiusXs: 4,
-} as const

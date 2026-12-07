@@ -33,6 +33,20 @@
       "required": false
     },
     {
+      "name": "src",
+      "type": "string",
+      "description": "头像图片的 URL；加载失败时自动回退到首字或 `icon`。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "alt",
+      "type": "string",
+      "description": "传入 `src` 时图片的替代文本；名称已显示在旁边时可省略。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "status",
       "type": "StatusDotProps['tone']",
       "description": "右下角的状态角标（StatusDot 的色调），如在线状态；不传则不显示。",
@@ -43,6 +57,13 @@
       "name": "statusLabel",
       "type": "string",
       "description": "状态角标的读屏名称，如「在线」；不传时用色调的默认名称。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为 `data-testid`。",
       "default": null,
       "required": false
     }
@@ -59,14 +80,6 @@
       "definition": null,
       "fields": [],
       "values": [
-        "\"search\"",
-        "\"link\"",
-        "\"at\"",
-        "\"sort\"",
-        "\"filter\"",
-        "\"user\"",
-        "\"sparkles\"",
-        "\"file-text\"",
         "\"activity\"",
         "\"aperture\"",
         "\"archive\"",
@@ -74,6 +87,8 @@
         "\"arrow-down\"",
         "\"arrow-right\"",
         "\"arrow-up\"",
+        "\"sort\"",
+        "\"at\"",
         "\"ban\"",
         "\"banknote\"",
         "\"bell\"",
@@ -115,6 +130,8 @@
         "\"file-video\"",
         "\"eye\"",
         "\"eye-off\"",
+        "\"file-text\"",
+        "\"filter\"",
         "\"folder\"",
         "\"grip\"",
         "\"folder-open\"",
@@ -135,6 +152,7 @@
         "\"maximize\"",
         "\"dashboard\"",
         "\"grid\"",
+        "\"link\"",
         "\"list\"",
         "\"loader\"",
         "\"lock\"",
@@ -161,11 +179,13 @@
         "\"reply\"",
         "\"rotate-ccw\"",
         "\"scan-search\"",
+        "\"search\"",
         "\"send\"",
         "\"settings\"",
         "\"share\"",
         "\"shield\"",
         "\"smile\"",
+        "\"sparkles\"",
         "\"compose\"",
         "\"star\"",
         "\"stop\"",
@@ -176,6 +196,7 @@
         "\"truck\"",
         "\"undo\"",
         "\"upload\"",
+        "\"user\"",
         "\"user-minus\"",
         "\"user-plus\"",
         "\"users\"",
@@ -203,8 +224,8 @@
       "fields": [
         {
           "name": "tone",
-          "type": "'success' | 'warning' | 'danger' | 'neutral' | 'accent'",
-          "description": "色调：success 正常、warning 注意、danger 异常、neutral 未激活、accent 提醒。业务含义（在线、运行中、已停用……）由调用方映射到色调，并通过 `aria-label` 说明。",
+          "type": "'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'accent'",
+          "description": "色调：success 正常、warning 注意、danger 异常、info 信息、neutral 未激活、accent 提醒。业务含义（在线、运行中、已停用……）由调用方映射到色调，并通过 `aria-label` 说明。",
           "default": null,
           "required": true
         }
@@ -256,6 +277,13 @@
           "name": "role",
           "type": "string",
           "description": "有含义的图标为 `img`。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "description": "传递给渲染出的 `<svg>` 的测试定位属性。",
           "default": null,
           "required": false
         }

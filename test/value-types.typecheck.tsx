@@ -10,6 +10,7 @@ import { useState } from 'react'
 import {
   Cascader,
   type CascaderOption,
+  Form,
   InlineEdit,
   Select,
   type SelectOption,
@@ -29,6 +30,14 @@ export type ObjectTreeOption = TreeSelectOption<{ id: string }>
 // @ts-expect-error 同上
 export type ObjectCascaderOption = CascaderOption<{ id: string }>
 
+// 默认类型参数 V = string：可以不写类型实参
+export const defaultSelectOption: SelectOption = { value: 'design', label: 'Design' }
+export const defaultTreeOption: TreeSelectOption = {
+  value: 'product',
+  label: 'Product',
+  children: [{ value: 'design', label: 'Design' }],
+}
+
 export function Rejected() {
   return (
     <>
@@ -39,7 +48,9 @@ export function Rejected() {
       {/* @ts-expect-error 多选同样 */}
       <Select multiple value={[record]} options={[{ value: record, label: 'A' }]} />
       {/* @ts-expect-error TreeSelect 同样 */}
-      <TreeSelect<{ id: string }> options={[{ value: record, title: 'A' }]} />
+      <TreeSelect<{ id: string }> options={[{ value: record, label: 'A' }]} />
+      {/* @ts-expect-error TreeSelectOption 已统一为 label，不再接受 title */}
+      <TreeSelect options={[{ value: 'a', title: 'A' }]} />
       {/* @ts-expect-error Cascader 同样 */}
       <Cascader<{ id: string }> options={[{ value: record, label: 'A' }]} />
     </>
@@ -71,7 +82,7 @@ export function Inferred() {
       <TreeSelect
         multiple
         defaultValue={['b']}
-        options={[{ value: 'a', title: 'A', children: [{ value: 'b', title: 'B' }] }]}
+        options={[{ value: 'a', label: 'A', children: [{ value: 'b', label: 'B' }] }]}
       />
       <Cascader
         multiple
@@ -79,6 +90,22 @@ export function Inferred() {
         options={[{ value: 'a', label: 'A', children: [{ value: 'b', label: 'B' }] }]}
       />
     </>
+  )
+}
+
+interface TypedFormValues {
+  readonly title: string
+  readonly tags: readonly string[]
+}
+
+export function FormTyping() {
+  const [form] = Form.useForm<TypedFormValues>()
+  const title = Form.useWatch<string | undefined>('title', form)
+  const fromContext = Form.useWatch<string | undefined>('title')
+  return (
+    <Form form={form}>
+      <span>{title ?? fromContext}</span>
+    </Form>
   )
 }
 

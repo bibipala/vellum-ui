@@ -33,6 +33,20 @@
       "required": false
     },
     {
+      "name": "src",
+      "type": "string",
+      "description": "Image URL for the avatar; falls back to the initial or `icon` if loading fails.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "alt",
+      "type": "string",
+      "description": "Alternative text for the avatar image when `src` is given; omit when the name is already shown next to it.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "status",
       "type": "StatusDotProps['tone']",
       "description": "Status badge at the bottom right (a StatusDot tone), such as online status; not shown when omitted.",
@@ -43,6 +57,13 @@
       "name": "statusLabel",
       "type": "string",
       "description": "Accessible name of the status badge, such as \"Online\"; the default name of the tone is used when omitted.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`.",
       "default": null,
       "required": false
     }
@@ -59,14 +80,6 @@
       "definition": null,
       "fields": [],
       "values": [
-        "\"search\"",
-        "\"link\"",
-        "\"at\"",
-        "\"sort\"",
-        "\"filter\"",
-        "\"user\"",
-        "\"sparkles\"",
-        "\"file-text\"",
         "\"activity\"",
         "\"aperture\"",
         "\"archive\"",
@@ -74,6 +87,8 @@
         "\"arrow-down\"",
         "\"arrow-right\"",
         "\"arrow-up\"",
+        "\"sort\"",
+        "\"at\"",
         "\"ban\"",
         "\"banknote\"",
         "\"bell\"",
@@ -115,6 +130,8 @@
         "\"file-video\"",
         "\"eye\"",
         "\"eye-off\"",
+        "\"file-text\"",
+        "\"filter\"",
         "\"folder\"",
         "\"grip\"",
         "\"folder-open\"",
@@ -135,6 +152,7 @@
         "\"maximize\"",
         "\"dashboard\"",
         "\"grid\"",
+        "\"link\"",
         "\"list\"",
         "\"loader\"",
         "\"lock\"",
@@ -161,11 +179,13 @@
         "\"reply\"",
         "\"rotate-ccw\"",
         "\"scan-search\"",
+        "\"search\"",
         "\"send\"",
         "\"settings\"",
         "\"share\"",
         "\"shield\"",
         "\"smile\"",
+        "\"sparkles\"",
         "\"compose\"",
         "\"star\"",
         "\"stop\"",
@@ -176,6 +196,7 @@
         "\"truck\"",
         "\"undo\"",
         "\"upload\"",
+        "\"user\"",
         "\"user-minus\"",
         "\"user-plus\"",
         "\"users\"",
@@ -203,8 +224,8 @@
       "fields": [
         {
           "name": "tone",
-          "type": "'success' | 'warning' | 'danger' | 'neutral' | 'accent'",
-          "description": "Tone: `success` for normal, `warning` for attention, `danger` for errors, `neutral` for inactive, `accent` for\nreminders. The caller maps business meanings (online, running, disabled, and so on) to tones and describes\nthem with `aria-label`.",
+          "type": "'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'accent'",
+          "description": "Tone: `success` for normal, `warning` for attention, `danger` for errors, `info` for informational states,\n`neutral` for inactive, `accent` for reminders. The caller maps business meanings (online, running, disabled,\nand so on) to tones and describes them with `aria-label`.",
           "default": null,
           "required": true
         }
@@ -256,6 +277,13 @@
           "name": "role",
           "type": "string",
           "description": "`img` for a meaningful icon.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "description": "Test id forwarded to the rendered `<svg>`.",
           "default": null,
           "required": false
         }

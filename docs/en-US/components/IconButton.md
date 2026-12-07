@@ -8,8 +8,9 @@ A square icon button with a transparent background, a tooltip and an accessible 
 
 **Interaction**: hover and press add the shared state layer (press darkens immediately and recovers 120 ms
 after release, without scaling); `Tab` focus shows the focus ring, and `Enter` / `Space` trigger the button;
-`active` is the pressed state of a toggle button (subtle accent background); when disabled, the opacity is
-lowered and there is no state layer, and with `disabledReason` the reason is shown on hover or focus.
+`active` is the pressed state of a toggle button (subtle accent background); when `loading`, the icon is replaced
+with a spinner and clicks are ignored; when disabled, the opacity is lowered and there is no state layer, and
+with `disabledReason` the reason is shown on hover or focus.
 
 **Category**: Basic · **Common uses**: Secondary actions in toolbars and list items (refresh, more, download, close); accent style for Send
 
@@ -39,10 +40,10 @@ export function Basic() {
 
 ## Variants
 
-### Variants and sizes
+### Variants, tone and links
 
-`soft` suits places that need a visible boundary; `accent` is for main actions such as sending; `active` is the
-pressed state of a toggle button.
+`soft` suits places that need a visible boundary; `accent` is for main actions such as sending; `tone="danger"`
+marks destructive actions; `href` renders a link.
 
 ```tsx
 import { IconButton, Inline } from 'vellum-ui'
@@ -53,6 +54,8 @@ export function Variants() {
       <IconButton icon="grid" label="Grid view" variant="soft" active />
       <IconButton icon="list" label="List view" variant="soft" />
       <IconButton icon="send" label="Send" variant="accent" size="lg" />
+      <IconButton icon="trash" label="Delete" tone="danger" variant="soft" />
+      <IconButton icon="external-link" label="Open documentation" href="#docs" />
       <IconButton icon="close" label="Remove" size="sm" />
     </Inline>
   )
@@ -61,10 +64,10 @@ export function Variants() {
 
 ## States
 
-### Disabled reason
+### Loading and disabled reason
 
-When a button is disabled because of permissions or unmet conditions, explain why with `disabledReason`: hover
-or keyboard focus shows "label: reason".
+`loading` replaces the icon with a spinner and ignores clicks. When disabled because of permissions or unmet
+conditions, explain why with `disabledReason`: hover or keyboard focus shows "label: reason".
 
 ```tsx
 import { IconButton, Inline } from 'vellum-ui'
@@ -72,6 +75,7 @@ import { IconButton, Inline } from 'vellum-ui'
 export function DisabledReason() {
   return (
     <Inline gap={1}>
+      <IconButton icon="refresh" label="Syncing" loading />
       <IconButton
         icon="download"
         label="Download"
@@ -91,10 +95,17 @@ export function DisabledReason() {
 | `icon` | `IconName \| IconComponent` | Icon: a name, or an icon component such as Lucide's `Plus`. | — | Yes |
 | `label` | `string` | Text label, used as the tooltip and the accessible name (required: an icon button must be understandable). | — | Yes |
 | `variant` | `'ghost' \| 'soft' \| 'accent'` | `accent`: solid accent color (such as Send); `ghost`: transparent background (default); `soft`: neutral fill. | `'ghost'` | No |
+| `tone` | `'neutral' \| 'danger'` | Semantic tone: `neutral` (default) or `danger` for destructive icon actions such as deleting. | `'neutral'` | No |
 | `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` inside list items, `md` in toolbars, `lg` for the primary action next to an input (such as Send). | `'md'` | No |
+| `loading` | `boolean` | Shows a loading indicator in place of the icon and ignores clicks. | `false` | No |
+| `href` | `string` | Turns the button into a link to this address (rendered as `<a>`). | — | No |
+| `target` | `string` | Where the link opens, such as `_blank`; only with `href`. | — | No |
+| `download` | `boolean \| string` | Downloads the linked file instead of opening it; a string sets the file name. Only with `href`. | — | No |
+| `rel` | `string` | Relationship of the linked page, such as `nofollow`; only with `href`. With `target="_blank"` and no `rel`, the button sets `noopener noreferrer`, so the opened page cannot reach this one through `window.opener`. | — | No |
 | `tooltip` | `boolean` | Whether to show the tooltip on hover; shown by default. | `true` | No |
 | `active` | `boolean` | Pressed state (for toggle buttons). | — | No |
 | `disabledReason` | `string` | Disabled reason: while `disabled`, hover or keyboard focus shows "label: reason", such as "You don't have permission to download". With a reason, the button can still be focused with `Tab` (`aria-disabled`), screen readers read the reason through `aria-describedby`, and clicks and `Enter` have no effect; the reason is shown even with `tooltip={false}`. | — | No |
+| `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | The rendered `<button>` (or `<a>` with `href`). | — | No |
 
 Also accepts the attributes of the native element (`ButtonHTMLAttributes`), such as `disabled` and `onClick`.
 
@@ -137,3 +148,4 @@ component of another icon set, or an SVG of your own, works too if it accepts th
 | `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
 | `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
 | `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |

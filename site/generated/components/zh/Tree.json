@@ -5,7 +5,7 @@
   "signature": null,
   "props": [
     {
-      "name": "options",
+      "name": "items",
       "type": "readonly T[]",
       "description": "节点：`key`、`title`、`children` 与 `disabled`。节点上可以带其他字段，`onDrop` 等回调收到的是原来的对象。",
       "default": null,
@@ -15,6 +15,13 @@
       "name": "defaultExpandAll",
       "type": "boolean",
       "description": "最初展开全部节点。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultExpandedKeys",
+      "type": "readonly string[]",
+      "description": "最初展开的节点的 key（非受控）。",
       "default": null,
       "required": false
     },
@@ -98,7 +105,7 @@
     {
       "name": "onDrop",
       "type": "(info: TreeDropInfo<T>) => void",
-      "description": "拖动的节点放下时调用。树不会自己移动节点：请更新 `options`。",
+      "description": "拖动的节点放下时调用。树不会自己移动节点：请更新 `items`。",
       "default": null,
       "required": false
     },

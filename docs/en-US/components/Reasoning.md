@@ -100,8 +100,12 @@ export function Finished() {
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `thinking` | `boolean` | The model is still thinking: a loading indicator and "Thinking" are shown, and the content is expanded. When it becomes `false`, the content collapses (unless the user has expanded or collapsed it). | `false` | No |
-| `duration` | `number` | How long the thinking took, in milliseconds, shown as "Thought for 12s". When omitted, the time between `thinking` turning on and off is measured; when that is unknown too (for example a conversation opened again later), the header says "Thought process". | — | No |
+| `thinking` | `boolean` | The model is still thinking: a loading indicator and "Thinking" are shown, and the content is expanded. When it becomes `false`, the content collapses (unless controlled or the user has expanded or collapsed it). | `false` | No |
+| `duration` | `number` | How long the thinking took, in milliseconds, shown as "Thought for 12s". When omitted, the time between `thinking` turning on (or `startedAt`) and off is measured; when that is unknown too (for example a conversation opened again later), the header says "Thought process". | — | No |
+| `startedAt` | `number` | Timestamp in milliseconds (from `Date.now()`) when thinking began. Pass this inside a virtualized MessageList so the measured duration survives unmounting and remounting while `thinking` is still active. | — | No |
+| `expanded` | `boolean` | Whether the reasoning content is expanded (controlled). Use with `onExpandedChange`. | — | No |
+| `defaultExpanded` | `boolean` | Initial expanded state (uncontrolled). When omitted, it automatically expands while `thinking` and collapses when thinking finishes. | — | No |
+| `onExpandedChange` | `(expanded: boolean) => void` | Called when the user toggles the reasoning header. | — | No |
 | `children` | `ReactNode` | The reasoning text, usually a StreamingText or a Markdown that streams in while `thinking`. It is shown in the secondary text color. | — | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.

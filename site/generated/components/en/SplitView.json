@@ -26,6 +26,13 @@
       "required": false
     },
     {
+      "name": "asideLabel",
+      "type": "string",
+      "description": "Accessible name of the aside column (`aria-label` on `<aside>`), such as \"Teams\" or \"Conversations\".",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "variant",
       "type": "'panel' | 'flush'",
       "description": "Appearance: `panel` shows two separate panels (inside a page); `flush` shows a divider line edge to edge (in\nfull-screen interfaces).",

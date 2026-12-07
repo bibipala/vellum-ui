@@ -26,9 +26,44 @@
       "required": false
     },
     {
+      "name": "href",
+      "type": "string",
+      "description": "把按钮变成指向这个地址的链接（输出为 `<a>`）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "target",
+      "type": "string",
+      "description": "链接在哪里打开，如 `_blank`；只在有 `href` 时有效。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "download",
+      "type": "boolean | string",
+      "description": "下载链接指向的文件而不是打开它；是字符串时作为文件名。只在有 `href` 时有效。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "rel",
+      "type": "string",
+      "description": "链接页面与当前页面的关系，如 `nofollow`；只在有 `href` 时有效。`target=\"_blank\"` 且没有给 `rel` 时，链接设为\n`noopener noreferrer`，打开的页面不能通过 `window.opener` 访问当前页面。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "disabledReason",
       "type": "string",
       "description": "禁用原因：`disabled` 时悬停或键盘聚焦显示的说明（与 Button 相同）。提供后按钮仍可用 Tab 聚焦（`aria-disabled`），读屏通过 `aria-describedby` 读出原因，点击与回车不生效。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<HTMLButtonElement | HTMLAnchorElement>",
+      "description": "渲染出的 `<button>`（有 `href` 时是 `<a>`）。",
       "default": null,
       "required": false
     }
@@ -45,14 +80,6 @@
       "definition": null,
       "fields": [],
       "values": [
-        "\"search\"",
-        "\"link\"",
-        "\"at\"",
-        "\"sort\"",
-        "\"filter\"",
-        "\"user\"",
-        "\"sparkles\"",
-        "\"file-text\"",
         "\"activity\"",
         "\"aperture\"",
         "\"archive\"",
@@ -60,6 +87,8 @@
         "\"arrow-down\"",
         "\"arrow-right\"",
         "\"arrow-up\"",
+        "\"sort\"",
+        "\"at\"",
         "\"ban\"",
         "\"banknote\"",
         "\"bell\"",
@@ -101,6 +130,8 @@
         "\"file-video\"",
         "\"eye\"",
         "\"eye-off\"",
+        "\"file-text\"",
+        "\"filter\"",
         "\"folder\"",
         "\"grip\"",
         "\"folder-open\"",
@@ -121,6 +152,7 @@
         "\"maximize\"",
         "\"dashboard\"",
         "\"grid\"",
+        "\"link\"",
         "\"list\"",
         "\"loader\"",
         "\"lock\"",
@@ -147,11 +179,13 @@
         "\"reply\"",
         "\"rotate-ccw\"",
         "\"scan-search\"",
+        "\"search\"",
         "\"send\"",
         "\"settings\"",
         "\"share\"",
         "\"shield\"",
         "\"smile\"",
+        "\"sparkles\"",
         "\"compose\"",
         "\"star\"",
         "\"stop\"",
@@ -162,6 +196,7 @@
         "\"truck\"",
         "\"undo\"",
         "\"upload\"",
+        "\"user\"",
         "\"user-minus\"",
         "\"user-plus\"",
         "\"users\"",
@@ -226,6 +261,13 @@
           "name": "role",
           "type": "string",
           "description": "有含义的图标为 `img`。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "description": "传递给渲染出的 `<svg>` 的测试定位属性。",
           "default": null,
           "required": false
         }

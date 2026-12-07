@@ -75,69 +75,6 @@ export function formatOklch(color: Oklch): string {
   return `oklch(${l}% ${c} ${h}${a})`
 }
 
-/**
- * The interaction states derived from a base color by deriveStates.
- * @zh deriveStates 由基础色派生的交互状态色。
- */
-export interface StateColors {
-  /**
-   * The base color itself.
-   * @zh 基础色本身。
-   */
-  readonly base: Oklch
-  /**
-   * Hover color.
-   * @zh 悬停色。
-   */
-  readonly hover: Oklch
-  /**
-   * Pressed (active) color.
-   * @zh 按下色。
-   */
-  readonly active: Oklch
-  /**
-   * Disabled color: less chroma, 45% opacity.
-   * @zh 禁用色：彩度降低，不透明度 45%。
-   */
-  readonly disabled: Oklch
-  /**
-   * Subtle background: low chroma and close to the background, such as for selected rows and tags.
-   * @zh 浅底：低饱和、接近背景的底色，如选中行、标签的底色。
-   */
-  readonly subtle: Oklch
-}
-
-/**
- * Derives the hover, active, disabled and subtle colors from a base color. The theme compiler uses only the subtle
- * color, for `--vl-color-accent-subtle` and the subtle backgrounds of the status colors: the components show hover
- * and press with the shared state layer, not with separate colors. `mode` is the color mode the color is used in:
- * in light mode hover is lighter (+0.06) and active darker (-0.08); in dark mode the other way round, because on a
- * dark background lighter means closer to the user. Disabled keeps 30% of the chroma at 45% opacity; subtle has a
- * fixed lightness (0.95 in light mode, 0.3 in dark mode) and 25% of the chroma. Returns the five colors as
- * StateColors.
- * @zh 由基础色派生悬停、按下、禁用与浅底色。编译主题时只用其中的浅底色：`--vl-color-accent-subtle` 与各状态色的浅底；
- * 组件的悬停、按下用共用的状态层，没有单独的颜色。`mode` 是颜色所在的明暗模式：浅色模式中悬停变亮（+0.06）、按下
- * 变暗（-0.08）；深色模式反之，因为深色背景上「更亮」才意味着更靠近用户。禁用色保留 30% 的彩度、不透明度 45%；
- * 浅底色的亮度固定（浅色模式 0.95、深色模式 0.3），彩度为 25%。返回 StateColors 中的五种颜色。
- * @group Colors
- */
-export function deriveStates(base: Oklch, mode: 'light' | 'dark'): StateColors {
-  const dir = mode === 'light' ? 1 : -1
-  const l = clamp(base.l, 0, 1)
-  const c = clamp(base.c, 0, 0.4)
-  const h = Number.isFinite(base.h) ? base.h : 0
-  const alpha = base.alpha === undefined ? undefined : clamp(base.alpha, 0, 1)
-  const shift = (dl: number, cScale = 1): Oklch =>
-    oklch(clamp(l + dl, 0, 1), clamp(c * cScale, 0, 0.4), h, alpha)
-  return {
-    base,
-    hover: shift(0.06 * dir),
-    active: shift(-0.08 * dir),
-    disabled: oklch(l, clamp(c * 0.3, 0, 0.4), h, 0.45),
-    subtle: oklch(mode === 'light' ? 0.95 : 0.3, clamp(c * 0.25, 0, 0.4), h),
-  }
-}
-
 /** 0–1 的 sRGB 分量（未裁剪前可能越界）。 */
 function oklchToLinearSrgb(color: Oklch): [number, number, number] {
   const l = clamp(color.l, 0, 1)

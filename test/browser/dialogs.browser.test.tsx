@@ -3,7 +3,7 @@
  * 打开后焦点进入、Tab 在内部循环、Esc 关闭、焦点还给触发元素；危险确认的默认焦点在「取消」上，需要输入名称才能确认。
  */
 import { useState } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   App,
   Button,
@@ -196,6 +196,27 @@ describe('Modal', () => {
     await userEvent.click(page.getByRole('button', { name: 'Cancel' }))
     await expect.poll(focused).toBe(trigger.element())
   })
+
+  it('支持 testId、cancelText 与 onOpenChange', async () => {
+    const onCancel = vi.fn()
+    const onOpenChange = vi.fn()
+    await render(
+      <Modal
+        open
+        title="Confirm action"
+        cancelText="Dismiss"
+        testId="custom-modal"
+        onCancel={onCancel}
+        onOpenChange={onOpenChange}
+      >
+        Body
+      </Modal>,
+    )
+    expect(page.getByTestId('custom-modal').element().getAttribute('role')).toBe('dialog')
+    await userEvent.click(page.getByRole('button', { name: 'Dismiss' }))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
 })
 
 describe('Drawer', () => {
@@ -240,6 +261,41 @@ describe('Drawer', () => {
     await userEvent.click(trigger)
     await expect.poll(inDrawer).toBe(true)
     await expect.element(page.getByRole('textbox', { name: 'Title' })).toHaveValue('')
+  })
+
+  it('支持 placement="left"、aria-label、closable={false}、maskClosable={false} 与 onOpenChange', async () => {
+    const onClose = vi.fn()
+    const onOpenChange = vi.fn()
+    await render(
+      <Drawer
+        open
+        placement="left"
+        aria-label="Filters"
+        closable={false}
+        maskClosable={false}
+        width={300}
+        testId="left-drawer"
+        onClose={onClose}
+        onOpenChange={onOpenChange}
+      >
+        <Button>Apply</Button>
+      </Drawer>,
+      { reducedMotion: true },
+    )
+    const panel = page.getByTestId('left-drawer').element() as HTMLElement
+    expect(panel.getAttribute('aria-label')).toBe('Filters')
+    expect(panel.getAttribute('data-placement')).toBe('left')
+    expect(panel.querySelector('button[aria-label="Close"]')).toBeNull()
+    expect(panel.getBoundingClientRect().left).toBeLessThan(20)
+    // maskClosable={false} 时点击遮罩不关闭
+    const mask = document.querySelector('[data-vl-dialog-mask="drawer"]') as HTMLElement
+    mask.click()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(onOpenChange).not.toHaveBeenCalled()
+    // Esc 关闭时同时调用 onClose 与 onOpenChange(false)
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 })
 

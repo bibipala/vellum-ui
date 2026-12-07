@@ -1,13 +1,20 @@
 {
   "name": "Divider",
   "entry": "vellum-ui",
-  "usage": "消息列表的日期分隔、菜单与列表中的分组",
+  "usage": "消息列表的日期分隔、菜单与列表中的分组、工具栏的行内分隔",
   "signature": null,
   "props": [
     {
+      "name": "orientation",
+      "type": "'horizontal' | 'vertical'",
+      "description": "分隔线的方向：`horizontal` 水平分隔区块（默认），`vertical` 垂直分隔行内操作或条目。",
+      "default": "'horizontal'",
+      "required": false
+    },
+    {
       "name": "children",
       "type": "ReactNode",
-      "description": "线中间的文字，如消息列表中的日期。",
+      "description": "线中间的文字，如消息列表中的日期（仅在 `orientation=\"horizontal\"` 时显示）。",
       "default": null,
       "required": false
     },
@@ -15,6 +22,13 @@
       "name": "plain",
       "type": "boolean",
       "description": "文字用普通正文样式，而不是标题样式。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为 `data-testid`。",
       "default": null,
       "required": false
     }
@@ -35,6 +49,12 @@
       "name": "WithText",
       "title": "带文字",
       "description": "消息列表的日期分隔。",
+      "section": "变体"
+    },
+    {
+      "name": "Vertical",
+      "title": "垂直分隔线",
+      "description": "`orientation=\"vertical\"` 用于分隔行内操作或元信息。",
       "section": "变体"
     }
   ],

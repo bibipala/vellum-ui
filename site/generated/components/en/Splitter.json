@@ -56,8 +56,15 @@
     {
       "name": "max",
       "type": "number",
-      "description": "Largest size of the primary pane in pixels; `End` expands the pane to it. Never larger than the Splitter\nitself.",
+      "description": "Largest size of the primary pane in pixels; `End` expands the pane to it. Never larger than the Splitter\nitself (minus the handle and `secondaryMin`).",
       "default": null,
+      "required": false
+    },
+    {
+      "name": "secondaryMin",
+      "type": "number",
+      "description": "Smallest size of the secondary pane in pixels; clamps the maximum size of the primary pane so the secondary\npane keeps at least this much room.",
+      "default": "0",
       "required": false
     },
     {

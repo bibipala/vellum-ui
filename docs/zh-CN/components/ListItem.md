@@ -41,7 +41,7 @@ export function Basic() {
 
 ### 紧凑行与悬停操作
 
-文件列表：紧凑密度，操作只在悬停时出现。
+文件列表：`dense` 减小行高，操作只在悬停时出现。
 
 ```tsx
 import { Icon, IconButton, ListItem, Text } from 'vellum-ui'
@@ -49,8 +49,8 @@ import { Icon, IconButton, ListItem, Text } from 'vellum-ui'
 export function CompactWithActions() {
   return (
     <ListItem
-      density="compact"
-      leading={<Icon name="file-image" />}
+      dense
+      leading={<Icon icon="file-image" />}
       title="cover.png"
       meta={<Text numeric>48.2 MB</Text>}
       actionsOnHover
@@ -75,20 +75,9 @@ import { Icon, ListItem, Stack } from 'vellum-ui'
 export function Links() {
   return (
     <Stack as="nav" gap={1} aria-label="Project">
-      <ListItem
-        density="compact"
-        leading={<Icon name="home" />}
-        title="Overview"
-        href="#overview"
-        current
-      />
-      <ListItem density="compact" leading={<Icon name="users" />} title="Members" href="#members" />
-      <ListItem
-        density="compact"
-        leading={<Icon name="settings" />}
-        title="Settings"
-        href="#settings"
-      />
+      <ListItem dense leading={<Icon icon="home" />} title="Overview" href="#overview" current />
+      <ListItem dense leading={<Icon icon="users" />} title="Members" href="#members" />
+      <ListItem dense leading={<Icon icon="settings" />} title="Settings" href="#settings" />
     </Stack>
   )
 }
@@ -138,7 +127,7 @@ export function States() {
 | `current` | `boolean` | 当前项，如链接列表中正在显示的页面、正在打开的会话：外观为选中态，读屏读作当前项（`aria-current`，有 `href` 的链接为 `page`）。 | — | 否 |
 | `href` | `string` | 把整行变成指向这个地址的链接（`<a>`）：可以在新标签页打开、复制地址。用 Tab 聚焦，Enter 打开。同时提供 `onClick` 时先调用它；客户端路由在其中调用 `event.preventDefault()`。 | — | 否 |
 | `onClick` | `(event: MouseEvent<HTMLElement>) => void` | 点击整行；提供后（且没有 `href`）主体是一个按钮，可用 Tab 聚焦、Enter 或空格触发。 | — | 否 |
-| `density` | `'comfortable' \| 'compact'` | 行高密度：comfortable 适合会话、成员；compact 适合文件、树状条目。 | `'comfortable'` | 否 |
+| `dense` | `boolean` | 紧凑行高，适合文件、树状条目等密集列表。 | `false` | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 

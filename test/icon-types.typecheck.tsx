@@ -60,13 +60,13 @@ export function Wrapped(props: IconProps) {
 }
 
 export function narrow(value: unknown) {
-  return isIconName(value) ? <Icon name={value} /> : null
+  return isIconName(value) ? <Icon icon={value} /> : null
 }
 
 export function Accepted() {
   return (
     <>
-      <Icon name="plus" />
+      <Icon icon="plus" />
       <Icon icon={Plus} tone="danger" />
       <Icon icon={Dot} label="Status" />
       <Button icon="plus">Add</Button>
@@ -117,15 +117,15 @@ export function Rejected() {
   return (
     <>
       {/* @ts-expect-error 未登记的名称 */}
-      <Icon name="no-such-icon" />
+      <Icon icon="no-such-icon" />
       {/* @ts-expect-error 同上 */}
       <Button icon="no-such-icon">Add</Button>
       {/* @ts-expect-error 同上 */}
       <IconButton icon="no-such-icon" label="Delete" />
       {/* @ts-expect-error 不是图标组件（要求必填属性） */}
       <Button icon={(props: { name: string }) => <span>{props.name}</span>}>Add</Button>
-      {/* @ts-expect-error Icon 的 icon 只接受组件，名称写在 name */}
-      <Icon icon="plus" />
+      {/* @ts-expect-error name 属性已移除，名称统一写在 icon */}
+      <Icon name="plus" />
       <Nav
         items={[
           // @ts-expect-error 未登记的名称

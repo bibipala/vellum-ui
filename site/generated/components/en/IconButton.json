@@ -26,10 +26,52 @@
       "required": false
     },
     {
+      "name": "tone",
+      "type": "'neutral' | 'danger'",
+      "description": "Semantic tone: `neutral` (default) or `danger` for destructive icon actions such as deleting.",
+      "default": "'neutral'",
+      "required": false
+    },
+    {
       "name": "size",
       "type": "'sm' | 'md' | 'lg'",
       "description": "Size: `sm` inside list items, `md` in toolbars, `lg` for the primary action next to an input (such as Send).",
       "default": "'md'",
+      "required": false
+    },
+    {
+      "name": "loading",
+      "type": "boolean",
+      "description": "Shows a loading indicator in place of the icon and ignores clicks.",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "href",
+      "type": "string",
+      "description": "Turns the button into a link to this address (rendered as `<a>`).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "target",
+      "type": "string",
+      "description": "Where the link opens, such as `_blank`; only with `href`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "download",
+      "type": "boolean | string",
+      "description": "Downloads the linked file instead of opening it; a string sets the file name. Only with `href`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "rel",
+      "type": "string",
+      "description": "Relationship of the linked page, such as `nofollow`; only with `href`. With `target=\"_blank\"` and no `rel`,\nthe button sets `noopener noreferrer`, so the opened page cannot reach this one through `window.opener`.",
+      "default": null,
       "required": false
     },
     {
@@ -52,6 +94,13 @@
       "description": "Disabled reason: while `disabled`, hover or keyboard focus shows \"label: reason\", such as \"You don't have\npermission to download\". With a reason, the button can still be focused with `Tab` (`aria-disabled`), screen\nreaders read the reason through `aria-describedby`, and clicks and `Enter` have no effect; the reason is\nshown even with `tooltip={false}`.",
       "default": null,
       "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<HTMLButtonElement | HTMLAnchorElement>",
+      "description": "The rendered `<button>` (or `<a>` with `href`).",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],
@@ -66,14 +115,6 @@
       "definition": null,
       "fields": [],
       "values": [
-        "\"search\"",
-        "\"link\"",
-        "\"at\"",
-        "\"sort\"",
-        "\"filter\"",
-        "\"user\"",
-        "\"sparkles\"",
-        "\"file-text\"",
         "\"activity\"",
         "\"aperture\"",
         "\"archive\"",
@@ -81,6 +122,8 @@
         "\"arrow-down\"",
         "\"arrow-right\"",
         "\"arrow-up\"",
+        "\"sort\"",
+        "\"at\"",
         "\"ban\"",
         "\"banknote\"",
         "\"bell\"",
@@ -122,6 +165,8 @@
         "\"file-video\"",
         "\"eye\"",
         "\"eye-off\"",
+        "\"file-text\"",
+        "\"filter\"",
         "\"folder\"",
         "\"grip\"",
         "\"folder-open\"",
@@ -142,6 +187,7 @@
         "\"maximize\"",
         "\"dashboard\"",
         "\"grid\"",
+        "\"link\"",
         "\"list\"",
         "\"loader\"",
         "\"lock\"",
@@ -168,11 +214,13 @@
         "\"reply\"",
         "\"rotate-ccw\"",
         "\"scan-search\"",
+        "\"search\"",
         "\"send\"",
         "\"settings\"",
         "\"share\"",
         "\"shield\"",
         "\"smile\"",
+        "\"sparkles\"",
         "\"compose\"",
         "\"star\"",
         "\"stop\"",
@@ -183,6 +231,7 @@
         "\"truck\"",
         "\"undo\"",
         "\"upload\"",
+        "\"user\"",
         "\"user-minus\"",
         "\"user-plus\"",
         "\"users\"",
@@ -249,6 +298,13 @@
           "description": "`img` for a meaningful icon.",
           "default": null,
           "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "description": "Test id forwarded to the rendered `<svg>`.",
+          "default": null,
+          "required": false
         }
       ],
       "values": []
@@ -263,14 +319,14 @@
     },
     {
       "name": "Variants",
-      "title": "Variants and sizes",
-      "description": "`soft` suits places that need a visible boundary; `accent` is for main actions such as sending; `active` is the\npressed state of a toggle button.",
+      "title": "Variants, tone and links",
+      "description": "`soft` suits places that need a visible boundary; `accent` is for main actions such as sending; `tone=\"danger\"`\nmarks destructive actions; `href` renders a link.",
       "section": "Variants"
     },
     {
       "name": "DisabledReason",
-      "title": "Disabled reason",
-      "description": "When a button is disabled because of permissions or unmet conditions, explain why with `disabledReason`: hover\nor keyboard focus shows \"label: reason\".",
+      "title": "Loading and disabled reason",
+      "description": "`loading` replaces the icon with a spinner and ignores clicks. When disabled because of permissions or unmet\nconditions, explain why with `disabledReason`: hover or keyboard focus shows \"label: reason\".",
       "section": "States"
     }
   ],

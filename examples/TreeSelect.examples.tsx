@@ -3,13 +3,13 @@ import { TreeSelect } from 'vellum-ui'
 const teams = [
   {
     value: 'product',
-    title: 'Product',
+    label: 'Product',
     children: [
-      { value: 'design', title: 'Design' },
-      { value: 'dev', title: 'Engineering' },
+      { value: 'design', label: 'Design' },
+      { value: 'dev', label: 'Engineering' },
     ],
   },
-  { value: 'marketing', title: 'Marketing' },
+  { value: 'marketing', label: 'Marketing' },
 ]
 
 /**

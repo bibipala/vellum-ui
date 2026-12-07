@@ -230,10 +230,20 @@ interface ModalOwnProps {
    */
   readonly onCancel?: () => void
   /**
+   * Called with `false` when the user dismisses the dialog (alongside `onCancel`).
+   * @zh 用户关闭对话框时调用，参数为 `false`（与 `onCancel` 同时触发）。
+   */
+  readonly onOpenChange?: (open: boolean) => void
+  /**
    * Text of the OK button; the built-in text ("OK") by default.
    * @zh 确认按钮的文字，默认为内置文本（「确定」）。
    */
   readonly okText?: ReactNode
+  /**
+   * Text of the Cancel button; the built-in text ("Cancel") by default.
+   * @zh 取消按钮的文字，默认为内置文本（「取消」）。
+   */
+  readonly cancelText?: string
   /**
    * Disables the OK button, for example until the required fields are filled in.
    * @zh 禁用确认按钮，例如在必填项填写完整之前。
@@ -291,6 +301,11 @@ interface ModalOwnProps {
    * @zh 对话框的读屏名称；没有 `title` 时需要提供。
    */
   readonly 'aria-label'?: string
+  /**
+   * Test hook, rendered as `data-testid` on the dialog.
+   * @zh 测试定位，输出为对话框的 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -312,7 +327,9 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
     children,
     onOk,
     onCancel,
+    onOpenChange,
     okText,
+    cancelText,
     okDisabled,
     okLoading,
     okTone,
@@ -323,6 +340,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
     width = 520,
     flush = false,
     'aria-label': ariaLabel,
+    testId,
     dialogKind = 'modal',
     onExited,
   } = props
@@ -339,6 +357,11 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
     clickOriginRef.current = recentPointerClick()
   }
   wasOpenRef.current = open
+
+  const handleCancel = useCallback(() => {
+    onCancel?.()
+    onOpenChange?.(false)
+  }, [onCancel, onOpenChange])
 
   const applyOrigin = useCallback(() => {
     const panel = panelRef.current
@@ -362,7 +385,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
 
   useDialogLayer({
     active: open,
-    onEscape: () => onCancel?.(),
+    onEscape: handleCancel,
     panelRef,
   })
 
@@ -399,7 +422,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
               }}
               onClick={(e) => {
                 if (maskClosable && maskPointerDownRef.current && e.target === e.currentTarget) {
-                  onCancel?.()
+                  handleCancel()
                 }
                 maskPointerDownRef.current = false
               }}
@@ -417,6 +440,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
                 data-vl-dialog-panel={dialogKind}
                 data-open={isOpen ? '' : undefined}
                 data-leaving={isLeaving ? '' : undefined}
+                data-testid={testId}
               >
                 {(hasTitle || closable) && (
                   <div className={hasTitle ? styles.modalHeader : styles.modalHeaderBare}>
@@ -431,7 +455,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
                         className={styles.closeButton}
                         data-vl-state=""
                         aria-label={t('filePreview.close')}
-                        onClick={() => onCancel?.()}
+                        onClick={handleCancel}
                       >
                         <Glyph icon={X} size={18} />
                       </button>
@@ -445,7 +469,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
                   <div className={styles.modalFooter}>
                     {footer === undefined ? (
                       <>
-                        <Button onClick={() => onCancel?.()}>{t('confirm.cancel')}</Button>
+                        <Button onClick={handleCancel}>{cancelText ?? t('confirm.cancel')}</Button>
                         <Button
                           variant="primary"
                           tone={okTone}
@@ -523,16 +547,45 @@ interface DrawerOwnProps {
    */
   readonly footer?: ReactNode
   /**
-   * Called when the user closes the drawer: the close button, `Esc` or a click outside the drawer.
-   * @zh 用户关闭抽屉时调用：关闭按钮、`Esc` 或者点击抽屉外。
+   * Called when the user closes the drawer: the close button, `Esc` or a click outside the drawer (see
+   * `maskClosable`).
+   * @zh 用户关闭抽屉时调用：关闭按钮、`Esc` 或者点击抽屉外（见 `maskClosable`）。
    */
   readonly onClose?: () => void
+  /**
+   * Called with `false` when the user closes the drawer (alongside `onClose`).
+   * @zh 用户关闭抽屉时调用，参数为 `false`（与 `onClose` 同时触发）。
+   */
+  readonly onOpenChange?: (open: boolean) => void
+  /**
+   * Side of the screen the drawer slides in from: `right` (default) or `left`.
+   * @zh 抽屉滑出的方向：`right` 右侧（默认）或 `left` 左侧。
+   * @default 'right'
+   */
+  readonly placement?: 'right' | 'left'
+  /**
+   * Shows the close button in the header.
+   * @zh 在头部显示关闭按钮。
+   * @default true
+   */
+  readonly closable?: boolean
+  /**
+   * Clicking outside the drawer closes it. Turn it off when the content must not be lost by accident.
+   * @zh 点击抽屉外关闭抽屉。内容不能被误关丢失时关掉它。
+   * @default true
+   */
+  readonly maskClosable?: boolean
   /**
    * Width of the drawer: a number in pixels or a CSS length.
    * @zh 抽屉的宽度：像素数，或者 CSS 长度。
    * @default 378
    */
   readonly width?: number | string
+  /**
+   * Accessible name of the drawer; needed when there is no `title`.
+   * @zh 抽屉的读屏名称；没有 `title` 时需要提供。
+   */
+  readonly 'aria-label'?: string
   /**
    * Test hook, rendered as `data-testid` on the drawer.
    * @zh 测试定位，输出为抽屉的 `data-testid`。
@@ -547,12 +600,12 @@ interface DrawerOwnProps {
 export interface DrawerProps extends DrawerOwnProps {}
 
 /**
- * Drawer that slides in from the right, for viewing details or editing longer content without leaving the
- * current page.
+ * Drawer that slides in from the right (or `left` with `placement="left"`), for viewing details or editing longer
+ * content without leaving the current page.
  *
  * **Interaction**: when it opens, focus moves into the drawer and `Tab` / `Shift+Tab` cycle inside it; `Esc`
  * closes it, and focus returns to the element that was focused before opening.
- * @zh 抽屉：从右侧滑出，在不离开当前页面的情况下查看详情或编辑较长的内容。
+ * @zh 抽屉：从右侧（设置 `placement="left"` 时从左侧）滑出，在不离开当前页面的情况下查看详情或编辑较长的内容。
  *
  * **交互**：打开后焦点进入抽屉，`Tab` / `Shift+Tab` 在抽屉内循环；`Esc` 关闭，关闭后焦点回到打开前的元素。
  * @category Feedback
@@ -560,7 +613,20 @@ export interface DrawerProps extends DrawerOwnProps {}
  * @usageZh 成员详情、权限设置、会话设置等需要保留列表上下文的详情与编辑
  */
 export function Drawer(props: DrawerProps): JSX.Element {
-  const { open = false, title, children, footer, onClose, width = 378, testId } = props
+  const {
+    open = false,
+    title,
+    children,
+    footer,
+    onClose,
+    onOpenChange,
+    placement = 'right',
+    closable = true,
+    maskClosable = true,
+    width = 378,
+    'aria-label': ariaLabel,
+    testId,
+  } = props
   const t = useT()
   const titleId = useId()
   const reducedMotion = useReducedMotion()
@@ -569,9 +635,14 @@ export function Drawer(props: DrawerProps): JSX.Element {
   const { mounted, isOpen, isLeaving } = useOverlayPresence(open, panelRef, reducedMotion)
   const zOffset = useOverlayZIndex(mounted)
 
+  const handleClose = useCallback(() => {
+    onClose?.()
+    onOpenChange?.(false)
+  }, [onClose, onOpenChange])
+
   useDialogLayer({
     active: open,
-    onEscape: () => onClose?.(),
+    onEscape: handleClose,
     panelRef,
   })
 
@@ -599,36 +670,42 @@ export function Drawer(props: DrawerProps): JSX.Element {
               data-vl-dialog-mask="drawer"
               data-open={isOpen ? '' : undefined}
               data-leaving={isLeaving ? '' : undefined}
-              onClick={() => onClose?.()}
+              onClick={maskClosable ? handleClose : undefined}
             />
             <div
               ref={panelRef}
               role="dialog"
               aria-modal="true"
-              aria-labelledby={hasTitle ? titleId : undefined}
+              aria-label={ariaLabel}
+              aria-labelledby={ariaLabel === undefined && hasTitle ? titleId : undefined}
               tabIndex={-1}
               inert={isLeaving || undefined}
               className={styles.drawerPanel}
               style={{ width: panelWidth }}
               data-vl-dialog-panel="drawer"
+              data-placement={placement}
               data-open={isOpen ? '' : undefined}
               data-leaving={isLeaving ? '' : undefined}
               data-testid={testId}
             >
-              <div className={styles.drawerHeader}>
-                <div id={titleId} className={styles.drawerTitle}>
-                  {hasTitle ? title : null}
+              {(hasTitle || closable) && (
+                <div className={styles.drawerHeader}>
+                  <div id={titleId} className={styles.drawerTitle}>
+                    {hasTitle ? title : null}
+                  </div>
+                  {closable && (
+                    <button
+                      type="button"
+                      className={styles.closeButton}
+                      data-vl-state=""
+                      aria-label={t('filePreview.close')}
+                      onClick={handleClose}
+                    >
+                      <Glyph icon={X} size={18} />
+                    </button>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  className={styles.closeButton}
-                  data-vl-state=""
-                  aria-label={t('filePreview.close')}
-                  onClick={() => onClose?.()}
-                >
-                  <Glyph icon={X} size={18} />
-                </button>
-              </div>
+              )}
               <div className={styles.drawerBody}>
                 <FieldLabelContext.Provider value={null}>{children}</FieldLabelContext.Provider>
               </div>
@@ -680,6 +757,11 @@ export interface DropdownMenuAction {
    * @zh 显示在菜单项末尾的快捷键提示（用 Kbd 显示），如 `'mod+c'`。只是提示：快捷键本身用 useHotkeys 注册。
    */
   readonly shortcut?: string | readonly string[]
+  /**
+   * Called when this item is chosen.
+   * @zh 选择这一项时调用。
+   */
+  readonly onClick?: () => void
 }
 
 /**
@@ -721,6 +803,11 @@ export interface DropdownMenu {
    */
   readonly onClick?: (info: { readonly key: string }) => void
   /**
+   * Called with the key of the chosen item (consistent with ContextMenu); the menu closes afterwards.
+   * @zh 选择菜单项时调用，参数是该项的 key（与 ContextMenu 一致）；之后菜单关闭。
+   */
+  readonly onSelect?: (key: string) => void
+  /**
    * Keys of the items shown as selected, such as the current option of a settings menu.
    * @zh 显示为选中的菜单项的 key，如设置菜单的当前选项。
    */
@@ -730,8 +817,8 @@ export interface DropdownMenu {
 /** Dropdown 自有的属性。 */
 interface DropdownOwnProps {
   /**
-   * The menu: `items`, `onClick` and `selectedKeys`.
-   * @zh 菜单：`items`、`onClick` 与 `selectedKeys`。
+   * The menu: `items`, `onClick` / `onSelect` and `selectedKeys`.
+   * @zh 菜单：`items`、`onClick` / `onSelect` 与 `selectedKeys`。
    */
   readonly menu: DropdownMenu
   /**
@@ -752,10 +839,21 @@ interface DropdownOwnProps {
    */
   readonly open?: boolean
   /**
+   * Whether the menu is open at first (uncontrolled).
+   * @zh 菜单最初是否打开（非受控）。
+   * @default false
+   */
+  readonly defaultOpen?: boolean
+  /**
    * Called when the menu opens or closes.
    * @zh 菜单打开或关闭时调用。
    */
   readonly onOpenChange?: (open: boolean) => void
+  /**
+   * Test id, rendered as `data-testid` on the menu popup.
+   * @zh 测试定位，输出为菜单弹层的 `data-testid`。
+   */
+  readonly testId?: string
   /**
    * The trigger: one element that accepts events and a ref, usually a Button or an IconButton.
    * @zh 触发元素：一个能接收事件与 ref 的元素，通常是 Button 或 IconButton。
@@ -784,6 +882,7 @@ export interface FloatingMenuProps {
   readonly offset?: number
   readonly padding?: number
   readonly id?: string
+  readonly testId?: string
   readonly autoFocus?: boolean
   readonly resetActiveOnOpen?: boolean
   readonly triggerElRef?: RefObject<Element | null>
@@ -806,6 +905,7 @@ export function FloatingMenu(props: FloatingMenuProps) {
     offset = 6,
     padding = 8,
     id,
+    testId,
     autoFocus = false,
     resetActiveOnOpen = false,
     triggerElRef,
@@ -977,6 +1077,7 @@ export function FloatingMenu(props: FloatingMenuProps) {
         data-vl-floating={kind}
         data-open={isOpen ? '' : undefined}
         data-leaving={isLeaving ? '' : undefined}
+        data-testid={testId}
         onKeyDown={handleMenuKeyDown}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
@@ -1074,11 +1175,13 @@ export function Dropdown(props: DropdownProps): JSX.Element {
     trigger = ['hover'],
     placement = 'bottomLeft',
     open: openProp,
+    defaultOpen = false,
     onOpenChange,
+    testId,
     children,
   } = props
   const menuId = useId()
-  const [innerOpen, setInnerOpen] = useState(false)
+  const [innerOpen, setInnerOpen] = useState(defaultOpen)
   const open = openProp ?? innerOpen
   const [triggerEl, setTriggerEl] = useState<Element | null>(null)
   const triggerElRef = useRef<Element | null>(null)
@@ -1256,13 +1359,19 @@ export function Dropdown(props: DropdownProps): JSX.Element {
         anchorEl={triggerEl}
         placement={placement}
         id={menuId}
+        testId={testId}
         autoFocus={autoFocus}
         triggerElRef={triggerElRef}
         popupRef={popupElRef}
         onMouseEnter={hasHover ? clearHoverTimer : undefined}
         onMouseLeave={hasHover ? scheduleHoverClose : undefined}
         onSelect={(key) => {
+          const item = menu.items.find(
+            (x): x is DropdownMenuAction => !isMenuDivider(x) && x.key === key,
+          )
+          item?.onClick?.()
           menu.onClick?.({ key })
+          menu.onSelect?.(key)
           setOpenState(false, 'select')
           if (autoFocus) focusTriggerNow(triggerElRef.current)
         }}
@@ -1287,6 +1396,20 @@ export function Dropdown(props: DropdownProps): JSX.Element {
 
 // —— Popconfirm ——
 
+/**
+ * Position of a popover or popconfirm relative to its trigger.
+ * @zh 气泡卡片或气泡确认相对触发元素的位置。
+ */
+export type PopoverPlacement =
+  | 'top'
+  | 'topLeft'
+  | 'topRight'
+  | 'bottom'
+  | 'bottomLeft'
+  | 'bottomRight'
+  | 'left'
+  | 'right'
+
 /** Popconfirm 自有的属性。 */
 interface PopconfirmOwnProps {
   /**
@@ -1305,10 +1428,43 @@ interface PopconfirmOwnProps {
    */
   readonly okText?: ReactNode
   /**
+   * Text of the Cancel button; the built-in text ("Cancel") by default.
+   * @zh 取消按钮的文字，默认为内置文本（「取消」）。
+   */
+  readonly cancelText?: string
+  /**
    * Semantic color of the confirm button: `danger` for destructive actions.
    * @zh 确认按钮的语义色：`danger` 用于危险操作。
    */
   readonly okTone?: 'danger'
+  /**
+   * Position of the popup relative to the trigger.
+   * @zh 气泡相对触发元素的位置。
+   * @default 'top'
+   */
+  readonly placement?: PopoverPlacement
+  /**
+   * Whether the confirmation popup is open (controlled).
+   * @zh 气泡确认是否打开（受控）。
+   */
+  readonly open?: boolean
+  /**
+   * Whether the confirmation popup is open at first (uncontrolled).
+   * @zh 气泡确认最初是否打开（非受控）。
+   * @default false
+   */
+  readonly defaultOpen?: boolean
+  /**
+   * Called when the confirmation popup opens or closes.
+   * @zh 气泡确认打开或关闭时调用。
+   */
+  readonly onOpenChange?: (open: boolean) => void
+  /**
+   * Disables the confirmation popup: clicking the trigger does not open it.
+   * @zh 禁用：点击触发元素时不弹出确认气泡。
+   * @default false
+   */
+  readonly disabled?: boolean
   /**
    * Called when the user confirms. When it returns a promise, the confirm button shows a loading indicator and the
    * popup stays open until the promise settles.
@@ -1320,6 +1476,11 @@ interface PopconfirmOwnProps {
    * @zh 用户点击「取消」时调用。
    */
   readonly onCancel?: () => void
+  /**
+   * Test id, rendered as `data-testid` on the popup.
+   * @zh 测试定位，输出为弹层的 `data-testid`。
+   */
+  readonly testId?: string
   /**
    * The trigger: one element that accepts events and a ref, usually a Button or a LinkButton.
    * @zh 触发元素：一个能接收事件与 ref 的元素，通常是 Button 或 LinkButton。
@@ -1351,13 +1512,29 @@ export interface PopconfirmProps extends PopconfirmOwnProps {}
  * @usageZh 移除成员、撤销授权、删除草稿行
  */
 export function Popconfirm(props: PopconfirmProps): JSX.Element {
-  const { title, description, okText, okTone, onConfirm, onCancel, children } = props
+  const {
+    title,
+    description,
+    okText,
+    cancelText,
+    okTone,
+    placement = 'top',
+    open: openProp,
+    defaultOpen = false,
+    onOpenChange,
+    disabled = false,
+    onConfirm,
+    onCancel,
+    testId,
+    children,
+  } = props
   const t = useT()
   const popupId = useId()
   const reducedMotion = useReducedMotion()
   const container = useOverlayContainer()
   const scopeProps = usePortalScopeProps()
-  const [open, setOpen] = useState(false)
+  const [innerOpen, setInnerOpen] = useState(defaultOpen)
+  const open = disabled ? false : (openProp ?? innerOpen)
   const [confirming, setConfirming] = useState(false)
   const [triggerEl, setTriggerEl] = useState<Element | null>(null)
   const triggerElRef = useRef<Element | null>(null)
@@ -1366,6 +1543,14 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
   const aliveRef = useRef(true)
   const confirmingRef = useRef(false)
   confirmingRef.current = confirming
+
+  const setOpenState = useCallback(
+    (next: boolean) => {
+      if (openProp === undefined) setInnerOpen(next)
+      onOpenChange?.(next)
+    },
+    [openProp, onOpenChange],
+  )
 
   useEffect(() => {
     aliveRef.current = true
@@ -1384,7 +1569,7 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
     active: mounted && !isLeaving,
     anchorEl: triggerEl,
     floatingRef: popupRef,
-    placement: 'top',
+    placement,
     offset: 8,
     padding: 8,
   })
@@ -1410,7 +1595,7 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
       if (confirmingRef.current || tree.hasOpenChild()) return
       e.preventDefault()
       e.stopPropagation()
-      setOpen(false)
+      setOpenState(false)
       focusTriggerNow(triggerElRef.current)
     }
     const onPointerDown = (e: PointerEvent) => {
@@ -1419,7 +1604,7 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
       if (!target) return
       if (tree.containsTarget(target)) return
       if (triggerElRef.current?.contains(target)) return
-      setOpen(false)
+      setOpenState(false)
     }
     window.addEventListener('keydown', onKeyDown)
     document.addEventListener('pointerdown', onPointerDown, true)
@@ -1427,7 +1612,7 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
       window.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('pointerdown', onPointerDown, true)
     }
-  }, [open, tree])
+  }, [open, tree, setOpenState])
 
   const setTriggerNode = useCallback((node: unknown) => {
     const dom = toDomElement(node)
@@ -1440,14 +1625,14 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
       triggerElRef.current = e.currentTarget
       setTriggerEl(e.currentTarget)
     }
-    if (e.defaultPrevented || confirmingRef.current) return
-    setOpen((v) => !v)
+    if (disabled || e.defaultPrevented || confirmingRef.current) return
+    setOpenState(!open)
   }
 
   const handleCancel = () => {
     if (confirmingRef.current) return
     onCancel?.()
-    setOpen(false)
+    setOpenState(false)
     focusTriggerNow(triggerElRef.current)
   }
 
@@ -1460,7 +1645,7 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
         () => {
           if (!aliveRef.current) return
           setConfirming(false)
-          setOpen(false)
+          setOpenState(false)
           focusTriggerNow(triggerElRef.current)
         },
         (err) => {
@@ -1469,7 +1654,7 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
         },
       )
     } else {
-      setOpen(false)
+      setOpenState(false)
       focusTriggerNow(triggerElRef.current)
     }
   }
@@ -1524,6 +1709,7 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
               data-vl-floating="popconfirm"
               data-open={isOpen ? '' : undefined}
               data-leaving={isLeaving ? '' : undefined}
+              data-testid={testId}
               {...scopeProps}
             >
               <div className={styles.popconfirmMessage}>
@@ -1543,7 +1729,7 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
               </div>
               <div className={styles.popconfirmButtons}>
                 <Button ref={cancelBtnRef} size="sm" disabled={confirming} onClick={handleCancel}>
-                  {t('confirm.cancel')}
+                  {cancelText ?? t('confirm.cancel')}
                 </Button>
                 <Button
                   size="sm"
@@ -1590,15 +1776,7 @@ interface PopoverOwnProps {
    * @zh 卡片相对触发元素的位置。
    * @default 'top'
    */
-  readonly placement?:
-    | 'top'
-    | 'topLeft'
-    | 'topRight'
-    | 'bottom'
-    | 'bottomLeft'
-    | 'bottomRight'
-    | 'left'
-    | 'right'
+  readonly placement?: PopoverPlacement
   /**
    * Whether the card is open (controlled).
    * @zh 卡片是否打开（受控）。

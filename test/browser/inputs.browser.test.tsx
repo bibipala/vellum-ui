@@ -2,8 +2,17 @@
  * 输入类组件在真实浏览器中的交互（docs/11 §6.2）：聚焦时强调色细边与光环、Input.Search 的回车与输入法组字、
  * 清空、等宽数字、数字输入的方向键步进。
  */
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { DatePicker, Input, InputNumber, Select, TreeSelect } from '../../src/index.ts'
+import {
+  DatePicker,
+  Input,
+  InputNumber,
+  type InputNumberRef,
+  Select,
+  type TextAreaRef,
+  TreeSelect,
+} from '../../src/index.ts'
 import { css, page, render, rgba, sameColor, token, userEvent } from './render.tsx'
 
 /** 输入框的外框：有前后缀（Search、Password、InputNumber）时是外层包裹，否则是 input 自身。 */
@@ -124,9 +133,39 @@ describe('Input.TextArea 与 Input.Password', () => {
     await expectFocusHalo(page.getByRole('textbox', { name: 'Notes' }).element() as HTMLElement)
   })
 
-  it('Password 聚焦时外框出现光环；点眼睛图标切换明文', async () => {
-    await render(<Input.Password aria-label="Password" defaultValue="s3cret" />)
+  it('TextArea 支持 size、onPressEnter 与 ref.select()', async () => {
+    const ref = createRef<TextAreaRef>()
+    const onPressEnter = vi.fn()
+    await render(
+      <Input.TextArea
+        ref={ref}
+        aria-label="Summary"
+        size="sm"
+        defaultValue="Hello world"
+        onPressEnter={onPressEnter}
+      />,
+    )
+    const area = page.getByRole('textbox', { name: 'Summary' }).element() as HTMLTextAreaElement
+    expect(area.classList.contains('ant-input-sm')).toBe(true)
+    expect(ref.current?.textarea).toBe(area)
+    ref.current?.focus()
+    ref.current?.select()
+    expect(area.selectionStart).toBe(0)
+    expect(area.selectionEnd).toBe('Hello world'.length)
+    await userEvent.keyboard('{Enter}')
+    expect(onPressEnter).toHaveBeenCalledOnce()
+  })
+
+  it('Password 聚焦时外框出现光环；点眼睛图标切换明文；支持 prefix', async () => {
+    await render(
+      <Input.Password
+        aria-label="Password"
+        prefix={<span data-testid="pw-prefix">#</span>}
+        defaultValue="s3cret"
+      />,
+    )
     const box = page.getByLabelText('Password').element() as HTMLInputElement
+    expect(page.getByTestId('pw-prefix').element().textContent).toBe('#')
     await expectFocusHalo(box)
     expect(box.type).toBe('password')
     const eye = box.closest('.ant-input-affix-wrapper')?.querySelector('.ant-input-password-icon')
@@ -165,14 +204,45 @@ describe('InputNumber', () => {
     await userEvent.keyboard('{ArrowUp}{ArrowUp}')
     expect(onChange).toHaveBeenLastCalledWith('0.12')
   })
+
+  it('支持 variant、prefix、allowClear、onPressEnter 与 ref.input / ref.select()', async () => {
+    const ref = createRef<InputNumberRef>()
+    const onPressEnter = vi.fn()
+    const onChange = vi.fn()
+    await render(
+      <InputNumber
+        ref={ref}
+        aria-label="Budget"
+        variant="outlined"
+        prefix="$"
+        allowClear
+        defaultValue={250}
+        onChange={onChange}
+        onPressEnter={onPressEnter}
+      />,
+    )
+    const box = page.getByRole('spinbutton', { name: 'Budget' }).element() as HTMLInputElement
+    const root = box.closest('.ant-input-number') as HTMLElement
+    expect(root.classList.contains('ant-input-number-outlined')).toBe(true)
+    expect(root.querySelector('.ant-input-number-prefix')?.textContent).toBe('$')
+    expect(ref.current?.input).toBe(box)
+    ref.current?.focus()
+    ref.current?.select()
+    expect(box.selectionStart).toBe(0)
+    expect(box.selectionEnd).toBe('250'.length)
+    await userEvent.keyboard('{Enter}')
+    expect(onPressEnter).toHaveBeenCalledOnce()
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }))
+    expect(onChange).toHaveBeenLastCalledWith(null)
+  })
 })
 
-describe('Select / TreeSelect / DatePicker 的焦点外观', () => {
+describe('Select / TreeSelect / DatePicker 的焦点外观与搜索筛选', () => {
   it('键盘聚焦时外框出现强调色细边与光环；错误状态保持危险色描边，光环也是危险色', async () => {
     await render(
       <>
         <Select aria-label="Fruit" options={[{ value: 'a', label: 'Apple' }]} />
-        <TreeSelect aria-label="Team" options={[{ value: 'eng', title: 'Engineering' }]} />
+        <TreeSelect aria-label="Team" options={[{ value: 'eng', label: 'Engineering' }]} />
         <DatePicker aria-label="Due date" />
         <Input aria-label="Invalid" status="error" />
       </>,
@@ -198,5 +268,109 @@ describe('Select / TreeSelect / DatePicker 的焦点外观', () => {
     await expect
       .poll(() => sameColor(css(invalid).borderTopColor, token('color-danger')))
       .toBe(true)
+  })
+
+  it('Select：默认 showSearch 支持 JSX label 文本提取；支持 onSearch、notFoundContent 与 maxTagCount', async () => {
+    const onSearch = vi.fn()
+    await render(
+      <Select
+        aria-label="Status"
+        multiple
+        showSearch
+        maxTagCount={1}
+        defaultValue={['active', 'paused']}
+        onSearch={onSearch}
+        notFoundContent={<span data-testid="empty-select">No statuses</span>}
+        options={[
+          {
+            value: 'active',
+            label: (
+              <span>
+                <b>Act</b>ive
+              </span>
+            ),
+          },
+          { value: 'paused', label: <span>Paused</span> },
+        ]}
+      />,
+    )
+    expect(document.querySelector('.ant-select')?.textContent).toContain('+ 1 ...')
+    const combo = page.getByRole('combobox', { name: 'Status' })
+    await userEvent.click(combo)
+    await userEvent.keyboard('active')
+    expect(onSearch).toHaveBeenLastCalledWith('active')
+    await expect
+      .poll(() =>
+        [...document.querySelectorAll('.ant-select-item-option')].map((el) => el.textContent),
+      )
+      .toEqual(['Active'])
+    await userEvent.keyboard('zzz')
+    await expect.element(page.getByTestId('empty-select')).toBeInTheDocument()
+  })
+
+  it('TreeSelect：使用 label 字段；默认 showSearch 支持 JSX label，自定义 filterOption 收到 TreeSelectOption', async () => {
+    const onSearch = vi.fn()
+    const seenLabels: string[] = []
+    await render(
+      <>
+        <TreeSelect
+          aria-label="JSX Tree"
+          showSearch
+          defaultExpandAll
+          onSearch={onSearch}
+          notFoundContent={<span data-testid="empty-tree">No teams</span>}
+          options={[
+            {
+              value: 'product',
+              label: <span>Product</span>,
+              children: [
+                { value: 'design', label: <span>Design Systems</span> },
+                { value: 'dev', label: <span>Engineering</span> },
+              ],
+            },
+          ]}
+        />
+        <TreeSelect
+          aria-label="Custom Filter Tree"
+          showSearch
+          defaultExpandAll
+          filterOption={(input, option) => {
+            if (typeof option.label === 'string') seenLabels.push(option.label)
+            return String(option.value).includes(input.toLowerCase())
+          }}
+          options={[
+            { value: 'alpha-1', label: 'First Team' },
+            { value: 'beta-2', label: 'Second Team' },
+          ]}
+        />
+      </>,
+    )
+    await userEvent.click(
+      page.getByRole('combobox', { name: 'JSX Tree' }).element().closest('.ant-select') as Element,
+    )
+    await userEvent.keyboard('systems')
+    expect(onSearch).toHaveBeenLastCalledWith('systems')
+    await expect
+      .poll(() =>
+        [...document.querySelectorAll('.ant-select-tree-title')].map((el) => el.textContent),
+      )
+      .toEqual(['Product', 'Design Systems'])
+    await userEvent.keyboard('zzz')
+    await expect.element(page.getByTestId('empty-tree')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+
+    await userEvent.click(
+      page
+        .getByRole('combobox', { name: 'Custom Filter Tree' })
+        .element()
+        .closest('.ant-select') as Element,
+    )
+    await userEvent.keyboard('beta')
+    await expect
+      .poll(() =>
+        [...document.querySelectorAll('.ant-select-tree-title')].map((el) => el.textContent),
+      )
+      .toEqual(['Second Team'])
+    expect(seenLabels).toContain('Second Team')
   })
 })

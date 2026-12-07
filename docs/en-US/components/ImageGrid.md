@@ -103,6 +103,8 @@ export function Empty() {
 | `onTileDragStart` | `(index: number, item: ImageGridItem, event: DragEvent) => void` | When set, tiles can be dragged; called in `dragstart` (set the drag data or start a custom drag here). | — | No |
 | `captionPlacement` | `'below' \| 'overlay'` | Position of the caption: `below` (default) under the tile; `overlay` on hover, as a gradient overlay at the bottom of the image, which keeps the grid cleaner and the images more prominent (the overlay uses the neutral viewer background tokens). | `'below'` | No |
 | `selectedIds` | `ReadonlySet<string>` | IDs of the selected tiles (shown with an accent selection ring). | — | No |
+| `aria-label` | `string` | Accessible name of the grid region; "Image grid" when omitted. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid` on the scrolling element. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 

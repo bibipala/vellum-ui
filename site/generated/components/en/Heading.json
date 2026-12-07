@@ -12,6 +12,41 @@
       "required": false
     },
     {
+      "name": "tone",
+      "type": "'primary' | 'secondary' | 'tertiary'",
+      "description": "Tone of the heading text: `primary` (default), `secondary` or `tertiary`.",
+      "default": "'primary'",
+      "required": false
+    },
+    {
+      "name": "truncate",
+      "type": "boolean",
+      "description": "Truncates overflowing text to a single line with an ellipsis.",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "description": "`id` of the rendered heading element.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "Accessible name, rendered as `aria-label`.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "children",
       "type": "ReactNode",
       "description": "Heading text.",

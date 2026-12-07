@@ -6,7 +6,7 @@
  * TimePicker：Enter 打开、键入时间 Enter 确认、Esc 关闭，焦点留在输入框；
  * Cascader：方向键展开与逐层移动、Enter 选中、Esc 关闭；AutoComplete：输入出建议、方向键高亮、Enter 填入、Esc 收起。
  */
-import { useState } from 'react'
+import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
   AutoComplete,
@@ -18,6 +18,7 @@ import {
   LinkButton,
   Popover,
   Select,
+  type SelectRef,
   Slider,
   TimePicker,
   TreeSelect,
@@ -177,6 +178,29 @@ describe('Slider', () => {
     expect(roots).toHaveLength(2)
     expect(roots[0]).toBe(roots[1])
   })
+
+  it('支持 formatValue、onKeyDown 与 ref（focus / blur）', async () => {
+    const ref = createRef<SelectRef>()
+    const onKeyDown = vi.fn()
+    await render(
+      <Slider
+        ref={ref}
+        defaultValue={40}
+        aria-label="Zoom"
+        formatValue={(v) => `${v}%`}
+        onKeyDown={onKeyDown}
+      />,
+    )
+    const handle = page.getByRole('slider', { name: 'Zoom' }).element()
+    expect(handle.getAttribute('aria-valuetext')).toBe('40%')
+    ref.current?.focus()
+    expect(focused()).toBe(handle)
+    await userEvent.keyboard('{ArrowRight}')
+    expect(onKeyDown).toHaveBeenCalled()
+    expect(handle.getAttribute('aria-valuetext')).toBe('41%')
+    ref.current?.blur()
+    expect(focused()).not.toBe(handle)
+  })
 })
 
 describe('ColorPicker', () => {
@@ -218,6 +242,40 @@ describe('ColorPicker', () => {
     const swatch = page.getByRole('button', { name: 'Color' }).element()
     expect(swatch.getAttribute('tabindex')).toBe('-1')
     expect(swatch.getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('支持 testId、defaultOpen、allowClear、onChangeComplete、焦点事件与 ref', async () => {
+    const ref = createRef<SelectRef>()
+    const onChange = vi.fn()
+    const onChangeComplete = vi.fn()
+    const onFocus = vi.fn()
+    const onBlur = vi.fn()
+    await render(
+      <ColorPicker
+        ref={ref}
+        testId="brand-color"
+        defaultValue="#2D6BF3"
+        defaultOpen
+        allowClear
+        onChange={onChange}
+        onChangeComplete={onChangeComplete}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />,
+    )
+    const trigger = page.getByTestId('brand-color').element()
+    await expect.poll(() => isOpen('.ant-color-picker')).toBe(true)
+    const clearBtn = page.getByRole('button', { name: 'Clear color' })
+    await userEvent.click(clearBtn)
+    expect(onChange).toHaveBeenLastCalledWith('')
+    expect(onChangeComplete).toHaveBeenLastCalledWith('')
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => isOpen('.ant-color-picker')).toBe(false)
+    ref.current?.focus()
+    expect(focused()).toBe(trigger)
+    expect(onFocus).toHaveBeenCalled()
+    ref.current?.blur()
+    expect(onBlur).toHaveBeenCalled()
   })
 })
 
@@ -335,6 +393,45 @@ describe('Cascader', () => {
     await userEvent.tab()
     await expect.poll(() => css(root).boxShadow).toContain('3px')
   })
+
+  it('支持 open / onOpenChange、changeOnSelect、ref 与 JSX label 的 showSearch', async () => {
+    const ref = createRef<SelectRef>()
+    const onOpenChange = vi.fn()
+    const onChange = vi.fn()
+    await render(
+      <Cascader
+        ref={ref}
+        aria-label="JSX Office"
+        showSearch
+        changeOnSelect
+        onOpenChange={onOpenChange}
+        onChange={onChange}
+        options={[
+          {
+            value: 'asia',
+            label: <span>Asia</span>,
+            children: [{ value: 'tokyo', label: <span>Tokyo Studio</span> }],
+          },
+        ]}
+      />,
+    )
+    ref.current?.focus()
+    const input = page.getByRole('combobox', { name: 'JSX Office' }).element()
+    expect(focused()).toBe(input)
+    await userEvent.keyboard('studio')
+    await expect.poll(() => isOpen('.ant-cascader-dropdown')).toBe(true)
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+    await expect
+      .poll(() =>
+        [...document.querySelectorAll('.ant-cascader-menu-item-content')].map(
+          (el) => el.textContent,
+        ),
+      )
+      .toEqual(['Asia / Tokyo Studio'])
+    await userEvent.keyboard('{Escape}')
+    ref.current?.blur()
+    expect(focused()).not.toBe(input)
+  })
 })
 
 /** 输入用户名时建议完整的邮箱地址。 */
@@ -380,6 +477,87 @@ describe('AutoComplete', () => {
     expect(input.value).toBe('alex@example.or')
     expect(focused()).toBe(input)
   })
+
+  it('支持 open / onOpenChange 与 ref（focus / blur）', async () => {
+    const ref = createRef<SelectRef>()
+    const onOpenChange = vi.fn()
+    await render(
+      <AutoComplete
+        ref={ref}
+        aria-label="Tag"
+        options={[{ value: 'design' }]}
+        onOpenChange={onOpenChange}
+      />,
+    )
+    const input = page.getByRole('combobox', { name: 'Tag' }).element()
+    ref.current?.focus()
+    expect(focused()).toBe(input)
+    await userEvent.click(input.closest('.ant-select') as Element)
+    await expect.poll(() => isOpen('.ant-select-dropdown')).toBe(true)
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+    ref.current?.blur()
+    expect(focused()).not.toBe(input)
+  })
+})
+
+describe('DatePicker 与 TimePicker 的受控开关、范围限制与 ref', () => {
+  it('DatePicker 支持 minDate / maxDate、open / onOpenChange 与 ref', async () => {
+    const ref = createRef<SelectRef>()
+    const onOpenChange = vi.fn()
+    await render(
+      <DatePicker
+        ref={ref}
+        aria-label="Release date"
+        defaultValue="2026-06-15"
+        minDate="2026-06-10"
+        maxDate="2026-06-20"
+        open
+        onOpenChange={onOpenChange}
+      />,
+    )
+    await expect.poll(() => isOpen('.ant-picker-dropdown')).toBe(true)
+    expect(
+      document
+        .querySelector('td[title="2026-06-09"]')
+        ?.classList.contains('ant-picker-cell-disabled'),
+    ).toBe(true)
+    expect(
+      document
+        .querySelector('td[title="2026-06-15"]')
+        ?.classList.contains('ant-picker-cell-disabled'),
+    ).toBe(false)
+    expect(
+      document
+        .querySelector('td[title="2026-06-21"]')
+        ?.classList.contains('ant-picker-cell-disabled'),
+    ).toBe(true)
+    const input = page.getByRole('textbox', { name: 'Release date' }).element()
+    ref.current?.focus()
+    expect(focused()).toBe(input)
+    ref.current?.blur()
+    expect(focused()).not.toBe(input)
+  })
+
+  it('TimePicker 支持 defaultOpen、onOpenChange 与 ref', async () => {
+    const ref = createRef<SelectRef>()
+    const onOpenChange = vi.fn()
+    await render(
+      <TimePicker
+        ref={ref}
+        aria-label="Reminder"
+        format="HH:mm"
+        defaultOpen
+        onOpenChange={onOpenChange}
+      />,
+    )
+    await expect.poll(() => isOpen('.ant-picker-dropdown')).toBe(true)
+    const input = page.getByRole('textbox', { name: 'Reminder' }).element()
+    ref.current?.focus()
+    expect(focused()).toBe(input)
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => isOpen('.ant-picker-dropdown')).toBe(false)
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+  })
 })
 
 describe('testId', () => {
@@ -388,9 +566,10 @@ describe('testId', () => {
     await render(
       <div style={{ display: 'flex', flexDirection: 'column', width: 480 }}>
         <Select aria-label="Select" testId="select" options={options} />
-        <TreeSelect aria-label="Tree" testId="tree" options={[{ value: 'a', title: 'A' }]} />
+        <TreeSelect aria-label="Tree" testId="tree" options={[{ value: 'a', label: 'A' }]} />
         <Cascader aria-label="Cascader" testId="cascader" options={options} />
         <AutoComplete aria-label="Auto" testId="auto" options={[{ value: 'a' }]} />
+        <ColorPicker aria-label="Color" testId="color" defaultValue="#2d6bf3" />
         <DatePicker aria-label="Date" testId="date" />
         <TimePicker aria-label="Time" testId="time" />
         <DatePicker.RangePicker testId="dates" />
@@ -415,6 +594,7 @@ describe('testId', () => {
     }
     for (const id of ['select', 'tree', 'cascader', 'auto'])
       expect(one(id).classList.contains('ant-select'), id).toBe(true)
+    expect(one('color').getAttribute('role')).toBe('button')
     // 单个日期、时间：输入框，可以直接输入
     for (const id of ['date', 'time']) expect(one(id).tagName, id).toBe('INPUT')
     // 范围：包住两个输入框、不生成盒子的元素（antd 原本把它放在两个输入框上）

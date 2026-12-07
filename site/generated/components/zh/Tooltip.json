@@ -33,6 +33,34 @@
       "required": false
     },
     {
+      "name": "open",
+      "type": "boolean",
+      "description": "提示气泡是否显示（受控）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "提示气泡最初是否显示（非受控）。",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "提示气泡打开或关闭时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为提示气泡弹层的 `data-testid`。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "children",
       "type": "ReactNode",
       "description": "触发元素：一个能接收事件与 ref 的元素。",

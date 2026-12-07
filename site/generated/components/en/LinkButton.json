@@ -26,9 +26,44 @@
       "required": false
     },
     {
+      "name": "href",
+      "type": "string",
+      "description": "Turns the button into a link to this address (rendered as `<a>`).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "target",
+      "type": "string",
+      "description": "Where the link opens, such as `_blank`; only with `href`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "download",
+      "type": "boolean | string",
+      "description": "Downloads the linked file instead of opening it; a string sets the file name. Only with `href`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "rel",
+      "type": "string",
+      "description": "Relationship of the linked page, such as `nofollow`; only with `href`. With `target=\"_blank\"` and no `rel`,\nthe link sets `noopener noreferrer`, so the opened page cannot reach this one through `window.opener`.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "disabledReason",
       "type": "string",
       "description": "Disabled reason: an explanation shown on hover or keyboard focus while `disabled` (as on Button). With a\nreason, the button can still be focused with `Tab` (`aria-disabled`), screen readers read the reason through\n`aria-describedby`, and clicks and `Enter` have no effect.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<HTMLButtonElement | HTMLAnchorElement>",
+      "description": "The rendered `<button>` (or `<a>` with `href`).",
       "default": null,
       "required": false
     }
@@ -45,14 +80,6 @@
       "definition": null,
       "fields": [],
       "values": [
-        "\"search\"",
-        "\"link\"",
-        "\"at\"",
-        "\"sort\"",
-        "\"filter\"",
-        "\"user\"",
-        "\"sparkles\"",
-        "\"file-text\"",
         "\"activity\"",
         "\"aperture\"",
         "\"archive\"",
@@ -60,6 +87,8 @@
         "\"arrow-down\"",
         "\"arrow-right\"",
         "\"arrow-up\"",
+        "\"sort\"",
+        "\"at\"",
         "\"ban\"",
         "\"banknote\"",
         "\"bell\"",
@@ -101,6 +130,8 @@
         "\"file-video\"",
         "\"eye\"",
         "\"eye-off\"",
+        "\"file-text\"",
+        "\"filter\"",
         "\"folder\"",
         "\"grip\"",
         "\"folder-open\"",
@@ -121,6 +152,7 @@
         "\"maximize\"",
         "\"dashboard\"",
         "\"grid\"",
+        "\"link\"",
         "\"list\"",
         "\"loader\"",
         "\"lock\"",
@@ -147,11 +179,13 @@
         "\"reply\"",
         "\"rotate-ccw\"",
         "\"scan-search\"",
+        "\"search\"",
         "\"send\"",
         "\"settings\"",
         "\"share\"",
         "\"shield\"",
         "\"smile\"",
+        "\"sparkles\"",
         "\"compose\"",
         "\"star\"",
         "\"stop\"",
@@ -162,6 +196,7 @@
         "\"truck\"",
         "\"undo\"",
         "\"upload\"",
+        "\"user\"",
         "\"user-minus\"",
         "\"user-plus\"",
         "\"users\"",
@@ -226,6 +261,13 @@
           "name": "role",
           "type": "string",
           "description": "`img` for a meaningful icon.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "data-testid",
+          "type": "string",
+          "description": "Test id forwarded to the rendered `<svg>`.",
           "default": null,
           "required": false
         }

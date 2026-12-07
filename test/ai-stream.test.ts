@@ -148,11 +148,26 @@ describe('readTextStream', () => {
     expect(pieces).toEqual(['你好'])
   })
 
-  it('Response 状态码不是 2xx 时抛出 StreamResponseError', async () => {
-    const res = new Response('nope', { status: 503 })
+  it('Response 状态码不是 2xx 时抛出 StreamResponseError，并保留原始 Response 供检查头与响应体', async () => {
+    const res = new Response(JSON.stringify({ error: 'rate_limited' }), {
+      status: 429,
+      headers: { 'Retry-After': '30', 'Content-Type': 'application/json' },
+    })
     const error = await collect(readTextStream(res)).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(StreamResponseError)
-    expect((error as StreamResponseError).status).toBe(503)
+    const err = error as StreamResponseError
+    expect(err.status).toBe(429)
+    expect(err.response).toBe(res)
+    expect(err.response?.headers.get('Retry-After')).toBe('30')
+    expect(await err.response?.json()).toEqual({ error: 'rate_limited' })
+
+    const noBody = { ok: true, status: 204, body: null } as unknown as Response
+    const noBodyErr = await collect(readTextStream(noBody)).catch((e: unknown) => e)
+    expect(noBodyErr).toBeInstanceOf(StreamResponseError)
+    expect((noBodyErr as StreamResponseError).status).toBe(204)
+    expect((noBodyErr as StreamResponseError).response).toBe(noBody)
+
+    expect(new StreamResponseError(500, 'fail').response).toBeUndefined()
   })
 
   it('读取 Response 的响应体', async () => {
@@ -218,6 +233,15 @@ describe('readSSE', () => {
   it('开头的 BOM 被去掉', async () => {
     const { stream } = byteStream([new Uint8Array([0xef, 0xbb, 0xbf]), 'data: x\n\n'])
     expect(await collect(readSSE(stream))).toEqual([{ event: 'message', data: 'x', id: '' }])
+  })
+
+  it('非 2xx Response 抛出的 StreamResponseError 携带原始 Response', async () => {
+    const res = new Response('overloaded', { status: 503, headers: { 'Retry-After': '10' } })
+    const error = await collect(readSSE(res)).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(StreamResponseError)
+    expect((error as StreamResponseError).status).toBe(503)
+    expect((error as StreamResponseError).response).toBe(res)
+    expect((error as StreamResponseError).response?.headers.get('Retry-After')).toBe('10')
   })
 })
 

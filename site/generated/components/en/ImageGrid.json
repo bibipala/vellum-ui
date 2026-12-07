@@ -52,6 +52,20 @@
       "description": "IDs of the selected tiles (shown with an accent selection ring).",
       "default": null,
       "required": false
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "Accessible name of the grid region; \"Image grid\" when omitted.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid` on the scrolling element.",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

@@ -266,18 +266,18 @@ function EventDetails(props: {
         </div>
         <Stack gap={2}>
           <Inline gap={2}>
-            <Icon name="calendar" tone="tertiary" />
+            <Icon icon="calendar" tone="tertiary" />
             <Text size="sm">{calendar.name}</Text>
           </Inline>
           {event.location && (
             <Inline gap={2}>
-              <Icon name="pin" tone="tertiary" />
+              <Icon icon="pin" tone="tertiary" />
               <Text size="sm">{event.location}</Text>
             </Inline>
           )}
           {event.guests.length > 0 && (
             <Inline gap={2} align="start">
-              <Icon name="users" tone="tertiary" />
+              <Icon icon="users" tone="tertiary" />
               <Stack gap={1}>
                 {event.guests.map((g) => (
                   <Inline key={g} gap={2}>

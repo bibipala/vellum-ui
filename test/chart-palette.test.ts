@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { compileTheme, resolveTheme } from '../src/theme/compile.ts'
-import { builtinThemes } from '../src/themes/index.ts'
+import { defaultTheme } from '../src/themes/index.ts'
 import { contrastRatio, type Oklch, toHex } from '../src/tokens/oklch.ts'
 import { CHART_CATEGORICAL_COUNT, CHART_RAMP_STEPS } from '../src/tokens/semantic.ts'
 
@@ -90,9 +90,7 @@ const LOW_CONTRAST_SLOTS = { light: [3, 4, 5], dark: [] } as const
 /** 散点等任意两点都可能相邻的图形，只有前几个分类色两两都能分清。 */
 const ALL_PAIRS_SLOTS = 3
 
-const variants = Object.values(builtinThemes).flatMap((t) =>
-  (['light', 'dark'] as const).map((m) => resolveTheme(t, m)),
-)
+const variants = (['light', 'dark'] as const).map((m) => resolveTheme(defaultTheme, m))
 
 describe('图表分类色', () => {
   for (const theme of variants) {

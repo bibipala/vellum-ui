@@ -40,9 +40,23 @@
       "required": false
     },
     {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "Called with `false` when the user dismisses the dialog (alongside `onCancel`).",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "okText",
       "type": "ReactNode",
       "description": "Text of the OK button; the built-in text (\"OK\") by default.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "cancelText",
+      "type": "string",
+      "description": "Text of the Cancel button; the built-in text (\"Cancel\") by default.",
       "default": null,
       "required": false
     },
@@ -113,6 +127,13 @@
       "name": "aria-label",
       "type": "string",
       "description": "Accessible name of the dialog; needed when there is no `title`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test hook, rendered as `data-testid` on the dialog.",
       "default": null,
       "required": false
     }

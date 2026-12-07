@@ -3,7 +3,8 @@
  * 使用方把内容填进插槽，不写布局与外观样式（参考 Compose 的 Scaffold）。
  */
 import { ArrowLeft } from 'lucide-react'
-import { type MouseEvent, type ReactNode, type Ref, useId } from 'react'
+import type { MouseEvent, ReactNode, Ref } from 'react'
+import { useId } from 'react'
 import { Heading } from './basic.tsx'
 import { Glyph } from './glyph.tsx'
 import type { BaseProps, SpaceStep } from './layout.tsx'
@@ -264,6 +265,11 @@ export interface SplitViewProps extends BaseProps {
    */
   readonly asideWidth?: 'sm' | 'md' | 'lg'
   /**
+   * Accessible name of the aside column (`aria-label` on `<aside>`), such as "Teams" or "Conversations".
+   * @zh 侧栏的读屏名称（输出为 `<aside>` 的 `aria-label`），如「团队列表」「会话列表」。
+   */
+  readonly asideLabel?: string
+  /**
    * Appearance: `panel` shows two separate panels (inside a page); `flush` shows a divider line edge to edge (in
    * full-screen interfaces).
    * @zh 外观：panel 为两块独立面板（页面内使用）；flush 为贴边分割线（全屏界面使用）。
@@ -274,7 +280,8 @@ export interface SplitViewProps extends BaseProps {
 
 /**
  * Split view: choose in the narrow column on the left, see the details on the right; each side scrolls on its own.
- * @zh 主从分栏：左侧窄栏选择、右侧显示详情，两侧各自滚动。
+ * Below 720 px container width, the aside stacks cleanly above the main area.
+ * @zh 主从分栏：左侧窄栏选择、右侧显示详情，两侧各自滚动。容器宽度小于 720px 时侧栏自动堆叠在主区域上方。
  * @category Patterns
  * @usage Teams + members, roles + permissions, conversations + messages
  * @usageZh 团队列表 + 成员、角色列表 + 权限、会话列表 + 消息
@@ -285,12 +292,14 @@ export function SplitView(props: SplitViewProps) {
       {...base(props)}
       className={styles.split}
       data-variant={props.variant ?? 'panel'}
-      style={{
-        gridTemplateColumns: `var(--vl-split-aside-${props.asideWidth ?? 'md'}) minmax(0, 1fr)`,
-      }}
+      data-aside-width={props.asideWidth ?? 'md'}
     >
-      <aside className={styles.splitAside}>{props.aside}</aside>
-      <section className={styles.splitMain}>{props.children}</section>
+      <div className={styles.splitGrid}>
+        <aside className={styles.splitAside} aria-label={props.asideLabel}>
+          {props.aside}
+        </aside>
+        <section className={styles.splitMain}>{props.children}</section>
+      </div>
     </div>
   )
 }

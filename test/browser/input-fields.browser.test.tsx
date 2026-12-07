@@ -2,7 +2,7 @@
  * 输入框的宽度与字数统计：InputNumber 有后缀时数字不被裁掉、`block` 占满容器；
  * Input / Input.TextArea 的 `showCount` 显示「已输入 / 上限」，颜色取令牌，读屏在接近上限时才播报。
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Input, InputNumber } from '../../src/index.ts'
 import { css, page, render, sameColor, token, userEvent } from './render.tsx'
 
@@ -57,6 +57,22 @@ describe('InputNumber 的宽度', () => {
     expect(plain).toBe(90)
     expect(block).toBe(400)
     expect(blockSuffix).toBe(400)
+  })
+
+  it('有前缀时数字同样完整可见，前缀不压在数字上', async () => {
+    const onChange = vi.fn()
+    const { container } = await render(
+      <InputNumber defaultValue={85} precision={2} prefix="USD" allowClear onChange={onChange} />,
+    )
+    const root = container.querySelector('.ant-input-number') as HTMLElement
+    const input = root.querySelector('input') as HTMLInputElement
+    const prefix = root.querySelector('.ant-input-number-prefix') as HTMLElement
+    expect(fullyVisible(input)).toBe(true)
+    expect(prefix.getBoundingClientRect().right).toBeLessThanOrEqual(
+      input.getBoundingClientRect().left,
+    )
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }))
+    expect(onChange).toHaveBeenLastCalledWith(null)
   })
 })
 

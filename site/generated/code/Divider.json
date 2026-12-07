@@ -1,4 +1,5 @@
 {
   "Basic": "import { Divider, Stack, Text } from 'vellum-ui'\n\nexport function Basic() {\n  return (\n    <Stack gap={0}>\n      <Text>Yesterday's messages</Text>\n      <Divider />\n      <Text>Today's messages</Text>\n    </Stack>\n  )\n}",
-  "WithText": "import { Divider } from 'vellum-ui'\n\nexport function WithText() {\n  return <Divider plain>November 4</Divider>\n}"
+  "WithText": "import { Divider } from 'vellum-ui'\n\nexport function WithText() {\n  return <Divider plain>November 4</Divider>\n}",
+  "Vertical": "import { Divider, Inline, LinkButton } from 'vellum-ui'\n\nexport function Vertical() {\n  return (\n    <Inline gap={0}>\n      <LinkButton>Edit</LinkButton>\n      <Divider orientation=\"vertical\" />\n      <LinkButton>Duplicate</LinkButton>\n      <Divider orientation=\"vertical\" />\n      <LinkButton tone=\"danger\">Remove</LinkButton>\n    </Inline>\n  )\n}"
 }

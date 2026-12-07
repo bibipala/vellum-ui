@@ -209,6 +209,81 @@ describe('Reasoning', () => {
     await userEvent.tab()
     expect(focused()).toBe(page.getByRole('textbox', { name: 'After' }).element())
   })
+
+  it('受控 expanded / onExpandedChange 与 defaultExpanded', async () => {
+    const onExpanded = vi.fn()
+    const view = await render(
+      <Reasoning duration={3000} defaultExpanded onExpandedChange={onExpanded} testId="r">
+        Default open
+      </Reasoning>,
+    )
+    const b = button('r')
+    expect(b.getAttribute('aria-expanded')).toBe('true')
+    expect(visible(controlled(b))).toBe(true)
+    await userEvent.click(b)
+    expect(onExpanded).toHaveBeenCalledWith(false)
+    expect(b.getAttribute('aria-expanded')).toBe('false')
+
+    const onControlled = vi.fn()
+    await view.rerender(
+      <Reasoning
+        key="controlled"
+        expanded={false}
+        onExpandedChange={onControlled}
+        duration={3000}
+        testId="r"
+      >
+        Controlled detail
+      </Reasoning>,
+    )
+    const cb = button('r')
+    expect(cb.getAttribute('aria-expanded')).toBe('false')
+    await userEvent.click(cb)
+    expect(onControlled).toHaveBeenCalledWith(true)
+    // 受控时外部未更新 prop，保持收起
+    expect(cb.getAttribute('aria-expanded')).toBe('false')
+
+    await view.rerender(
+      <Reasoning
+        key="controlled"
+        expanded
+        onExpandedChange={onControlled}
+        duration={3000}
+        testId="r"
+      >
+        Controlled detail
+      </Reasoning>,
+    )
+    expect(cb.getAttribute('aria-expanded')).toBe('true')
+    await expect.poll(() => visible(controlled(cb))).toBe(true)
+  })
+
+  it('startedAt：思考期间卸载并重新挂载后仍测得完整的思考时长', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(10_000)
+    try {
+      const view = await render(
+        <Reasoning thinking startedAt={10_000} testId="r">
+          Working
+        </Reasoning>,
+      )
+      await view.rerender(<div />)
+      now.mockReturnValue(22_000)
+      await view.rerender(
+        <Reasoning thinking startedAt={10_000} testId="r">
+          Working
+        </Reasoning>,
+      )
+      now.mockReturnValue(25_000)
+      await view.rerender(
+        <Reasoning thinking={false} startedAt={10_000} testId="r">
+          Working
+        </Reasoning>,
+      )
+      expect(button('r').textContent).toBe('Thought for 15s')
+    } finally {
+      now.mockRestore()
+    }
+  })
 })
 
 describe('ToolCalls', () => {
@@ -388,5 +463,51 @@ describe('ToolCalls', () => {
     const motion = collapseMotion(controlled(b) as Element)
     expect(motion.duration).toBe(ms(token('motion-duration-spring')))
     expect(sameEasing(motion.easing, springEasing())).toBe(true)
+  })
+
+  it('defaultExpandedKeys 与受控 expandedKeys / onExpandedKeysChange 控制展开状态', async () => {
+    const onChange = vi.fn()
+    const view = await render(
+      <ToolCalls
+        testId="tc"
+        items={items}
+        defaultExpandedKeys={['a']}
+        onExpandedKeysChange={onChange}
+      />,
+    )
+    const first = button('tc')
+    expect(first.getAttribute('aria-expanded')).toBe('true')
+    await expect.poll(() => visible(controlled(first))).toBe(true)
+    expect(controlled(first)?.textContent).toContain('Found 3 results')
+    await userEvent.click(first)
+    expect(onChange).toHaveBeenCalledWith([])
+    expect(first.getAttribute('aria-expanded')).toBe('false')
+
+    const onControlled = vi.fn()
+    await view.rerender(
+      <ToolCalls
+        key="controlled"
+        testId="tc"
+        items={items}
+        expandedKeys={[]}
+        onExpandedKeysChange={onControlled}
+      />,
+    )
+    const controlledFirst = button('tc')
+    await userEvent.click(controlledFirst)
+    expect(onControlled).toHaveBeenCalledWith(['a'])
+    expect(controlledFirst.getAttribute('aria-expanded')).toBe('false')
+
+    await view.rerender(
+      <ToolCalls
+        key="controlled"
+        testId="tc"
+        items={items}
+        expandedKeys={['a']}
+        onExpandedKeysChange={onControlled}
+      />,
+    )
+    expect(controlledFirst.getAttribute('aria-expanded')).toBe('true')
+    await expect.poll(() => visible(controlled(controlledFirst))).toBe(true)
   })
 })

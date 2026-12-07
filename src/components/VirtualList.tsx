@@ -2,31 +2,37 @@
  * 虚拟列表：只渲染视口内的行，行高可变（渲染后测量）。用于聊天消息、长成员列表等。
  */
 import { useVirtualizer } from '@tanstack/react-virtual'
-import {
-  type FocusEvent,
-  forwardRef,
-  type ReactNode,
-  type Ref,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-} from 'react'
+import type { FocusEvent, ReactNode, Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import styles from './VirtualList.module.css'
 import { useItemKey, useKeyIndex, useRetainedFocus, useRetainedRange } from './virtual.ts'
 
-/** 通过 ref 控制滚动。 */
+/**
+ * Controls the scrolling of a VirtualList through `ref`.
+ * @zh 通过 `ref` 控制 VirtualList 的滚动。
+ */
 export interface VirtualListHandle {
-  /** 滚动到某一行。 */
+  /**
+   * Scrolls to the row at `index` with the given alignment (`'start'` by default).
+   * @zh 滚动到指定下标的行，默认按 `'start'` 对齐。
+   */
   scrollToIndex(index: number, align?: 'start' | 'center' | 'end'): void
-  /** 滚动到底部。 */
+  /**
+   * Scrolls to the end of the list.
+   * @zh 滚动到列表底部。
+   */
   scrollToEnd(): void
-  /** 当前是否位于底部（容差约一行半）。 */
+  /**
+   * Whether the scroll position is currently at the end (within about 1.5 rows).
+   * @zh 当前是否位于底部（容差约一行半）。
+   */
   isAtEnd(): boolean
 }
 
-/** VirtualList 属性。 */
+/**
+ * Props of VirtualList.
+ * @zh VirtualList 属性。
+ */
 export interface VirtualListProps<T> {
   /**
    * The data.
@@ -80,10 +86,23 @@ export interface VirtualListProps<T> {
    * @zh 测试定位，输出为滚动元素的 `data-testid`。
    */
   readonly testId?: string
+  /**
+   * Handle for scrolling to a row or the end of the list.
+   * @zh 用于滚动到指定行或列表底部的句柄。
+   */
+  readonly ref?: Ref<VirtualListHandle>
 }
 
-function VirtualListInner<T>(props: VirtualListProps<T>, ref: Ref<VirtualListHandle>) {
-  const { items, getKey, renderItem, estimateSize = 48, overscan = 6 } = props
+/**
+ * Virtualized list with variable row heights: a long list renders only its visible part, and scrolling to the end
+ * can load more. The height comes from the parent.
+ * @zh 虚拟列表（行高可变）：长列表只渲染可见部分，滚动到底部可加载更多。容器高度由父元素决定。
+ * @category Data
+ * @usage Message lists, long conversation lists, search results
+ * @usageZh 消息列表、长会话列表、搜索结果
+ */
+export function VirtualList<T>(props: VirtualListProps<T>) {
+  const { items, getKey, renderItem, estimateSize = 48, overscan = 6, ref } = props
   const scrollRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   // 取键函数只在数据变化时换新：否则滚动引起的每次渲染都要为全部行重新取键、重新计算位置
@@ -264,15 +283,3 @@ function VirtualListInner<T>(props: VirtualListProps<T>, ref: Ref<VirtualListHan
     </section>
   )
 }
-
-/**
- * Virtualized list with variable row heights: a long list renders only its visible part, and scrolling to the end
- * can load more. The height comes from the parent.
- * @zh 虚拟列表（行高可变）：长列表只渲染可见部分，滚动到底部可加载更多。容器高度由父元素决定。
- * @category Data
- * @usage Message lists, long conversation lists, search results
- * @usageZh 消息列表、长会话列表、搜索结果
- */
-export const VirtualList = forwardRef(VirtualListInner) as <T>(
-  props: VirtualListProps<T> & { ref?: Ref<VirtualListHandle> },
-) => ReturnType<typeof VirtualListInner>

@@ -76,6 +76,10 @@ export function Basic() {
 | `onIndexChange` | `(index: number) => void` | 切换图片时调用。 | — | 否 |
 | `onClose` | `() => void` | 关闭时调用（`Esc`、关闭按钮、点击图片以外的地方、把图片拖走）。 | — | 是 |
 | `stage` | `'mid' \| 'dark' \| 'black'` | 指定背景档位；省略时使用 ThemeProvider 中的看图背景档位，并可在工具栏切换。 | — | 否 |
+| `actions` | `(item: LightboxItem) => ReactNode` | 工具栏中针对当前图片的自定义按钮，如「分享」「在文件夹中显示」；用 IconButton。 | — | 否 |
+| `onDownload` | `(item: LightboxItem) => void` | 显示「下载」按钮，按下时调用；省略时不显示。 | — | 否 |
+| `aria-label` | `string` | 对话框的读屏名称；省略时为「图片查看器」。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为对话框的 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 

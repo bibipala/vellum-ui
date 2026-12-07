@@ -791,7 +791,9 @@ export function LargeData() {
 | `isRowSelectable` | `(row: T) => boolean` | 行能否被选择；不能选择的行复选框禁用，「全选」时跳过。这个函数变化时重新判断全部行：内联函数在每次渲染时判断一遍，多数表格没有问题。行很多时传稳定的函数（`useCallback`），在它读取的内容变化时随之变化。 | — | 否 |
 | `rowLabel` | `(row: T) => string` | 行的读屏名称，如标题：复选框读作「选择 Alex Morgan」。省略时用第一列的内容。 | — | 否 |
 | `columnSettings` | `boolean` | 在工具栏右侧显示「列设置」按钮：用户可以显示、隐藏列，调整顺序，固定列，恢复默认。 | `false` | 否 |
-| `storageKey` | `string` | 把列宽、顺序、显示与固定保存在本机（`localStorage` 中，键名即此值），下次打开时恢复。键名在应用内要唯一，如 `'files.table'`。保存的数据中已经不存在的列被忽略，新增的列按定义显示。 | — | 否 |
+| `storageKey` | `string` | 把列宽、顺序、显示与固定保存在本机（`localStorage` 中，键名即此值），下次打开时恢复。键名在应用内要唯一，如 `'files.table'`。保存的数据中已经不存在的列被忽略，新增的列按定义显示。设置 `columnState` 时忽略。 | — | 否 |
+| `columnState` | `DataTableColumnState` | 受控的列偏好（顺序、隐藏、固定与列宽）。配合 `onColumnStateChange` 将列偏好持久化到自定义存储（如 SQLite 或应用存储）；设置时忽略 `storageKey`。 | — | 否 |
+| `onColumnStateChange` | `(state: DataTableColumnState) => void` | 用户调整列顺序、显示状态、固定位置、列宽（调整结束时）或恢复默认列时调用。 | — | 否 |
 | `height` | `number` | 表格区域的高度（像素，不含工具栏与表尾）：行在其中滚动，表头吸顶。 | — | 否 |
 | `fill` | `boolean` | 占满父元素的高度（纵向弹性容器或有高度的元素）：行在其中滚动，表头吸顶。 | — | 否 |
 | `virtual` | `boolean` | 只渲染可见的行。有 `height` 或 `fill` 且超过 100 行时默认开启；需要两者之一才能知道可见区域。 | — | 否 |
@@ -805,6 +807,7 @@ export function LargeData() {
 | `totalCount` | `number` | 全部行（所有页）的数量，表格只显示一页时提供。交给 SelectionBar：全部选中时显示「已选全部 N 项」，未全选且提供了 `onSelectAll` 时显示「选择全部 N 项」。有不能选择的行（`isRowSelectable`）时，传能选择的行数。 | — | 否 |
 | `onSelectAll` | `() => void` | 选择所有页的全部行（`totalCount` 大于已选数量时由 SelectionBar 提供入口）。 | — | 否 |
 | `onRowClick` | `(row: T, index: number) => void` | 点击行时调用（点击其中的链接、按钮、复选框等控件或选择文字时不调用）。行不能获得焦点：请同时在主列放一个作用相同的链接或按钮，键盘与读屏用户才能打开这一行。 | — | 否 |
+| `ref` | `Ref<DataTableHandle>` | 用于滚动到指定行或重置列的命令式句柄。 | — | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 
@@ -844,3 +847,31 @@ DataTable 当前的排序：按哪一列、哪个方向。`null`（在 `sort`、
 | --- | --- | --- | --- | --- |
 | `key` | `string` | 排序的列的 `key`。 | — | 是 |
 | `direction` | `'asc' \| 'desc'` | 方向：`asc` 升序、`desc` 降序。 | — | 是 |
+
+### DataTableColumnState
+
+DataTable 的列偏好：顺序、隐藏的列、固定的列与列宽。配合 `columnState` 与 `onColumnStateChange` 由应用自行持久化（如存入 SQLite 或应用存储）。省略某个字段时使用 `columns` 定义的默认值。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `order` | `readonly string[]` | 按显示顺序排列的列键；省略时使用 `columns` 的默认顺序。 | — | 否 |
+| `hidden` | `readonly string[]` | 隐藏的列键；省略时使用各列的 `defaultHidden`。空数组表示显示全部列。 | — | 否 |
+| `pins` | `Readonly<Record<string, DataTablePin>>` | 固定的列（`key` → `'start'` 或 `'end'`）；省略时使用各列的 `pin`。空对象表示取消全部固定。 | — | 否 |
+| `widths` | `Readonly<Record<string, number>>` | 调整后的列宽（像素，`key` → 宽度）；省略时使用各列的 `width`。 | — | 否 |
+
+### DataTableHandle
+
+DataTable 的命令式句柄，通过 `ref` 获取。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `scrollToRow` | `(index: number, align?: 'start' \| 'center' \| 'end' \| 'auto') => void` | 滚动到指定下标的行（按当前显示顺序），默认对齐方式为 `'auto'`。 | — | 是 |
+| `resetColumns` | `() => void` | 将列顺序、显示状态、固定位置与列宽恢复为 `columns` 定义的默认值。 | — | 是 |
+
+### DataTablePin
+
+列固定的位置：`start` 开头（从左到右的布局中为左侧）或 `end` 结尾。
+
+```ts
+type DataTablePin = 'start' | 'end'
+```

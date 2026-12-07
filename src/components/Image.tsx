@@ -6,9 +6,11 @@
  * 安全（ADR 0020「影响」中的安全要求）：`src` 与预览的 `src` 原样交给 `<img>`，不做任何拼接或改写；来源由使用方负责。
  */
 import { Image as ImageIcon, ScanSearch } from 'lucide-react'
-import { type CSSProperties, type ReactNode, useId, useMemo, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useT } from '../i18n/index.ts'
-import { type FilePreviewItem, imageTexts, PreviewDialog } from './file-preview/FilePreview.tsx'
+import type { FilePreviewItem } from './file-preview/FilePreview.tsx'
+import { imageTexts, PreviewDialog } from './file-preview/FilePreview.tsx'
 import { Glyph } from './glyph.tsx'
 import styles from './Image.module.css'
 
@@ -74,11 +76,12 @@ interface ImageOwnProps {
    */
   readonly fit?: 'cover' | 'contain'
   /**
-   * Corner radius: `md` for thumbnails in lists and forms, `lg` for cards, `none` for images that fill an area.
-   * @zh 圆角：`md` 用于列表与表单中的缩略图，`lg` 用于卡片，`none` 用于铺满区域的图片。
+   * Corner radius step: `none` for sharp corners, `sm` to `2xl` from the theme radius scale, or `full` for a circle
+   * or pill.
+   * @zh 圆角档位：`none` 无圆角，`sm` 到 `2xl` 取自主题圆角阶梯，`full` 为圆形或胶囊形。
    * @default 'md'
    */
-  readonly radius?: 'none' | 'md' | 'lg'
+  readonly radius?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full'
   /**
    * Width of the image: a number in pixels or a CSS length.
    * @zh 图片的宽度：像素数，或者 CSS 长度。
@@ -95,6 +98,11 @@ interface ImageOwnProps {
    * @default 'eager'
    */
   readonly loading?: 'lazy' | 'eager'
+  /**
+   * Test id, rendered as `data-testid` on the root element.
+   * @zh 测试定位，输出为根元素的 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -138,6 +146,7 @@ export function Image({
   width,
   height,
   loading,
+  testId,
 }: ImageProps) {
   const t = useT()
   const id = useId()
@@ -189,7 +198,13 @@ export function Image({
     />
   )
   return (
-    <span className={styles.root} data-status={status} data-fit={fit} data-radius={radius}>
+    <span
+      className={styles.root}
+      data-testid={testId}
+      data-status={status}
+      data-fit={fit}
+      data-radius={radius}
+    >
       {status === 'error' ? (
         fallback !== undefined ? (
           // 自定义兜底可能包含按钮等交互元素，不加 role="img" 以免屏蔽子元素语义

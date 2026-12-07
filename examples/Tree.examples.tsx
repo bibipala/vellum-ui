@@ -19,7 +19,9 @@ const treeData = [
  * 展开、选择节点；方向键在节点间移动。
  */
 export function Basic() {
-  return <Tree defaultExpandAll defaultSelectedKeys={['design']} options={treeData} />
+  return (
+    <Tree defaultExpandedKeys={['product']} defaultSelectedKeys={['design']} items={treeData} />
+  )
 }
 
 /**
@@ -30,5 +32,5 @@ export function Basic() {
  * @section Variants
  */
 export function Checkable() {
-  return <Tree checkable defaultExpandAll defaultCheckedKeys={['design']} options={treeData} />
+  return <Tree checkable defaultExpandAll defaultCheckedKeys={['design']} items={treeData} />
 }

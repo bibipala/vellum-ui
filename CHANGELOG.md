@@ -16,7 +16,26 @@ usually come in a new major version, but a minor version can contain them too: e
 
 ### Breaking changes
 
+See "Upgrading to 3.0" in [MIGRATION.md](MIGRATION.md).
+
 - `ThemeProvider` no longer mutates the global `dayjs.locale()` during render (preventing concurrent-render and multi-request SSR pollution; `DatePicker` / `TimePicker` already bind their locale per instance via antd's `ConfigProvider`). If your application calls `dayjs()` directly, set `dayjs.locale(...)` explicitly in your app.
+- Optional font peer dependencies: `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` moved from `dependencies` to optional `peerDependencies`. Install them only if you import `vellum-ui/fonts.css`.
+- `Icon`: unified `name` and `icon` into a single `icon?: IconName | IconComponent` prop (`name` removed).
+- `ListItem`: renamed `density?: 'comfortable' | 'compact'` to `dense?: boolean` (aligning with `SegmentedBar.dense`).
+- `Tree`: renamed `options` to `items` (aligning with Descriptions, Tabs, Timeline, Steps, Breadcrumb, Nav, ContextMenu, CommandPalette).
+- `TreeSelectOption`: renamed `title` to `label` (aligning with SelectOption, CascaderOption, AutoCompleteOption).
+- `Input`: renamed `FocusOptions` to `InputFocusOptions` to avoid shadowing the global DOM `FocusOptions`.
+- `InlineEdit`: removed deprecated `InlineEditValue` type.
+- Theme & tokens: merged `ExtendedThemeDefinition` into `ThemeDefinition` (via optional `tokens`), folded `radius.xs` / `focusRingWidth` / `focusRingOffset` / `focusHaloWidth` into `SemanticScale`, removed single-item `builtinThemes` / `BuiltinThemeId` / `DEFAULT_THEME_ID`, and removed `deriveStates` / `StateColors` from public exports.
+- React 19 `ref` unification: converted `IconButton`, `LinkButton`, `VirtualList`, `PromptInput`, and `MessageList` from `forwardRef` to React 19 `ref` props (eliminating `VirtualListInner` and `MessageListInner` leaks from API reports).
+
+### Added
+
+- Form & inputs: added `Form.useWatch`, `Form.List` (`FormListProps`, `FormListField`, `FormListOperations`), `FormRule.type: 'array'`, `FormItemProps.dependencies` and `normalize`, and `FormInstance.isFieldsTouched` / `isFieldTouched` / `getFieldsError` / `setFields` (`FormFieldData`); added `InputNumber` `variant` / `allowClear` / `prefix` / `onPressEnter` and `InputNumberRef.input` / `select()`, `Input.Password` / `Input.Search` `prefix`, `Input.TextArea` `size` / `onPressEnter` / `TextAreaRef.select()`; added `Select` & `TreeSelect` `onSearch` / `filterOption` / `maxTagCount` / `notFoundContent` with ReactNode-safe default search filtering; added `ColorPicker` `FieldAttributes` / `defaultOpen` / `onChangeComplete` / `allowClear` / `ref`, `Slider` `FieldAttributes` / `formatValue` / `ref`, `Cascader` `open` / `defaultOpen` / `onOpenChange` / `changeOnSelect` / `maxTagCount` / `ref`, `AutoComplete` `open` / `defaultOpen` / `onOpenChange` / `ref`, and `DatePicker` / `TimePicker` `open` / `defaultOpen` / `onOpenChange` / `minDate` / `maxDate` / `ref`.
+- Core, display, navigation, patterns & overlays: added `Heading` `id` / `testId` / `aria-label` / `tone` / `truncate`; `IconButton` `tone="danger"` / `loading` / `href`; `LinkButton` `href`; `Avatar` `src` / `alt` / `testId`; `'info'` tone on `Text`, `Icon`, `StatusDot` (with `statusDot.info` i18n); `Box` `radius="2xl"`; `Alert` `action` / `testId`; `DescriptionsItem.span`; `Divider` `orientation="vertical"`; `TabsItem` `disabled` / `icon` and `Tabs` `extra` / `destroyOnHidden`; `Tree.defaultExpandedKeys`; `Pagination` `defaultPageSize` / `pageSizeOptions` / `hideOnSinglePage` / `disabled`; `Steps` `size="lg"` and per-step `status` / `icon`; `SplitView` responsive narrow container-query stacking and `asideLabel`; `Splitter` `secondaryMin` and double-click reset; unified `open` / `defaultOpen` / `onOpenChange` / `testId` across `Modal`, `Drawer` (+ `placement`, `closable`, `maskClosable`, `aria-label`), `Dropdown` (+ per-item `onClick`, `onSelect`), `ContextMenu` (+ `selectedKeys`), `Popconfirm` (+ `placement`, `cancelText`, `disabled`), and `Tooltip`; consistent `testId` on `Icon`, `Pill`, `Descriptions`, `Divider`, `Skeleton`, `Timeline`, `Tabs`, `Tree`, `Pagination`, `Breadcrumb`, `Steps`.
+- DataTable & Media: added controlled `DataTable` `columnState` / `onColumnStateChange` (`DataTableColumnState`) and imperative `ref` (`DataTableHandle`: `scrollToRow`, `resetColumns`); added `Image` `testId` and full `radius` scale, `ImageGrid` `testId` / `aria-label`, and `Lightbox` `testId` / `aria-label` / `actions` / `onDownload`.
+- Charts (`vellum-ui/charts`): added controlled `hiddenKeys` / `defaultHiddenKeys` / `onHiddenKeysChange`, `view` / `defaultView` / `onViewChange`, `onSelect` (`ChartSelectInfo`), and `renderer?: 'svg' | 'canvas'` (`ChartRenderer`) across `ChartContainer`, `LineChart`, `AreaChart`, `BarChart`, `PieChart`, `DonutChart`, `ScatterChart`, and `Heatmap`, preserving ECharts instances across transient `0×0` hides.
+- AI (`vellum-ui/ai`): added controlled `expanded` / `onExpandedChange` on `Reasoning` (+ `startedAt`) and `Sources` (+ `IconName | IconComponent` on `SourceItem.icon`), controlled `expandedKeys` / `onExpandedKeysChange` on `ToolCalls`, explicit `Message.empty` streaming flag, and `StreamResponseError.response`.
 
 ### Changed
 

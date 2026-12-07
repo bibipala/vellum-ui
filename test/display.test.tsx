@@ -18,8 +18,18 @@ vi.mock('antd', async (importOriginal) => {
   }
 })
 
-const { Alert, Breadcrumb, Descriptions, Divider, Skeleton, Steps, Tabs, Timeline, Tree } =
-  await import('../src/index.ts')
+const {
+  Alert,
+  Breadcrumb,
+  Descriptions,
+  Divider,
+  Pagination,
+  Skeleton,
+  Steps,
+  Tabs,
+  Timeline,
+  Tree,
+} = await import('../src/index.ts')
 
 type AntDropInfo = {
   dragNode: { key: string }
@@ -49,10 +59,13 @@ describe('Tree', () => {
 
   it('没给出的受控 key 不传给 antd（rc-tree 按属性是否存在判断受控），节点只带列出的字段', () => {
     received.tree.length = 0
-    renderToStaticMarkup(<Tree options={treeData} defaultSelectedKeys={['fe']} />)
+    renderToStaticMarkup(
+      <Tree items={treeData} defaultExpandedKeys={['eng']} defaultSelectedKeys={['fe']} />,
+    )
     const props = received.tree.at(-1) as AntTreeProps
     for (const name of ['expandedKeys', 'selectedKeys', 'checkedKeys', 'defaultCheckedKeys'])
       expect(Object.hasOwn(props, name), name).toBe(false)
+    expect(props.defaultExpandedKeys).toEqual(['eng'])
     expect(props.defaultSelectedKeys).toEqual(['fe'])
     expect(props.treeData[0]).toEqual({
       key: 'eng',
@@ -72,7 +85,7 @@ describe('Tree', () => {
     const onExpand = vi.fn()
     const onDrop = vi.fn()
     renderToStaticMarkup(
-      <Tree options={treeData} draggable onExpand={onExpand} onDrop={onDrop} testId="tree" />,
+      <Tree items={treeData} draggable onExpand={onExpand} onDrop={onDrop} testId="tree" />,
     )
     const props = received.tree.at(-1) as AntTreeProps
     expect(props.draggable).toEqual({ icon: false })
@@ -127,14 +140,31 @@ describe('Alert', () => {
     const success = renderToStaticMarkup(<Alert tone="success" title="Saved" showIcon />)
     expect(success).toContain('role="status"')
     expect(success).toContain('lucide-circle-check')
+
+    const withAction = renderToStaticMarkup(
+      <Alert
+        title="Sync paused"
+        action={<button type="button">Resume</button>}
+        testId="sync-alert"
+      />,
+    )
+    expect(withAction).toContain('data-testid="sync-alert"')
+    expect(withAction).toContain('>Resume</button>')
   })
 })
 
 describe('Skeleton', () => {
   it('原生骨架占位：支持 avatar、title、paragraph 宽度与 loading={false} 直接渲染内容', () => {
     const html = renderToStaticMarkup(
-      <Skeleton active avatar title={{ width: '40%' }} paragraph={{ rows: 3, width: '70%' }} />,
+      <Skeleton
+        active
+        avatar
+        title={{ width: '40%' }}
+        paragraph={{ rows: 3, width: '70%' }}
+        testId="sk"
+      />,
     )
+    expect(html).toContain('data-testid="sk"')
     expect(html).toContain('data-vl-skeleton=""')
     expect(html).toContain('data-active="true"')
     expect(html).toContain('data-vl-skeleton-avatar=""')
@@ -170,6 +200,21 @@ describe('Tabs', () => {
     expect(html).toContain('Overview panel')
     expect(html).not.toContain('Members panel')
     expect(html).not.toContain('ant-')
+
+    const rich = renderToStaticMarkup(
+      <Tabs
+        testId="rich-tabs"
+        extra={<button type="button">Add</button>}
+        items={[
+          { key: 'a', label: 'Overview', icon: 'home', children: 'A' },
+          { key: 'b', label: 'Locked', disabled: true, children: 'B' },
+        ]}
+      />,
+    )
+    expect(rich).toContain('data-testid="rich-tabs"')
+    expect(rich).toContain('>Add</button>')
+    expect(rich).toContain('disabled=""')
+    expect(rich).toContain('<svg')
   })
 })
 
@@ -177,6 +222,7 @@ describe('Timeline', () => {
   it('原生有序列表：每个事件一个 li，tone 默认 accent，key 默认取位置', () => {
     const html = renderToStaticMarkup(
       <Timeline
+        testId="tl"
         items={[
           { content: 'a' },
           { content: 'b', tone: 'neutral' },
@@ -184,7 +230,7 @@ describe('Timeline', () => {
         ]}
       />,
     )
-    expect(html).toMatch(/^<ol class="[^"]+">/)
+    expect(html).toMatch(/^<ol class="[^"]+" data-testid="tl">/)
     expect(html).not.toContain('ant-')
     expect([...html.matchAll(/<li [^>]*data-tone="(\w+)"/g)].map((m) => m[1])).toEqual([
       'accent',
@@ -212,6 +258,11 @@ describe('Divider', () => {
     expect(html).toContain(`<span id="${labelledBy}" class="`)
     expect(html).toContain('>November 4</span>')
     expect(renderToStaticMarkup(<Divider>Today</Divider>)).not.toContain('data-plain')
+    const vertical = renderToStaticMarkup(<Divider orientation="vertical" testId="vdiv" />)
+    expect(vertical).toContain('role="separator"')
+    expect(vertical).toContain('aria-orientation="vertical"')
+    expect(vertical).toContain('data-orientation="vertical"')
+    expect(vertical).toContain('data-testid="vdiv"')
   })
 })
 
@@ -247,11 +298,23 @@ describe('Descriptions', () => {
     expect(renderToStaticMarkup(<Descriptions items={items} column={1} />)).not.toContain(
       'grid-column',
     )
+    const spanned = renderToStaticMarkup(
+      <Descriptions
+        column={3}
+        testId="desc"
+        items={[
+          { key: 'a', label: 'A', children: '1', span: 2 },
+          { key: 'b', label: 'B', children: '2' },
+        ]}
+      />,
+    )
+    expect(spanned).toContain('data-testid="desc"')
+    expect(spanned.match(/grid-column:span \d/g)).toEqual(['grid-column:span 2'])
   })
 })
 
 describe('Steps', () => {
-  it('原生有序列表：当前步骤带 aria-current="step"，已完成显示勾，size="sm" 写入 data-size', () => {
+  it('原生有序列表：当前步骤带 aria-current="step"，已完成显示勾，支持 sm/md/lg、单项 status 与 icon', () => {
     const html = renderToStaticMarkup(
       <Steps current={1} size="sm" items={[{ title: 'A' }, { title: 'B' }, { title: 'C' }]} />,
     )
@@ -266,19 +329,59 @@ describe('Steps', () => {
     ])
     expect(html.match(/aria-current="step"/g)).toHaveLength(1)
     expect(html).toContain('lucide-check')
+
+    const custom = renderToStaticMarkup(
+      <Steps
+        size="lg"
+        testId="wizard"
+        current={1}
+        items={[
+          { title: 'Account', icon: 'user', status: 'finish' },
+          { title: 'Billing', status: 'error' },
+        ]}
+      />,
+    )
+    expect(custom).toContain('data-size="lg"')
+    expect(custom).toContain('data-testid="wizard"')
+    expect(custom).toContain('data-status="error"')
+    expect(custom).toContain('lucide-user')
   })
 })
 
 describe('Breadcrumb', () => {
   it('原生 nav + ol：最后一项带 aria-current="page"，零 antd 类名', () => {
     const html = renderToStaticMarkup(
-      <Breadcrumb items={[{ title: 'Projects', href: '#projects' }, { title: 'Mockups' }]} />,
+      <Breadcrumb
+        testId="crumbs"
+        items={[{ title: 'Projects', href: '#projects' }, { title: 'Mockups' }]}
+      />,
     )
-    expect(html).toMatch(/^<nav class="[^"]+" aria-label="Breadcrumb" data-vl-breadcrumb="">/)
+    expect(html).toMatch(
+      /^<nav class="[^"]+" aria-label="Breadcrumb" data-vl-breadcrumb="" data-testid="crumbs">/,
+    )
     expect(html).toContain('<ol ')
     expect(html).toContain('href="#projects"')
     expect(html).toContain('aria-current="page"')
     expect(html).toContain('lucide-chevron-right')
     expect(html).not.toContain('ant-')
+  })
+})
+
+describe('Pagination', () => {
+  it('支持 hideOnSinglePage、disabled、defaultPageSize、pageSizeOptions 与 testId', () => {
+    expect(
+      renderToStaticMarkup(<Pagination total={5} defaultPageSize={10} hideOnSinglePage />),
+    ).toBe('')
+    const html = renderToStaticMarkup(
+      <Pagination
+        total={120}
+        defaultPageSize={20}
+        pageSizeOptions={[20, 50, 100]}
+        disabled
+        testId="pager"
+      />,
+    )
+    expect(html).toContain('data-testid="pager"')
+    expect(html).toContain('ant-pagination-disabled')
   })
 })

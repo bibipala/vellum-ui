@@ -4,7 +4,7 @@
 
 # Drawer
 
-抽屉：从右侧滑出，在不离开当前页面的情况下查看详情或编辑较长的内容。
+抽屉：从右侧（设置 `placement="left"` 时从左侧）滑出，在不离开当前页面的情况下查看详情或编辑较长的内容。
 
 **交互**：打开后焦点进入抽屉，`Tab` / `Shift+Tab` 在抽屉内循环；`Esc` 关闭，关闭后焦点回到打开前的元素。
 
@@ -109,8 +109,13 @@ export function WithFooter() {
 | `title` | `ReactNode` | 头部的标题。 | — | 否 |
 | `children` | `ReactNode` | 抽屉的内容。抽屉关闭后（收起的动画结束时）内容随之卸载，其中的表单下次打开时重新开始；外部持有的状态保留。 | — | 否 |
 | `footer` | `ReactNode` | 底部的操作，如「取消」「保存」，用 Inline（`justify="end"`）排列。内容滚动时底部保持可见。 | — | 否 |
-| `onClose` | `() => void` | 用户关闭抽屉时调用：关闭按钮、`Esc` 或者点击抽屉外。 | — | 否 |
+| `onClose` | `() => void` | 用户关闭抽屉时调用：关闭按钮、`Esc` 或者点击抽屉外（见 `maskClosable`）。 | — | 否 |
+| `onOpenChange` | `(open: boolean) => void` | 用户关闭抽屉时调用，参数为 `false`（与 `onClose` 同时触发）。 | — | 否 |
+| `placement` | `'right' \| 'left'` | 抽屉滑出的方向：`right` 右侧（默认）或 `left` 左侧。 | `'right'` | 否 |
+| `closable` | `boolean` | 在头部显示关闭按钮。 | `true` | 否 |
+| `maskClosable` | `boolean` | 点击抽屉外关闭抽屉。内容不能被误关丢失时关掉它。 | `true` | 否 |
 | `width` | `number \| string` | 抽屉的宽度：像素数，或者 CSS 长度。 | `378` | 否 |
+| `aria-label` | `string` | 抽屉的读屏名称；没有 `title` 时需要提供。 | — | 否 |
 | `testId` | `string` | 测试定位，输出为抽屉的 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。

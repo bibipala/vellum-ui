@@ -3,22 +3,17 @@
  * 外观规格见 scatter.ts；容器、图例、表格视图与状态见 ChartContainer。
  */
 import type { EChartsType } from 'echarts/core'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useT } from '../../i18n/index.ts'
 import type { ValueFormat } from '../format.ts'
-import { type ChartCommonProps, ChartContainer, commonProps } from './ChartContainer.tsx'
-import {
-  type ChartLoader,
-  type ChartNav,
-  ChartPlot,
-  type NavTarget,
-  type PlotEnv,
-} from './engine.tsx'
+import type { ChartCommonProps, ChartSelectInfo } from './ChartContainer.tsx'
+import { ChartContainer, commonProps, useHiddenKeys } from './ChartContainer.tsx'
+import type { ChartLoader, ChartNav, NavTarget, PlotEnv } from './engine.tsx'
+import { ChartPlot } from './engine.tsx'
+import type { ScatterModel, ScatterSeries } from './scatter.ts'
 import {
   SCATTER_DISTINCT_COLORS,
   SCATTER_HIT_RADIUS,
-  type ScatterModel,
-  type ScatterSeries,
   scatterOption,
   scatterOrder,
   scatterTable,
@@ -95,7 +90,11 @@ export function ScatterChart(props: ScatterChartProps) {
   const { series, emphasis, xLabel, yLabel } = props
   const xFormat = props.xFormat ?? 'auto'
   const yFormat = props.yFormat ?? 'auto'
-  const [hidden, setHidden] = useState<readonly string[]>([])
+  const [hidden, setHidden] = useHiddenKeys(
+    props.hiddenKeys,
+    props.defaultHiddenKeys,
+    props.onHiddenKeysChange,
+  )
   const models = useMemo(() => seriesModels(series, emphasis), [series, emphasis])
   useEffect(() => {
     warnTooManySeries('ScatterChart', series.length)
@@ -115,6 +114,22 @@ export function ScatterChart(props: ScatterChartProps) {
     (env: PlotEnv) => {
       buildRev.current++
       return scatterOption(model, env)
+    },
+    [model],
+  )
+  const resolveSelect = useCallback(
+    (seriesIndex: number, dataIndex: number): ChartSelectInfo | null => {
+      const visible = visibleScatter(model)
+      const entry = visible[seriesIndex]
+      const point = entry?.s.points[dataIndex]
+      if (!entry || !point) return null
+      return {
+        seriesKey: entry.s.key,
+        index: dataIndex,
+        label: point.label ?? entry.s.name,
+        x: point.x,
+        y: point.y,
+      }
     },
     [model],
   )
@@ -205,6 +220,9 @@ export function ScatterChart(props: ScatterChartProps) {
         build={build}
         nav={nav}
         nearest={nearest}
+        renderer={props.renderer}
+        onSelect={props.onSelect}
+        resolveSelect={resolveSelect}
         label={props.title ?? kind}
         kind={kind}
         hint={t('chart.keys')}

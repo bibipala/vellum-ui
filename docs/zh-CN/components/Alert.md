@@ -40,7 +40,7 @@ export function Basic() {
 ### 带说明与操作
 
 ```tsx
-import { Alert } from 'vellum-ui'
+import { Alert, Button } from 'vellum-ui'
 
 export function WithDescription() {
   return (
@@ -49,6 +49,7 @@ export function WithDescription() {
       showIcon
       title="Connection failed"
       description="Cannot reach the server. Check your network connection and whether your account is still valid."
+      action={<Button size="sm">Retry</Button>}
     />
   )
 }
@@ -62,7 +63,9 @@ export function WithDescription() {
 | `title` | `ReactNode` | 提示的主要文字。 | — | 是 |
 | `description` | `ReactNode` | 标题下方的补充说明。 | — | 否 |
 | `showIcon` | `boolean` | 在文字前显示语义对应的图标。 | — | 否 |
+| `action` | `ReactNode` | 显示在提示条右侧的操作，如 Button 或 LinkButton。 | — | 否 |
 | `closable` | `boolean` | 显示关闭按钮，点击后提示条消失。 | — | 否 |
 | `onClose` | `() => void` | 点击关闭按钮时调用。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。

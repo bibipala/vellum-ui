@@ -3,7 +3,8 @@
  * antd 只作为内部实现，对外的属性由本库声明（ADR 0021）。输入类组件默认是填充式（不描边的凹槽：浅中性底配上沿的内阴影，聚焦时亮起为表面色并显示强调色细边与光环），
  * 由 ThemeProvider 的 ConfigProvider 设定。
  */
-import { Input as AntInput, InputNumber as AntInputNumber, type GetRef } from 'antd'
+import type { GetRef } from 'antd'
+import { Input as AntInput, InputNumber as AntInputNumber } from 'antd'
 import { LoaderCircle, Search } from 'lucide-react'
 import type {
   ChangeEvent,
@@ -20,7 +21,8 @@ import type { ControlSize } from './basic.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
 import { Glyph } from './glyph.tsx'
 import styles from './inputs.module.css'
-import { type NativeProps, toAntSize, withInjected } from './internal.ts'
+import type { NativeProps } from './internal.ts'
+import { toAntSize, withInjected } from './internal.ts'
 import loadingCss from './loading.module.css'
 import hidden from './visually-hidden.module.css'
 
@@ -31,7 +33,7 @@ const cx = (...names: (string | false | undefined)[]) =>
  * Where to put the cursor when focusing a text field: at the `start`, at the `end`, or select `all` of the text.
  * @zh 聚焦文本框时光标的位置：开头（`start`）、末尾（`end`），或选中全部文字（`all`）。
  */
-export interface FocusOptions {
+export interface InputFocusOptions {
   /**
    * Cursor position after focusing.
    * @zh 聚焦后光标的位置。
@@ -48,7 +50,7 @@ export interface InputRef {
    * Focuses the field; `cursor` places the cursor or selects the text.
    * @zh 聚焦输入框；`cursor` 指定光标位置或选中文字。
    */
-  focus(options?: FocusOptions): void
+  focus(options?: InputFocusOptions): void
   /**
    * Removes the focus.
    * @zh 移除焦点。
@@ -67,20 +69,25 @@ export interface InputRef {
 }
 
 /**
- * Handle of Input.TextArea: focus, blur, and the native element.
- * @zh Input.TextArea 的句柄：聚焦、失焦，以及原生元素。
+ * Handle of Input.TextArea: focus, blur, select, and the native element.
+ * @zh Input.TextArea 的句柄：聚焦、失焦、选中文字，以及原生元素。
  */
 export interface TextAreaRef {
   /**
    * Focuses the field; `cursor` places the cursor or selects the text.
    * @zh 聚焦输入框；`cursor` 指定光标位置或选中文字。
    */
-  focus(options?: FocusOptions): void
+  focus(options?: InputFocusOptions): void
   /**
    * Removes the focus.
    * @zh 移除焦点。
    */
   blur(): void
+  /**
+   * Selects all text.
+   * @zh 选中全部文字。
+   */
+  select(): void
   /**
    * The native `<textarea>` element.
    * @zh 原生的 `<textarea>` 元素。
@@ -135,6 +142,11 @@ interface FieldOwnProps {
    */
   readonly allowClear?: boolean
   /**
+   * Content before the text, inside the field, such as an icon.
+   * @zh 文字前面、框内的内容，如图标。
+   */
+  readonly prefix?: ReactNode
+  /**
    * Content after the text, inside the field, such as a unit.
    * @zh 文字后面、框内的内容，如单位。
    */
@@ -162,11 +174,6 @@ type InputNativeKeys = 'size' | 'prefix' | 'type' | 'color'
 
 /** Input 自有的属性。 */
 interface InputOwnProps extends FieldOwnProps {
-  /**
-   * Content before the text, inside the field, such as an icon.
-   * @zh 文字前面、框内的内容，如图标。
-   */
-  readonly prefix?: ReactNode
   /**
    * Native input type, such as `email`, `tel` or `url`. The date and time types show the browser's own picker;
    * prefer DatePicker and TimePicker for a consistent look.
@@ -245,6 +252,11 @@ export interface InputSearchInfo {
 /** Input.Search 自有的属性。 */
 interface InputSearchOwnProps extends FieldOwnProps {
   /**
+   * Custom content before the text, replacing the default search icon while not `loading`; pass `null` to omit it.
+   * @zh 文字前面、框内的自定义内容，非 `loading` 时替换默认的搜索图标；传 `null` 不显示。
+   */
+  readonly prefix?: ReactNode
+  /**
    * Search: called with the current text when `Enter` is pressed, and with an empty string when the clear button of
    * `allowClear` is clicked (`info.source` is `clear`). `Enter` while composing text with an input method, and while
    * `loading`, does not search.
@@ -253,9 +265,9 @@ interface InputSearchOwnProps extends FieldOwnProps {
    */
   readonly onSearch?: (value: string, info: InputSearchInfo) => void
   /**
-   * Searching: the search icon in the field becomes a spinning loading indicator, and `Enter` does not search again
+   * Searching: the leading icon in the field becomes a spinning loading indicator, and `Enter` does not search again
    * meanwhile.
-   * @zh 搜索中：框内的搜索图标换成转动的加载指示，期间回车不重复触发。
+   * @zh 搜索中：框内前面的图标换成转动的加载指示，期间回车不重复触发。
    */
   readonly loading?: boolean
   /**
@@ -266,8 +278,8 @@ interface InputSearchOwnProps extends FieldOwnProps {
 }
 
 /**
- * Props of Input.Search. The search icon is always at the start of the field, so there is no `prefix`.
- * @zh Input.Search 属性。搜索图标固定在框内前面，因此没有 `prefix`。
+ * Props of Input.Search.
+ * @zh Input.Search 属性。
  */
 export interface InputSearchProps
   extends InputSearchOwnProps,
@@ -293,6 +305,17 @@ interface InputTextAreaOwnProps {
    * @zh 文字每次变化时调用，参数是原生的变更事件（`e.target.value`）。
    */
   readonly onChange?: (event: ChangeEvent<HTMLTextAreaElement>) => void
+  /**
+   * Called when `Enter` is pressed.
+   * @zh 按下 `Enter` 时调用。
+   */
+  readonly onPressEnter?: (event: KeyboardEvent<HTMLTextAreaElement>) => void
+  /**
+   * Size: `sm` in table rows and toolbars, `lg` for prominent forms.
+   * @zh 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。
+   * @default 'md'
+   */
+  readonly size?: ControlSize
   /**
    * Grows with the content: `true`, or the smallest and largest number of rows.
    * @zh 随内容增高：`true`，或最少与最多的行数。
@@ -421,6 +444,7 @@ function InputSearch({
   onCompositionEnd,
   size,
   showCount,
+  prefix,
   ...rest
 }: InputSearchProps) {
   // 输入法组字时的回车用于确认候选词，不是搜索；WebKitGTK 上确认候选词的 Enter 可能在 compositionend 后 50ms 内到达
@@ -428,6 +452,19 @@ function InputSearch({
   const compositionEnded = useRef<{ readonly at: number; readonly trusted: boolean } | null>(null)
   const label = useFieldLabel(rest)
   const count = useCount(showCount, label['aria-describedby'] ?? rest['aria-describedby'])
+  const leadingPrefix = loading ? (
+    <span className={styles.searchIcon} aria-hidden="true">
+      <span className={loadingCss.spin}>
+        <Glyph icon={LoaderCircle} />
+      </span>
+    </span>
+  ) : prefix !== undefined ? (
+    prefix
+  ) : (
+    <span className={styles.searchIcon} aria-hidden="true">
+      <Glyph icon={Search} />
+    </span>
+  )
   return (
     <AntInput
       // type=search：读屏识别为搜索框；antd 已隐藏浏览器自带的清除按钮
@@ -438,17 +475,7 @@ function InputSearch({
       {...count}
       className={withInjected(showCount ? styles.counted : undefined, rest)}
       size={toAntSize(size)}
-      prefix={
-        <span className={styles.searchIcon} aria-hidden="true">
-          {loading ? (
-            <span className={loadingCss.spin}>
-              <Glyph icon={LoaderCircle} />
-            </span>
-          ) : (
-            <Glyph icon={Search} />
-          )}
-        </span>
-      }
+      prefix={leadingPrefix}
       onCompositionStart={(e) => {
         composing.current = true
         compositionEnded.current = null
@@ -495,7 +522,7 @@ function InputSearch({
   )
 }
 
-function InputTextArea({ ref, showCount, ...props }: InputTextAreaProps) {
+function InputTextArea({ ref, size, showCount, ...props }: InputTextAreaProps) {
   const inner = useRef<GetRef<typeof AntInput.TextArea>>(null)
   // antd 的引用把原生元素藏在 resizableTextArea.textArea 里：对外给出本库的句柄
   useImperativeHandle(
@@ -503,6 +530,7 @@ function InputTextArea({ ref, showCount, ...props }: InputTextAreaProps) {
     () => ({
       focus: (options) => inner.current?.focus(options),
       blur: () => inner.current?.blur(),
+      select: () => inner.current?.resizableTextArea?.textArea?.select(),
       get textarea() {
         return inner.current?.resizableTextArea?.textArea ?? null
       },
@@ -517,6 +545,7 @@ function InputTextArea({ ref, showCount, ...props }: InputTextAreaProps) {
       {...(props as Loose)}
       {...label}
       {...count}
+      size={toAntSize(size)}
       className={withInjected(showCount ? styles.counted : undefined, props)}
     />
   )
@@ -550,9 +579,9 @@ export interface InputComponent {
   readonly Search: (props: InputSearchProps) => JSX.Element
   /**
    * Multi-line text input, such as for descriptions and comments; `autoSize` makes it grow with the content. Its ref
-   * is a handle (`TextAreaRef`) with `focus`, `blur` and the native `textarea`.
-   * @zh 多行输入框，如用于描述、备注；`autoSize` 让它随内容增高。它的 ref 是句柄（`TextAreaRef`），含 `focus`、`blur`
-   * 与原生的 `textarea`。
+   * is a handle (`TextAreaRef`) with `focus`, `blur`, `select` and the native `textarea`.
+   * @zh 多行输入框，如用于描述、备注；`autoSize` 让它随内容增高。它的 ref 是句柄（`TextAreaRef`），含 `focus`、`blur`、
+   * `select` 与原生的 `textarea`。
    */
   readonly TextArea: (props: InputTextAreaProps) => JSX.Element
 }
@@ -582,20 +611,30 @@ export const Input: InputComponent = /* @__PURE__ */ Object.assign(InputRoot, {
 // —— InputNumber ——
 
 /**
- * Handle of InputNumber: focus, blur, and the native element.
- * @zh InputNumber 的句柄：聚焦、失焦，以及原生元素。
+ * Handle of InputNumber: focus, blur, select, and the native elements.
+ * @zh InputNumber 的句柄：聚焦、失焦、选中文字，以及原生元素。
  */
 export interface InputNumberRef {
   /**
    * Focuses the field; `cursor` places the cursor or selects the text.
    * @zh 聚焦输入框；`cursor` 指定光标位置或选中文字。
    */
-  focus(options?: FocusOptions): void
+  focus(options?: InputFocusOptions): void
   /**
    * Removes the focus.
    * @zh 移除焦点。
    */
   blur(): void
+  /**
+   * Selects all text.
+   * @zh 选中全部文字。
+   */
+  select(): void
+  /**
+   * The native `<input>` element.
+   * @zh 原生的 `<input>` 元素。
+   */
+  readonly input: HTMLInputElement | null
   /**
    * The outer element of the field.
    * @zh 输入框的外层元素。
@@ -628,15 +667,40 @@ interface InputNumberCommonProps {
    */
   readonly status?: 'error' | 'warning'
   /**
+   * Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin
+   * border) or `borderless` (no background, for fields inside other surfaces).
+   * @zh 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边）或 `borderless` 无底色
+   * （用于其他表面内部）。
+   * @default 'filled'
+   */
+  readonly variant?: 'outlined' | 'filled' | 'borderless'
+  /**
+   * Shows a clear button while the field has a value.
+   * @zh 有值时显示清除按钮。
+   * @default false
+   */
+  readonly allowClear?: boolean
+  /**
+   * Content before the number, inside the field, such as a currency symbol. The field grows by the width of the
+   * prefix, so the number keeps the room it has without one.
+   * @zh 数字前面、框内的内容，如货币符号。输入框随前缀加宽，数字的可用宽度与没有前缀时相同。
+   */
+  readonly prefix?: ReactNode
+  /**
    * Content after the number, inside the field, such as a unit. The field grows by the width of the suffix, so
    * the number keeps the room it has without one.
    * @zh 数字后面、框内的内容，如单位。输入框随后缀加宽，数字的可用宽度与没有后缀时相同。
    */
   readonly suffix?: ReactNode
   /**
+   * Called when `Enter` is pressed.
+   * @zh 按下 `Enter` 时调用。
+   */
+  readonly onPressEnter?: (event: KeyboardEvent<HTMLInputElement>) => void
+  /**
    * Fills the width of the container (like Select and DatePicker); by default the field is just wide enough for a
-   * number of about eight digits and its suffix.
-   * @zh 占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与后缀。
+   * number of about eight digits and its prefix or suffix.
+   * @zh 占满容器的宽度（与 Select、DatePicker 相同）；默认宽度只够放大约八位的数字与前后缀。
    * @default false
    */
   readonly block?: boolean
@@ -758,6 +822,9 @@ type InputNumberNativeKeys =
 export type InputNumberProps = (InputNumberAsNumber | InputNumberAsDecimal) &
   Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'style' | InputNumberNativeKeys>
 
+const isRenderable = (node: ReactNode) =>
+  node !== undefined && node !== null && node !== false && node !== ''
+
 /**
  * Numeric input with step buttons and tabular numbers. For exact values such as amounts and quantities, add
  * `decimal`: the value is passed as a decimal string and never goes through floating point.
@@ -767,17 +834,45 @@ export type InputNumberProps = (InputNumberAsNumber | InputNumberAsDecimal) &
  * @usageZh 天数、时限、数量、排序号等数值设置
  */
 export function InputNumber(props: InputNumberProps) {
-  const { decimal, size, block, ...rest } = props
+  const { decimal, size, block, ref, ...rest } = props
+  const inner = useRef<GetRef<typeof AntInputNumber>>(null)
+  // antd 的 InputNumber 引用是对原生 input 的 Proxy：对外给出与 InputRef 对齐的句柄
+  useImperativeHandle(ref, () => {
+    const getInput = () => {
+      const root = inner.current?.nativeElement
+      return (
+        root?.querySelector<HTMLInputElement>('input[role="spinbutton"]') ??
+        root?.querySelector<HTMLInputElement>('input') ??
+        null
+      )
+    }
+    return {
+      focus: (options) => inner.current?.focus(options),
+      blur: () => inner.current?.blur(),
+      select: () => {
+        const el = getInput()
+        if (el) el.select()
+        else inner.current?.select?.()
+      },
+      get input() {
+        return getInput()
+      },
+      get nativeElement() {
+        return inner.current?.nativeElement ?? null
+      },
+    }
+  }, [])
   const label = useFieldLabel(rest)
-  const hasSuffix =
-    rest.suffix !== undefined && rest.suffix !== null && rest.suffix !== false && rest.suffix !== ''
+  const hasAffix =
+    isRenderable(rest.prefix) || isRenderable(rest.suffix) || Boolean(rest.allowClear)
   const own = [
     styles.numeric,
     block ? styles.block : undefined,
-    hasSuffix ? styles.numberAffix : undefined,
+    hasAffix ? styles.numberAffix : undefined,
   ]
   return (
     <AntInputNumber
+      ref={inner}
       {...(rest as Loose)}
       {...label}
       stringMode={decimal === true}

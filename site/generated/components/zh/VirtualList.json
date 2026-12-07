@@ -73,13 +73,51 @@
       "description": "测试定位，输出为滚动元素的 `data-testid`。",
       "default": null,
       "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<VirtualListHandle>",
+      "description": "用于滚动到指定行或列表底部的句柄。",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],
   "base": false,
   "native": null,
   "members": [],
-  "types": [],
+  "types": [
+    {
+      "name": "VirtualListHandle",
+      "entry": "vellum-ui",
+      "summary": "通过 `ref` 控制 VirtualList 的滚动。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "scrollToIndex",
+          "type": "(index: number, align?: 'start' | 'center' | 'end') => void",
+          "description": "滚动到指定下标的行，默认按 `'start'` 对齐。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "scrollToEnd",
+          "type": "() => void",
+          "description": "滚动到列表底部。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "isAtEnd",
+          "type": "() => boolean",
+          "description": "当前是否位于底部（容差约一行半）。",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    }
+  ],
   "examples": [
     {
       "name": "Basic",

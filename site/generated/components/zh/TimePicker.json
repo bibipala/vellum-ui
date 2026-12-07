@@ -33,17 +33,17 @@
       "required": false
     },
     {
-      "name": "format",
-      "type": "string",
-      "description": "使用 dayjs 格式记号的显示格式，如 `HH:mm`。格式不含秒时，值与 onChange 输出也不含秒（`HH:mm`）；否则使用 `HH:mm:ss`，不随其他显示格式变化。",
-      "default": null,
-      "required": false
-    },
-    {
       "name": "minuteStep",
       "type": "number",
       "description": "分钟列的步长，如 `15` 表示按刻钟选择。",
       "default": "1",
+      "required": false
+    },
+    {
+      "name": "format",
+      "type": "string",
+      "description": "框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。DatePicker 中不改变值的格式；TimePicker 中格式不含秒时，值与 onChange 输出也不含秒（`HH:mm`，否则为 `HH:mm:ss`）。",
+      "default": null,
       "required": false
     },
     {
@@ -89,6 +89,34 @@
       "required": false
     },
     {
+      "name": "open",
+      "type": "boolean",
+      "description": "选择面板是否打开（受控）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "选择面板初始是否打开。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "选择面板打开或关闭时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<SelectRef>",
+      "description": "选择器的句柄。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "id",
       "type": "string",
       "description": "输入元素的 id，供 `<label for>` 指向（Form.Item 会设置）。",
@@ -119,7 +147,7 @@
     {
       "name": "testId",
       "type": "string",
-      "description": "测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、\nTimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。",
+      "description": "测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上，\nDatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。",
       "default": null,
       "required": false
     },
@@ -190,17 +218,17 @@
           "required": false
         },
         {
-          "name": "format",
-          "type": "string",
-          "description": "使用 dayjs 格式记号的显示格式，如 `HH:mm`。格式不含秒时，值与 onChange 输出也不含秒（`HH:mm`）；否则使用 `HH:mm:ss`，不随其他显示格式变化。",
-          "default": null,
-          "required": false
-        },
-        {
           "name": "minuteStep",
           "type": "number",
           "description": "分钟列的步长，如 `15` 表示按刻钟选择。",
           "default": "1",
+          "required": false
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "description": "框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。DatePicker 中不改变值的格式；TimePicker 中格式不含秒时，值与 onChange 输出也不含秒（`HH:mm`，否则为 `HH:mm:ss`）。",
+          "default": null,
           "required": false
         },
         {
@@ -246,6 +274,34 @@
           "required": false
         },
         {
+          "name": "open",
+          "type": "boolean",
+          "description": "选择面板是否打开（受控）。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "description": "选择面板初始是否打开。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "description": "选择面板打开或关闭时调用。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "ref",
+          "type": "Ref<SelectRef>",
+          "description": "选择器的句柄。",
+          "default": null,
+          "required": false
+        },
+        {
           "name": "id",
           "type": "string",
           "description": "输入元素的 id，供 `<label for>` 指向（Form.Item 会设置）。",
@@ -276,7 +332,7 @@
         {
           "name": "testId",
           "type": "string",
-          "description": "测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、\nTimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。",
+          "description": "测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上，\nDatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。",
           "default": null,
           "required": false
         },
@@ -314,7 +370,31 @@
       "native": null
     }
   ],
-  "types": [],
+  "types": [
+    {
+      "name": "SelectRef",
+      "entry": "vellum-ui",
+      "summary": "复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "focus",
+          "type": "() => void",
+          "description": "聚焦。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "blur",
+          "type": "() => void",
+          "description": "移除焦点。",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    }
+  ],
   "examples": [
     {
       "name": "Basic",

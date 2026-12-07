@@ -201,4 +201,30 @@ describe('Image', () => {
     await userEvent.tab()
     expect(root().contains(focused())).toBe(false)
   })
+
+  it('支持 testId 与全套圆角档位（none / sm / md / lg / xl / 2xl / full）', async () => {
+    const radii = ['none', 'sm', 'md', 'lg', 'xl', '2xl', 'full'] as const
+    await render(
+      <div>
+        {radii.map((r) => (
+          <Image
+            key={r}
+            src={svg(20)}
+            alt={`Image ${r}`}
+            width={48}
+            height={48}
+            radius={r}
+            preview={false}
+            testId={`img-${r}`}
+          />
+        ))}
+      </div>,
+    )
+    for (const r of radii) {
+      const el = page.getByTestId(`img-${r}`).element() as HTMLElement
+      expect(el.dataset.radius).toBe(r)
+      const expected = r === 'none' ? '0px' : token(`radius-${r}`)
+      expect(css(el).borderRadius).toBe(expected)
+    }
+  })
 })

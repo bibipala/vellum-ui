@@ -282,7 +282,7 @@ describe('折叠动画', () => {
   it('树展开时高度与透明度沿弹簧（改写 antd 令牌的 CSS 变量）；树的其他过渡不受影响', async () => {
     await render(
       <Tree
-        options={[
+        items={[
           { key: 'product', title: 'Product', children: [{ key: 'design', title: 'Design' }] },
         ]}
       />,

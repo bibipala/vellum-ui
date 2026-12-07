@@ -66,6 +66,13 @@
       "description": "Accessible name of the list; \"Conversation\" by default.",
       "default": null,
       "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<MessageListHandle>",
+      "description": "Handle to scroll to the end, scroll to an index, or check whether the list is at the end.",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [
@@ -113,7 +120,38 @@
   "base": true,
   "native": null,
   "members": [],
-  "types": [],
+  "types": [
+    {
+      "name": "MessageListHandle",
+      "entry": "vellum-ui/ai",
+      "summary": "Controls the scrolling of a MessageList through `ref`.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "scrollToEnd",
+          "type": "(options?: { readonly smooth?: boolean }) => void",
+          "description": "Scrolls to the end and follows new content again, for example after sending a message. `smooth` animates the\nscroll (it jumps when motion is reduced).",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "scrollToIndex",
+          "type": "(index: number, align?: 'start' | 'center' | 'end') => void",
+          "description": "Scrolls to a message; following pauses unless it ends at the end.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "isAtEnd",
+          "type": "() => boolean",
+          "description": "Whether the view is at the end (within 24 px).",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    }
+  ],
   "examples": [
     {
       "name": "Basic",

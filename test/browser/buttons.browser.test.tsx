@@ -2,6 +2,7 @@
  * Button / IconButton / LinkButton 在真实浏览器中的交互（docs/11 §6.2）：
  * 焦点环只在键盘操作时出现、状态层的悬停与按下、按下不缩放、加载时宽度不变、disabledReason。
  */
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button, IconButton, LinkButton } from '../../src/index.ts'
 import {
@@ -307,6 +308,41 @@ describe('IconButton', () => {
       .element(page.getByRole('button', { name: 'Download' }))
       .toHaveAccessibleDescription('No access')
   })
+
+  it('支持 tone="danger"、loading、href 与 React 19 ref', async () => {
+    const onClick = vi.fn()
+    const btnRef = createRef<HTMLButtonElement | HTMLAnchorElement>()
+    const linkRef = createRef<HTMLButtonElement | HTMLAnchorElement>()
+    await render(
+      <>
+        <IconButton
+          ref={btnRef}
+          icon="trash"
+          label="Delete"
+          tone="danger"
+          loading
+          tooltip={false}
+          onClick={onClick}
+        />
+        <IconButton
+          ref={linkRef}
+          icon="external-link"
+          label="Docs"
+          href="#docs"
+          target="_blank"
+          tooltip={false}
+        />
+      </>,
+    )
+    expect(btnRef.current).toBeInstanceOf(HTMLButtonElement)
+    expect(btnRef.current?.getAttribute('data-tone')).toBe('danger')
+    expect(btnRef.current?.querySelector('[data-vl-loading-icon]')).not.toBeNull()
+    await userEvent.click(page.getByRole('button', { name: 'Delete' }))
+    expect(onClick).not.toHaveBeenCalled()
+
+    expect(linkRef.current).toBeInstanceOf(HTMLAnchorElement)
+    expect(linkRef.current?.getAttribute('rel')).toBe('noopener noreferrer')
+  })
 })
 
 describe('LinkButton', () => {
@@ -350,5 +386,18 @@ describe('LinkButton', () => {
     await userEvent.click(btn, force)
     await userEvent.keyboard('{Enter}')
     expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('支持 href 渲染为链接与 React 19 ref', async () => {
+    const ref = createRef<HTMLButtonElement | HTMLAnchorElement>()
+    await render(
+      <LinkButton ref={ref} href="#details" target="_blank">
+        Open details
+      </LinkButton>,
+    )
+    expect(ref.current).toBeInstanceOf(HTMLAnchorElement)
+    const link = page.getByRole('link', { name: 'Open details' }).element()
+    expect(link).toBe(ref.current)
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
   })
 })

@@ -57,5 +57,6 @@ export function WithAvatar() {
 | `loading` | `boolean` | Shows the placeholder while true and `children` afterwards. Without `children`, the placeholder is always shown. | `true` | No |
 | `children` | `ReactNode` | Content shown once loading has finished (when `loading` is false). | — | No |
 | `immediate` | `boolean` | Shows the placeholder immediately, without the 200 ms delayed appearance. Only use it when the skeleton is controlled by useDelayedPending and mounted only while that is true, so the delay is not applied twice. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

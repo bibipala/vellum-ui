@@ -39,7 +39,7 @@ Menu items and other data objects may use boolean fields such as `danger: true`;
 | --- | --- |
 | Button | `primary` (one per area), `default`, `dashed`, `text` |
 | IconButton | `ghost` (default), `soft`, `accent` |
-| Input, Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker | `filled` (default), `outlined`, `borderless` |
+| Input, InputNumber, Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker | `filled` (default), `outlined`, `borderless` |
 | Radio.Group | `default`, `button` |
 | Progress | `line` (default), `circle` |
 | PageSkeleton | `list`, `detail`, `split` |
@@ -91,7 +91,7 @@ Use `value` with a change handler for controlled inputs, or `defaultValue` for u
 
 Form.Item supplies `value` and `onChange` to its field control; omit them on the control. For Checkbox and Switch, set `valuePropName="checked"` on Form.Item.
 
-Options are plain objects: `{ value, label, disabled }` for Select (groups `{ label, options }`), Checkbox.Group, Radio.Group and Segmented; `{ value, title, children, disabled, selectable }` for TreeSelect; `{ value, label, children, disabled }` for Cascader. Select, TreeSelect, Cascader and Checkbox.Group take the type of the value as a type parameter (`string` by default); Segmented infers it, or takes it explicitly: `<Segmented<Range> … />`.
+Options are plain objects: `{ value, label, disabled }` for Select (groups `{ label, options }`), Checkbox.Group, Radio.Group and Segmented; `{ value, label, children, disabled, selectable }` for TreeSelect; `{ value, label, children, disabled }` for Cascader. Select, TreeSelect, Cascader and Checkbox.Group take the type of the value as a type parameter (`string` by default); Segmented infers it, or takes it explicitly: `<Segmented<Range> … />`.
 
 ### "No value" is `null`
 
@@ -134,7 +134,7 @@ ColorPicker takes a hex string (`'#2d6bf3'`) and passes the new color as lowerca
 
 ## Open state
 
-Overlays that can be controlled take `open`, `onOpenChange(open)` and, for some, `defaultOpen`: Dropdown, Popover (`defaultOpen` too), Select and TreeSelect (`defaultOpen` too), ColorPicker, ContextMenu (`onOpenChange` only), CommandPalette (`open` and `onOpenChange` required), and the preview of Image (`preview={{ open, onOpenChange }}`).
+Overlays that can be controlled take `open`, `onOpenChange(open)` and `defaultOpen`: Dropdown, Popover, Popconfirm, Tooltip, Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker, ColorPicker, ContextMenu, Modal (`open` / `onOpenChange` / `onCancel`), Drawer (`open` / `onOpenChange` / `onClose`), CommandPalette (`open` and `onOpenChange` required), and the preview of Image (`preview={{ open, onOpenChange }}`).
 
 Modal, Drawer, FilePreview and Lightbox are controlled. Modal exposes `open`, `onOk` and `onCancel`; Drawer, FilePreview and Lightbox expose `open` and `onClose`. The application must set `open` to `false` to close them. In `onOk`, close only after the action succeeds.
 
@@ -152,14 +152,14 @@ Tooltip and Popconfirm are uncontrolled.
   | IconButton, LinkButton | `<button>` | `HTMLButtonElement` |
   | Input, Input.Password, Input.Search | `<input>` | `InputRef`: `focus({ cursor })`, `blur()`, `select()`, `input` |
   | Input.TextArea | `<textarea>` | `TextAreaRef`: `focus()`, `blur()`, `textarea` |
-  | InputNumber | `<input>` | `InputNumberRef`: `focus()`, `blur()`, `nativeElement` |
+  | InputNumber | `<input>` | `InputNumberRef`: `focus()`, `blur()`, `select()`, `input`, `nativeElement` |
   | Checkbox, Radio | `<input>` | `HTMLInputElement` |
   | Switch | `<button role="switch">` | `HTMLButtonElement` |
   | Segmented | `<div>` | `HTMLDivElement` |
   | Checkbox.Group, Radio.Group | `<div>` | |
   | Form | `<form>` | `HTMLFormElement` |
 
-- **Composite inputs** (Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker) accept only `id`, `aria-label`, `aria-labelledby`, `aria-describedby`, `testId` (rendered as `data-testid`), `autoFocus`, `onFocus`, `onBlur` and `onKeyDown` (the type `FieldAttributes`). Select and TreeSelect take a ref of type `SelectRef` (`focus()`, `blur()`); the others take no ref.
+- **Composite inputs** (Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker, ColorPicker, Slider) accept `id`, `aria-label`, `aria-labelledby`, `aria-describedby`, `testId` (rendered as `data-testid`), `autoFocus`, `onFocus`, `onBlur` and `onKeyDown` (the type `FieldAttributes`), and take a ref of type `SelectRef` (`focus()`, `blur()`).
 - **Layout components, patterns and most display components** (Stack, Page, Panel, DataTable, EmptyState, ListItem, charts, …) accept `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`.
 - **Overlays and containers** (Modal, Drawer, Dropdown, Tooltip, Popover, Popconfirm, Alert, Descriptions, Tabs, Pagination, Timeline, Steps, Breadcrumb, App, Image) accept no native attributes and no refs. Drawer and Tree take `testId`; Modal takes `okTestId` for its OK button and `aria-label` when it has no title. In tests, find the others by role and accessible name, or wrap them in a Box with `testId`.
 
@@ -167,7 +167,7 @@ Each component reference lists its supported native attributes and refs.
 
 ## Texts of the library
 
-Library text—empty states, action labels, picker and pagination labels, and default accessible names—follows ThemeProvider `locale`: `'en-US'` (default), `'zh-CN'`, or a custom text table. Missing keys fall back to English; `messages` overrides individual entries. Changing `locale` also changes the wrapped Ant Design components and the global dayjs locale. Supply application text through your own translations.
+Library text—empty states, action labels, picker and pagination labels, and default accessible names—follows ThemeProvider `locale`: `'en-US'` (default), `'zh-CN'`, or a custom text table. Missing keys fall back to English; `messages` overrides individual entries. Changing `locale` also changes the wrapped Ant Design components. Supply application text through your own translations.
 
 ## If you know Ant Design
 
@@ -175,7 +175,7 @@ Use the vellum-ui APIs below when adapting Ant Design code. TypeScript rejects m
 
 | Ant Design API | vellum-ui API |
 | --- | --- |
-| `import { … } from 'antd'`, `@ant-design/icons`, `lucide-react` | Import from `vellum-ui` (charts from `vellum-ui/charts`, AI components from `vellum-ui/ai`); icons by name: `<Icon name="trash" />`, and `icon="trash"` on every component with an `icon` prop (Button, IconButton, LinkButton, Pill, EmptyState, Avatar, Segmented options, menu items), or as a Lucide icon component passed the same way (`icon={Trash2}`, see [Icons](building-pages.md#icons-names-or-components)) |
+| `import { … } from 'antd'`, `@ant-design/icons`, `lucide-react` | Import from `vellum-ui` (charts from `vellum-ui/charts`, AI components from `vellum-ui/ai`); icons by name: `<Icon icon="trash" />`, and `icon="trash"` on every component with an `icon` prop (Button, IconButton, LinkButton, Pill, EmptyState, Avatar, Segmented options, menu items), or as a Lucide icon component passed the same way (`icon={Trash2}`, see [Icons](building-pages.md#icons-names-or-components)) |
 | `<ConfigProvider theme={…}>` | `<ThemeProvider theme={extendTheme(defaultTheme, { … })}>` |
 | `message.success()`, `Modal.confirm()` as static calls; `App.useApp()` | `useMessage()` and `useConfirmDanger()` inside `<App>` |
 | `style`, `className`, `classNames`, `styles` | Semantic props; layout with Stack, Inline, Grid, Box |

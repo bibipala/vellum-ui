@@ -117,8 +117,6 @@ export function Legend() {
 | --- | --- | --- | --- | --- |
 | `children` | `ReactNode` | The graphic, sized to fill the body (`height` pixels high, as wide as the container). | — | No |
 | `legend` | `readonly ChartLegendItem[]` | Legend items; the legend is shown from two items on (a single series is named by the title). | — | No |
-| `hiddenKeys` | `readonly string[]` | Keys of the legend items that are hidden (controlled). With `onHiddenKeysChange`, the legend items become toggle buttons. | — | No |
-| `onHiddenKeysChange` | `(keys: readonly string[]) => void` | Called with the new hidden keys when a legend item is toggled. | — | No |
 | `getTable` | `() => ChartTableData` | Builds the same data as a table: when given, a "Chart / Table" switch appears in the top-right corner. It is called only while the table view is shown, once, and again when this function changes: pass a stable function (`useCallback`) that changes with the data. Long tables render only the rows in view. | — | No |
 | `empty` | `boolean` | There is no data: shows the empty state (or the loading indicator while `loading`). | `false` | No |
 | `title` | `string` | Title of the chart: what is plotted. It is also the accessible name of the graphic. | — | No |
@@ -130,6 +128,14 @@ export function Legend() {
 | `emptyDescription` | `ReactNode` | Text of the empty state when there is no data, "No data" by default (follows `locale`). | — | No |
 | `actions` | `ReactNode` | Actions in the top-right corner, before the view switch (for example a menu or a time range). | — | No |
 | `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | `false` | No |
+| `hiddenKeys` | `readonly string[]` | Keys of the hidden series or slices (controlled). Use with `onHiddenKeysChange`. | — | No |
+| `defaultHiddenKeys` | `readonly string[]` | Keys of the series or slices hidden at first (uncontrolled). | — | No |
+| `onHiddenKeysChange` | `(keys: readonly string[]) => void` | Called with the new hidden keys when a legend item is toggled. On ChartContainer directly, providing this turns legend items into toggle buttons. | — | No |
+| `view` | `'chart' \| 'table'` | Active view: `'chart'` for the graphic, `'table'` for the accessible table view (controlled). Use with `onViewChange`. | — | No |
+| `defaultView` | `'chart' \| 'table'` | Initial view when `view` is omitted (uncontrolled). | `'chart'` | No |
+| `onViewChange` | `(view: 'chart' \| 'table') => void` | Called when the user switches between `'chart'` and `'table'`. | — | No |
+| `renderer` | `'svg' \| 'canvas'` | Rendering backend for the graphic: `'svg'` for crisp vector output, or `'canvas'` for large datasets. | `'svg'` | No |
+| `onSelect` | `(info: ChartSelectInfo) => void` | Called when a bar, point, slice or cell is clicked or activated with `Enter` / `Space` during keyboard navigation. | — | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 
@@ -137,7 +143,7 @@ Does not accept `style` or `className`: appearance is adjusted only through the 
 
 ## Types
 
-Types of this library used above. Import ChartLegendItem, ChartTableData and ChartTableColumn with `import type { … } from 'vellum-ui/charts'`, and ChartColorSlot with `import type { … } from 'vellum-ui'`.
+Types of this library used above. Import ChartLegendItem, ChartTableData, ChartSelectInfo, ChartTableColumn and ChartXValue with `import type { … } from 'vellum-ui/charts'`, and ChartColorSlot with `import type { … } from 'vellum-ui'`.
 
 ### ChartLegendItem
 
@@ -159,6 +165,20 @@ The data of the table view: columns and rows of already formatted texts.
 | `columns` | `readonly ChartTableColumn[]` | The columns, in order; the first one usually names the category, slice or cell. | — | Yes |
 | `rows` | `readonly Readonly<Record<string, string>>[]` | The rows: column key → text. | — | Yes |
 
+### ChartSelectInfo
+
+Details of the selected datum passed to `onSelect` when a bar, point, slice or cell is clicked or activated with
+`Enter` / `Space`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `seriesKey` | `string` | Key of the series (or slice) that the selected item belongs to; omitted on charts without series such as Heatmap. | — | No |
+| `index` | `number` | Zero-based index of the item within the chart data (category index, point index within the series, slice index or cell index). | — | Yes |
+| `label` | `string` | Display label of the selected item (category text, slice name, point label, or column and row names for Heatmap). | — | No |
+| `value` | `number` | Numeric value of the selected item when applicable (bar value, line value, slice value or cell value). | — | No |
+| `x` | `ChartXValue` | Horizontal (x) value of the selected item: the raw category value on cartesian charts, the x coordinate on ScatterChart, or the column category on Heatmap. | — | No |
+| `y` | `number` | Vertical (y) numeric value of the selected item: the y coordinate on ScatterChart, the plotted value on cartesian charts, or the zero-based row index on Heatmap. | — | No |
+
 ### ChartColorSlot
 
 Position of a series in the categorical chart palette, from 1 to 8 (tokens `color-chart-1` … `color-chart-8`).
@@ -177,3 +197,12 @@ A column of the table view.
 | `key` | `string` | Key of the column in each row. | — | Yes |
 | `title` | `string` | Column header. | — | Yes |
 | `numeric` | `boolean` | Right-aligned with tabular numbers (columns of values). | — | No |
+
+### ChartXValue
+
+A value of the category field (x): a text, a number or a date. Dates and numbers are written with `xFormat`
+(otherwise as `String(value)`).
+
+```ts
+type ChartXValue = string | number | Date
+```

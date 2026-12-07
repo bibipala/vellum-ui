@@ -35,7 +35,9 @@ const treeData = [
 ]
 
 export function Basic() {
-  return <Tree defaultExpandAll defaultSelectedKeys={['design']} options={treeData} />
+  return (
+    <Tree defaultExpandedKeys={['product']} defaultSelectedKeys={['design']} items={treeData} />
+  )
 }
 ```
 
@@ -61,7 +63,7 @@ const treeData = [
 ]
 
 export function Checkable() {
-  return <Tree checkable defaultExpandAll defaultCheckedKeys={['design']} options={treeData} />
+  return <Tree checkable defaultExpandAll defaultCheckedKeys={['design']} items={treeData} />
 }
 ```
 
@@ -69,8 +71,9 @@ export function Checkable() {
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `options` | `readonly T[]` | The nodes: `key`, `title`, `children` and `disabled`. Nodes may carry other fields; callbacks such as `onDrop` receive the original objects. | — | Yes |
+| `items` | `readonly T[]` | The nodes: `key`, `title`, `children` and `disabled`. Nodes may carry other fields; callbacks such as `onDrop` receive the original objects. | — | Yes |
 | `defaultExpandAll` | `boolean` | Expands all nodes at first. | — | No |
+| `defaultExpandedKeys` | `readonly string[]` | Keys of the nodes expanded at first (uncontrolled). | — | No |
 | `expandedKeys` | `readonly string[]` | Keys of the expanded nodes (controlled). | — | No |
 | `onExpand` | `(keys: string[]) => void` | Called with the keys of the expanded nodes when a node is expanded or collapsed. | — | No |
 | `selectedKeys` | `readonly string[]` | Keys of the selected nodes (controlled). | — | No |
@@ -82,7 +85,7 @@ export function Checkable() {
 | `onCheck` | `(keys: string[]) => void` | Called with the keys of the checked nodes when a checkbox changes. | — | No |
 | `blockNode` | `boolean` | Nodes fill the width of the tree, so the whole row can be clicked. | — | No |
 | `draggable` | `boolean` | Nodes can be dragged to another place in the tree; handle the result in `onDrop`. | — | No |
-| `onDrop` | `(info: TreeDropInfo<T>) => void` | Called when a dragged node is dropped. The tree does not move the node itself: update `options`. | — | No |
+| `onDrop` | `(info: TreeDropInfo<T>) => void` | Called when a dragged node is dropped. The tree does not move the node itself: update `items`. | — | No |
 | `testId` | `string` | Test hook, rendered as `data-testid` on the tree. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

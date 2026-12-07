@@ -105,11 +105,15 @@ export function States() {
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `options` | `readonly (SelectOption<V> \| SelectOptionGroup<V>)[]` | 选项，可以分组。 | — | 否 |
+| `filterOption` | `boolean \| ((input: string, option: SelectOption<V>) => boolean)` | 开启 `showSearch` 时按搜索文字筛选选项：`true`（默认）匹配从选项 `label` 中提取的文字（不区分大小写）， `false` 关闭本地筛选（配合 `onSearch` 做远程搜索），也可以传入自定义筛选函数。 | — | 否 |
 | `onSelect` | `(value: V) => void` | 选择一个选项时调用，即使它本来就是选中的（与 `onChange` 不同）。 | — | 否 |
 | `popupMatchSelectWidth` | `boolean` | `true`：选项列表与框同宽，过长的选项以省略号截断。`false`：列表至少与框同宽、随选项变宽。默认为 `false`，窄的框中选项也不会被截断；选项超过 100 个时为 `true`，保留虚拟滚动（随选项变宽的列表会渲染全部选项）。 | — | 否 |
 | `prefix` | `ReactNode` | 选中内容前面、框内的内容，如图标。 | — | 否 |
 | `placeholder` | `string` | 没有选择时显示的文字。 | — | 否 |
 | `showSearch` | `boolean` | 可以输入文字筛选选项。 | — | 否 |
+| `onSearch` | `(value: string) => void` | 开启 `showSearch` 后，用户输入搜索文字时调用。 | — | 否 |
+| `maxTagCount` | `number \| 'responsive'` | 多选时最多显示的标签数，超出部分折叠为「+N」，设为 `'responsive'` 时按框宽自适应。 | — | 否 |
+| `notFoundContent` | `ReactNode` | 没有匹配选项时在下拉列表中显示的内容。 | — | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
 | `loading` | `boolean` | 显示加载指示，如正在获取选项时。 | — | 否 |
 | `block` | `boolean` | 占满容器宽度。在 Form.Item 中本来就占满宽度；表单以外需要与其他输入框等宽时使用。 | — | 否 |
@@ -124,7 +128,7 @@ export function States() {
 | `aria-label` | `string` | 读屏名称，没有可见的标签时提供。 | — | 否 |
 | `aria-labelledby` | `string` | 作为标签的元素的 id。 | — | 否 |
 | `aria-describedby` | `string` | 说明这个输入的元素（如提示文字）的 id。 | — | 否 |
-| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、 TimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上， DatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。 | — | 否 |
 | `autoFocus` | `boolean` | 挂载时聚焦。 | — | 否 |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | 获得焦点时调用。 | — | 否 |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | 失去焦点时调用。 | — | 否 |
@@ -197,7 +201,7 @@ Select 的一组选项，带分组标题。
 
 ### SelectRef
 
-Select、TreeSelect 的句柄：聚焦与失焦。
+复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。
 
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |

@@ -12,10 +12,16 @@
   border-radius: var(--vl-radius-md);
   background: transparent;
   color: var(--vl-color-text-secondary);
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
     color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.iconButton:focus-visible {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
 }
 
 .iconButton[data-size="sm"] {
@@ -30,7 +36,7 @@
 }
 
 /* 悬停时图标从次要色变为主色，状态层随之取主色 */
-.iconButton:hover:not(:disabled, [aria-disabled="true"]) {
+.iconButton:hover:not(:disabled, [aria-disabled="true"], [data-loading]) {
   color: var(--vl-color-text-primary);
 }
 
@@ -45,9 +51,35 @@
 }
 
 .iconButton[data-variant="accent"],
-.iconButton[data-variant="accent"]:hover {
+.iconButton[data-variant="accent"]:hover:not(:disabled, [aria-disabled="true"], [data-loading]) {
   background: var(--vl-color-accent-fill);
   color: var(--vl-color-text-on-accent);
+}
+
+/* 危险色调：与 Button 的 tone="danger" 一致 */
+.iconButton[data-tone="danger"],
+.iconButton[data-tone="danger"]:hover:not(:disabled, [aria-disabled="true"], [data-loading]) {
+  color: var(--vl-color-danger-text);
+}
+
+.iconButton[data-variant="soft"][data-tone="danger"] {
+  background: var(--vl-color-danger-subtle);
+  color: var(--vl-color-danger-text);
+}
+
+.iconButton[data-variant="accent"][data-tone="danger"],
+.iconButton[data-variant="accent"][data-tone="danger"]:hover:not(
+  :disabled,
+  [aria-disabled="true"],
+  [data-loading]
+) {
+  background: var(--vl-color-danger);
+  color: var(--vl-color-text-on-accent);
+}
+
+.iconButton[data-loading] {
+  cursor: default;
+  opacity: 0.72;
 }
 
 .iconButton:is(:disabled, [aria-disabled="true"]) {
@@ -197,6 +229,7 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
+  overflow: hidden;
   border-radius: inherit;
   background: var(--vl-color-fill);
   color: var(--vl-color-text-secondary);
@@ -204,6 +237,13 @@
   font-weight: var(--vl-font-weight-semibold);
   line-height: 1;
   user-select: none;
+}
+
+.avatarImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .avatar[data-tone="1"] .avatarInner {

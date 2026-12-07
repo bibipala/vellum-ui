@@ -108,6 +108,9 @@ export function DisabledItems() {
 | --- | --- | --- | --- | --- |
 | `items` | `readonly ContextMenuItem[]` | Menu items: actions (`key`, `label`, `icon`, `danger`, `disabled`, `shortcut`, `onClick`) and dividers (`{ type: 'divider' }`). With no items, the browser's own menu is shown. | — | Yes |
 | `children` | `ReactNode` | The content that has the menu: a list row, a file, an image, a message. For keyboard users, the content (or an element inside it) must be focusable. | — | Yes |
+| `selectedKeys` | `readonly string[]` | Keys of the items shown as selected, such as the current view mode. | — | No |
+| `open` | `boolean` | Whether the menu is open (controlled). | — | No |
+| `defaultOpen` | `boolean` | Whether the menu is open at first (uncontrolled). | `false` | No |
 | `onSelect` | `(key: string) => void` | Called with the key of the chosen item, after its `onClick`. | — | No |
 | `onOpenChange` | `(open: boolean) => void` | Called when the menu opens or closes. | — | No |
 | `disabled` | `boolean` | Disables the menu: right click shows the browser's own menu. | — | No |
@@ -184,3 +187,4 @@ component of another icon set, or an SVG of your own, works too if it accepts th
 | `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
 | `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
 | `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |

@@ -10,7 +10,7 @@
   color: var(--vl-color-text-primary);
   transition: background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
 }
-.item[data-density="compact"] {
+.item[data-dense] {
   gap: var(--vl-space-2);
   padding: var(--vl-space-1) var(--vl-space-2);
 }
@@ -72,7 +72,7 @@ a.hit:is(:hover, :active, :focus) {
   gap: var(--vl-space-1);
   min-width: 0;
 }
-.item[data-density="compact"] .main {
+.item[data-dense] .main {
   gap: 0;
 }
 
@@ -177,6 +177,9 @@ a.hit:is(:hover, :active, :focus) {
 }
 .statusDot[data-tone="accent"] {
   background: var(--vl-color-accent);
+}
+.statusDot[data-tone="info"] {
+  background: var(--vl-color-info);
 }
 
 .setting {

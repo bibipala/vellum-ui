@@ -18,8 +18,7 @@
         "Media",
         "API reference",
         "Design tokens",
-        "Relationship with Ant Design",
-        "Deprecated"
+        "Relationship with Ant Design"
       ],
       "zh": [
         "指南",
@@ -34,8 +33,7 @@
         "看图",
         "API 参考",
         "设计令牌",
-        "与 Ant Design 的关系",
-        "不推荐使用"
+        "与 Ant Design 的关系"
       ]
     }
   },
@@ -450,8 +448,6 @@
           "toCssText",
           "ThemeProvider",
           "useTheme",
-          "builtinThemes",
-          "DEFAULT_THEME_ID",
           "defaultTheme",
           "componentTokens",
           "primitives",
@@ -473,8 +469,6 @@
           "toCssText",
           "ThemeProvider",
           "useTheme",
-          "builtinThemes",
-          "DEFAULT_THEME_ID",
           "defaultTheme",
           "componentTokens",
           "primitives",
@@ -498,7 +492,6 @@
       "headings": {
         "en": [
           "contrastRatio",
-          "deriveStates",
           "formatOklch",
           "oklch",
           "relativeLuminance",
@@ -509,7 +502,6 @@
         ],
         "zh": [
           "contrastRatio",
-          "deriveStates",
           "formatOklch",
           "oklch",
           "relativeLuminance",
@@ -677,12 +669,12 @@
       "entry": "vellum-ui",
       "category": "Primitives",
       "summary": {
-        "en": "A divider that separates content at the same level, optionally with text (such as date separators in a message\nlist). Prefer spacing and backgrounds to express hierarchy; use a divider only when a line is really needed.",
-        "zh": "分隔线：分隔同一层级中的内容，可带文字（如消息列表的日期分隔）。层次优先用间距与底色区分，只有确实需要一条线时才用它。"
+        "en": "A divider that separates content at the same level, horizontally (optionally with text, such as date separators\nin a message list) or vertically between inline items. Prefer spacing and backgrounds to express hierarchy; use a\ndivider only when a line is really needed.",
+        "zh": "分隔线：分隔同一层级中的内容，可水平（可带文字，如消息列表的日期分隔）或垂直分隔行内项。层次优先用间距与底色区分，只有确实需要一条线时才用它。"
       },
       "usage": {
-        "en": "Date separators in message lists, groups in menus and lists",
-        "zh": "消息列表的日期分隔、菜单与列表中的分组"
+        "en": "Date separators in message lists, groups in menus and lists, inline toolbar separators",
+        "zh": "消息列表的日期分隔、菜单与列表中的分组、工具栏的行内分隔"
       }
     },
     {
@@ -768,8 +760,8 @@
       "entry": "vellum-ui",
       "category": "Basic",
       "summary": {
-        "en": "A letter avatar showing the first character of a name. The name picks one of five tones (blue, green, orange,\npurple, cyan) in a stable way (light background with dark text, dark background with light text in dark mode),\nwithout a border; with an icon instead of text, the background is a neutral fill. It can have an accent ring\nand a status badge at the bottom right. The avatar itself is hidden from screen readers (the name is usually\nshown next to it); only the status badge is announced.",
-        "zh": "头像：取名称首字的字母头像。按名称稳定地取蓝、绿、橙、紫、青五种色调之一（浅底深字，深色模式为暗底浅字），不描边；以图标代替文字时用中性填充底。可加强调色外环，可在右下角显示状态角标。头像本身对读屏隐藏（名称一般已显示在旁边），只有状态角标会被读出。"
+        "en": "A letter or image avatar showing an image (`src`), an icon (`icon`) or the first character of a name. The name\npicks one of five tones (blue, green, orange, purple, cyan) in a stable way (light background with dark text,\ndark background with light text in dark mode), without a border; if `src` fails to load, it falls back cleanly\nto the icon or initial. It can have an accent ring and a status badge at the bottom right. The avatar itself is\nhidden from screen readers unless `alt` is given with `src`; the status badge is always announced.",
+        "zh": "头像：显示图片（`src`）、图标（`icon`）或名称首字。按名称稳定地取蓝、绿、橙、紫、青五种色调之一（浅底深字，深色模式为暗底浅字），不描边；`src` 加载失败时自动回退为图标或首字。可加强调色外环，可在右下角显示状态角标。除非传入 `src` 与 `alt`，否则头像本身对读屏隐藏（名称一般已显示在旁边），状态角标始终会被读出。"
       },
       "usage": {
         "en": "Avatars of conversations, teams and projects; `leading` of list items; account menus; online status",
@@ -911,8 +903,8 @@
       "entry": "vellum-ui",
       "category": "Basic",
       "summary": {
-        "en": "Collects, validates and submits data. Fields go in `Form.Item` and `Form.useForm()` returns the form instance. Fields\nare validated on blur, and submitting scrolls to and focuses the first invalid field.\n\n**Interaction**: a field is validated on blur and does not interrupt typing; once it has shown an error, it is\nvalidated on every change, so the error disappears as soon as it is corrected; errors appear below the field.\nSubmitting validates all fields, then scrolls to and focuses the first invalid one. When `validateTrigger` is set\non Form or Form.Item, validation follows it instead.",
-        "zh": "表单：收集、校验与提交数据。字段放在 `Form.Item` 中，`Form.useForm()` 取得表单实例。表单在失焦时校验，提交时滚动并聚焦到第一个错误字段。\n\n**交互**：字段在失焦时校验，输入过程中不打断；出过错的字段改为随输入校验，改正后错误立即消失；错误显示在字段下方；提交时校验全部字段，滚动并聚焦到第一个错误字段。在 Form 或 Form.Item 上指定 `validateTrigger` 时按指定的时机校验。"
+        "en": "Collects, validates and submits data. Fields go in `Form.Item`, dynamic lists go in `Form.List`, and\n`Form.useForm()` returns the form instance. Fields are validated on blur, and submitting scrolls to and focuses\nthe first invalid field.\n\n**Interaction**: a field is validated on blur and does not interrupt typing; once it has shown an error, it is\nvalidated on every change, so the error disappears as soon as it is corrected; errors appear below the field.\nSubmitting validates all fields, then scrolls to and focuses the first invalid one. When `validateTrigger` is set\non Form or Form.Item, validation follows it instead.",
+        "zh": "表单：收集、校验与提交数据。字段放在 `Form.Item` 中，动态列表放在 `Form.List` 中，`Form.useForm()` 取得表单实例。表单在失焦时校验，提交时滚动并聚焦到第一个错误字段。\n\n**交互**：字段在失焦时校验，输入过程中不打断；出过错的字段改为随输入校验，改正后错误立即消失；错误显示在字段下方；提交时校验全部字段，滚动并聚焦到第一个错误字段。在 Form 或 Form.Item 上指定 `validateTrigger` 时按指定的时机校验。"
       },
       "usage": {
         "en": "Create and edit dialogs, settings pages, sign-in",
@@ -937,8 +929,8 @@
       "entry": "vellum-ui",
       "category": "Basic",
       "summary": {
-        "en": "A line icon (Lucide) with a consistent stroke width, given by name (`name=\"plus\"`) or as an icon component\n(`icon={Plus}`).\n\nNames cover the registered icons (`iconNames`). A component can be any Lucide icon, or an SVG of your own that\naccepts `IconComponentProps`; it is drawn with the same size, stroke width and `tone`.",
-        "zh": "线性图标（Lucide），线宽统一，按名称（`name=\"plus\"`）或图标组件（`icon={Plus}`）指定。\n\n名称只包括登记过的图标（`iconNames`）。图标组件可以是任何 Lucide 图标，也可以是接受 `IconComponentProps` 的自定义\nSVG 组件，按同样的尺寸、线宽与 `tone` 绘制。"
+        "en": "A line icon (Lucide) with a consistent stroke width, given by name (`icon=\"plus\"`) or as an icon component\n(`icon={Plus}`).\n\nNames cover the registered icons (`iconNames`). A component can be any Lucide icon, or an SVG of your own that\naccepts `IconComponentProps`; it is drawn with the same size, stroke width and `tone`.",
+        "zh": "线性图标（Lucide），线宽统一，按名称（`icon=\"plus\"`）或图标组件（`icon={Plus}`）指定。\n\n名称只包括登记过的图标（`iconNames`）。图标组件可以是任何 Lucide 图标，也可以是接受 `IconComponentProps` 的自定义\nSVG 组件，按同样的尺寸、线宽与 `tone` 绘制。"
       },
       "usage": {
         "en": "Icons in buttons, list items, menus and empty states; menu items take the same names or components",
@@ -950,8 +942,8 @@
       "entry": "vellum-ui",
       "category": "Basic",
       "summary": {
-        "en": "A square icon button with a transparent background, a tooltip and an accessible name.\n\n**Interaction**: hover and press add the shared state layer (press darkens immediately and recovers 120 ms\nafter release, without scaling); `Tab` focus shows the focus ring, and `Enter` / `Space` trigger the button;\n`active` is the pressed state of a toggle button (subtle accent background); when disabled, the opacity is\nlowered and there is no state layer, and with `disabledReason` the reason is shown on hover or focus.",
-        "zh": "图标按钮：方形、透明底，带提示与读屏名称。\n\n**交互**：悬停与按下叠加统一状态层（按下立即变深，松开 120ms 恢复，不缩放）；`Tab` 聚焦显示焦点环，\n`Enter` / `Space` 触发；`active` 为切换按钮的按下态（强调色浅底）；禁用时降低透明度、没有状态层，提供 `disabledReason` 时悬停或聚焦显示原因。"
+        "en": "A square icon button with a transparent background, a tooltip and an accessible name.\n\n**Interaction**: hover and press add the shared state layer (press darkens immediately and recovers 120 ms\nafter release, without scaling); `Tab` focus shows the focus ring, and `Enter` / `Space` trigger the button;\n`active` is the pressed state of a toggle button (subtle accent background); when `loading`, the icon is replaced\nwith a spinner and clicks are ignored; when disabled, the opacity is lowered and there is no state layer, and\nwith `disabledReason` the reason is shown on hover or focus.",
+        "zh": "图标按钮：方形、透明底，带提示与读屏名称。\n\n**交互**：悬停与按下叠加统一状态层（按下立即变深，松开 120ms 恢复，不缩放）；`Tab` 聚焦显示焦点环，\n`Enter` / `Space` 触发；`active` 为切换按钮的按下态（强调色浅底）；`loading` 时图标换为加载指示并忽略点击；禁用时降低透明度、没有状态层，提供 `disabledReason` 时悬停或聚焦显示原因。"
       },
       "usage": {
         "en": "Secondary actions in toolbars and list items (refresh, more, download, close); accent style for Send",
@@ -1145,8 +1137,8 @@
       "entry": "vellum-ui",
       "category": "Basic",
       "summary": {
-        "en": "Tabs switch between several groups of sibling content in the same area, with the selection underline sliding\nbetween tabs. Provide the tabs with `items`. The selected tab is uncontrolled (`defaultActiveKey`) or controlled\n(`activeKey` with `onChange(key)`).\n\n**Interaction**: the selection underline slides between tabs along the spring, and the new content fades in\nwhile the previous content fades out; the selected tab only changes color, it is not bolded, and the tab widths\nstay the same; `Tab` moves focus to the current tab, `←` / `→` move focus between tabs, and `Enter` / `Space`\nswitch to the focused tab.",
-        "zh": "标签页：在同一区域内切换几组平级内容，选中下划线在标签之间滑动。标签用 `items` 给出。选中的标签可以是非受控的（`defaultActiveKey`），也可以是受控的（`activeKey` 配合 `onChange(key)`）。\n\n**交互**：选中下划线沿弹簧在标签之间滑动，新内容淡入、旧内容淡出；选中项只变色、不加粗，标签宽度不变；`Tab`\n聚焦到当前标签，`←` / `→` 在标签之间移动焦点，`Enter` / `Space` 切换。"
+        "en": "Tabs switch between several groups of sibling content in the same area, with the selection underline sliding\nbetween tabs. Provide the tabs with `items`. The selected tab is uncontrolled (`defaultActiveKey`) or controlled\n(`activeKey` with `onChange(key)`).\n\n**Interaction**: the selection underline slides between tabs along the spring, and the new content fades in\nwhile the previous content fades out; the selected tab only changes color, it is not bolded, and the tab widths\nstay the same; `Tab` moves focus to the current tab, `←` / `→` move focus between enabled tabs (skipping\n`disabled` tabs), and `Enter` / `Space` switch to the focused tab.",
+        "zh": "标签页：在同一区域内切换几组平级内容，选中下划线在标签之间滑动。标签用 `items` 给出。选中的标签可以是非受控的（`defaultActiveKey`），也可以是受控的（`activeKey` 配合 `onChange(key)`）。\n\n**交互**：选中下划线沿弹簧在标签之间滑动，新内容淡入、旧内容淡出；选中项只变色、不加粗，标签宽度不变；`Tab`\n聚焦到当前标签，`←` / `→` 在未禁用的标签之间移动焦点（跳过 `disabled` 项），`Enter` / `Space` 切换。"
       },
       "usage": {
         "en": "Groups on a detail page (Overview / Related records), categories of a settings page",
@@ -1639,8 +1631,8 @@
       "entry": "vellum-ui",
       "category": "Feedback",
       "summary": {
-        "en": "Drawer that slides in from the right, for viewing details or editing longer content without leaving the\ncurrent page.\n\n**Interaction**: when it opens, focus moves into the drawer and `Tab` / `Shift+Tab` cycle inside it; `Esc`\ncloses it, and focus returns to the element that was focused before opening.",
-        "zh": "抽屉：从右侧滑出，在不离开当前页面的情况下查看详情或编辑较长的内容。\n\n**交互**：打开后焦点进入抽屉，`Tab` / `Shift+Tab` 在抽屉内循环；`Esc` 关闭，关闭后焦点回到打开前的元素。"
+        "en": "Drawer that slides in from the right (or `left` with `placement=\"left\"`), for viewing details or editing longer\ncontent without leaving the current page.\n\n**Interaction**: when it opens, focus moves into the drawer and `Tab` / `Shift+Tab` cycle inside it; `Esc`\ncloses it, and focus returns to the element that was focused before opening.",
+        "zh": "抽屉：从右侧（设置 `placement=\"left\"` 时从左侧）滑出，在不离开当前页面的情况下查看详情或编辑较长的内容。\n\n**交互**：打开后焦点进入抽屉，`Tab` / `Shift+Tab` 在抽屉内循环；`Esc` 关闭，关闭后焦点回到打开前的元素。"
       },
       "usage": {
         "en": "Details and editing that keep the context of a list, such as member details, permission settings or conversation settings",
@@ -1899,8 +1891,8 @@
       "entry": "vellum-ui",
       "category": "Patterns",
       "summary": {
-        "en": "A resizable split between two panes: drag the handle, or focus it and use the keyboard.\n\n**Interaction**: hovering the handle adds the shared state layer and shows a grip; dragging follows the pointer\n(also when it leaves the handle) and keeps the pressed state. `Tab` focuses the handle and shows the focus\nring; `←` / `→` (`↑` / `↓` when vertical) resize by `step`, four times as much with `Shift`; `Home` collapses\nthe primary pane to `min`, `End` expands it to `max`, and `Enter` toggles between collapsed and the previous\nsize. Screen readers read the handle as a separator with its current size (`aria-valuenow`).",
-        "zh": "可拖拽分栏：两个窗格之间的手柄可以拖动，也可以聚焦后用键盘调整。\n\n**交互**：悬停手柄时叠加统一状态层并出现握把；拖动时跟随指针（移出手柄也一样），保持按下的状态。`Tab` 聚焦手柄显示焦点环；\n`←` / `→`（纵向时 `↑` / `↓`）按 `step` 调整，按住 `Shift` 时为 4 倍；`Home` 把主窗格收起到 `min`，`End` 展开到 `max`，\n`Enter` 在收起与之前的尺寸之间切换。读屏把手柄读作分隔条，并读出当前尺寸（`aria-valuenow`）。"
+        "en": "A resizable split between two panes: drag the handle, or focus it and use the keyboard.\n\n**Interaction**: hovering the handle adds the shared state layer and shows a grip; dragging follows the pointer\n(also when it leaves the handle) and keeps the pressed state; double-clicking the handle resets the size to\n`defaultSize`. `Tab` focuses the handle and shows the focus ring; `←` / `→` (`↑` / `↓` when vertical) resize by\n`step`, four times as much with `Shift`; `Home` collapses the primary pane to `min`, `End` expands it to `max`,\nand `Enter` toggles between collapsed and the previous size. Screen readers read the handle as a separator with\nits current size (`aria-valuenow`).",
+        "zh": "可拖拽分栏：两个窗格之间的手柄可以拖动，也可以聚焦后用键盘调整。\n\n**交互**：悬停手柄时叠加统一状态层并出现握把；拖动时跟随指针（移出手柄也一样），保持按下的状态；双击手柄将尺寸重置为\n`defaultSize`。`Tab` 聚焦手柄显示焦点环；`←` / `→`（纵向时 `↑` / `↓`）按 `step` 调整，按住 `Shift` 时为 4 倍；\n`Home` 把主窗格收起到 `min`，`End` 展开到 `max`，`Enter` 在收起与之前的尺寸之间切换。读屏把手柄读作分隔条，并读出当前尺寸（`aria-valuenow`）。"
       },
       "usage": {
         "en": "A resizable sidebar or list next to details, editors with a preview, a resizable bottom panel",
@@ -1912,8 +1904,8 @@
       "entry": "vellum-ui",
       "category": "Patterns",
       "summary": {
-        "en": "Split view: choose in the narrow column on the left, see the details on the right; each side scrolls on its own.",
-        "zh": "主从分栏：左侧窄栏选择、右侧显示详情，两侧各自滚动。"
+        "en": "Split view: choose in the narrow column on the left, see the details on the right; each side scrolls on its own.\nBelow 720 px container width, the aside stacks cleanly above the main area.",
+        "zh": "主从分栏：左侧窄栏选择、右侧显示详情，两侧各自滚动。容器宽度小于 720px 时侧栏自动堆叠在主区域上方。"
       },
       "usage": {
         "en": "Teams + members, roles + permissions, conversations + messages",

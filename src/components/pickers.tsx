@@ -11,25 +11,53 @@ import {
 } from 'antd'
 import type {
   CSSProperties,
+  FocusEvent,
   HTMLAttributes,
   JSX,
   KeyboardEvent,
   ReactElement,
   ReactNode,
+  Ref,
 } from 'react'
-import { useContext, useState } from 'react'
+import {
+  cloneElement,
+  isValidElement,
+  useContext,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react'
 import { useT } from '../i18n/index.ts'
 import type { ControlSize } from './basic.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
 import { useFormDisabled } from './formContext.ts'
 import styles from './inputs.module.css'
 import { normalizeSelectionValue, toAntSize, withInjected } from './internal.ts'
-import type { BaseProps } from './layout.tsx'
 import { usePopupFocus } from './overlays.tsx'
-import type { FieldAttributes, SelectValue } from './select.tsx'
+import { useComposedRefs } from './refs.ts'
+import type { FieldAttributes, SelectRef, SelectValue } from './select.tsx'
 
 // antd 的属性类型与本库的声明在结构上兼容，但 antd 的泛型与重载让直接传递很繁琐：内部统一转成宽松的对象再交给 antd
 type Loose = Record<string, unknown>
+
+/** 递归提取 ReactNode 中的纯文本，供 Cascader 与 AutoComplete 筛选 JSX label 时匹配。 */
+function extractNodeText(node: ReactNode): string {
+  if (typeof node === 'string') return node
+  if (typeof node === 'number' || typeof node === 'bigint') return String(node)
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (Array.isArray(node)) return node.map(extractNodeText).join('')
+  if (isValidElement<{ readonly children?: ReactNode }>(node)) {
+    return extractNodeText(node.props.children)
+  }
+  if (typeof node === 'object' && Symbol.iterator in node) {
+    let text = ''
+    for (const item of node as Iterable<ReactNode>) text += extractNodeText(item)
+    return text
+  }
+  return ''
+}
 
 // —— Slider ——
 
@@ -37,7 +65,7 @@ type Loose = Record<string, unknown>
  * 单值与范围共有的属性。Slider 不接受原生属性：antd 的滑块只把 id 放在根元素上，其余属性（`data-*`、事件）都会丢掉；
  * 读屏名称放在手柄（role="slider"）上，测试定位用 `testId`。
  */
-interface SliderCommonProps extends Pick<BaseProps, 'testId'> {
+interface SliderCommonProps extends FieldAttributes {
   /**
    * Smallest value.
    * @zh 最小值。
@@ -62,30 +90,20 @@ interface SliderCommonProps extends Pick<BaseProps, 'testId'> {
    */
   readonly marks?: Readonly<Record<number, ReactNode>>
   /**
+   * Formats the value shown in the handle tooltip and announced to screen readers, such as `(v) => v + '%'`.
+   * @zh 格式化手柄提示中显示与读屏播报的值，如 `(v) => v + '%'`。
+   */
+  readonly formatValue?: (value: number) => string
+  /**
    * Disables the slider.
    * @zh 禁用。
    */
   readonly disabled?: boolean
   /**
-   * Accessible name of the handle(s), when there is no visible label.
-   * @zh 手柄的读屏名称，没有可见的标签时提供。
+   * Handle of the slider.
+   * @zh 滑块的句柄。
    */
-  readonly 'aria-label'?: string
-  /**
-   * Id of the element that labels the slider.
-   * @zh 作为标签的元素的 id。
-   */
-  readonly 'aria-labelledby'?: string
-  /**
-   * Id of the element that describes the slider, such as a hint.
-   * @zh 说明这个滑块的元素（如提示文字）的 id。
-   */
-  readonly 'aria-describedby'?: string
-  /**
-   * Id of the slider (Form.Item sets it).
-   * @zh 滑块的 id（Form.Item 会设置）。
-   */
-  readonly id?: string
+  readonly ref?: Ref<SelectRef>
 }
 
 /**
@@ -184,7 +202,10 @@ export function Slider(props: SliderProps) {
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
     marks,
+    formatValue,
     testId,
+    onKeyDown,
+    ref,
     ...rest
   } = props
   const label = useFieldLabel(props)
@@ -192,19 +213,27 @@ export function Slider(props: SliderProps) {
   // antd 把根元素上的 aria-* 留在外层 div 上；读屏名称要放在手柄（role="slider"）上
   const slider = (
     <AntSlider
+      ref={ref as never}
       {...(rest as Loose)}
       marks={marks && alignEndMarks(marks, props.min ?? 0, props.max ?? 100, direction === 'rtl')}
+      tooltip={
+        formatValue
+          ? { formatter: (value) => (value === undefined ? '' : formatValue(value)) }
+          : undefined
+      }
+      ariaValueTextFormatterForHandle={formatValue}
       ariaLabelForHandle={ariaLabel}
       ariaLabelledByForHandle={label['aria-labelledby'] ?? ariaLabelledBy}
       ariaDescribedByForHandle={label['aria-describedby'] ?? ariaDescribedBy}
     />
   )
-  // antd 的滑块不把 data-* 放到根元素上：有 testId 时包一层不生成盒子的元素（display: contents）带上它，布局不变；
-  // 没有时不包，DOM 与以前相同
-  return testId === undefined ? (
+  // antd 的滑块不把 data-* 和 onKeyDown 放到根元素上：有 testId 或 onKeyDown 时包一层不生成盒子的元素（display: contents），
+  // 布局不变；都没有时不包，DOM 与以前相同
+  return testId === undefined && onKeyDown === undefined ? (
     slider
   ) : (
-    <div className={styles.contents} data-testid={testId}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: 仅用于透传手柄冒泡上来的键盘事件与 data-testid，交互元素是内部手柄
+    <div className={styles.contents} data-testid={testId} onKeyDown={onKeyDown}>
       {slider}
     </div>
   )
@@ -253,10 +282,11 @@ export interface ColorPreset {
 }
 
 /** ColorPicker 自有的属性。 */
-interface ColorPickerOwnProps {
+interface ColorPickerOwnProps extends FieldAttributes {
   /**
-   * Current color as a hex string (controlled), such as `#2d6bf3`, or `#2d6bf380` with transparency.
-   * @zh 当前颜色（受控），十六进制字符串，如 `#2d6bf3`；带透明度时如 `#2d6bf380`。
+   * Current color as a hex string (controlled), such as `#2d6bf3`, or `#2d6bf380` with transparency. Pass `""` for a
+   * cleared value.
+   * @zh 当前颜色（受控），十六进制字符串，如 `#2d6bf3`；带透明度时如 `#2d6bf380`。空字符串 `""` 表示已清除。
    */
   readonly value?: string
   /**
@@ -265,10 +295,23 @@ interface ColorPickerOwnProps {
    */
   readonly defaultValue?: string
   /**
-   * Called with the new color as a lowercase hex string (with alpha when it is not opaque).
-   * @zh 颜色变化时调用，参数是小写的十六进制字符串（不透明时不带透明度）。
+   * Called with the new color as a lowercase hex string (with alpha when it is not opaque), or `""` when cleared
+   * with `allowClear`.
+   * @zh 颜色变化时调用，参数是小写的十六进制字符串（不透明时不带透明度），开启 `allowClear` 并清除时为 `""`。
    */
   readonly onChange?: (value: string) => void
+  /**
+   * Called once when picking finishes (dragging ends, a preset is clicked, text is entered, or cleared), with the
+   * same hex string as `onChange`.
+   * @zh 选色完成时调用一次（拖动结束、点击预设、输入文字或清除时），参数格式与 `onChange` 相同。
+   */
+  readonly onChangeComplete?: (value: string) => void
+  /**
+   * Shows a clear button in the panel; clearing passes `""` to `onChange` and `onChangeComplete`.
+   * @zh 在面板中显示清除按钮；清除时向 `onChange` 与 `onChangeComplete` 传入 `""`。
+   * @default false
+   */
+  readonly allowClear?: boolean
   /**
    * Groups of preset colors shown below the panel.
    * @zh 面板下方的预设颜色分组。
@@ -301,6 +344,11 @@ interface ColorPickerOwnProps {
    */
   readonly open?: boolean
   /**
+   * The panel is open initially.
+   * @zh 面板初始是否打开。
+   */
+  readonly defaultOpen?: boolean
+  /**
    * Called when the panel opens or closes.
    * @zh 面板打开或关闭时调用。
    */
@@ -316,6 +364,11 @@ interface ColorPickerOwnProps {
    * @zh 自定义的触发元素（代替色块），如 Button。
    */
   readonly children?: ReactElement
+  /**
+   * Handle of the picker.
+   * @zh 颜色选择器的句柄。
+   */
+  readonly ref?: Ref<SelectRef>
 }
 
 /**
@@ -326,6 +379,10 @@ export interface ColorPickerProps extends ColorPickerOwnProps {}
 
 /** 打开面板的按键：与按钮一致。 */
 const isActivation = (e: KeyboardEvent) => e.key === 'Enter' || e.key === ' '
+
+/** 把 antd AggregationColor 转成对外的小写十六进制字符串；清除态返回空字符串。 */
+const colorToHex = (color: { readonly cleared?: boolean; toHexString(): string }) =>
+  color.cleared ? '' : color.toHexString()
 
 /**
  * ColorPicker picks a color in a panel (saturation area, hue and alpha, a text field in HEX, RGB or HSB) and shows
@@ -344,70 +401,155 @@ const isActivation = (e: KeyboardEvent) => e.key === 'Enter' || e.key === ' '
  * @usageZh 标签颜色、设置中的品牌色、标注颜色
  */
 export function ColorPicker({
-  open: openProp,
-  onOpenChange,
+  id,
+  testId,
+  autoFocus,
   'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
+  onFocus: onFocusProp,
+  onBlur: onBlurProp,
+  onKeyDown: onKeyDownProp,
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
   onChange,
+  onChangeComplete,
+  allowClear,
   size,
   disabled: disabledProp,
+  children,
+  ref,
   ...rest
 }: ColorPickerProps) {
   const t = useT()
   const formDisabled = useFormDisabled()
   const disabled = disabledProp ?? formDisabled
-  const restLoose = rest as Loose
-  const restLabelledBy =
-    typeof restLoose['aria-labelledby'] === 'string' ? restLoose['aria-labelledby'] : undefined
-  const restKeyDown = restLoose.onKeyDown as
-    | ((e: KeyboardEvent<HTMLDivElement>) => void)
-    | undefined
-  const label = useFieldLabel({ 'aria-label': ariaLabel, 'aria-labelledby': restLabelledBy })
-  const [innerOpen, setInnerOpen] = useState(false)
-  const open = openProp ?? innerOpen
+  const fallbackId = useId()
+  const triggerId = id ?? fallbackId
+  const hasChildren = children !== undefined
+  const customTriggerRef = useRef<{ focus?: () => void; blur?: () => void } | null>(null)
+  const childRef =
+    hasChildren && isValidElement<Loose>(children)
+      ? (children.props.ref as Ref<unknown> | undefined)
+      : undefined
+  const composedChildRef = useComposedRefs(customTriggerRef, childRef)
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => {
+        if (disabled) return
+        const target = hasChildren ? customTriggerRef.current : document.getElementById(triggerId)
+        target?.focus?.()
+      },
+      blur: () => {
+        const target = hasChildren ? customTriggerRef.current : document.getElementById(triggerId)
+        target?.blur?.()
+      },
+    }),
+    [disabled, hasChildren, triggerId],
+  )
+  const initialAutoFocus = useRef(Boolean(autoFocus))
+  useEffect(() => {
+    if (!initialAutoFocus.current || disabled) return
+    initialAutoFocus.current = false
+    const target = hasChildren ? customTriggerRef.current : document.getElementById(triggerId)
+    target?.focus?.()
+  }, [disabled, hasChildren, triggerId])
+
+  const label = useFieldLabel({
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
+  })
+  const [innerOpen, setInnerOpen] = useState(Boolean(defaultOpen))
+  const open = !disabled && (openProp ?? innerOpen)
   const change = (next: boolean) => {
     if (next && disabled) return
     if (openProp === undefined) setInnerOpen(next)
     onOpenChange?.(next)
   }
   usePopupFocus(open, true, '.ant-popover')
-  const labelledBy = label['aria-labelledby'] ?? restLabelledBy
+  const labelledBy = label['aria-labelledby'] ?? ariaLabelledBy
+  const describedBy = label['aria-describedby'] ?? ariaDescribedBy
   // antd 内置的触发块是一个不可聚焦的 div：补上按钮语义、Tab 顺序与 Enter / 空格打开（多余的属性由 antd 放到这个 div 上）
-  const triggerProps: HTMLAttributes<HTMLDivElement> | undefined =
-    rest.children === undefined
-      ? {
-          role: 'button',
-          tabIndex: disabled ? -1 : 0,
-          ...(ariaLabel !== undefined
-            ? { 'aria-label': ariaLabel }
-            : labelledBy
-              ? {}
-              : { 'aria-label': t('colorPicker.label') }),
-          ...label,
-          'aria-haspopup': 'dialog',
-          'aria-expanded': open,
-          'aria-disabled': disabled || undefined,
-        }
-      : undefined
-  const onKeyDown =
-    rest.children === undefined
-      ? (e: KeyboardEvent<HTMLDivElement>) => {
-          restKeyDown?.(e)
+  const triggerProps: HTMLAttributes<HTMLDivElement> | undefined = !hasChildren
+    ? {
+        id: triggerId,
+        role: 'button',
+        tabIndex: disabled ? -1 : 0,
+        ...(testId !== undefined ? { 'data-testid': testId } : {}),
+        ...(ariaLabel !== undefined
+          ? { 'aria-label': ariaLabel }
+          : labelledBy
+            ? { 'aria-labelledby': labelledBy }
+            : { 'aria-label': t('colorPicker.label') }),
+        ...(describedBy ? { 'aria-describedby': describedBy } : {}),
+        'aria-haspopup': 'dialog',
+        'aria-expanded': open,
+        'aria-disabled': disabled || undefined,
+        onFocus: onFocusProp,
+        onBlur: onBlurProp,
+        onKeyDown: (e) => {
+          onKeyDownProp?.(e)
           if (e.defaultPrevented || !isActivation(e) || e.target !== e.currentTarget) return
           e.preventDefault()
           change(!open)
-        }
-      : restKeyDown
+        },
+      }
+    : undefined
+
+  let triggerChild: ReactElement | undefined
+  if (hasChildren) {
+    const childProps = children.props as Loose
+    const childOnFocus = childProps.onFocus as ((e: FocusEvent<HTMLElement>) => void) | undefined
+    const childOnBlur = childProps.onBlur as ((e: FocusEvent<HTMLElement>) => void) | undefined
+    const childOnKeyDown = childProps.onKeyDown as
+      | ((e: KeyboardEvent<HTMLElement>) => void)
+      | undefined
+    const patch: Loose = {}
+    if (composedChildRef !== undefined) patch.ref = composedChildRef
+    if (id !== undefined && childProps.id === undefined) patch.id = id
+    if (testId !== undefined && childProps['data-testid'] === undefined) {
+      patch['data-testid'] = testId
+    }
+    if (onFocusProp) {
+      patch.onFocus = (e: FocusEvent<HTMLElement>) => {
+        childOnFocus?.(e)
+        onFocusProp(e)
+      }
+    }
+    if (onBlurProp) {
+      patch.onBlur = (e: FocusEvent<HTMLElement>) => {
+        childOnBlur?.(e)
+        onBlurProp(e)
+      }
+    }
+    if (onKeyDownProp) {
+      patch.onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+        childOnKeyDown?.(e)
+        onKeyDownProp(e)
+      }
+    }
+    triggerChild = Object.keys(patch).length > 0 ? cloneElement(children, patch) : children
+  }
+
   return (
     <AntColorPicker
+      {...(rest as Loose)}
       {...(triggerProps as Loose)}
-      {...restLoose}
-      {...(onKeyDown ? { onKeyDown } : {})}
       disabled={disabledProp ?? (formDisabled || undefined)}
+      allowClear={allowClear}
       size={toAntSize(size)}
-      onChange={onChange ? (color) => onChange(color.toHexString()) : undefined}
+      onChange={onChange ? (color) => onChange(colorToHex(color)) : undefined}
+      onChangeComplete={
+        onChangeComplete ? (color) => onChangeComplete(colorToHex(color)) : undefined
+      }
       open={open}
       onOpenChange={change}
-    />
+    >
+      {triggerChild}
+    </AntColorPicker>
   )
 }
 
@@ -491,6 +633,38 @@ interface CascaderCommonProps<V extends SelectValue> extends FieldAttributes {
    * @zh 校验状态，通常由 Form.Item 设置。
    */
   readonly status?: 'error' | 'warning'
+  /**
+   * Allows selecting a non-leaf option at any level rather than requiring a leaf option.
+   * @zh 允许选择任意层级的选项，不必选到最后一级叶子节点。
+   * @default false
+   */
+  readonly changeOnSelect?: boolean
+  /**
+   * Maximum number of selected tags shown in `multiple` mode before collapsing the rest into a "+N" summary, or
+   * `'responsive'` to fit the field width.
+   * @zh 多选时最多显示的标签数，超出部分折叠为「+N」，设为 `'responsive'` 时按框宽自适应。
+   */
+  readonly maxTagCount?: number | 'responsive'
+  /**
+   * The columns popup is open (controlled).
+   * @zh 下拉菜单是否打开（受控）。
+   */
+  readonly open?: boolean
+  /**
+   * The columns popup is open initially.
+   * @zh 下拉菜单初始是否打开。
+   */
+  readonly defaultOpen?: boolean
+  /**
+   * Called when the columns popup opens or closes.
+   * @zh 下拉菜单打开或关闭时调用。
+   */
+  readonly onOpenChange?: (open: boolean) => void
+  /**
+   * Handle of the field.
+   * @zh 级联选择器的句柄。
+   */
+  readonly ref?: Ref<SelectRef>
 }
 
 /**
@@ -576,6 +750,16 @@ export type CascaderProps<V extends SelectValue = string> =
   | CascaderSingleProps<V>
   | CascaderMultipleProps<V>
 
+const cascaderSearchFilter = (
+  inputValue: string,
+  path: readonly { readonly label?: ReactNode }[],
+) => {
+  const needle = inputValue.toLowerCase()
+  return path.some((option) => extractNodeText(option.label).toLowerCase().includes(needle))
+}
+
+const CASCADER_SEARCH = { filter: cascaderSearchFilter }
+
 // 两个重载：多选的签名不是联合类型。属性是联合类型时，单选的 `V | null` 会把多选的数组也当作 V 的候选，
 // 字面量数组（`defaultValue={['a']}`）推断出错误的值类型；先匹配多选的签名就没有这个问题（见 test/value-types.typecheck.tsx）
 /**
@@ -617,7 +801,18 @@ export function Cascader<V extends SelectValue = string>(
  */
 export function Cascader<V extends SelectValue = string>(props: CascaderProps<V>): JSX.Element
 export function Cascader<V extends SelectValue = string>(props: CascaderProps<V>) {
-  const { block, size, showChecked, value, defaultValue, onChange, testId, ...rest } = props
+  const {
+    block,
+    size,
+    showChecked,
+    showSearch,
+    value,
+    defaultValue,
+    onChange,
+    onOpenChange,
+    testId,
+    ...rest
+  } = props
   const label = useFieldLabel(rest)
   // onChange 是两种用法的函数类型的联合；antd 的取值类型由它的选项类型推导，与 V 对应不上，
   // 在这里按本库的声明转换：一条路径，或路径的数组（清除时 antd 给 undefined）
@@ -627,7 +822,9 @@ export function Cascader<V extends SelectValue = string>(props: CascaderProps<V>
       {...(rest as Loose)}
       {...label}
       data-testid={testId}
+      showSearch={showSearch ? (CASCADER_SEARCH as never) : undefined}
       onChange={change && ((v: unknown) => change((v ?? null) as V[] | V[][] | null))}
+      onOpenChange={onOpenChange ? (next: boolean) => onOpenChange(next) : undefined}
       value={normalizeSelectionValue(value, rest.multiple) as never}
       defaultValue={normalizeSelectionValue(defaultValue, rest.multiple) as never}
       // 静态成员（AntCascader.SHOW_PARENT 等）的值就是这些字符串；不在模块顶层读取，以免打包工具保留整个 Cascader
@@ -739,6 +936,26 @@ interface AutoCompleteOwnProps extends FieldAttributes {
    * @zh 校验状态，通常由 Form.Item 设置。
    */
   readonly status?: 'error' | 'warning'
+  /**
+   * The suggestion list is open (controlled).
+   * @zh 建议列表是否打开（受控）。
+   */
+  readonly open?: boolean
+  /**
+   * The suggestion list is open initially.
+   * @zh 建议列表初始是否打开。
+   */
+  readonly defaultOpen?: boolean
+  /**
+   * Called when the suggestion list opens or closes.
+   * @zh 建议列表打开或关闭时调用。
+   */
+  readonly onOpenChange?: (open: boolean) => void
+  /**
+   * Handle of the field.
+   * @zh 自动补全输入框的句柄。
+   */
+  readonly ref?: Ref<SelectRef>
 }
 
 /**
@@ -750,7 +967,7 @@ export interface AutoCompleteProps extends AutoCompleteOwnProps {}
 const containsText = (text: string, option: AutoCompleteOption) => {
   const needle = text.toLowerCase()
   if (option.value.toLowerCase().includes(needle)) return true
-  return typeof option.label === 'string' && option.label.toLowerCase().includes(needle)
+  return extractNodeText(option.label).toLowerCase().includes(needle)
 }
 
 /**
@@ -774,6 +991,7 @@ export function AutoComplete({
   size,
   filterOption,
   onChange,
+  onOpenChange,
   testId,
   ...rest
 }: AutoCompleteProps) {
@@ -785,6 +1003,7 @@ export function AutoComplete({
       data-testid={testId}
       // 清除时 antd 给 undefined：文字输入的「空」是空字符串
       onChange={onChange ? (v: string | undefined) => onChange(v ?? '') : undefined}
+      onOpenChange={onOpenChange ? (next: boolean) => onOpenChange(next) : undefined}
       filterOption={
         filterOption === true
           ? (text: string, option?: AutoCompleteOption) =>

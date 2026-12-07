@@ -63,6 +63,10 @@ export function DisabledReason() {
 | `placement` | `'top' \| 'topLeft' \| 'topRight' \| 'bottom' \| 'bottomLeft' \| 'bottomRight' \| 'left' \| 'right'` | 提示相对触发元素的位置。 | `'top'` | 否 |
 | `mouseEnterDelay` | `number` | 悬停后提示出现前的延迟，单位为秒。 | `0.5` | 否 |
 | `trigger` | `'hover' \| 'focus' \| 'click' \| readonly ('hover' \| 'focus' \| 'click')[]` | 显示提示的方式：`hover` 悬停、`focus` 聚焦（包括点击得到的焦点）、`click` 点击。悬停提示在键盘聚焦时同样显示。 | `'hover'` | 否 |
+| `open` | `boolean` | 提示气泡是否显示（受控）。 | — | 否 |
+| `defaultOpen` | `boolean` | 提示气泡最初是否显示（非受控）。 | `false` | 否 |
+| `onOpenChange` | `(open: boolean) => void` | 提示气泡打开或关闭时调用。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为提示气泡弹层的 `data-testid`。 | — | 否 |
 | `children` | `ReactNode` | 触发元素：一个能接收事件与 ref 的元素。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。

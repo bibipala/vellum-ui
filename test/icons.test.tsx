@@ -28,12 +28,13 @@ const TONE_COLOR: Record<NonNullable<IconProps['tone']>, string> = {
   danger: 'var(--vl-color-danger)',
   success: 'var(--vl-color-success)',
   warning: 'var(--vl-color-warning)',
+  info: 'var(--vl-color-info)',
 }
 
 /** 原来的 Icon（1.7）怎样渲染一个 Lucide 组件：逐个属性照抄，作为对照。 */
 function before(
   C: LucideIcon,
-  { size = 16, strokeWidth = 1.75, tone = 'inherit', label }: Omit<IconProps, 'name' | 'icon'>,
+  { size = 16, strokeWidth = 1.75, tone = 'inherit', label }: Omit<IconProps, 'icon'>,
 ) {
   return renderToStaticMarkup(
     <C
@@ -80,8 +81,8 @@ describe('图标组件的输出与原来的 Icon 相同', () => {
 describe('名称图标（服务端渲染）', () => {
   it('与传图标组件的输出相同', () => {
     const pairs = [
-      [<Icon key="n" name="plus" size={14} />, <Icon key="c" icon={Plus} size={14} />],
-      [<Icon key="n" name="trash" label="Delete" />, <Icon key="c" icon={Trash2} label="Delete" />],
+      [<Icon key="n" icon="plus" size={14} />, <Icon key="c" icon={Plus} size={14} />],
+      [<Icon key="n" icon="trash" label="Delete" />, <Icon key="c" icon={Trash2} label="Delete" />],
       [
         <Button key="n" icon="plus">
           Add

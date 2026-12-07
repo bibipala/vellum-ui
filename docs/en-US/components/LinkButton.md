@@ -121,7 +121,12 @@ export function Disabled() {
 | `children` | `ReactNode` | Button text. | — | Yes |
 | `tone` | `'accent' \| 'danger'` | Tone: `accent` (default); `danger` for destructive inline actions such as removing an item or revoking access. | `'accent'` | No |
 | `icon` | `IconName \| IconComponent` | Icon before the text: a name, or an icon component such as Lucide's `Plus`. | — | No |
+| `href` | `string` | Turns the button into a link to this address (rendered as `<a>`). | — | No |
+| `target` | `string` | Where the link opens, such as `_blank`; only with `href`. | — | No |
+| `download` | `boolean \| string` | Downloads the linked file instead of opening it; a string sets the file name. Only with `href`. | — | No |
+| `rel` | `string` | Relationship of the linked page, such as `nofollow`; only with `href`. With `target="_blank"` and no `rel`, the link sets `noopener noreferrer`, so the opened page cannot reach this one through `window.opener`. | — | No |
 | `disabledReason` | `string` | Disabled reason: an explanation shown on hover or keyboard focus while `disabled` (as on Button). With a reason, the button can still be focused with `Tab` (`aria-disabled`), screen readers read the reason through `aria-describedby`, and clicks and `Enter` have no effect. | — | No |
+| `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | The rendered `<button>` (or `<a>` with `href`). | — | No |
 
 Also accepts the attributes of the native element (`ButtonHTMLAttributes`), such as `disabled` and `onClick`.
 
@@ -164,3 +169,4 @@ component of another icon set, or an SVG of your own, works too if it accepts th
 | `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
 | `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
 | `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |

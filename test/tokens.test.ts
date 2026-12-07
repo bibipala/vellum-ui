@@ -11,11 +11,11 @@ import {
   toCssText,
 } from '../src/theme/compile.ts'
 import { antdCssVarClass } from '../src/theme/context.ts'
-import { deriveColors } from '../src/theme/derive.ts'
-import { builtinThemes, defaultTheme } from '../src/themes/index.ts'
+import { deriveColors, deriveStates } from '../src/theme/derive.ts'
+import { defaultTheme } from '../src/themes/index.ts'
 import { controlGeometry } from '../src/tokens/component.ts'
-import { contrastRatio, deriveStates, formatOklch, oklch, toHex } from '../src/tokens/oklch.ts'
-import { defaultSpring, defaultSpringBounce } from '../src/tokens/semantic.ts'
+import { contrastRatio, formatOklch, oklch, toHex } from '../src/tokens/oklch.ts'
+import { defaultScale, defaultSpring, defaultSpringBounce } from '../src/tokens/semantic.ts'
 import { springEasing } from '../src/tokens/spring.ts'
 import { viewerStageTokens } from '../src/tokens/viewer-stage.ts'
 
@@ -80,10 +80,8 @@ describe('OKLCH', () => {
 
 const light = resolveTheme(defaultTheme, 'light')
 const dark = resolveTheme(defaultTheme, 'dark')
-/** 每个内置主题的浅色与深色两种解析结果。 */
-const variants = Object.values(builtinThemes).flatMap((t) =>
-  (['light', 'dark'] as const).map((m) => resolveTheme(t, m)),
-)
+/** 内置主题的浅色与深色两种解析结果。 */
+const variants = [light, dark]
 
 describe('compileTheme', () => {
   it('输出带 --vl- 前缀的三层令牌', () => {
@@ -155,6 +153,37 @@ describe('compileTheme', () => {
       'oklch(70% 0.1 260)',
     )
     expect(brand.id).toBe('brand')
+  })
+
+  it('SemanticScale 包含 radius.xs 与焦点几何令牌，主题定义可直接携带 tokens 覆盖', () => {
+    expect(defaultScale.radius.xs).toBe(4)
+    expect(defaultScale.focusRingWidth).toBe(2)
+    expect(defaultScale.focusRingOffset).toBe(2)
+    expect(defaultScale.focusHaloWidth).toBe(3)
+    const custom = extendTheme(defaultTheme, {
+      scale: {
+        radius: { ...defaultScale.radius, xs: 6 },
+        focusRingWidth: 3,
+        focusRingOffset: 4,
+        focusHaloWidth: 5,
+      },
+      tokens: { 'viewer-bg-dark': 'oklch(20% 0 none)' },
+    })
+    expect(custom.tokens).toEqual({ 'viewer-bg-dark': 'oklch(20% 0 none)' })
+    const resolved = resolveTheme(custom, 'light')
+    const vars = compileTheme(resolved)
+    expect(vars['--vl-radius-xs']).toBe('6px')
+    expect(vars['--vl-focus-ring-width']).toBe('3px')
+    expect(vars['--vl-focus-ring-offset']).toBe('4px')
+    expect(vars['--vl-focus-halo-width']).toBe('5px')
+    expect(vars['--vl-viewer-bg-dark']).toBe('oklch(20% 0 none)')
+    const antd = toAntdTheme(resolved)
+    expect(antd.token?.borderRadiusXS).toBe(6)
+    expect(antd.token?.lineWidthFocus).toBe(3)
+    expect(antd.token?.controlOutlineWidth).toBe(5)
+    // 直接构造带 tokens 字段的 ThemeDefinition
+    const plain = resolveTheme({ ...defaultTheme, tokens: { 'radius-lg': '14px' } }, 'light')
+    expect(compileTheme(plain)['--vl-radius-lg']).toBe('14px')
   })
 })
 

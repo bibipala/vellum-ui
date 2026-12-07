@@ -81,4 +81,47 @@ describe('ScatterChart', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/ScatterChart: 4 series.*first 3/))
     warn.mockRestore()
   })
+
+  it('onSelect：点击点附近（16px 内）与键盘 Enter 均返回对应点信息', async () => {
+    const onSelect = vi.fn()
+    await render(
+      <div style={{ width: 640 }}>
+        <ScatterChart
+          title={TITLE}
+          xLabel="Price"
+          yLabel="Units"
+          series={[{ key: 'p', name: 'Products', points }]}
+          onSelect={onSelect}
+        />
+      </div>,
+    )
+    const el = plot(TITLE)
+    await rendered(el)
+    const color = token('color-chart-1')
+    const leftmost = dots(color).sort(
+      (a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left,
+    )[0] as SVGPathElement
+    const box = el.getBoundingClientRect()
+    const c = centerOf(leftmost)
+    await userEvent.click(el, { position: { x: c.x - box.left + 6, y: c.y - box.top + 4 } })
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).toHaveBeenLastCalledWith({
+      seriesKey: 'p',
+      index: 1,
+      label: 'Birch',
+      x: 10,
+      y: 800,
+    })
+
+    el.focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Enter}')
+    expect(onSelect).toHaveBeenCalledTimes(2)
+    expect(onSelect).toHaveBeenLastCalledWith({
+      seriesKey: 'p',
+      index: 0,
+      label: 'Aster',
+      x: 30,
+      y: 400,
+    })
+  })
 })

@@ -41,19 +41,21 @@ readTextStream(source: StreamSource, options?: ReadStreamOptions): AsyncGenerato
 ## StreamResponseError
 
 Thrown by `readTextStream` and `readSSE` when they are given a `fetch` response whose status is not 2xx, or which
-has no body. `status` is the HTTP status of the response; `name` is `'StreamResponseError'`. It is thrown when the
-iteration starts (at the first `next()`), not when the function is called.
+has no body. `status` is the HTTP status of the response, `response` is the original `Response` when available, and
+`name` is `'StreamResponseError'`. It is thrown when the iteration starts (at the first `next()`), not when the
+function is called.
 
 Import it from `vellum-ui/ai`.
 
 ```ts
 class StreamResponseError extends Error
-new StreamResponseError(status: number, message: string)
+new StreamResponseError(status: number, message: string, response?: Response)
 ```
 
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `status` | `number` | HTTP status of the response. | — | Yes |
+| `response` | `Response \| undefined` | The original `Response` object, when available, so callers can inspect headers (such as `Retry-After`) or read an error body. | — | No |
 
 ## Types
 

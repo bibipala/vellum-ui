@@ -4,7 +4,7 @@
  * - 色标：渐变取顺序 / 发散色阶令牌，最小、最大（与中点）用文字色写出，读屏名称说明范围；
  * - 明暗切换后格子重新着色。
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Heatmap } from '../../src/charts.ts'
 import { useTheme } from '../../src/index.ts'
 import { plot, rendered, visibleTooltip } from './charts.tsx'
@@ -142,5 +142,26 @@ describe('Heatmap', () => {
     await expect.poll(() => document.documentElement.dataset.vlMode).toBe('dark')
     await expect.poll(() => hasFill(token('color-chart-seq-7'))).toBe(true)
     expect(hasFill(token('color-chart-seq-1'))).toBe(true)
+  })
+
+  it('onSelect：键盘导航后按 Enter 返回格子的序号、标签、数值与坐标', async () => {
+    const onSelect = vi.fn()
+    await render(
+      <div style={{ width: 600 }}>
+        <Heatmap title={TITLE} xCategories={xs} yCategories={ys} data={data} onSelect={onSelect} />
+      </div>,
+    )
+    const el = plot(TITLE)
+    await rendered(el)
+    el.focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}{Enter}')
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).toHaveBeenLastCalledWith({
+      index: 3,
+      label: 'a · r2',
+      value: 3,
+      x: 'a',
+      y: 1,
+    })
   })
 })

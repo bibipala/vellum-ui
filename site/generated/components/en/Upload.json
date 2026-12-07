@@ -162,20 +162,6 @@
           "required": false
         },
         {
-          "name": "onChange",
-          "type": "(info: UploadChangeInfo) => void",
-          "description": "Called when files are added, change state or are removed.",
-          "default": null,
-          "required": false
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "description": "Disables choosing and removing files.",
-          "default": null,
-          "required": false
-        },
-        {
           "name": "accept",
           "type": "string",
           "description": "Accepted file types: comma-separated extensions and MIME types, such as `\".pdf,image/png,image/*\"`. Checked\nfor chosen and dropped files; rejected files are not added to the list and `onReject` is called. By default\nevery type is accepted.",
@@ -197,10 +183,24 @@
           "required": false
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "Disables choosing and removing files.",
+          "default": null,
+          "required": false
+        },
+        {
           "name": "name",
           "type": "string",
           "description": "Name of the file field in the POST to `action`.",
           "default": "'file'",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(info: UploadChangeInfo) => void",
+          "description": "Called when files are added, change state or are removed.",
+          "default": null,
           "required": false
         },
         {

@@ -6,7 +6,11 @@
 import { Check, ChevronDown, ChevronRight, X } from 'lucide-react'
 import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import { useT } from '../i18n/index.ts'
+import type { ControlSize } from './basic.tsx'
+import type { IconComponent } from './glyph.tsx'
 import { Glyph } from './glyph.tsx'
+import { AnyIcon } from './Icon.tsx'
+import type { IconName } from './iconNames.ts'
 import styles from './navigation.module.css'
 import type { DropdownMenu } from './overlays.tsx'
 import { Dropdown } from './overlays.tsx'
@@ -29,6 +33,17 @@ export interface StepsItem {
    */
   readonly content?: ReactNode
   /**
+   * Status of this step; overrides the status derived from `current` and `Steps.status`.
+   * @zh 这一步骤的状态，覆盖按 `current` 与 `Steps.status` 推导出的状态。
+   */
+  readonly status?: 'wait' | 'process' | 'finish' | 'error'
+  /**
+   * Custom icon shown inside the step circle instead of the step number or status mark: a name, or an icon component
+   * such as Lucide's `User`.
+   * @zh 显示在步骤圆圈里的自定义图标（替代序号或状态图标）：图标名，或 Lucide 的 `User` 这样的图标组件。
+   */
+  readonly icon?: IconName | IconComponent
+  /**
    * The step cannot be clicked (only matters with `onChange`).
    * @zh 不能点击这个步骤（只在提供 `onChange` 时有意义）。
    */
@@ -38,10 +53,10 @@ export interface StepsItem {
 /** Steps 自有的属性。 */
 interface StepsOwnProps {
   /**
-   * The steps: `title`, optional `content` below the title, and `disabled`. Steps before `current` are finished,
-   * the step at `current` is in progress and the rest are waiting.
-   * @zh 各个步骤：`title`、标题下方的 `content` 与 `disabled`。`current` 之前的步骤为已完成，`current` 为进行中，
-   * 之后的为等待。
+   * The steps: `title`, optional `content` below the title, `status`, `icon` and `disabled`. Steps before `current`
+   * are finished, the step at `current` is in progress and the rest are waiting unless overridden per item.
+   * @zh 各个步骤：`title`、标题下方的 `content`、`status`、`icon` 与 `disabled`。未单独指定时，`current` 之前的步骤为
+   * 已完成，`current` 为进行中，之后的为等待。
    */
   readonly items: readonly StepsItem[]
   /**
@@ -68,16 +83,21 @@ interface StepsOwnProps {
    */
   readonly orientation?: 'horizontal' | 'vertical'
   /**
-   * Size: `sm` for dense layouts.
-   * @zh 尺寸：紧凑布局用 `sm`。
+   * Size: `sm` for dense layouts, `md` by default, `lg` for prominent wizards.
+   * @zh 尺寸：紧凑布局用 `sm`，默认 `md`，醒目向导用 `lg`。
    * @default 'md'
    */
-  readonly size?: 'sm' | 'md'
+  readonly size?: ControlSize
   /**
    * Accessible name of the steps, such as "Checkout progress".
    * @zh 步骤条的读屏名称，如「下单进度」。
    */
   readonly 'aria-label'?: string
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -85,8 +105,6 @@ interface StepsOwnProps {
  * @zh Steps 属性。
  */
 export interface StepsProps extends StepsOwnProps {}
-
-const STEP_ICON_SIZE = 14
 
 /**
  * Steps show where the user is in a task of several steps. The current step uses the accent color and finished
@@ -111,8 +129,10 @@ export function Steps(props: StepsProps) {
     onChange,
     orientation = 'horizontal',
     size = 'md',
+    testId,
   } = props
   const last = items.length - 1
+  const iconSize = size === 'lg' ? 16 : 14
 
   return (
     <ol
@@ -120,21 +140,24 @@ export function Steps(props: StepsProps) {
       data-vl-steps=""
       data-orientation={orientation}
       data-size={size}
+      data-testid={testId}
       aria-label={props['aria-label']}
     >
       {items.map((item, index) => {
         const isCurrent = index === current
-        const stepStatus = index < current ? 'finish' : isCurrent ? status : 'wait'
+        const stepStatus = item.status ?? (index < current ? 'finish' : isCurrent ? status : 'wait')
         const hasContent =
           item.content !== undefined && item.content !== null && item.content !== false
 
         const inner = (
           <>
             <span className={styles.stepIcon} data-vl-step-icon="">
-              {stepStatus === 'finish' ? (
-                <Glyph icon={Check} size={STEP_ICON_SIZE} />
+              {item.icon ? (
+                <AnyIcon icon={item.icon} size={iconSize} />
+              ) : stepStatus === 'finish' ? (
+                <Glyph icon={Check} size={iconSize} />
               ) : stepStatus === 'error' ? (
-                <Glyph icon={X} size={STEP_ICON_SIZE} />
+                <Glyph icon={X} size={iconSize} />
               ) : (
                 index + 1
               )}
@@ -221,6 +244,11 @@ interface BreadcrumbOwnProps {
    * @zh 导航区域的读屏名称，默认为内置文本（「面包屑」）。
    */
   readonly 'aria-label'?: string
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /**
@@ -246,7 +274,7 @@ export interface BreadcrumbProps extends BreadcrumbOwnProps {}
  * @usage Folder paths, the parent pages of a detail page, settings subpages
  * @usageZh 文件夹路径、详情页的上级页面、设置子页面
  */
-export function Breadcrumb({ items, 'aria-label': ariaLabel }: BreadcrumbProps) {
+export function Breadcrumb({ items, 'aria-label': ariaLabel, testId }: BreadcrumbProps) {
   const t = useT()
   const last = items.length - 1
   return (
@@ -254,6 +282,7 @@ export function Breadcrumb({ items, 'aria-label': ariaLabel }: BreadcrumbProps) 
       className={styles.breadcrumb}
       aria-label={ariaLabel ?? t('breadcrumb.label')}
       data-vl-breadcrumb=""
+      data-testid={testId}
     >
       <ol className={styles.breadcrumbList}>
         {items.map(({ title, href, onClick, menu }, index) => {

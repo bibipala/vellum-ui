@@ -40,9 +40,23 @@
       "required": false
     },
     {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "用户关闭对话框时调用，参数为 `false`（与 `onCancel` 同时触发）。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "okText",
       "type": "ReactNode",
       "description": "确认按钮的文字，默认为内置文本（「确定」）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "cancelText",
+      "type": "string",
+      "description": "取消按钮的文字，默认为内置文本（「取消」）。",
       "default": null,
       "required": false
     },
@@ -113,6 +127,13 @@
       "name": "aria-label",
       "type": "string",
       "description": "对话框的读屏名称；没有 `title` 时需要提供。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为对话框的 `data-testid`。",
       "default": null,
       "required": false
     }

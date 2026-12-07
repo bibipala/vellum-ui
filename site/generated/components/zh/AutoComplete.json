@@ -103,6 +103,34 @@
       "required": false
     },
     {
+      "name": "open",
+      "type": "boolean",
+      "description": "建议列表是否打开（受控）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "建议列表初始是否打开。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "建议列表打开或关闭时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<SelectRef>",
+      "description": "自动补全输入框的句柄。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "id",
       "type": "string",
       "description": "输入元素的 id，供 `<label for>` 指向（Form.Item 会设置）。",
@@ -133,7 +161,7 @@
     {
       "name": "testId",
       "type": "string",
-      "description": "测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、\nTimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。",
+      "description": "测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上，\nDatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。",
       "default": null,
       "required": false
     },
@@ -190,6 +218,29 @@
           "description": "在列表中显示的内容，默认是 `value`。",
           "default": null,
           "required": false
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "SelectRef",
+      "entry": "vellum-ui",
+      "summary": "复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "focus",
+          "type": "() => void",
+          "description": "聚焦。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "blur",
+          "type": "() => void",
+          "description": "移除焦点。",
+          "default": null,
+          "required": true
         }
       ],
       "values": []

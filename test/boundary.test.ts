@@ -294,8 +294,13 @@ describe('入口的依赖边界', () => {
     .filter(([, m]) => m.optional)
     .map(([name]) => name)
 
-  it('有两个可选的 peer 依赖：echarts 与 @ant-design/x-markdown', () => {
-    expect(optional.sort()).toEqual(['@ant-design/x-markdown', 'echarts'])
+  it('有四个可选的 peer 依赖：echarts、@ant-design/x-markdown 与两套字体包', () => {
+    expect(optional.sort()).toEqual([
+      '@ant-design/x-markdown',
+      '@fontsource-variable/inter',
+      '@fontsource-variable/jetbrains-mono',
+      'echarts',
+    ])
   })
 
   it('核心入口不引用图表与 AI 的模块，也不引用可选的 peer 依赖', () => {

@@ -10,6 +10,7 @@ import { Avatar, CountBadge, EmptyState, ListItem, SplitView, Stack } from 'vell
 export function Basic() {
   return (
     <SplitView
+      asideLabel="Teams"
       aside={
         <Stack gap={1} padding={2}>
           <ListItem

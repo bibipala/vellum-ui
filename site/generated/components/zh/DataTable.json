@@ -105,7 +105,21 @@
     {
       "name": "storageKey",
       "type": "string",
-      "description": "把列宽、顺序、显示与固定保存在本机（`localStorage` 中，键名即此值），下次打开时恢复。键名在应用内要唯一，如\n`'files.table'`。保存的数据中已经不存在的列被忽略，新增的列按定义显示。",
+      "description": "把列宽、顺序、显示与固定保存在本机（`localStorage` 中，键名即此值），下次打开时恢复。键名在应用内要唯一，如\n`'files.table'`。保存的数据中已经不存在的列被忽略，新增的列按定义显示。设置 `columnState` 时忽略。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "columnState",
+      "type": "DataTableColumnState",
+      "description": "受控的列偏好（顺序、隐藏、固定与列宽）。配合 `onColumnStateChange` 将列偏好持久化到自定义存储（如 SQLite 或应用存储）；设置时忽略 `storageKey`。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onColumnStateChange",
+      "type": "(state: DataTableColumnState) => void",
+      "description": "用户调整列顺序、显示状态、固定位置、列宽（调整结束时）或恢复默认列时调用。",
       "default": null,
       "required": false
     },
@@ -197,6 +211,13 @@
       "name": "onRowClick",
       "type": "(row: T, index: number) => void",
       "description": "点击行时调用（点击其中的链接、按钮、复选框等控件或选择文字时不调用）。行不能获得焦点：请同时在主列放一个作用相同的链接或按钮，键盘与读屏用户才能打开这一行。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<DataTableHandle>",
+      "description": "用于滚动到指定行或重置列的命令式句柄。",
       "default": null,
       "required": false
     }
@@ -341,6 +362,74 @@
           "required": true
         }
       ],
+      "values": []
+    },
+    {
+      "name": "DataTableColumnState",
+      "entry": "vellum-ui",
+      "summary": "DataTable 的列偏好：顺序、隐藏的列、固定的列与列宽。配合 `columnState` 与 `onColumnStateChange` 由应用自行持久化（如存入 SQLite 或应用存储）。省略某个字段时使用 `columns` 定义的默认值。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "order",
+          "type": "readonly string[]",
+          "description": "按显示顺序排列的列键；省略时使用 `columns` 的默认顺序。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "hidden",
+          "type": "readonly string[]",
+          "description": "隐藏的列键；省略时使用各列的 `defaultHidden`。空数组表示显示全部列。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "pins",
+          "type": "Readonly<Record<string, DataTablePin>>",
+          "description": "固定的列（`key` → `'start'` 或 `'end'`）；省略时使用各列的 `pin`。空对象表示取消全部固定。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "widths",
+          "type": "Readonly<Record<string, number>>",
+          "description": "调整后的列宽（像素，`key` → 宽度）；省略时使用各列的 `width`。",
+          "default": null,
+          "required": false
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "DataTableHandle",
+      "entry": "vellum-ui",
+      "summary": "DataTable 的命令式句柄，通过 `ref` 获取。",
+      "definition": null,
+      "fields": [
+        {
+          "name": "scrollToRow",
+          "type": "(index: number, align?: 'start' | 'center' | 'end' | 'auto') => void",
+          "description": "滚动到指定下标的行（按当前显示顺序），默认对齐方式为 `'auto'`。",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "resetColumns",
+          "type": "() => void",
+          "description": "将列顺序、显示状态、固定位置与列宽恢复为 `columns` 定义的默认值。",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "DataTablePin",
+      "entry": "vellum-ui",
+      "summary": "列固定的位置：`start` 开头（从左到右的布局中为左侧）或 `end` 结尾。",
+      "definition": "type DataTablePin = 'start' | 'end'",
+      "fields": [],
       "values": []
     }
   ],

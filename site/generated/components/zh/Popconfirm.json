@@ -26,10 +26,52 @@
       "required": false
     },
     {
+      "name": "cancelText",
+      "type": "string",
+      "description": "取消按钮的文字，默认为内置文本（「取消」）。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "okTone",
       "type": "'danger'",
       "description": "确认按钮的语义色：`danger` 用于危险操作。",
       "default": null,
+      "required": false
+    },
+    {
+      "name": "placement",
+      "type": "'top' | 'topLeft' | 'topRight' | 'bottom' | 'bottomLeft' | 'bottomRight' | 'left' | 'right'",
+      "description": "气泡相对触发元素的位置。",
+      "default": "'top'",
+      "required": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "description": "气泡确认是否打开（受控）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "气泡确认最初是否打开（非受控）。",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "气泡确认打开或关闭时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "description": "禁用：点击触发元素时不弹出确认气泡。",
+      "default": "false",
       "required": false
     },
     {
@@ -43,6 +85,13 @@
       "name": "onCancel",
       "type": "() => void",
       "description": "用户点击「取消」时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为弹层的 `data-testid`。",
       "default": null,
       "required": false
     },

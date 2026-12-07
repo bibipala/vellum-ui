@@ -69,7 +69,7 @@ export function Tones() {
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `tone` | `'success' \| 'warning' \| 'danger' \| 'neutral' \| 'accent'` | Tone: `success` for normal, `warning` for attention, `danger` for errors, `neutral` for inactive, `accent` for reminders. The caller maps business meanings (online, running, disabled, and so on) to tones and describes them with `aria-label`. | — | Yes |
+| `tone` | `'success' \| 'warning' \| 'danger' \| 'info' \| 'neutral' \| 'accent'` | Tone: `success` for normal, `warning` for attention, `danger` for errors, `info` for informational states, `neutral` for inactive, `accent` for reminders. The caller maps business meanings (online, running, disabled, and so on) to tones and describes them with `aria-label`. | — | Yes |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 

@@ -4,7 +4,17 @@
  */
 import { createRef, type Ref } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Button, ColorPicker, Form, Input, Segmented, Slider, Upload } from '../../src/index.ts'
+import {
+  Button,
+  ColorPicker,
+  Form,
+  type FormInstance,
+  Input,
+  Segmented,
+  Select,
+  Slider,
+  Upload,
+} from '../../src/index.ts'
 import { focused, page, render, userEvent } from './render.tsx'
 
 const errorsOf = (name: string) =>
@@ -316,5 +326,234 @@ describe('Form 的布局', () => {
       getComputedStyle(document.documentElement).getPropertyValue('--vl-space-2'),
     )
     expect(gap).toBeGreaterThanOrEqual(space2 - 1)
+  })
+})
+
+function AdvancedForm({ onFinish }: { readonly onFinish: (v: unknown) => void }) {
+  const [form] = Form.useForm<{
+    code: string
+    password: string
+    confirm: string
+    tags: string[]
+  }>()
+  return (
+    <Form form={form} onFinish={onFinish}>
+      <Form.Item
+        label="Code"
+        name="code"
+        normalize={(v) => (typeof v === 'string' ? v.trim().toUpperCase() : v)}
+      >
+        <Input />
+      </Form.Item>
+      <Form.Item label="Password" name="password">
+        <Input />
+      </Form.Item>
+      <Form.Item
+        label="Confirm"
+        name="confirm"
+        dependencies={['password']}
+        rules={[
+          {
+            validator: (val) =>
+              val === form.getFieldValue('password') ? undefined : 'Passwords must match',
+          },
+        ]}
+      >
+        <Input />
+      </Form.Item>
+      <Form.Item
+        label="Tags"
+        name="tags"
+        rules={[{ type: 'array', min: 1, required: true, message: 'Pick at least one tag' }]}
+      >
+        <Select
+          multiple
+          options={[
+            { value: 'ui', label: 'UI' },
+            { value: 'api', label: 'API' },
+          ]}
+        />
+      </Form.Item>
+      <Button type="submit">Save</Button>
+    </Form>
+  )
+}
+
+function InstanceDemo({
+  onForm,
+}: {
+  readonly onForm: (form: FormInstance<{ a: string; b: string }>) => void
+}) {
+  const [form] = Form.useForm<{ a: string; b: string }>()
+  onForm(form)
+  return (
+    <Form form={form} initialValues={{ a: 'hello', b: '' }}>
+      <Form.Item label="Field A" name="a">
+        <Input />
+      </Form.Item>
+      <Form.Item label="Field B" name="b">
+        <Input />
+      </Form.Item>
+    </Form>
+  )
+}
+
+function InnerWatcher() {
+  const name = Form.useWatch<string | undefined>('name')
+  return <span data-testid="inner-watch">{name ?? ''}</span>
+}
+
+function WatchDemo() {
+  const [form] = Form.useForm<{ name: string }>()
+  const name = Form.useWatch<string | undefined>('name', form)
+  return (
+    <>
+      <span data-testid="outer-watch">{name ?? ''}</span>
+      <Form form={form} initialValues={{ name: 'Atlas' }}>
+        <Form.Item label="Project" name="name">
+          <Input />
+        </Form.Item>
+        <InnerWatcher />
+      </Form>
+    </>
+  )
+}
+
+function ListDemo({ onFinish }: { readonly onFinish: (v: unknown) => void }) {
+  return (
+    <Form initialValues={{ items: [{ title: 'Alpha' }, { title: 'Beta' }] }} onFinish={onFinish}>
+      <Form.List
+        name="items"
+        rules={[
+          {
+            validator: (val) =>
+              Array.isArray(val) && val.length >= 1 ? undefined : 'Add at least one item',
+          },
+        ]}
+      >
+        {(fields, { add, remove, move }, { errors }) => (
+          <div>
+            {fields.map((field, index) => (
+              <div key={field.key} data-testid={`row-${index}`}>
+                <Form.Item
+                  label={`Item ${index}`}
+                  name={[field.name, 'title']}
+                  rules={[{ required: true, message: 'Required' }]}
+                >
+                  <Input />
+                </Form.Item>
+                <Button onClick={() => remove(field.name)}>Remove {index}</Button>
+              </div>
+            ))}
+            <Button onClick={() => add({ title: 'Gamma' })}>Add</Button>
+            <Button onClick={() => move(0, 1)}>Swap</Button>
+            {errors.length > 0 && <div data-testid="list-error">{errors}</div>}
+          </div>
+        )}
+      </Form.List>
+      <Button type="submit">Submit</Button>
+    </Form>
+  )
+}
+
+describe('Form 进阶能力：dependencies / normalize / array 校验 / 实例方法 / useWatch / List', () => {
+  it('Form.Item 支持 normalize、dependencies 与 type="array" 规则', async () => {
+    const onFinish = vi.fn()
+    await render(<AdvancedForm onFinish={onFinish} />)
+    await userEvent.click(page.getByLabelText('Code'))
+    await userEvent.keyboard(' ab ')
+    await userEvent.click(page.getByLabelText('Password'))
+    await userEvent.keyboard('secret')
+    await userEvent.click(page.getByLabelText('Confirm'))
+    await userEvent.keyboard('secret')
+    await userEvent.tab()
+    expect(errorsOf('Confirm')).toEqual([])
+
+    // 修改 password 触发 confirm 重新校验
+    await userEvent.click(page.getByLabelText('Password'))
+    await userEvent.keyboard('2')
+    await expect.poll(() => errorsOf('Confirm')).toEqual(['Passwords must match'])
+
+    // 提交时 tags 为空触发 array 规则
+    await userEvent.click(page.getByRole('button', { name: 'Save' }))
+    await expect.poll(() => errorsOf('Tags')).toEqual(['Pick at least one tag'])
+
+    // 修正 confirm 并选择 tag 后提交，验证 normalize 生效
+    await userEvent.click(page.getByLabelText('Confirm'))
+    await userEvent.keyboard('2')
+    await expect.poll(() => errorsOf('Confirm')).toEqual([])
+    await userEvent.click(page.getByRole('combobox', { name: 'Tags' }))
+    await userEvent.click(page.getByRole('option', { name: 'UI' }))
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(page.getByRole('button', { name: 'Save' }))
+    await expect.poll(() => onFinish.mock.calls.length).toBe(1)
+    expect(onFinish.mock.calls[0]?.[0]).toEqual({
+      code: 'AB',
+      password: 'secret2',
+      confirm: 'secret2',
+      tags: ['ui'],
+    })
+  })
+
+  it('FormInstance 支持 isFieldTouched、isFieldsTouched、getFieldsError 与 setFields', async () => {
+    let api: FormInstance<{ a: string; b: string }> | null = null
+    await render(
+      <InstanceDemo
+        onForm={(f) => {
+          api = f
+        }}
+      />,
+    )
+    const form = api as unknown as FormInstance<{ a: string; b: string }>
+    expect(form.isFieldsTouched()).toBe(false)
+    expect(form.isFieldsTouched(undefined, true)).toBe(false)
+    expect(form.isFieldTouched('a')).toBe(false)
+
+    await userEvent.click(page.getByLabelText('Field A'))
+    await userEvent.keyboard('!')
+    expect(form.isFieldTouched('a')).toBe(true)
+    expect(form.isFieldTouched('b')).toBe(false)
+    expect(form.isFieldsTouched()).toBe(true)
+    expect(form.isFieldsTouched(undefined, true)).toBe(false)
+    expect(form.isFieldsTouched(['a'], true)).toBe(true)
+    expect(form.isFieldsTouched(['a', 'b'], true)).toBe(false)
+
+    // setFields 写入服务端错误时不覆盖已有值
+    form.setFields([{ name: 'a', errors: ['Already taken'] }])
+    await expect.poll(() => errorsOf('Field A')).toEqual(['Already taken'])
+    expect(form.getFieldValue('a')).toBe('hello!')
+    expect(form.getFieldsError(['a'])).toEqual([{ name: ['a'], errors: ['Already taken'] }])
+  })
+
+  it('Form.useWatch 响应字段变化（支持传 form 或从上下文读取）', async () => {
+    await render(<WatchDemo />)
+    await expect.poll(() => page.getByTestId('outer-watch').element().textContent).toBe('Atlas')
+    await expect.poll(() => page.getByTestId('inner-watch').element().textContent).toBe('Atlas')
+    await userEvent.click(page.getByLabelText('Project'))
+    await userEvent.keyboard(' V3')
+    await expect.poll(() => page.getByTestId('outer-watch').element().textContent).toBe('Atlas V3')
+    await expect.poll(() => page.getByTestId('inner-watch').element().textContent).toBe('Atlas V3')
+  })
+
+  it('Form.List 支持 add / remove / move、列表级校验与子项校验', async () => {
+    const onFinish = vi.fn()
+    await render(<ListDemo onFinish={onFinish} />)
+    await userEvent.click(page.getByRole('button', { name: 'Add' }))
+    expect(document.querySelectorAll('[data-testid^="row-"]')).toHaveLength(3)
+    await userEvent.click(page.getByRole('button', { name: 'Swap' }))
+    await userEvent.click(page.getByRole('button', { name: 'Remove 2' }))
+    await userEvent.click(page.getByRole('button', { name: 'Submit' }))
+    await expect.poll(() => onFinish.mock.calls.length).toBe(1)
+    expect(onFinish.mock.calls[0]?.[0]).toEqual({
+      items: [{ title: 'Beta' }, { title: 'Alpha' }],
+    })
+
+    // 全部删除后提交触发列表级校验错误
+    await userEvent.click(page.getByRole('button', { name: 'Remove 0' }))
+    await userEvent.click(page.getByRole('button', { name: 'Remove 0' }))
+    await userEvent.click(page.getByRole('button', { name: 'Submit' }))
+    await expect
+      .poll(() => page.getByTestId('list-error').element().textContent)
+      .toBe('Add at least one item')
   })
 })

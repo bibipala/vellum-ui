@@ -57,18 +57,24 @@ export function Variants() {
 | `picker` | `'date' \| 'month' \| 'year'` | 选择什么：日期（`date`，默认）、月份（`month`）或年份（`year`）。值分别是 `2026-11-06`、`2026-11`、`2026`。 | `'date'` | 否 |
 | `showTime` | `boolean` | 同时选择时间；值变为带本地时区偏移的 ISO 日期时间，如 `2026-11-06T14:30:00+08:00`。 | — | 否 |
 | `disabledDate` | `(date: string) => boolean` | 不能选择的日期，如过去的日期。参数是 `YYYY-MM-DD` 格式的日期。 | — | 否 |
-| `format` | `string` | 框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。不改变值的格式。 | — | 否 |
+| `minDate` | `string` | 可选择的最小日期，ISO 字符串，如 `2026-01-01`。 | — | 否 |
+| `maxDate` | `string` | 可选择的最大日期，ISO 字符串，如 `2026-12-31`。 | — | 否 |
+| `format` | `string` | 框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。DatePicker 中不改变值的格式；TimePicker 中格式不含秒时，值与 onChange 输出也不含秒（`HH:mm`，否则为 `HH:mm:ss`）。 | — | 否 |
 | `allowClear` | `boolean` | 有值时显示清除按钮。 | `true` | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
 | `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边）或 `borderless` 无底色。 | `'filled'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置。 | — | 否 |
 | `block` | `boolean` | 占满容器的宽度。 | — | 否 |
+| `open` | `boolean` | 选择面板是否打开（受控）。 | — | 否 |
+| `defaultOpen` | `boolean` | 选择面板初始是否打开。 | — | 否 |
+| `onOpenChange` | `(open: boolean) => void` | 选择面板打开或关闭时调用。 | — | 否 |
+| `ref` | `Ref<SelectRef>` | 选择器的句柄。 | — | 否 |
 | `id` | `string` | 输入元素的 id，供 `<label for>` 指向（Form.Item 会设置）。 | — | 否 |
 | `aria-label` | `string` | 读屏名称，没有可见的标签时提供。 | — | 否 |
 | `aria-labelledby` | `string` | 作为标签的元素的 id。 | — | 否 |
 | `aria-describedby` | `string` | 说明这个输入的元素（如提示文字）的 id。 | — | 否 |
-| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、 TimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上， DatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。 | — | 否 |
 | `autoFocus` | `boolean` | 挂载时聚焦。 | — | 否 |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | 获得焦点时调用。 | — | 否 |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | 失去焦点时调用。 | — | 否 |
@@ -92,21 +98,40 @@ DatePicker 相同（`picker`、`showTime` 对两端都生效）；为空时是 `
 | `picker` | `'date' \| 'month' \| 'year'` | 选择什么：日期（`date`，默认）、月份（`month`）或年份（`year`）。值分别是 `2026-11-06`、`2026-11`、`2026`。 | `'date'` | 否 |
 | `showTime` | `boolean` | 同时选择时间；值变为带本地时区偏移的 ISO 日期时间，如 `2026-11-06T14:30:00+08:00`。 | — | 否 |
 | `disabledDate` | `(date: string) => boolean` | 不能选择的日期，如过去的日期。参数是 `YYYY-MM-DD` 格式的日期。 | — | 否 |
-| `format` | `string` | 框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。不改变值的格式。 | — | 否 |
+| `minDate` | `string` | 可选择的最小日期，ISO 字符串，如 `2026-01-01`。 | — | 否 |
+| `maxDate` | `string` | 可选择的最大日期，ISO 字符串，如 `2026-12-31`。 | — | 否 |
+| `format` | `string` | 框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。DatePicker 中不改变值的格式；TimePicker 中格式不含秒时，值与 onChange 输出也不含秒（`HH:mm`，否则为 `HH:mm:ss`）。 | — | 否 |
 | `allowClear` | `boolean` | 有值时显示清除按钮。 | `true` | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
 | `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边）或 `borderless` 无底色。 | `'filled'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置。 | — | 否 |
 | `block` | `boolean` | 占满容器的宽度。 | — | 否 |
+| `open` | `boolean` | 选择面板是否打开（受控）。 | — | 否 |
+| `defaultOpen` | `boolean` | 选择面板初始是否打开。 | — | 否 |
+| `onOpenChange` | `(open: boolean) => void` | 选择面板打开或关闭时调用。 | — | 否 |
+| `ref` | `Ref<SelectRef>` | 选择器的句柄。 | — | 否 |
 | `id` | `string` | 输入元素的 id，供 `<label for>` 指向（Form.Item 会设置）。 | — | 否 |
 | `aria-label` | `string` | 读屏名称，没有可见的标签时提供。 | — | 否 |
 | `aria-labelledby` | `string` | 作为标签的元素的 id。 | — | 否 |
 | `aria-describedby` | `string` | 说明这个输入的元素（如提示文字）的 id。 | — | 否 |
-| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、 TimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上， DatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。 | — | 否 |
 | `autoFocus` | `boolean` | 挂载时聚焦。 | — | 否 |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | 获得焦点时调用。 | — | 否 |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | 失去焦点时调用。 | — | 否 |
 | `onKeyDown` | `(event: KeyboardEvent<HTMLElement>) => void` | 在输入框中按键时调用。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
+
+## 类型
+
+上文用到的本库类型，用 `import type { … } from 'vellum-ui'` 引入。
+
+### SelectRef
+
+复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | 聚焦。 | — | 是 |
+| `blur` | `() => void` | 移除焦点。 | — | 是 |

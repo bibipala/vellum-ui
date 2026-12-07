@@ -90,8 +90,13 @@ describe('包清单', () => {
     expect(pkg.files).not.toContain('src')
   })
 
-  it('图表与 Markdown 的依赖是可选的 peer 依赖：只用核心入口的使用方不安装它们', () => {
-    for (const name of ['echarts', '@ant-design/x-markdown']) {
+  it('图表、Markdown 与字体的依赖是可选的 peer 依赖：只用核心入口的使用方不必安装它们', () => {
+    for (const name of [
+      'echarts',
+      '@ant-design/x-markdown',
+      '@fontsource-variable/inter',
+      '@fontsource-variable/jetbrains-mono',
+    ]) {
       expect(pkg.dependencies[name], name).toBeUndefined()
       expect(pkg.peerDependencies[name], name).toBeDefined()
       expect(pkg.peerDependenciesMeta[name]?.optional, name).toBe(true)

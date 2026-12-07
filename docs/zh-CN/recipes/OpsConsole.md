@@ -508,7 +508,7 @@ export function OpsConsole() {
       <header className={styles.bar}>
         <div className={styles.callsign}>
           <span className={styles.mark}>
-            <Icon name="activity" size={16} />
+            <Icon icon="activity" size={16} />
           </span>
           <div className={styles.titleBlock}>
             <span className={styles.label}>Ops console</span>

@@ -48,8 +48,8 @@
     },
     {
       "name": "radius",
-      "type": "'none' | 'md' | 'lg'",
-      "description": "圆角：`md` 用于列表与表单中的缩略图，`lg` 用于卡片，`none` 用于铺满区域的图片。",
+      "type": "'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full'",
+      "description": "圆角档位：`none` 无圆角，`sm` 到 `2xl` 取自主题圆角阶梯，`full` 为圆形或胶囊形。",
       "default": "'md'",
       "required": false
     },
@@ -72,6 +72,13 @@
       "type": "'lazy' | 'eager'",
       "description": "`lazy` 在图片接近可见区域时才加载，用于图片较多的长列表。",
       "default": "'eager'",
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为根元素的 `data-testid`。",
+      "default": null,
       "required": false
     }
   ],

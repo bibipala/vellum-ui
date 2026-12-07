@@ -45,6 +45,34 @@
       "description": "Fixed background step; when omitted, the viewer background from ThemeProvider is used and can be changed in\nthe toolbar.",
       "default": null,
       "required": false
+    },
+    {
+      "name": "actions",
+      "type": "(item: LightboxItem) => ReactNode",
+      "description": "Your own buttons in the toolbar for the image shown, such as \"Share\" or \"Show in folder\"; use IconButton.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onDownload",
+      "type": "(item: LightboxItem) => void",
+      "description": "Shows a \"Download\" button and is called when it is pressed; no button when omitted.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "Accessible name of the dialog; \"Image viewer\" when omitted.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "Test id, rendered as `data-testid` on the dialog.",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

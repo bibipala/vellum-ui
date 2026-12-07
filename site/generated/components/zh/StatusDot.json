@@ -6,8 +6,8 @@
   "props": [
     {
       "name": "tone",
-      "type": "'success' | 'warning' | 'danger' | 'neutral' | 'accent'",
-      "description": "色调：success 正常、warning 注意、danger 异常、neutral 未激活、accent 提醒。业务含义（在线、运行中、已停用……）由调用方映射到色调，并通过 `aria-label` 说明。",
+      "type": "'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'accent'",
+      "description": "色调：success 正常、warning 注意、danger 异常、info 信息、neutral 未激活、accent 提醒。业务含义（在线、运行中、已停用……）由调用方映射到色调，并通过 `aria-label` 说明。",
       "default": null,
       "required": true
     }

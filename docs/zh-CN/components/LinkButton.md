@@ -113,7 +113,12 @@ export function Disabled() {
 | `children` | `ReactNode` | 按钮文字。 | — | 是 |
 | `tone` | `'accent' \| 'danger'` | 色调：`accent` 强调色（默认）；`danger` 用于移除、撤销授权等危险的行内操作。 | `'accent'` | 否 |
 | `icon` | `IconName \| IconComponent` | 文字前的图标：图标名，或 Lucide 的 `Plus` 这样的图标组件。 | — | 否 |
+| `href` | `string` | 把按钮变成指向这个地址的链接（输出为 `<a>`）。 | — | 否 |
+| `target` | `string` | 链接在哪里打开，如 `_blank`；只在有 `href` 时有效。 | — | 否 |
+| `download` | `boolean \| string` | 下载链接指向的文件而不是打开它；是字符串时作为文件名。只在有 `href` 时有效。 | — | 否 |
+| `rel` | `string` | 链接页面与当前页面的关系，如 `nofollow`；只在有 `href` 时有效。`target="_blank"` 且没有给 `rel` 时，链接设为 `noopener noreferrer`，打开的页面不能通过 `window.opener` 访问当前页面。 | — | 否 |
 | `disabledReason` | `string` | 禁用原因：`disabled` 时悬停或键盘聚焦显示的说明（与 Button 相同）。提供后按钮仍可用 Tab 聚焦（`aria-disabled`），读屏通过 `aria-describedby` 读出原因，点击与回车不生效。 | — | 否 |
+| `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | 渲染出的 `<button>`（有 `href` 时是 `<a>`）。 | — | 否 |
 
 另外支持原生元素的属性（`ButtonHTMLAttributes`），如 `disabled`、`onClick`。
 
@@ -152,3 +157,4 @@ Icon 传给图标组件的属性。Lucide 图标（`import { Plus } from 'lucide
 | `aria-hidden` | `boolean` | 纯装饰的图标为 `true`（对读屏隐藏）。 | — | 否 |
 | `aria-label` | `string` | 有含义的图标的读屏名称。 | — | 否 |
 | `role` | `string` | 有含义的图标为 `img`。 | — | 否 |
+| `data-testid` | `string` | 传递给渲染出的 `<svg>` 的测试定位属性。 | — | 否 |

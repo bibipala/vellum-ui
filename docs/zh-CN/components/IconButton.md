@@ -7,7 +7,7 @@
 图标按钮：方形、透明底，带提示与读屏名称。
 
 **交互**：悬停与按下叠加统一状态层（按下立即变深，松开 120ms 恢复，不缩放）；`Tab` 聚焦显示焦点环，
-`Enter` / `Space` 触发；`active` 为切换按钮的按下态（强调色浅底）；禁用时降低透明度、没有状态层，提供 `disabledReason` 时悬停或聚焦显示原因。
+`Enter` / `Space` 触发；`active` 为切换按钮的按下态（强调色浅底）；`loading` 时图标换为加载指示并忽略点击；禁用时降低透明度、没有状态层，提供 `disabledReason` 时悬停或聚焦显示原因。
 
 **分类**：基础　**常见用途**：工具栏与列表行里的次要操作（刷新、更多、下载、关闭）；强调样式用于发送等主操作
 
@@ -37,9 +37,9 @@ export function Basic() {
 
 ## 变体
 
-### 变体与尺寸
+### 变体、色调与链接
 
-soft 用于需要边界感的位置；accent 用于发送等主操作；active 表示切换按钮的按下态。
+`soft` 用于需要边界感的位置；`accent` 用于发送等主操作；`tone="danger"` 标示危险操作；`href` 渲染为链接。
 
 ```tsx
 import { IconButton, Inline } from 'vellum-ui'
@@ -50,6 +50,8 @@ export function Variants() {
       <IconButton icon="grid" label="Grid view" variant="soft" active />
       <IconButton icon="list" label="List view" variant="soft" />
       <IconButton icon="send" label="Send" variant="accent" size="lg" />
+      <IconButton icon="trash" label="Delete" tone="danger" variant="soft" />
+      <IconButton icon="external-link" label="Open documentation" href="#docs" />
       <IconButton icon="close" label="Remove" size="sm" />
     </Inline>
   )
@@ -58,9 +60,9 @@ export function Variants() {
 
 ## 状态
 
-### 禁用原因
+### 加载与禁用原因
 
-因权限或条件不满足而禁用时，用 disabledReason 说明原因：悬停或键盘聚焦时显示「说明：原因」。
+`loading` 将图标替换为加载指示并忽略点击。因权限或条件不满足而禁用时，用 `disabledReason` 说明原因：悬停或键盘聚焦时显示「说明：原因」。
 
 ```tsx
 import { IconButton, Inline } from 'vellum-ui'
@@ -68,6 +70,7 @@ import { IconButton, Inline } from 'vellum-ui'
 export function DisabledReason() {
   return (
     <Inline gap={1}>
+      <IconButton icon="refresh" label="Syncing" loading />
       <IconButton
         icon="download"
         label="Download"
@@ -87,10 +90,17 @@ export function DisabledReason() {
 | `icon` | `IconName \| IconComponent` | 图标：图标名，或 Lucide 的 `Plus` 这样的图标组件。 | — | 是 |
 | `label` | `string` | 文字说明：作为提示与读屏名称（必填，图标按钮必须可理解）。 | — | 是 |
 | `variant` | `'ghost' \| 'soft' \| 'accent'` | `accent`：强调色实心（如发送）；`ghost`：透明底（默认）；`soft`：中性填充底。 | `'ghost'` | 否 |
+| `tone` | `'neutral' \| 'danger'` | 语义色调：`neutral` 中性（默认），`danger` 用于删除等危险图标操作。 | `'neutral'` | 否 |
 | `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：sm 用于列表行内，md 用于工具栏，lg 用于输入框旁的主操作（如发送）。 | `'md'` | 否 |
+| `loading` | `boolean` | 用加载指示替换图标并忽略点击。 | `false` | 否 |
+| `href` | `string` | 把按钮变成指向这个地址的链接（输出为 `<a>`）。 | — | 否 |
+| `target` | `string` | 链接在哪里打开，如 `_blank`；只在有 `href` 时有效。 | — | 否 |
+| `download` | `boolean \| string` | 下载链接指向的文件而不是打开它；是字符串时作为文件名。只在有 `href` 时有效。 | — | 否 |
+| `rel` | `string` | 链接页面与当前页面的关系，如 `nofollow`；只在有 `href` 时有效。`target="_blank"` 且没有给 `rel` 时，按钮设为 `noopener noreferrer`，打开的页面不能通过 `window.opener` 访问当前页面。 | — | 否 |
 | `tooltip` | `boolean` | 是否显示悬停提示，默认显示。 | `true` | 否 |
 | `active` | `boolean` | 按下态（切换按钮）。 | — | 否 |
 | `disabledReason` | `string` | 禁用原因：`disabled` 时悬停或键盘聚焦显示「说明：原因」，如「没有下载权限」。提供后按钮仍可用 Tab 聚焦（`aria-disabled`），读屏通过 `aria-describedby` 读出原因，点击与回车不生效；即使 `tooltip={false}` 也会显示原因。 | — | 否 |
+| `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | 渲染出的 `<button>`（有 `href` 时是 `<a>`）。 | — | 否 |
 
 另外支持原生元素的属性（`ButtonHTMLAttributes`），如 `disabled`、`onClick`。
 
@@ -129,3 +139,4 @@ Icon 传给图标组件的属性。Lucide 图标（`import { Plus } from 'lucide
 | `aria-hidden` | `boolean` | 纯装饰的图标为 `true`（对读屏隐藏）。 | — | 否 |
 | `aria-label` | `string` | 有含义的图标的读屏名称。 | — | 否 |
 | `role` | `string` | 有含义的图标为 `img`。 | — | 否 |
+| `data-testid` | `string` | 传递给渲染出的 `<svg>` 的测试定位属性。 | — | 否 |

@@ -15,25 +15,21 @@
  *   Esc 关闭提示；读屏通过礼貌播报区读出当前项。
  */
 import type { EChartsCoreOption, EChartsType } from 'echarts/core'
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useCssVars } from '../../theme/context.ts'
 import { ErrorState, Loading } from '../feedback.tsx'
-import { type Lazy, lazy, useLazy } from '../lazy.ts'
+import type { Lazy } from '../lazy.ts'
+import { lazy, useLazy } from '../lazy.ts'
 import { useDelayedPending } from '../useDelayedPending.ts'
 import { useReducedMotion } from '../useReducedMotion.ts'
 import hidden from '../visually-hidden.module.css'
-import { type ChartPalette, readPalette } from './palette.ts'
+import type { ChartRenderer, ChartSelectInfo } from './ChartContainer.tsx'
+import type { ChartPalette } from './palette.ts'
+import { readPalette } from './palette.ts'
 import styles from './plot.module.css'
 
-/** 引擎的核心（`init`、`use` 与 SVG 渲染器）。只用类型，代码由 `import()` 加载。 */
+/** 引擎的核心（`init`、`use` 与 SVG / Canvas 渲染器）。只用类型，代码由 `import()` 加载。 */
 type EngineCore = typeof import('./engine-core.ts')
 
 /** `use()` 接受的一个模块（图表类型、组件）。 */
@@ -45,10 +41,10 @@ export type ChartModule = Exclude<Parameters<EngineCore['use']>[0], readonly unk
  */
 export type ChartLoader = () => Promise<{ readonly modules: readonly ChartModule[] }>
 
-/** 核心：加载后注册 SVG 渲染器。所有图表共用。 */
+/** 核心：加载后注册 SVG 与 Canvas 渲染器。所有图表共用。 */
 const core = lazy(() =>
   import('./engine-core.ts').then((c) => {
-    c.use(c.SVGRenderer)
+    c.use([c.SVGRenderer, c.CanvasRenderer])
     return c
   }),
 )
@@ -115,11 +111,25 @@ export interface ChartPlotProps {
   readonly kind: string
   /** 键盘操作说明（读屏通过 aria-describedby 读出）。 */
   readonly hint: string
+  /** 渲染方式：默认 SVG，数据量大时可用 Canvas。 */
+  readonly renderer?: ChartRenderer
+  /** 点击或键盘 Enter / 空格激活数据项时的回调。 */
+  readonly onSelect?: (info: ChartSelectInfo) => void
+  /** 把 (seriesIndex, dataIndex) 转为对外公开的 ChartSelectInfo。 */
+  readonly resolveSelect?: (seriesIndex: number, dataIndex: number) => ChartSelectInfo | null
   /**
    * 指针最近的数据项（散点图：点很小，按最近点命中，而不是要求指针正好落在点上）。
    * 提供时由这里根据指针位置显示提示，ECharts 自己的悬停触发应关闭。
    */
   readonly nearest?: (chart: EChartsType, x: number, y: number) => NavTarget | null
+  /**
+   * 折线 / 面积图点击网格区域时按坐标轴吸附查找目标（数据点默认隐藏，点击十字线时同样触发 onSelect）。
+   */
+  readonly gridClick?: (
+    chart: EChartsType,
+    x: number,
+    y: number,
+  ) => { readonly seriesIndex: number; readonly dataIndex: number } | null
 }
 
 interface Size {
@@ -193,7 +203,24 @@ export function ChartPlot(props: ChartPlotProps) {
     build: ChartPlotProps['build']
     palette: ChartPalette
   } | null>(null)
+  const renderer: ChartRenderer = props.renderer ?? 'svg'
   const ready = size !== null && size.width > 0 && size.height > 0
+  // 容器首次获得正尺寸后锁定初始化许可；之后暂时变为 0×0（如未激活的 Tab / 关闭中的 Drawer）时不销毁实例
+  const [sizedEl, setSizedEl] = useState<HTMLDivElement | null>(null)
+  if (el && ready && sizedEl !== el) setSizedEl(el)
+  const canInit = el !== null && sizedEl === el
+  const wasHidden = useRef(false)
+  const lastValidSize = useRef<Size | null>(null)
+  if (ready && size) lastValidSize.current = size
+  const onSelectRef = useRef(props.onSelect)
+  onSelectRef.current = props.onSelect
+  const resolveSelectRef = useRef(props.resolveSelect)
+  resolveSelectRef.current = props.resolveSelect
+  const nearestRef = useRef(props.nearest)
+  nearestRef.current = props.nearest
+  const gridClickRef = useRef(props.gridClick)
+  gridClickRef.current = props.gridClick
+  const lastHandledClickRef = useRef<Event | null>(null)
 
   // 尺寸：容器变宽变窄时重绘（ResizeObserver 按动画帧合批，拖动改宽时每帧最多测量一次）
   useLayoutEffect(() => {
@@ -252,12 +279,27 @@ export function ChartPlot(props: ChartPlotProps) {
   const showWaiting = useDelayedPending(waiting)
   const usable = engine !== null && !showWaiting
 
-  // 实例：元素出现、有了尺寸、引擎就绪之后创建，卸载时释放（尺寸变化只 resize，不重建实例）
+  // 实例：元素出现、首次有了尺寸、引擎就绪之后创建；只在卸载、元素替换或切换渲染器时释放。
+  // 容器暂时变为 0×0（如未激活的 Tab / Drawer）时保留实例，重新可见后再 resize
   useEffect(() => {
-    if (!el || !ready || !usable || !engine) return
-    const instance = engine.init(el, null, { renderer: 'svg' })
+    if (!el || !canInit || !usable || !engine) return
+    const fallbackSize = el.clientWidth > 0 && el.clientHeight > 0 ? null : lastValidSize.current
+    const instance = engine.init(el, null, {
+      renderer,
+      ...(fallbackSize ? { width: fallbackSize.width, height: fallbackSize.height } : {}),
+    })
     instance.on('finished', () => {
       el.dataset.rendered = 'true'
+    })
+    instance.on('click', (params) => {
+      const handler = onSelectRef.current
+      const resolve = resolveSelectRef.current
+      if (!handler || !resolve) return
+      if (typeof params.seriesIndex !== 'number' || typeof params.dataIndex !== 'number') return
+      const info = resolve(params.seriesIndex, params.dataIndex)
+      if (!info) return
+      lastHandledClickRef.current = params.event?.event ?? null
+      handler(info)
     })
     chartRef.current = instance
     setChart(instance)
@@ -267,10 +309,12 @@ export function ChartPlot(props: ChartPlotProps) {
       applied.current = null
       pos.current = null
       shown.current = null
+      wasHidden.current = false
+      lastHandledClickRef.current = null
       delete el.dataset.rendered
       setChart(null)
     }
-  }, [el, ready, usable, engine])
+  }, [el, canInit, usable, engine, renderer])
 
   // 选项：数据、配色、尺寸变化时更新。只有尺寸变化时不做过渡动画（拖动改变宽度时图形直接跟随）
   const { build } = props
@@ -278,9 +322,16 @@ export function ChartPlot(props: ChartPlotProps) {
   navRef.current = props.nav
   // biome-ignore lint/correctness/useExhaustiveDependencies: show 只读 ref，不随渲染变化
   useEffect(() => {
-    if (!chart || !palette || !size || !ready) return
+    if (!ready) {
+      if (chart) wasHidden.current = true
+      return
+    }
+    if (!chart || !palette || !size) return
+    const returning = wasHidden.current
+    wasHidden.current = false
     const last = applied.current
-    const resized = !last || last.size.width !== size.width || last.size.height !== size.height
+    const resized =
+      !last || returning || last.size.width !== size.width || last.size.height !== size.height
     if (last && resized) chart.resize({ width: size.width, height: size.height })
     const option = build({ palette, width: size.width, height: size.height })
     const sizeOnly = last !== null && resized && last.build === build && last.palette === palette
@@ -358,6 +409,17 @@ export function ChartPlot(props: ChartPlotProps) {
       setAnnounce('')
       return
     }
+    if (e.key === 'Enter' || e.key === ' ') {
+      const active = shown.current
+      const handler = onSelectRef.current
+      const resolve = resolveSelectRef.current
+      if (!active || !handler || !resolve) return
+      const info = resolve(active.seriesIndex, active.dataIndex)
+      if (!info) return
+      e.preventDefault()
+      handler(info)
+      return
+    }
     const p =
       pos.current && pos.current.col < nav.cols && pos.current.row < nav.rows ? pos.current : null
     const last = nav.cols - 1
@@ -419,6 +481,23 @@ export function ChartPlot(props: ChartPlotProps) {
   const onPointerLeave = () => {
     if (nearest && shown.current) show(null)
   }
+  const onClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (e.nativeEvent === lastHandledClickRef.current) {
+      lastHandledClickRef.current = null
+      return
+    }
+    lastHandledClickRef.current = null
+    const handler = onSelectRef.current
+    const resolve = resolveSelectRef.current
+    if (!chart || !handler || !resolve) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    const hit = nearestRef.current?.(chart, x, y) ?? gridClickRef.current?.(chart, x, y) ?? null
+    if (!hit) return
+    const info = resolve(hit.seriesIndex, hit.dataIndex)
+    if (info) handler(info)
+  }
   const onBlur = () => {
     if (shown.current) show(null)
     setAnnounce('')
@@ -442,6 +521,7 @@ export function ChartPlot(props: ChartPlotProps) {
         // biome-ignore lint/a11y/noNoninteractiveTabindex: role="application" 的图形区域用方向键浏览，必须能聚焦；没有对应的原生元素
         tabIndex={0}
         onKeyDown={onKeyDown}
+        onClick={onClick}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         onBlur={onBlur}

@@ -101,6 +101,9 @@ export function DisabledItems() {
 | --- | --- | --- | --- | --- |
 | `items` | `readonly ContextMenuItem[]` | 菜单项：操作（`key`、`label`、`icon`、`danger`、`disabled`、`shortcut`、`onClick`）与分隔线（`{ type: 'divider' }`）。没有菜单项时显示浏览器自己的菜单。 | — | 是 |
 | `children` | `ReactNode` | 带菜单的内容：列表行、文件、图片、消息。键盘用户要能打开菜单，内容（或其中的元素）必须可以聚焦。 | — | 是 |
+| `selectedKeys` | `readonly string[]` | 显示为选中的菜单项的 key，如当前视图模式。 | — | 否 |
+| `open` | `boolean` | 菜单是否打开（受控）。 | — | 否 |
+| `defaultOpen` | `boolean` | 菜单最初是否打开（非受控）。 | `false` | 否 |
 | `onSelect` | `(key: string) => void` | 选择菜单项后调用（在该项的 `onClick` 之后），参数是菜单项的 key。 | — | 否 |
 | `onOpenChange` | `(open: boolean) => void` | 菜单打开或关闭时调用。 | — | 否 |
 | `disabled` | `boolean` | 禁用：右键时显示浏览器自己的菜单。 | — | 否 |
@@ -173,3 +176,4 @@ Icon 传给图标组件的属性。Lucide 图标（`import { Plus } from 'lucide
 | `aria-hidden` | `boolean` | 纯装饰的图标为 `true`（对读屏隐藏）。 | — | 否 |
 | `aria-label` | `string` | 有含义的图标的读屏名称。 | — | 否 |
 | `role` | `string` | 有含义的图标为 `img`。 | — | 否 |
+| `data-testid` | `string` | 传递给渲染出的 `<svg>` 的测试定位属性。 | — | 否 |

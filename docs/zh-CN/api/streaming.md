@@ -36,18 +36,19 @@ readTextStream(source: StreamSource, options?: ReadStreamOptions): AsyncGenerato
 ## StreamResponseError
 
 `readTextStream` 与 `readSSE` 收到状态码不是 2xx、或没有响应体的 `fetch` 响应时抛出。`status` 是响应的 HTTP
-状态码；`name` 为 `'StreamResponseError'`。在开始迭代时（第一次 `next()`）抛出，而不是调用函数时。
+状态码，`response` 是原始的 `Response` 对象（可用时），`name` 为 `'StreamResponseError'`。在开始迭代时（第一次 `next()`）抛出，而不是调用函数时。
 
 从 `vellum-ui/ai` 导入。
 
 ```ts
 class StreamResponseError extends Error
-new StreamResponseError(status: number, message: string)
+new StreamResponseError(status: number, message: string, response?: Response)
 ```
 
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `status` | `number` | 响应的 HTTP 状态码。 | — | 是 |
+| `response` | `Response \| undefined` | 原始的 `Response` 对象（可用时），便于读取响应头（如 `Retry-After`）或错误响应体。 | — | 否 |
 
 ## 类型
 

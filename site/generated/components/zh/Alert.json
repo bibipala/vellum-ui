@@ -33,6 +33,13 @@
       "required": false
     },
     {
+      "name": "action",
+      "type": "ReactNode",
+      "description": "显示在提示条右侧的操作，如 Button 或 LinkButton。",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "closable",
       "type": "boolean",
       "description": "显示关闭按钮，点击后提示条消失。",
@@ -43,6 +50,13 @@
       "name": "onClose",
       "type": "() => void",
       "description": "点击关闭按钮时调用。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为 `data-testid`。",
       "default": null,
       "required": false
     }

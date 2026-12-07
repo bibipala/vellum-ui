@@ -85,6 +85,22 @@ export interface ContextMenuProps extends Pick<BaseProps, 'testId'> {
    */
   readonly children: ReactNode
   /**
+   * Keys of the items shown as selected, such as the current view mode.
+   * @zh 显示为选中的菜单项的 key，如当前视图模式。
+   */
+  readonly selectedKeys?: readonly string[]
+  /**
+   * Whether the menu is open (controlled).
+   * @zh 菜单是否打开（受控）。
+   */
+  readonly open?: boolean
+  /**
+   * Whether the menu is open at first (uncontrolled).
+   * @zh 菜单最初是否打开（非受控）。
+   * @default false
+   */
+  readonly defaultOpen?: boolean
+  /**
    * Called with the key of the chosen item, after its `onClick`.
    * @zh 选择菜单项后调用（在该项的 `onClick` 之后），参数是菜单项的 key。
    */
@@ -138,10 +154,22 @@ let activeMenu: { readonly close: () => void } | null = null
  * @usageZh 列表行、文件、图片、消息上的操作，符合桌面应用习惯
  */
 export function ContextMenu(props: ContextMenuProps) {
-  const { items, onSelect, onOpenChange, disabled } = props
-  const [open, setOpen] = useState(false)
+  const {
+    items,
+    selectedKeys,
+    open: openProp,
+    defaultOpen = false,
+    onSelect,
+    onOpenChange,
+    disabled,
+  } = props
+  const [innerOpen, setInnerOpen] = useState(defaultOpen)
   const [anchor, setAnchor] = useState<VirtualRect | null>(null)
-  const openRef = useRef(false)
+  const [fallbackAnchor, setFallbackAnchor] = useState<Element | null>(null)
+  const isControlled = openProp !== undefined
+  const active = !disabled && items.some((i) => !isDivider(i))
+  const open = active && (isControlled ? openProp : innerOpen)
+  const openRef = useRef(open)
   openRef.current = open
   const openedGen = useRef(0)
   const opener = useRef<Element | null>(null)
@@ -149,17 +177,20 @@ export function ContextMenu(props: ContextMenuProps) {
   const keyboardAt = useRef(Number.NEGATIVE_INFINITY)
   const selfHandleRef = useRef<{ readonly close: () => void } | null>(null)
 
-  const active = !disabled && items.some((i) => !isDivider(i))
+  const setAreaNode = useCallback((node: HTMLDivElement | null) => {
+    const child = node?.firstElementChild ?? null
+    setFallbackAnchor((prev) => (prev === child ? prev : child))
+  }, [])
 
   const close = useCallback(
     (reason: 'escape' | 'select' | 'outside' | 'tab' | 'other' = 'other') => {
       if (!openRef.current) return
-      openRef.current = false
+      if (!isControlled) openRef.current = false
       if (activeMenu === selfHandleRef.current) activeMenu = null
       const gen = openedGen.current
       const prev = opener.current
       opener.current = null
-      setOpen(false)
+      if (!isControlled) setInnerOpen(false)
       onOpenChange?.(false)
       if (reason === 'outside' || reason === 'tab') return
       if (openGeneration !== gen || !(prev instanceof HTMLElement) || prev === document.body) return
@@ -172,7 +203,7 @@ export function ContextMenu(props: ContextMenuProps) {
         Boolean(el?.contains(current) || current.closest('[data-vl-floating="context-menu"]')),
       )
     },
-    [onOpenChange],
+    [isControlled, onOpenChange],
   )
 
   selfHandleRef.current = { close: () => close('outside') }
@@ -188,14 +219,20 @@ export function ContextMenu(props: ContextMenuProps) {
       if (!focused?.closest('[data-vl-floating="context-menu"]')) opener.current = focused
       setAnchor(pointRect(x, y))
       const wasOpen = openRef.current
-      openRef.current = true
-      setOpen(true)
+      if (!isControlled) {
+        openRef.current = true
+        setInnerOpen(true)
+      }
       if (!wasOpen) onOpenChange?.(true)
     },
-    [onOpenChange],
+    [isControlled, onOpenChange],
   )
 
-  // 卸载时清理模块级引用
+  // 卸载时或受控关闭时清理模块级引用
+  useEffect(() => {
+    if (!open && activeMenu === selfHandleRef.current) activeMenu = null
+  }, [open])
+
   useEffect(
     () => () => {
       if (activeMenu === selfHandleRef.current) activeMenu = null
@@ -203,10 +240,13 @@ export function ContextMenu(props: ContextMenuProps) {
     [],
   )
 
-  // 禁用或有效菜单项清空时自动关闭已打开的菜单
+  // 禁用或有效菜单项清空时自动关闭已打开的非受控菜单
   useEffect(() => {
-    if (!active && open) close('other')
-  }, [active, open, close])
+    if (!active && !isControlled && innerOpen) {
+      setInnerOpen(false)
+      onOpenChange?.(false)
+    }
+  }, [active, isControlled, innerOpen, onOpenChange])
 
   // 页面滚动或窗口失焦时关闭菜单（菜单内部自身滚动不关闭）
   useEffect(() => {
@@ -260,6 +300,7 @@ export function ContextMenu(props: ContextMenuProps) {
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: 只是转发内容上的右键与 Shift+F10，可聚焦、可操作的是其中的内容
     <div
+      ref={setAreaNode}
       className={styles.area}
       data-testid={props.testId}
       onContextMenu={onContextMenu}
@@ -270,6 +311,8 @@ export function ContextMenu(props: ContextMenuProps) {
         kind="context-menu"
         open={open}
         items={items}
+        selectedKeys={selectedKeys}
+        anchorEl={anchor ? null : fallbackAnchor}
         virtualRect={anchor}
         placement="bottomLeft"
         offset={0}

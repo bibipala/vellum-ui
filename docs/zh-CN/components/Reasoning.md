@@ -91,8 +91,12 @@ export function Finished() {
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `thinking` | `boolean` | 模型还在思考：显示加载指示与「思考中」，内容展开。变为 `false` 时内容自动收起（用户手动展开或收起过的除外）。 | `false` | 否 |
-| `duration` | `number` | 思考用时（毫秒），显示为「已思考 12 秒」。省略时测量 `thinking` 从开到关的时间；也无法测量时（如之后重新打开的对话），标题为「思考过程」。 | — | 否 |
+| `thinking` | `boolean` | 模型还在思考：显示加载指示与「思考中」，内容展开。变为 `false` 时内容自动收起（受控或用户手动切换过的除外）。 | `false` | 否 |
+| `duration` | `number` | 思考用时（毫秒），显示为「已思考 12 秒」。省略时测量 `thinking` 从开（或 `startedAt`）到关的时间；也无法测量时（如之后重新打开的对话），标题为「思考过程」。 | — | 否 |
+| `startedAt` | `number` | 思考开始时的时间戳（毫秒，来自 `Date.now()`）。在虚拟化的 MessageList 中传入后，即使思考期间经历卸载与重新挂载，测得的用时也不会丢失。 | — | 否 |
+| `expanded` | `boolean` | 思考内容是否展开（受控），与 `onExpandedChange` 配合使用。 | — | 否 |
+| `defaultExpanded` | `boolean` | 初始展开状态（非受控）。省略时在 `thinking` 期间自动展开、思考结束后自动收起。 | — | 否 |
+| `onExpandedChange` | `(expanded: boolean) => void` | 用户切换思考标题展开或收起时调用。 | — | 否 |
 | `children` | `ReactNode` | 思考的内容，通常是 `thinking` 期间流式到达的 StreamingText 或 Markdown。以次要文字色显示。 | — | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。

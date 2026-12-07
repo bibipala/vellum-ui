@@ -2,14 +2,21 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { computePosition, pointRect } from '../src/components/position.ts'
 import {
+  Avatar,
+  Box,
   Button,
   ContextMenu,
   Drawer,
   Dropdown,
+  Heading,
+  Icon,
   IconButton,
+  LinkButton,
   Modal,
   Popconfirm,
   Popover,
+  StatusDot,
+  Text,
   ThemeProvider,
   Tooltip,
 } from '../src/index.ts'
@@ -188,5 +195,63 @@ describe('disabledReason', () => {
     const html = renderToStaticMarkup(<Button disabledReason="No permission">Delete</Button>)
     expect(html).not.toContain('aria-disabled')
     expect(html).not.toContain('No permission')
+  })
+})
+
+describe('Stage 4A 基础与原语属性', () => {
+  it('Heading、Box、Icon、Text、StatusDot、Avatar、IconButton、LinkButton 输出预期属性', () => {
+    const headingHtml = renderToStaticMarkup(
+      <Heading level={3} id="sec" testId="h3" aria-label="Section" tone="secondary" truncate>
+        Long heading
+      </Heading>,
+    )
+    expect(headingHtml).toContain('id="sec"')
+    expect(headingHtml).toContain('data-testid="h3"')
+    expect(headingHtml).toContain('aria-label="Section"')
+    expect(headingHtml).toContain('data-tone="secondary"')
+    expect(headingHtml).toContain('data-truncate="true"')
+
+    const boxHtml = renderToStaticMarkup(<Box radius="2xl">Body</Box>)
+    expect(boxHtml).toContain('border-radius:var(--vl-radius-2xl)')
+
+    const iconHtml = renderToStaticMarkup(<Icon icon="info" tone="info" testId="info-icon" />)
+    expect(iconHtml).toContain('data-testid="info-icon"')
+    expect(iconHtml).toContain('var(--vl-color-info)')
+
+    const textHtml = renderToStaticMarkup(<Text tone="info">Note</Text>)
+    expect(textHtml).toContain('data-tone="info"')
+
+    const dotHtml = renderToStaticMarkup(<StatusDot tone="info" testId="dot" />)
+    expect(dotHtml).toContain('data-tone="info"')
+    expect(dotHtml).toContain('data-testid="dot"')
+
+    const avatarHtml = renderToStaticMarkup(
+      <Avatar name="Alex" src="https://example.com/a.png" alt="Alex photo" testId="av" />,
+    )
+    expect(avatarHtml).toContain('data-testid="av"')
+    expect(avatarHtml).toContain('<img ')
+    expect(avatarHtml).toContain('alt="Alex photo"')
+
+    const iconLinkHtml = renderToStaticMarkup(
+      <IconButton
+        icon="external-link"
+        label="Docs"
+        href="https://example.com"
+        target="_blank"
+        tone="danger"
+        tooltip={false}
+      />,
+    )
+    expect(iconLinkHtml).toContain('<a ')
+    expect(iconLinkHtml).toContain('rel="noopener noreferrer"')
+    expect(iconLinkHtml).toContain('data-tone="danger"')
+
+    const linkBtnHtml = renderToStaticMarkup(
+      <LinkButton href="https://example.com" target="_blank">
+        Open
+      </LinkButton>,
+    )
+    expect(linkBtnHtml).toContain('<a ')
+    expect(linkBtnHtml).toContain('rel="noopener noreferrer"')
   })
 })

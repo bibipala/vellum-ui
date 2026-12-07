@@ -24,6 +24,13 @@
       "description": "尺寸：`sm` 用于抽屉与面板中，字段排得更紧凑。",
       "default": "'lg'",
       "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为 `data-testid`。",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],
@@ -55,6 +62,13 @@
           "name": "children",
           "type": "ReactNode",
           "description": "字段的值。",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "span",
+          "type": "number",
+          "description": "这个字段跨越的列数。",
           "default": null,
           "required": false
         }

@@ -20,7 +20,7 @@
     },
     {
       "name": "tone",
-      "type": "'primary' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'warning' | 'success'",
+      "type": "'primary' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'warning' | 'success' | 'info'",
       "description": "Tone: `primary` for main text, `secondary` for supporting text, `tertiary` for faint hints; the others are\nsemantic colors.",
       "default": "'primary'",
       "required": false

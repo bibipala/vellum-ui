@@ -209,6 +209,14 @@ export function States() {
 | `emptyDescription` | `ReactNode` | Text of the empty state when there is no data, "No data" by default (follows `locale`). | — | No |
 | `actions` | `ReactNode` | Actions in the top-right corner, before the view switch (for example a menu or a time range). | — | No |
 | `plain` | `boolean` | Without the card (no background, shadow or padding), for charts inside a Panel, a dialog or a drawer. | `false` | No |
+| `hiddenKeys` | `readonly string[]` | Keys of the hidden series or slices (controlled). Use with `onHiddenKeysChange`. | — | No |
+| `defaultHiddenKeys` | `readonly string[]` | Keys of the series or slices hidden at first (uncontrolled). | — | No |
+| `onHiddenKeysChange` | `(keys: readonly string[]) => void` | Called with the new hidden keys when a legend item is toggled. On ChartContainer directly, providing this turns legend items into toggle buttons. | — | No |
+| `view` | `'chart' \| 'table'` | Active view: `'chart'` for the graphic, `'table'` for the accessible table view (controlled). Use with `onViewChange`. | — | No |
+| `defaultView` | `'chart' \| 'table'` | Initial view when `view` is omitted (uncontrolled). | `'chart'` | No |
+| `onViewChange` | `(view: 'chart' \| 'table') => void` | Called when the user switches between `'chart'` and `'table'`. | — | No |
+| `renderer` | `'svg' \| 'canvas'` | Rendering backend for the graphic: `'svg'` for crisp vector output, or `'canvas'` for large datasets. | `'svg'` | No |
+| `onSelect` | `(info: ChartSelectInfo) => void` | Called when a bar, point, slice or cell is clicked or activated with `Enter` / `Space` during keyboard navigation. | — | No |
 
 Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
 
@@ -216,7 +224,7 @@ Does not accept `style` or `className`: appearance is adjusted only through the 
 
 ## Types
 
-Types of this library used above. Import ChartSeries and ChartXValue with `import type { … } from 'vellum-ui/charts'`, and ValueFormat with `import type { … } from 'vellum-ui'`.
+Types of this library used above. Import ChartSeries, ChartXValue and ChartSelectInfo with `import type { … } from 'vellum-ui/charts'`, and ValueFormat with `import type { … } from 'vellum-ui'`.
 
 ### ChartSeries<K>
 
@@ -249,3 +257,17 @@ A value of the category field (x): a text, a number or a date. Dates and numbers
 ```ts
 type ChartXValue = string | number | Date
 ```
+
+### ChartSelectInfo
+
+Details of the selected datum passed to `onSelect` when a bar, point, slice or cell is clicked or activated with
+`Enter` / `Space`.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `seriesKey` | `string` | Key of the series (or slice) that the selected item belongs to; omitted on charts without series such as Heatmap. | — | No |
+| `index` | `number` | Zero-based index of the item within the chart data (category index, point index within the series, slice index or cell index). | — | Yes |
+| `label` | `string` | Display label of the selected item (category text, slice name, point label, or column and row names for Heatmap). | — | No |
+| `value` | `number` | Numeric value of the selected item when applicable (bar value, line value, slice value or cell value). | — | No |
+| `x` | `ChartXValue` | Horizontal (x) value of the selected item: the raw category value on cartesian charts, the x coordinate on ScatterChart, or the column category on Heatmap. | — | No |
+| `y` | `number` | Vertical (y) numeric value of the selected item: the y coordinate on ScatterChart, the plotted value on cartesian charts, or the zero-based row index on Heatmap. | — | No |

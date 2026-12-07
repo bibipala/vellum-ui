@@ -48,11 +48,13 @@ export function Basic() {
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `menu` | `DropdownMenu` | 菜单：`items`、`onClick` 与 `selectedKeys`。 | — | 是 |
+| `menu` | `DropdownMenu` | 菜单：`items`、`onClick` / `onSelect` 与 `selectedKeys`。 | — | 是 |
 | `trigger` | `readonly ('click' \| 'hover' \| 'contextMenu')[]` | 打开菜单的方式：`click` 点击、`hover` 悬停、`contextMenu` 右键。 | `['hover']` | 否 |
 | `placement` | `'bottomLeft' \| 'bottom' \| 'bottomRight' \| 'topLeft' \| 'top' \| 'topRight'` | 菜单相对触发元素的位置。 | `'bottomLeft'` | 否 |
 | `open` | `boolean` | 菜单是否打开（受控）。 | — | 否 |
+| `defaultOpen` | `boolean` | 菜单最初是否打开（非受控）。 | `false` | 否 |
 | `onOpenChange` | `(open: boolean) => void` | 菜单打开或关闭时调用。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为菜单弹层的 `data-testid`。 | — | 否 |
 | `children` | `ReactNode` | 触发元素：一个能接收事件与 ref 的元素，通常是 Button 或 IconButton。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
@@ -69,6 +71,7 @@ Dropdown 的菜单。
 | --- | --- | --- | --- | --- |
 | `items` | `readonly DropdownMenuItem[]` | 菜单项：操作与分隔线（`{ type: 'divider' }`）。 | — | 是 |
 | `onClick` | `(info: { readonly key: string }) => void` | 选择菜单项时调用，参数中是该项的 key；之后菜单关闭。 | — | 否 |
+| `onSelect` | `(key: string) => void` | 选择菜单项时调用，参数是该项的 key（与 ContextMenu 一致）；之后菜单关闭。 | — | 否 |
 | `selectedKeys` | `readonly string[]` | 显示为选中的菜单项的 key，如设置菜单的当前选项。 | — | 否 |
 
 ### DropdownMenuItem
@@ -91,6 +94,7 @@ Dropdown 菜单中的一个操作。
 | `danger` | `boolean` | 危险操作，用危险色显示。 | — | 否 |
 | `disabled` | `boolean` | 禁用：显示但不能选择。 | — | 否 |
 | `shortcut` | `string \| readonly string[]` | 显示在菜单项末尾的快捷键提示（用 Kbd 显示），如 `'mod+c'`。只是提示：快捷键本身用 useHotkeys 注册。 | — | 否 |
+| `onClick` | `() => void` | 选择这一项时调用。 | — | 否 |
 
 ### DropdownMenuDivider
 
@@ -130,3 +134,4 @@ Icon 传给图标组件的属性。Lucide 图标（`import { Plus } from 'lucide
 | `aria-hidden` | `boolean` | 纯装饰的图标为 `true`（对读屏隐藏）。 | — | 否 |
 | `aria-label` | `string` | 有含义的图标的读屏名称。 | — | 否 |
 | `role` | `string` | 有含义的图标为 `img`。 | — | 否 |
+| `data-testid` | `string` | 传递给渲染出的 `<svg>` 的测试定位属性。 | — | 否 |

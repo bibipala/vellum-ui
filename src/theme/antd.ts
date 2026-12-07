@@ -10,7 +10,6 @@ import type { ThemeConfig } from 'antd'
 import { theme as antdTheme } from 'antd'
 import { controlGeometry } from '../tokens/component.ts'
 import { toHex } from '../tokens/oklch.ts'
-import { fixedGeometry } from '../tokens/semantic.ts'
 import type { Theme } from './compile.ts'
 import { cssVar } from './compile.ts'
 import { antdCssVarClass } from './context.ts'
@@ -38,7 +37,7 @@ export function toAntdTheme(theme: Theme, derived?: DerivedColors): ThemeConfig 
   const dark = t.mode === 'dark'
   const d = derived ?? deriveColors(c, t.mode)
   const px = (token: string, fallback: number) => parsePx(o[token]) ?? fallback
-  const radiusXs = px('radius-xs', fixedGeometry.radiusXs)
+  const radiusXs = px('radius-xs', s.radius.xs)
   const radiusSm = px('radius-sm', s.radius.sm)
   const radiusMd = px('radius-md', s.radius.md)
   const radiusLg = px('radius-lg', s.radius.lg)
@@ -48,8 +47,8 @@ export function toAntdTheme(theme: Theme, derived?: DerivedColors): ThemeConfig 
   const controlHeightSm = px('control-height-sm', controlGeometry.height.sm)
   const controlHeightMd = px('control-height-md', controlGeometry.height.md)
   const controlHeightLg = px('control-height-lg', controlGeometry.height.lg)
-  const focusRingWidth = px('focus-ring-width', fixedGeometry.focusRingWidth)
-  const focusHaloWidth = px('focus-halo-width', fixedGeometry.focusHaloWidth)
+  const focusRingWidth = px('focus-ring-width', s.focusRingWidth)
+  const focusHaloWidth = px('focus-halo-width', s.focusHaloWidth)
   // 两种写法：
   // - 全局令牌（种子、映射令牌，包括写在某个组件里的同名覆盖，如输入框的 colorFillTertiary）给十六进制：antd 的主题
   //   算法与组件的 prepareComponentToken 会对它们做颜色运算（如 InputNumber 由 colorFillSecondary 算出按钮底色，

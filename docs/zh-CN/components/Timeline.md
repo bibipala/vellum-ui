@@ -39,6 +39,7 @@ export function Basic() {
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `items` | `readonly TimelineItem[]` | 各个事件，按时间顺序排列。 | — | 是 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 

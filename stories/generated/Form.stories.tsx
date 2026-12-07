@@ -18,3 +18,8 @@ export const WithInstance: StoryObj = {
   parameters: { example: { name: 'WithInstance' } },
   render: () => <ex.WithInstance />,
 }
+export const DynamicList: StoryObj = {
+  name: 'Dynamic list and watched values',
+  parameters: { example: { name: 'DynamicList' } },
+  render: () => <ex.DynamicList />,
+}

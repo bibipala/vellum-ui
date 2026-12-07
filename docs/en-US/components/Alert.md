@@ -42,7 +42,7 @@ export function Basic() {
 ### With description and actions
 
 ```tsx
-import { Alert } from 'vellum-ui'
+import { Alert, Button } from 'vellum-ui'
 
 export function WithDescription() {
   return (
@@ -51,6 +51,7 @@ export function WithDescription() {
       showIcon
       title="Connection failed"
       description="Cannot reach the server. Check your network connection and whether your account is still valid."
+      action={<Button size="sm">Retry</Button>}
     />
   )
 }
@@ -64,7 +65,9 @@ export function WithDescription() {
 | `title` | `ReactNode` | Main text of the alert. | — | Yes |
 | `description` | `ReactNode` | Additional text below the title. | — | No |
 | `showIcon` | `boolean` | Shows the icon of the tone before the text. | — | No |
+| `action` | `ReactNode` | Optional action shown on the right of the alert, such as a Button or LinkButton. | — | No |
 | `closable` | `boolean` | Shows a close button; the alert disappears when it is clicked. | — | No |
 | `onClose` | `() => void` | Called when the close button is clicked. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

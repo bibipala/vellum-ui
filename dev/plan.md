@@ -9,15 +9,11 @@ v3.0 全面优化与重构（按四阶段依次验收并提交，每阶段通过
 - [x] **阶段 1：高危 Bug、安全修复与 WebKitGTK 专项**（已完成并验收通过）
 - [x] **阶段 2：文档、文档站、构建产物与测试体系升级**（已完成并验收通过）
 - [x] **阶段 3：底层架构重构（核心引擎去摩擦）**（已完成并验收通过）
-- [ ] **阶段 4：v3.0 公开 API 统一、能力补齐与迁移文档**
-  - 统一 React 19 `ref`（去 `forwardRef`、消 `*Inner` 泄漏、`FocusOptions` 重命名、补选择器 `ref`）
-  - 统一 `BaseProps`/`testId`/`aria-label`、弹层 `open`/`defaultOpen`/`onOpenChange`、表单字段与选项（`InputNumber.variant`、`TreeSelectOption.label`、`Select`/`Cascader` 搜索与筛选、`Form.useWatch`/`Form.List`/`setFields` 等）
-  - 统一菜单、集合（`Tree.items`）、`Icon` 单 `icon` prop、`Splitter`/`SplitView`、`DataTable` 受控 `columnState`、Charts 受控状态与 `renderer`、AI 受控展开与 `StreamResponseError.response`
-  - 清理主题/旧导出与可选字体 peer；更新 `docs/`、`etc/*.api.md`、`CHANGELOG.md`、`MIGRATION.md`，全量验证（`pnpm check`、`pnpm test:package`、`pnpm site:build`）
+- [x] **阶段 4：v3.0 公开 API 统一、能力补齐与迁移文档**（已完成并验收通过）
 
 ## 仍然有效的决定
 
-- 只有一种密度（舒适）。ListItem 自己的 `density` 属性保留（或在 3.0 与 `SegmentedBar` 统一命名）。
+- 只有一种密度（舒适）。ListItem 改用 `dense`（与 SegmentedBar 一致）。
 - 卡片内边距 24px：Panel、ChartContainer，自定义卡片用 `--vl-space-5`。
 - 三个入口不变：`vellum-ui`、`vellum-ui/charts`、`vellum-ui/ai`。
 - AppShell 宽布局收起：列宽立即变化，主区域沿弹簧滑回。

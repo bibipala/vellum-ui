@@ -10,6 +10,13 @@
       "description": "各个事件，按时间顺序排列。",
       "default": null,
       "required": true
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为 `data-testid`。",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],

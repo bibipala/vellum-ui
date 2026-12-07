@@ -7,14 +7,42 @@
     {
       "name": "thinking",
       "type": "boolean",
-      "description": "The model is still thinking: a loading indicator and \"Thinking\" are shown, and the content is expanded.\nWhen it becomes `false`, the content collapses (unless the user has expanded or collapsed it).",
+      "description": "The model is still thinking: a loading indicator and \"Thinking\" are shown, and the content is expanded.\nWhen it becomes `false`, the content collapses (unless controlled or the user has expanded or collapsed it).",
       "default": "false",
       "required": false
     },
     {
       "name": "duration",
       "type": "number",
-      "description": "How long the thinking took, in milliseconds, shown as \"Thought for 12s\". When omitted, the time between\n`thinking` turning on and off is measured; when that is unknown too (for example a conversation opened again\nlater), the header says \"Thought process\".",
+      "description": "How long the thinking took, in milliseconds, shown as \"Thought for 12s\". When omitted, the time between\n`thinking` turning on (or `startedAt`) and off is measured; when that is unknown too (for example a conversation\nopened again later), the header says \"Thought process\".",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "startedAt",
+      "type": "number",
+      "description": "Timestamp in milliseconds (from `Date.now()`) when thinking began. Pass this inside a virtualized MessageList so\nthe measured duration survives unmounting and remounting while `thinking` is still active.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "expanded",
+      "type": "boolean",
+      "description": "Whether the reasoning content is expanded (controlled). Use with `onExpandedChange`.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultExpanded",
+      "type": "boolean",
+      "description": "Initial expanded state (uncontrolled). When omitted, it automatically expands while `thinking` and collapses when\nthinking finishes.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onExpandedChange",
+      "type": "(expanded: boolean) => void",
+      "description": "Called when the user toggles the reasoning header.",
       "default": null,
       "required": false
     },

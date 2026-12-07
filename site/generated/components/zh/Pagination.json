@@ -28,8 +28,22 @@
     {
       "name": "pageSize",
       "type": "number",
-      "description": "每页的条数。",
+      "description": "每页的条数（受控）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultPageSize",
+      "type": "number",
+      "description": "最初的每页条数（非受控）。",
       "default": "10",
+      "required": false
+    },
+    {
+      "name": "pageSizeOptions",
+      "type": "readonly number[]",
+      "description": "每页条数选择器提供的选项，如 `[10, 20, 50, 100]`。",
+      "default": null,
       "required": false
     },
     {
@@ -47,6 +61,20 @@
       "required": false
     },
     {
+      "name": "hideOnSinglePage",
+      "type": "boolean",
+      "description": "只有一页时隐藏分页器。",
+      "default": "false",
+      "required": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "description": "禁用全部翻页按钮与控件。",
+      "default": "false",
+      "required": false
+    },
+    {
       "name": "showTotal",
       "type": "(total: number) => ReactNode",
       "description": "页码前的文字，由总条数生成，如「共 128 条」。",
@@ -58,6 +86,13 @@
       "type": "'sm' | 'md' | 'lg'",
       "description": "尺寸：`sm` 用于表格下方与面板中。",
       "default": "'md'",
+      "required": false
+    },
+    {
+      "name": "testId",
+      "type": "string",
+      "description": "测试定位，输出为 `data-testid`。",
+      "default": null,
       "required": false
     }
   ],

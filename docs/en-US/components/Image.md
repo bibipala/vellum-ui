@@ -141,10 +141,11 @@ export function States() {
 | `fallback` | `ReactNode` | Shown instead of the image when it fails to load: an image icon and the built-in text ("Failed to load") by default. A failed image cannot be previewed. | — | No |
 | `preview` | `boolean \| ImagePreviewOptions` | Opens a larger preview on click or `Enter` / `Space`; `false` turns it off. The object form sets the address of the preview and makes it controlled. | `true` | No |
 | `fit` | `'cover' \| 'contain'` | How the image fills a `width` × `height` area: `cover` crops it, `contain` shows all of it. | `'cover'` | No |
-| `radius` | `'none' \| 'md' \| 'lg'` | Corner radius: `md` for thumbnails in lists and forms, `lg` for cards, `none` for images that fill an area. | `'md'` | No |
+| `radius` | `'none' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| '2xl' \| 'full'` | Corner radius step: `none` for sharp corners, `sm` to `2xl` from the theme radius scale, or `full` for a circle or pill. | `'md'` | No |
 | `width` | `number \| string` | Width of the image: a number in pixels or a CSS length. | — | No |
 | `height` | `number \| string` | Height of the image: a number in pixels or a CSS length. | — | No |
 | `loading` | `'lazy' \| 'eager'` | `lazy` loads the image only when it comes near the visible area, for long lists of images. | `'eager'` | No |
+| `testId` | `string` | Test id, rendered as `data-testid` on the root element. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 

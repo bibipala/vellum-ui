@@ -26,21 +26,14 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import {
-  type CSSProperties,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import type { CSSProperties, JSX, ReactNode, RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { type MessageKey, useT } from '../../i18n/index.ts'
+import type { MessageKey } from '../../i18n/index.ts'
+import { useT } from '../../i18n/index.ts'
 import { useViewerStage } from '../../theme/context.ts'
-import { type ViewerStage, viewerStages } from '../../tokens/viewer-stage.ts'
+import type { ViewerStage } from '../../tokens/viewer-stage.ts'
+import { viewerStages } from '../../tokens/viewer-stage.ts'
 import { IconButton } from '../Extras.tsx'
 import { FocusScope } from '../FocusScope.tsx'
 import { EmptyState } from '../feedback.tsx'
@@ -59,15 +52,10 @@ import {
 } from './content.tsx'
 import styles from './file-preview.module.css'
 import { useGestures } from './gestures.ts'
-import {
-  type FlightRect,
-  ImageView,
-  type ImageViewHandle,
-  type Placeholder,
-  springMs,
-  type ZoomInfo,
-} from './ImageView.tsx'
-import { type PreviewKind, previewKind } from './kind.ts'
+import type { FlightRect, ImageViewHandle, Placeholder, ZoomInfo } from './ImageView.tsx'
+import { ImageView, springMs } from './ImageView.tsx'
+import type { PreviewKind } from './kind.ts'
+import { previewKind } from './kind.ts'
 
 /**
  * A file shown by FilePreview. Give `src` (an address) or `file` (a `File` or `Blob` in memory); text that is already
@@ -152,6 +140,7 @@ interface SharedProps {
   readonly renderMarkdown?: (text: string) => ReactNode
 }
 
+/** FilePreview 自有的属性。 */
 interface FilePreviewOwnProps extends SharedProps {
   /**
    * Whether the preview is open.
@@ -202,6 +191,7 @@ interface FilePreviewOwnProps extends SharedProps {
  */
 export interface FilePreviewProps extends FilePreviewOwnProps {}
 
+/** FilePreview.Inline 自有的属性。 */
 interface FilePreviewInlineOwnProps extends SharedProps {
   /**
    * The file shown; `null` shows "No file selected".

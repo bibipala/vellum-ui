@@ -103,13 +103,18 @@ export function WithInput() {
 | `max` | `number` | Largest value. | `100` | No |
 | `step` | `number \| null` | Step between values; `null` allows only the values in `marks`. | `1` | No |
 | `marks` | `Readonly<Record<number, ReactNode>>` | Labels under the track: value → text. | — | No |
+| `formatValue` | `(value: number) => string` | Formats the value shown in the handle tooltip and announced to screen readers, such as `(v) => v + '%'`. | — | No |
 | `disabled` | `boolean` | Disables the slider. | — | No |
-| `aria-label` | `string` | Accessible name of the handle(s), when there is no visible label. | — | No |
-| `aria-labelledby` | `string` | Id of the element that labels the slider. | — | No |
-| `aria-describedby` | `string` | Id of the element that describes the slider, such as a hint. | — | No |
-| `id` | `string` | Id of the slider (Form.Item sets it). | — | No |
-
-Also accepts `testId` (rendered as `data-testid`), `aria-label`, `role` and `id`, like all primitives.
+| `ref` | `Ref<SelectRef>` | Handle of the slider. | — | No |
+| `id` | `string` | Id of the input element, so that a `<label for>` can point to it (Form.Item sets it). | — | No |
+| `aria-label` | `string` | Accessible name, when there is no visible label. | — | No |
+| `aria-labelledby` | `string` | Id of the element that labels the input. | — | No |
+| `aria-describedby` | `string` | Id of the element that describes the input, such as a hint. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the two inputs of a range picker. | — | No |
+| `autoFocus` | `boolean` | Focuses the input when it mounts. | — | No |
+| `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input gets the focus. | — | No |
+| `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input loses the focus. | — | No |
+| `onKeyDown` | `(event: KeyboardEvent<HTMLElement>) => void` | Called on key presses in the input. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 
@@ -140,3 +145,17 @@ Two handles; `value`, `defaultValue` and the callbacks use a pair `[start, end]`
 | `defaultValue` | `readonly [number, number]` | Initial range (uncontrolled). | — | No |
 | `onChange` | `(value: [number, number]) => void` | Called while the range changes, including during dragging. | — | No |
 | `onChangeComplete` | `(value: [number, number]) => void` | Called once when dragging ends or a key changes the range. | — | No |
+
+## Types
+
+Types of this library used above. Import them with `import type { … } from 'vellum-ui'`.
+
+### SelectRef
+
+Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,
+TimePicker): focus and blur.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | Focuses the input. | — | Yes |
+| `blur` | `() => void` | Removes the focus. | — | Yes |

@@ -49,9 +49,16 @@ export function Basic() {
 | `title` | `ReactNode` | The question, such as "Remove this member?". | — | Yes |
 | `description` | `ReactNode` | Explanation below the question: what will happen. | — | No |
 | `okText` | `ReactNode` | Text of the confirm button; the built-in text ("OK") by default. | — | No |
+| `cancelText` | `string` | Text of the Cancel button; the built-in text ("Cancel") by default. | — | No |
 | `okTone` | `'danger'` | Semantic color of the confirm button: `danger` for destructive actions. | — | No |
+| `placement` | `'top' \| 'topLeft' \| 'topRight' \| 'bottom' \| 'bottomLeft' \| 'bottomRight' \| 'left' \| 'right'` | Position of the popup relative to the trigger. | `'top'` | No |
+| `open` | `boolean` | Whether the confirmation popup is open (controlled). | — | No |
+| `defaultOpen` | `boolean` | Whether the confirmation popup is open at first (uncontrolled). | `false` | No |
+| `onOpenChange` | `(open: boolean) => void` | Called when the confirmation popup opens or closes. | — | No |
+| `disabled` | `boolean` | Disables the confirmation popup: clicking the trigger does not open it. | `false` | No |
 | `onConfirm` | `() => void` | Called when the user confirms. When it returns a promise, the confirm button shows a loading indicator and the popup stays open until the promise settles. | — | No |
 | `onCancel` | `() => void` | Called when the user cancels with the Cancel button. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid` on the popup. | — | No |
 | `children` | `ReactNode` | The trigger: one element that accepts events and a ref, usually a Button or a LinkButton. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

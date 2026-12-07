@@ -2,22 +2,28 @@
  * 业务界面常用的小组件：图标按钮、状态胶囊、头像。聊天、文件、成员、看板等界面共用，
  * 保证工具栏、状态、头像在整个应用中观感一致。
  */
-import {
-  type ButtonHTMLAttributes,
-  type CSSProperties,
-  forwardRef,
-  type MouseEvent,
-  type ReactNode,
-  useId,
+import { LoaderCircle } from 'lucide-react'
+import type {
+  AnchorHTMLAttributes,
+  ButtonHTMLAttributes,
+  CSSProperties,
+  MouseEvent,
+  ReactElement,
+  ReactNode,
+  Ref,
 } from 'react'
+import { useId, useState } from 'react'
 import { useT } from '../i18n/index.ts'
 import { AVATAR_TONE_COUNT } from '../tokens/semantic.ts'
 import styles from './extras.module.css'
 import type { IconComponent } from './glyph.tsx'
+import { Glyph } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
 import type { IconName } from './iconNames.ts'
 import { withInjected } from './internal.ts'
-import { StatusDot, type StatusDotProps } from './items.tsx'
+import type { StatusDotProps } from './items.tsx'
+import { StatusDot } from './items.tsx'
+import loadingCss from './loading.module.css'
 import { DisabledReasonTooltip, Tooltip } from './overlays.tsx'
 
 /**
@@ -27,7 +33,7 @@ import { DisabledReasonTooltip, Tooltip } from './overlays.tsx'
 export interface IconButtonProps
   extends Omit<
     ButtonHTMLAttributes<HTMLButtonElement>,
-    'children' | 'type' | 'className' | 'style'
+    'children' | 'type' | 'className' | 'style' | 'color'
   > {
   /**
    * Icon: a name, or an icon component such as Lucide's `Plus`.
@@ -47,11 +53,45 @@ export interface IconButtonProps
    */
   readonly variant?: 'ghost' | 'soft' | 'accent'
   /**
+   * Semantic tone: `neutral` (default) or `danger` for destructive icon actions such as deleting.
+   * @zh 语义色调：`neutral` 中性（默认），`danger` 用于删除等危险图标操作。
+   * @default 'neutral'
+   */
+  readonly tone?: 'neutral' | 'danger'
+  /**
    * Size: `sm` inside list items, `md` in toolbars, `lg` for the primary action next to an input (such as Send).
    * @zh 尺寸：sm 用于列表行内，md 用于工具栏，lg 用于输入框旁的主操作（如发送）。
    * @default 'md'
    */
   readonly size?: 'sm' | 'md' | 'lg'
+  /**
+   * Shows a loading indicator in place of the icon and ignores clicks.
+   * @zh 用加载指示替换图标并忽略点击。
+   * @default false
+   */
+  readonly loading?: boolean
+  /**
+   * Turns the button into a link to this address (rendered as `<a>`).
+   * @zh 把按钮变成指向这个地址的链接（输出为 `<a>`）。
+   */
+  readonly href?: string
+  /**
+   * Where the link opens, such as `_blank`; only with `href`.
+   * @zh 链接在哪里打开，如 `_blank`；只在有 `href` 时有效。
+   */
+  readonly target?: string
+  /**
+   * Downloads the linked file instead of opening it; a string sets the file name. Only with `href`.
+   * @zh 下载链接指向的文件而不是打开它；是字符串时作为文件名。只在有 `href` 时有效。
+   */
+  readonly download?: boolean | string
+  /**
+   * Relationship of the linked page, such as `nofollow`; only with `href`. With `target="_blank"` and no `rel`,
+   * the button sets `noopener noreferrer`, so the opened page cannot reach this one through `window.opener`.
+   * @zh 链接页面与当前页面的关系，如 `nofollow`；只在有 `href` 时有效。`target="_blank"` 且没有给 `rel` 时，按钮设为
+   * `noopener noreferrer`，打开的页面不能通过 `window.opener` 访问当前页面。
+   */
+  readonly rel?: string
   /**
    * Whether to show the tooltip on hover; shown by default.
    * @zh 是否显示悬停提示，默认显示。
@@ -73,6 +113,11 @@ export interface IconButtonProps
    * 即使 `tooltip={false}` 也会显示原因。
    */
   readonly disabledReason?: string
+  /**
+   * The rendered `<button>` (or `<a>` with `href`).
+   * @zh 渲染出的 `<button>`（有 `href` 时是 `<a>`）。
+   */
+  readonly ref?: Ref<HTMLButtonElement | HTMLAnchorElement>
 }
 
 const preventClick = (e: MouseEvent) => e.preventDefault()
@@ -98,73 +143,152 @@ const BLOCKED_HANDLERS = {
  *
  * **Interaction**: hover and press add the shared state layer (press darkens immediately and recovers 120 ms
  * after release, without scaling); `Tab` focus shows the focus ring, and `Enter` / `Space` trigger the button;
- * `active` is the pressed state of a toggle button (subtle accent background); when disabled, the opacity is
- * lowered and there is no state layer, and with `disabledReason` the reason is shown on hover or focus.
+ * `active` is the pressed state of a toggle button (subtle accent background); when `loading`, the icon is replaced
+ * with a spinner and clicks are ignored; when disabled, the opacity is lowered and there is no state layer, and
+ * with `disabledReason` the reason is shown on hover or focus.
  * @zh 图标按钮：方形、透明底，带提示与读屏名称。
  *
  * **交互**：悬停与按下叠加统一状态层（按下立即变深，松开 120ms 恢复，不缩放）；`Tab` 聚焦显示焦点环，
- * `Enter` / `Space` 触发；`active` 为切换按钮的按下态（强调色浅底）；禁用时降低透明度、没有状态层，
- * 提供 `disabledReason` 时悬停或聚焦显示原因。
+ * `Enter` / `Space` 触发；`active` 为切换按钮的按下态（强调色浅底）；`loading` 时图标换为加载指示并忽略点击；
+ * 禁用时降低透明度、没有状态层，提供 `disabledReason` 时悬停或聚焦显示原因。
  * @category Basic
  * @usage Secondary actions in toolbars and list items (refresh, more, download, close); accent style for Send
  * @usageZh 工具栏与列表行里的次要操作（刷新、更多、下载、关闭）；强调样式用于发送等主操作
  */
-export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  {
-    icon,
-    label,
-    variant = 'ghost',
-    size = 'md',
-    tooltip = true,
-    active,
-    disabled,
-    disabledReason,
-    onClick,
-    ...rest
-  },
+export function IconButton({
+  icon,
+  label,
+  variant = 'ghost',
+  tone = 'neutral',
+  size = 'md',
+  loading = false,
+  href,
+  target,
+  download,
+  rel,
+  tooltip = true,
+  active,
+  disabled,
+  disabledReason,
+  onClick,
   ref,
-) {
+  tabIndex,
+  'aria-describedby': ariaDescribedBy,
+  ...rest
+}: IconButtonProps) {
   const t = useT()
   const reasonId = useId()
   // 原生 disabled 的按钮不能聚焦、也收不到鼠标事件，提示无从显示；有原因时改用 aria-disabled 并拦截点击
   const blocked = Boolean(disabled && disabledReason)
-  const button = (
-    <button
-      ref={ref}
-      type="button"
-      aria-label={label}
-      aria-pressed={active}
-      {...rest}
-      disabled={blocked ? undefined : disabled}
-      aria-disabled={blocked || undefined}
-      aria-describedby={
-        blocked ? joinIds(rest['aria-describedby'], reasonId) : rest['aria-describedby']
-      }
-      {...(blocked ? BLOCKED_HANDLERS : { onClick })}
-      className={withInjected(styles.iconButton, rest)}
-      data-variant={variant}
-      data-size={size}
-      data-vl-state=""
-    >
-      <AnyIcon icon={icon} size={size === 'lg' ? 18 : size === 'sm' ? 14 : 16} />
+  const iconSize = size === 'lg' ? 18 : size === 'sm' ? 14 : 16
+  const className = withInjected(styles.iconButton, rest)
+  const dataAttrs = {
+    'data-variant': variant,
+    'data-tone': tone,
+    'data-size': size,
+    'data-loading': loading ? '' : undefined,
+    'data-vl-state': loading ? undefined : '',
+  }
+  const content = (
+    <>
+      {loading ? (
+        <span
+          className={loadingCss.spin}
+          data-vl-loading-icon=""
+          data-vl-spin=""
+          aria-hidden="true"
+        >
+          <Glyph icon={LoaderCircle} size={iconSize} />
+        </span>
+      ) : (
+        <AnyIcon icon={icon} size={iconSize} />
+      )}
       {blocked && (
         <span id={reasonId} hidden>
           {disabledReason}
         </span>
       )}
-    </button>
+    </>
   )
+
+  let element: ReactElement
+  if (href !== undefined) {
+    const anchorRest = rest as AnchorHTMLAttributes<HTMLAnchorElement>
+    const resolvedRel = rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)
+    if (disabled) {
+      element = (
+        <a
+          {...anchorRest}
+          ref={ref as Ref<HTMLAnchorElement>}
+          role="link"
+          tabIndex={blocked ? (tabIndex ?? 0) : undefined}
+          aria-label={label}
+          aria-disabled="true"
+          aria-busy={loading || undefined}
+          aria-describedby={blocked ? joinIds(ariaDescribedBy, reasonId) : ariaDescribedBy}
+          {...BLOCKED_HANDLERS}
+          {...dataAttrs}
+          className={className}
+        >
+          {content}
+        </a>
+      )
+    } else {
+      element = (
+        <a
+          {...anchorRest}
+          ref={ref as Ref<HTMLAnchorElement>}
+          href={href}
+          target={target}
+          download={download}
+          rel={resolvedRel}
+          tabIndex={tabIndex}
+          aria-label={label}
+          aria-busy={loading || undefined}
+          aria-describedby={ariaDescribedBy}
+          onClick={
+            loading ? preventClick : (onClick as AnchorHTMLAttributes<HTMLAnchorElement>['onClick'])
+          }
+          {...dataAttrs}
+          className={className}
+        >
+          {content}
+        </a>
+      )
+    }
+  } else {
+    element = (
+      <button
+        ref={ref as Ref<HTMLButtonElement>}
+        type="button"
+        aria-label={label}
+        aria-pressed={active}
+        {...rest}
+        tabIndex={tabIndex}
+        disabled={blocked ? undefined : disabled}
+        aria-disabled={blocked || undefined}
+        aria-busy={loading || undefined}
+        aria-describedby={blocked ? joinIds(ariaDescribedBy, reasonId) : ariaDescribedBy}
+        {...(blocked ? BLOCKED_HANDLERS : { onClick: loading ? preventClick : onClick })}
+        {...dataAttrs}
+        className={className}
+      >
+        {content}
+      </button>
+    )
+  }
+
   if (blocked)
     return (
       <DisabledReasonTooltip
         reason={disabledReason ?? ''}
         tip={t('iconButton.disabledTooltip', { label, reason: disabledReason ?? '' })}
       >
-        {button}
+        {element}
       </DisabledReasonTooltip>
     )
-  return tooltip ? <Tooltip title={label}>{button}</Tooltip> : button
-})
+  return tooltip ? <Tooltip title={label}>{element}</Tooltip> : element
+}
 
 /**
  * Props of LinkButton.
@@ -193,6 +317,28 @@ export interface LinkButtonProps
    */
   readonly icon?: IconName | IconComponent
   /**
+   * Turns the button into a link to this address (rendered as `<a>`).
+   * @zh 把按钮变成指向这个地址的链接（输出为 `<a>`）。
+   */
+  readonly href?: string
+  /**
+   * Where the link opens, such as `_blank`; only with `href`.
+   * @zh 链接在哪里打开，如 `_blank`；只在有 `href` 时有效。
+   */
+  readonly target?: string
+  /**
+   * Downloads the linked file instead of opening it; a string sets the file name. Only with `href`.
+   * @zh 下载链接指向的文件而不是打开它；是字符串时作为文件名。只在有 `href` 时有效。
+   */
+  readonly download?: boolean | string
+  /**
+   * Relationship of the linked page, such as `nofollow`; only with `href`. With `target="_blank"` and no `rel`,
+   * the link sets `noopener noreferrer`, so the opened page cannot reach this one through `window.opener`.
+   * @zh 链接页面与当前页面的关系，如 `nofollow`；只在有 `href` 时有效。`target="_blank"` 且没有给 `rel` 时，链接设为
+   * `noopener noreferrer`，打开的页面不能通过 `window.opener` 访问当前页面。
+   */
+  readonly rel?: string
+  /**
    * Disabled reason: an explanation shown on hover or keyboard focus while `disabled` (as on Button). With a
    * reason, the button can still be focused with `Tab` (`aria-disabled`), screen readers read the reason through
    * `aria-describedby`, and clicks and `Enter` have no effect.
@@ -200,6 +346,11 @@ export interface LinkButtonProps
    * （`aria-disabled`），读屏通过 `aria-describedby` 读出原因，点击与回车不生效。
    */
   readonly disabledReason?: string
+  /**
+   * The rendered `<button>` (or `<a>` with `href`).
+   * @zh 渲染出的 `<button>`（有 `href` 时是 `<a>`）。
+   */
+  readonly ref?: Ref<HTMLButtonElement | HTMLAnchorElement>
 }
 
 /**
@@ -227,26 +378,27 @@ export interface LinkButtonProps
  * @usage Edit, archive and remove in table rows; clickable names in lists; "View" and "Pin" on cards
  * @usageZh 表格行内的编辑、归档、移除；列表中可点击的名称；卡片上的「查看」「置顶」
  */
-export const LinkButton = forwardRef<HTMLButtonElement, LinkButtonProps>(function LinkButton(
-  { children, tone = 'accent', icon, disabled, disabledReason, onClick, ...rest },
+export function LinkButton({
+  children,
+  tone = 'accent',
+  icon,
+  href,
+  target,
+  download,
+  rel,
+  disabled,
+  disabledReason,
+  onClick,
   ref,
-) {
+  tabIndex,
+  'aria-describedby': ariaDescribedBy,
+  ...rest
+}: LinkButtonProps) {
   const reasonId = useId()
   const blocked = Boolean(disabled && disabledReason)
-  const button = (
-    <button
-      ref={ref}
-      type="button"
-      {...rest}
-      disabled={blocked ? undefined : disabled}
-      aria-disabled={blocked || undefined}
-      aria-describedby={
-        blocked ? joinIds(rest['aria-describedby'], reasonId) : rest['aria-describedby']
-      }
-      {...(blocked ? BLOCKED_HANDLERS : { onClick })}
-      className={withInjected(styles.linkButton, rest)}
-      data-tone={tone}
-    >
+  const className = withInjected(styles.linkButton, rest)
+  const content = (
+    <>
       {icon && <AnyIcon icon={icon} size={14} />}
       {children}
       {blocked && (
@@ -254,11 +406,70 @@ export const LinkButton = forwardRef<HTMLButtonElement, LinkButtonProps>(functio
           {disabledReason}
         </span>
       )}
-    </button>
+    </>
   )
-  if (!blocked) return button
-  return <DisabledReasonTooltip reason={disabledReason ?? ''}>{button}</DisabledReasonTooltip>
-})
+
+  let element: ReactElement
+  if (href !== undefined) {
+    const anchorRest = rest as AnchorHTMLAttributes<HTMLAnchorElement>
+    const resolvedRel = rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)
+    if (disabled) {
+      element = (
+        <a
+          {...anchorRest}
+          ref={ref as Ref<HTMLAnchorElement>}
+          role="link"
+          tabIndex={blocked ? (tabIndex ?? 0) : undefined}
+          aria-disabled="true"
+          aria-describedby={blocked ? joinIds(ariaDescribedBy, reasonId) : ariaDescribedBy}
+          {...BLOCKED_HANDLERS}
+          className={className}
+          data-tone={tone}
+        >
+          {content}
+        </a>
+      )
+    } else {
+      element = (
+        <a
+          {...anchorRest}
+          ref={ref as Ref<HTMLAnchorElement>}
+          href={href}
+          target={target}
+          download={download}
+          rel={resolvedRel}
+          tabIndex={tabIndex}
+          aria-describedby={ariaDescribedBy}
+          onClick={onClick as AnchorHTMLAttributes<HTMLAnchorElement>['onClick']}
+          className={className}
+          data-tone={tone}
+        >
+          {content}
+        </a>
+      )
+    }
+  } else {
+    element = (
+      <button
+        ref={ref as Ref<HTMLButtonElement>}
+        type="button"
+        {...rest}
+        tabIndex={tabIndex}
+        disabled={blocked ? undefined : disabled}
+        aria-disabled={blocked || undefined}
+        aria-describedby={blocked ? joinIds(ariaDescribedBy, reasonId) : ariaDescribedBy}
+        {...(blocked ? BLOCKED_HANDLERS : { onClick })}
+        className={className}
+        data-tone={tone}
+      >
+        {content}
+      </button>
+    )
+  }
+
+  if (!blocked) return element
+  return <DisabledReasonTooltip reason={disabledReason ?? ''}>{element}</DisabledReasonTooltip>
+}
 
 /** 状态胶囊的色调。 */
 export type PillTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
@@ -353,6 +564,16 @@ export interface AvatarProps {
    */
   readonly icon?: IconName | IconComponent
   /**
+   * Image URL for the avatar; falls back to the initial or `icon` if loading fails.
+   * @zh 头像图片的 URL；加载失败时自动回退到首字或 `icon`。
+   */
+  readonly src?: string
+  /**
+   * Alternative text for the avatar image when `src` is given; omit when the name is already shown next to it.
+   * @zh 传入 `src` 时图片的替代文本；名称已显示在旁边时可省略。
+   */
+  readonly alt?: string
+  /**
    * Status badge at the bottom right (a StatusDot tone), such as online status; not shown when omitted.
    * @zh 右下角的状态角标（StatusDot 的色调），如在线状态；不传则不显示。
    */
@@ -362,6 +583,11 @@ export interface AvatarProps {
    * @zh 状态角标的读屏名称，如「在线」；不传时用色调的默认名称。
    */
   readonly statusLabel?: string
+  /**
+   * Test id, rendered as `data-testid`.
+   * @zh 测试定位，输出为 `data-testid`。
+   */
+  readonly testId?: string
 }
 
 /** 名称 → 色调编号（1–5）。简单的乘法哈希：同一名称在任何页面、任何会话中都得到同一色调。 */
@@ -372,29 +598,53 @@ function avatarTone(name: string): number {
 }
 
 /**
- * A letter avatar showing the first character of a name. The name picks one of five tones (blue, green, orange,
- * purple, cyan) in a stable way (light background with dark text, dark background with light text in dark mode),
- * without a border; with an icon instead of text, the background is a neutral fill. It can have an accent ring
- * and a status badge at the bottom right. The avatar itself is hidden from screen readers (the name is usually
- * shown next to it); only the status badge is announced.
- * @zh 头像：取名称首字的字母头像。按名称稳定地取蓝、绿、橙、紫、青五种色调之一（浅底深字，深色模式为暗底浅字），
- * 不描边；以图标代替文字时用中性填充底。可加强调色外环，可在右下角显示状态角标。
- * 头像本身对读屏隐藏（名称一般已显示在旁边），只有状态角标会被读出。
+ * A letter or image avatar showing an image (`src`), an icon (`icon`) or the first character of a name. The name
+ * picks one of five tones (blue, green, orange, purple, cyan) in a stable way (light background with dark text,
+ * dark background with light text in dark mode), without a border; if `src` fails to load, it falls back cleanly
+ * to the icon or initial. It can have an accent ring and a status badge at the bottom right. The avatar itself is
+ * hidden from screen readers unless `alt` is given with `src`; the status badge is always announced.
+ * @zh 头像：显示图片（`src`）、图标（`icon`）或名称首字。按名称稳定地取蓝、绿、橙、紫、青五种色调之一（浅底深字，
+ * 深色模式为暗底浅字），不描边；`src` 加载失败时自动回退为图标或首字。可加强调色外环，可在右下角显示状态角标。
+ * 除非传入 `src` 与 `alt`，否则头像本身对读屏隐藏（名称一般已显示在旁边），状态角标始终会被读出。
  * @category Basic
  * @usage Avatars of conversations, teams and projects; `leading` of list items; account menus; online status
  * @usageZh 会话、团队、项目的头像；列表行的 leading；账户菜单；带在线状态的成员头像
  */
-export function Avatar({ name, size = 32, ring, icon, status, statusLabel }: AvatarProps) {
+export function Avatar({
+  name,
+  size = 32,
+  ring,
+  icon,
+  src,
+  alt,
+  status,
+  statusLabel,
+  testId,
+}: AvatarProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const initial = Array.from(name.trim())[0]?.toUpperCase() ?? '?'
+  const showImage = Boolean(src && failedSrc !== src)
   return (
     <span
       className={styles.avatar}
       data-ring={ring ? 'true' : undefined}
       data-tone={icon ? undefined : avatarTone(name)}
+      data-testid={testId}
       style={{ '--avatar-size': `${size}px` } as CSSProperties}
     >
-      <span className={styles.avatarInner} aria-hidden="true">
-        {icon ? <AnyIcon icon={icon} size={Math.round(size * 0.48)} /> : initial}
+      <span className={styles.avatarInner} aria-hidden={showImage && alt ? undefined : true}>
+        {showImage ? (
+          <img
+            className={styles.avatarImage}
+            src={src}
+            alt={alt ?? ''}
+            onError={() => setFailedSrc(src ?? null)}
+          />
+        ) : icon ? (
+          <AnyIcon icon={icon} size={Math.round(size * 0.48)} />
+        ) : (
+          initial
+        )}
       </span>
       {status && (
         <span className={styles.avatarStatus}>

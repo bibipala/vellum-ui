@@ -9,7 +9,7 @@ import { Button, Icon, Inline, Pill, Spacer, Text } from 'vellum-ui'
 export function Basic() {
   return (
     <Inline>
-      <Icon name="folder" />
+      <Icon icon="folder" />
       <Text>Shared documents</Text>
       <Pill tone="success">Synced</Pill>
     </Inline>

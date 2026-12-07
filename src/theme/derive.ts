@@ -4,8 +4,38 @@
  * 引用对应的 CSS 变量；两处都不再自己计算颜色。
  */
 import type { Oklch } from '../tokens/oklch.ts'
-import { contrastRatio, deriveStates, oklch } from '../tokens/oklch.ts'
+import { contrastRatio, oklch } from '../tokens/oklch.ts'
 import type { ColorMode, SemanticColors } from '../tokens/semantic.ts'
+
+/** 内部使用：由基础色派生的交互状态色。 */
+export interface StateColors {
+  readonly base: Oklch
+  readonly hover: Oklch
+  readonly active: Oklch
+  readonly disabled: Oklch
+  readonly subtle: Oklch
+}
+
+const clamp = (v: number, min: number, max: number) =>
+  Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : v === Number.POSITIVE_INFINITY ? max : min
+
+/** 组件库内部：由基础色派生悬停、按下、禁用与浅底色，不从入口导出。 */
+export function deriveStates(base: Oklch, mode: ColorMode): StateColors {
+  const dir = mode === 'light' ? 1 : -1
+  const l = clamp(base.l, 0, 1)
+  const c = clamp(base.c, 0, 0.4)
+  const h = Number.isFinite(base.h) ? base.h : 0
+  const alpha = base.alpha === undefined ? undefined : clamp(base.alpha, 0, 1)
+  const shift = (dl: number, cScale = 1): Oklch =>
+    oklch(clamp(l + dl, 0, 1), clamp(c * cScale, 0, 0.4), h, alpha)
+  return {
+    base,
+    hover: shift(0.06 * dir),
+    active: shift(-0.08 * dir),
+    disabled: oklch(l, clamp(c * 0.3, 0, 0.4), h, 0.45),
+    subtle: oklch(mode === 'light' ? 0.95 : 0.3, clamp(c * 0.25, 0, 0.4), h),
+  }
+}
 
 /**
  * 有浅底（`-subtle`）的颜色：强调色与状态色。悬停、按下不派生单独的颜色，组件用共用的状态层（data-vl-state）。

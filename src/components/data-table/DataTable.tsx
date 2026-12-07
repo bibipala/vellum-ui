@@ -17,17 +17,8 @@
  * - useTableViewport：滚动容器的观察、边缘、表头高度与虚拟滚动；
  * - rows.tsx：memo 的表头（Head）与行（Row）；model.ts：列布局的纯函数。
  */
-import {
-  type CSSProperties,
-  Fragment,
-  type MouseEvent,
-  type ReactNode,
-  useCallback,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from 'react'
+import { Fragment, useCallback, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n/index.ts'
 import { EmptyState, ErrorState, Loading } from '../feedback.tsx'
 import type { BaseProps } from '../layout.tsx'
@@ -36,14 +27,37 @@ import { useDelayedPending } from '../useDelayedPending.ts'
 import { useKeyIndex } from '../virtual.ts'
 import { ColumnSettings } from './ColumnSettings.tsx'
 import styles from './data-table.module.css'
-import { type DataTablePin, type DataTableSort, nextSort, sortRows } from './model.ts'
+import type { DataTableColumnState, DataTablePin, DataTableSort } from './model.ts'
+import { nextSort, sortRows } from './model.ts'
 import { Head, labelOf, Row } from './rows.tsx'
 import { useTruncationTip } from './truncation.tsx'
 import { useColumnPreferences } from './useColumnPreferences.ts'
 import { useTableSelection } from './useTableSelection.ts'
 import { useTableViewport } from './useTableViewport.ts'
 
-export type { DataTablePin, DataTableSort, DataTableSortDirection } from './model.ts'
+export type {
+  DataTableColumnState,
+  DataTablePin,
+  DataTableSort,
+  DataTableSortDirection,
+} from './model.ts'
+
+/**
+ * Imperative handle of DataTable, obtained through `ref`.
+ * @zh DataTable 的命令式句柄，通过 `ref` 获取。
+ */
+export interface DataTableHandle {
+  /**
+   * Scrolls to the row at `index` (in the currently displayed order) with the given alignment (`'auto'` by default).
+   * @zh 滚动到指定下标的行（按当前显示顺序），默认对齐方式为 `'auto'`。
+   */
+  readonly scrollToRow: (index: number, align?: 'start' | 'center' | 'end' | 'auto') => void
+  /**
+   * Restores column order, visibility, pinning and widths to the defaults defined on `columns`.
+   * @zh 将列顺序、显示状态、固定位置与列宽恢复为 `columns` 定义的默认值。
+   */
+  readonly resetColumns: () => void
+}
 
 // 打包工具会把 process.env.NODE_ENV 替换为常量（antd 与 React 同样依赖这一点）；这里只声明用到的部分
 declare const process: { readonly env: { readonly NODE_ENV?: string } }
@@ -237,11 +251,25 @@ export interface DataTableProps<T> extends Pick<BaseProps, 'testId'> {
   /**
    * Saves the column widths, order, visibility and pinning on this device (in `localStorage` under this key) and
    * restores them on the next visit. Use a key that is unique in your application, such as `'files.table'`.
-   * Saved columns that no longer exist are ignored; new columns appear as defined.
+   * Saved columns that no longer exist are ignored; new columns appear as defined. Ignored when `columnState` is set.
    * @zh 把列宽、顺序、显示与固定保存在本机（`localStorage` 中，键名即此值），下次打开时恢复。键名在应用内要唯一，如
-   * `'files.table'`。保存的数据中已经不存在的列被忽略，新增的列按定义显示。
+   * `'files.table'`。保存的数据中已经不存在的列被忽略，新增的列按定义显示。设置 `columnState` 时忽略。
    */
   readonly storageKey?: string
+  /**
+   * Controlled column preferences (order, hidden columns, pinning and widths). Use it with `onColumnStateChange` to
+   * persist preferences in your own store (such as SQLite or an application store); when set, `storageKey` is
+   * ignored.
+   * @zh 受控的列偏好（顺序、隐藏、固定与列宽）。配合 `onColumnStateChange` 将列偏好持久化到自定义存储（如 SQLite 或
+   * 应用存储）；设置时忽略 `storageKey`。
+   */
+  readonly columnState?: DataTableColumnState
+  /**
+   * Called when the user changes column order, visibility, pinning or width (after finishing a resize), or resets
+   * columns to defaults.
+   * @zh 用户调整列顺序、显示状态、固定位置、列宽（调整结束时）或恢复默认列时调用。
+   */
+  readonly onColumnStateChange?: (state: DataTableColumnState) => void
   /**
    * Height of the table area in pixels (without the toolbar and the footer): the rows scroll inside it and the
    * header stays at the top.
@@ -322,6 +350,11 @@ export interface DataTableProps<T> extends Pick<BaseProps, 'testId'> {
    * 作用相同的链接或按钮，键盘与读屏用户才能打开这一行。
    */
   readonly onRowClick?: (row: T, index: number) => void
+  /**
+   * Imperative handle for scrolling to a row or resetting columns.
+   * @zh 用于滚动到指定行或重置列的命令式句柄。
+   */
+  readonly ref?: Ref<DataTableHandle>
 }
 
 /** 超过这个行数（并且有高度）时默认开启虚拟滚动。 */
@@ -364,7 +397,12 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const { columns, rows, rowKey, storageKey, selectable = false } = props
 
   // —— 列状态（顺序、显示、固定、列宽）与保存 ——
-  const prefs = useColumnPreferences(columns, storageKey)
+  const prefs = useColumnPreferences(
+    columns,
+    storageKey,
+    props.columnState,
+    props.onColumnStateChange,
+  )
   const { layout } = prefs
 
   if (process.env.NODE_ENV !== 'production') warnColumns(columns)
@@ -462,6 +500,86 @@ export function DataTable<T>(props: DataTableProps<T>) {
     onScroll: tip.close,
   })
   const { virtualizer, headHeight, edges } = view
+
+  // —— 命令式句柄（滚动到指定行、重置列） ——
+  const handleRef = useRef({
+    displayLength: display.length,
+    hasState: state !== null,
+    virtual,
+    virtualizer,
+    headHeight,
+    reset: prefs.reset,
+  })
+  handleRef.current = {
+    displayLength: display.length,
+    hasState: state !== null,
+    virtual,
+    virtualizer,
+    headHeight,
+    reset: prefs.reset,
+  }
+  useImperativeHandle(
+    props.ref,
+    () => ({
+      scrollToRow: (index, align = 'auto') => {
+        const current = handleRef.current
+        const scroller = view.scroller.current
+        if (!scroller || current.hasState || current.displayLength === 0 || !Number.isFinite(index))
+          return
+        const target = Math.min(current.displayLength - 1, Math.max(0, Math.trunc(index)))
+        const alignRowEl = (rowEl: HTMLTableRowElement) => {
+          const scrollerRect = scroller.getBoundingClientRect()
+          const rowRect = rowEl.getBoundingClientRect()
+          const rowStart = rowRect.top - scrollerRect.top + scroller.scrollTop
+          const head = view.thead.current?.getBoundingClientRect().height ?? 0
+          const next = computeScrollTop(
+            rowStart,
+            rowRect.height,
+            scroller.scrollTop,
+            scroller.clientHeight,
+            head,
+            align,
+          )
+          if (next !== null) {
+            const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+            scroller.scrollTop = Math.max(0, Math.min(max, next))
+          }
+        }
+        if (current.virtual) {
+          const item = current.virtualizer.measurementsCache[target]
+          if (item) {
+            const next = computeScrollTop(
+              item.start,
+              item.size,
+              scroller.scrollTop,
+              scroller.clientHeight,
+              current.headHeight,
+              align,
+            )
+            if (next !== null) current.virtualizer.scrollToOffset(next, { align: 'start' })
+          } else {
+            current.virtualizer.scrollToIndex(target, { align })
+          }
+          // 虚拟行首次测量后高度可能与估计值有偏差：下一帧按渲染出的真实行位置再微调一次，确保避开吸顶表头
+          requestAnimationFrame(() => {
+            const rowEl = tableRef.current?.querySelector<HTMLTableRowElement>(
+              `tbody tr[data-index="${target}"]`,
+            )
+            if (rowEl && scroller.isConnected) alignRowEl(rowEl)
+          })
+          return
+        }
+        const rowEl = tableRef.current?.querySelector<HTMLTableRowElement>(
+          `tbody tr[data-index="${target}"]`,
+        )
+        if (!rowEl) return
+        if (scroller.scrollHeight > scroller.clientHeight + 1) alignRowEl(rowEl)
+        else rowEl.scrollIntoView({ block: align === 'auto' ? 'nearest' : align })
+      },
+      resetColumns: () => handleRef.current.reset(),
+    }),
+    [view.scroller, view.thead],
+  )
 
   const selectTextId = `${baseId}-select`
 
@@ -684,6 +802,32 @@ export function DataTable<T>(props: DataTableProps<T>) {
       )}
     </div>
   )
+}
+
+/** 计算把某一行滚动到表头之下可见区域所需的 scrollTop；`align === 'auto'` 且已在可见区域内时返回 null。 */
+function computeScrollTop(
+  rowStart: number,
+  rowHeight: number,
+  scrollTop: number,
+  clientHeight: number,
+  headHeight: number,
+  align: 'start' | 'center' | 'end' | 'auto',
+): number | null {
+  const rowEnd = rowStart + rowHeight
+  const visibleTop = scrollTop + headHeight
+  const visibleBottom = scrollTop + clientHeight
+  let resolved: 'start' | 'center' | 'end'
+  if (align === 'auto') {
+    if (rowStart < visibleTop) resolved = 'start'
+    else if (rowEnd > visibleBottom) resolved = 'end'
+    else return null
+  } else {
+    resolved = align
+  }
+  if (resolved === 'start') return rowStart - headHeight
+  if (resolved === 'end') return rowEnd - clientHeight
+  const bodyHeight = Math.max(0, clientHeight - headHeight)
+  return rowStart - headHeight - (bodyHeight - rowHeight) / 2
 }
 
 const warned = new Set<string>()

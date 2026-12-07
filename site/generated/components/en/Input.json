@@ -5,13 +5,6 @@
   "signature": null,
   "props": [
     {
-      "name": "prefix",
-      "type": "ReactNode",
-      "description": "Content before the text, inside the field, such as an icon.",
-      "default": null,
-      "required": false
-    },
-    {
       "name": "type",
       "type": "'text' | 'email' | 'tel' | 'url' | 'search' | 'date' | 'datetime-local' | 'time' | 'month'",
       "description": "Native input type, such as `email`, `tel` or `url`. The date and time types show the browser's own picker;\nprefer DatePicker and TimePicker for a consistent look.",
@@ -85,6 +78,13 @@
       "name": "allowClear",
       "type": "boolean",
       "description": "Shows a clear button while the field has text.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "prefix",
+      "type": "ReactNode",
+      "description": "Content before the text, inside the field, such as an icon.",
       "default": null,
       "required": false
     },
@@ -190,6 +190,13 @@
           "required": false
         },
         {
+          "name": "prefix",
+          "type": "ReactNode",
+          "description": "Content before the text, inside the field, such as an icon.",
+          "default": null,
+          "required": false
+        },
+        {
           "name": "suffix",
           "type": "ReactNode",
           "description": "Content after the text, inside the field, such as a unit.",
@@ -221,6 +228,13 @@
       "signature": null,
       "props": [
         {
+          "name": "prefix",
+          "type": "ReactNode",
+          "description": "Custom content before the text, replacing the default search icon while not `loading`; pass `null` to omit it.",
+          "default": null,
+          "required": false
+        },
+        {
           "name": "onSearch",
           "type": "(value: string, info: InputSearchInfo) => void",
           "description": "Search: called with the current text when `Enter` is pressed, and with an empty string when the clear button of\n`allowClear` is clicked (`info.source` is `clear`). `Enter` while composing text with an input method, and while\n`loading`, does not search.",
@@ -230,7 +244,7 @@
         {
           "name": "loading",
           "type": "boolean",
-          "description": "Searching: the search icon in the field becomes a spinning loading indicator, and `Enter` does not search again\nmeanwhile.",
+          "description": "Searching: the leading icon in the field becomes a spinning loading indicator, and `Enter` does not search again\nmeanwhile.",
           "default": null,
           "required": false
         },
@@ -325,7 +339,7 @@
     },
     {
       "name": "Input.TextArea",
-      "summary": "Multi-line text input, such as for descriptions and comments; `autoSize` makes it grow with the content. Its ref\nis a handle (`TextAreaRef`) with `focus`, `blur` and the native `textarea`.",
+      "summary": "Multi-line text input, such as for descriptions and comments; `autoSize` makes it grow with the content. Its ref\nis a handle (`TextAreaRef`) with `focus`, `blur`, `select` and the native `textarea`.",
       "signature": null,
       "props": [
         {
@@ -347,6 +361,20 @@
           "type": "(event: ChangeEvent<HTMLTextAreaElement>) => void",
           "description": "Called on every change of the text, with the native change event (`e.target.value`).",
           "default": null,
+          "required": false
+        },
+        {
+          "name": "onPressEnter",
+          "type": "(event: KeyboardEvent<HTMLTextAreaElement>) => void",
+          "description": "Called when `Enter` is pressed.",
+          "default": null,
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "'sm' | 'md' | 'lg'",
+          "description": "Size: `sm` in table rows and toolbars, `lg` for prominent forms.",
+          "default": "'md'",
           "required": false
         },
         {
@@ -413,7 +441,7 @@
       "fields": [
         {
           "name": "focus",
-          "type": "(options?: FocusOptions) => void",
+          "type": "(options?: InputFocusOptions) => void",
           "description": "Focuses the field; `cursor` places the cursor or selects the text.",
           "default": null,
           "required": true
@@ -461,12 +489,12 @@
     {
       "name": "TextAreaRef",
       "entry": "vellum-ui",
-      "summary": "Handle of Input.TextArea: focus, blur, and the native element.",
+      "summary": "Handle of Input.TextArea: focus, blur, select, and the native element.",
       "definition": null,
       "fields": [
         {
           "name": "focus",
-          "type": "(options?: FocusOptions) => void",
+          "type": "(options?: InputFocusOptions) => void",
           "description": "Focuses the field; `cursor` places the cursor or selects the text.",
           "default": null,
           "required": true
@@ -475,6 +503,13 @@
           "name": "blur",
           "type": "() => void",
           "description": "Removes the focus.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "select",
+          "type": "() => void",
+          "description": "Selects all text.",
           "default": null,
           "required": true
         },
@@ -489,7 +524,7 @@
       "values": []
     },
     {
-      "name": "FocusOptions",
+      "name": "InputFocusOptions",
       "entry": "vellum-ui",
       "summary": "Where to put the cursor when focusing a text field: at the `start`, at the `end`, or select `all` of the text.",
       "definition": null,

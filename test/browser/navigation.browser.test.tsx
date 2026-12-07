@@ -52,8 +52,10 @@ describe('Steps', () => {
     expect(sameColor(css(icon).backgroundColor, token('color-danger'))).toBe(true)
   })
 
-  it('支持 vertical 与 size="sm"', async () => {
-    await render(<Steps orientation="vertical" size="sm" current={1} items={items} />)
+  it('支持 vertical、size="sm"/"lg"、单项 status 与 icon', async () => {
+    const { unmount } = await render(
+      <Steps orientation="vertical" size="sm" current={1} items={items} />,
+    )
     const list = document.querySelector('[data-vl-steps]') as HTMLElement
     expect(list.dataset.orientation).toBe('vertical')
     expect(list.dataset.size).toBe('sm')
@@ -61,6 +63,25 @@ describe('Steps', () => {
     expect(second?.getBoundingClientRect().top).toBeGreaterThan(
       (first?.getBoundingClientRect().top ?? 0) + 20,
     )
+    await unmount()
+
+    await render(
+      <Steps
+        size="lg"
+        testId="lg-steps"
+        current={0}
+        items={[
+          { title: 'User', icon: 'user', status: 'finish' },
+          { title: 'Review', status: 'error' },
+        ]}
+      />,
+    )
+    const lg = page.getByTestId('lg-steps').element()
+    expect(lg.getAttribute('data-size')).toBe('lg')
+    const [s1, s2] = stepItems()
+    expect(s1?.dataset.status).toBe('finish')
+    expect(s1?.querySelector('[data-vl-step-icon] svg.lucide-user')).not.toBeNull()
+    expect(s2?.dataset.status).toBe('error')
   })
 
   it('可点击时：Tab 逐个聚焦步骤按钮并显示焦点环，Enter / 空格切换；禁用的步骤跳过', async () => {

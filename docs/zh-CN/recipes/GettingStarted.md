@@ -156,7 +156,7 @@ export function GettingStarted() {
                 key={step.id}
                 leading={
                   <Icon
-                    name={step.done ? 'check-circle' : 'circle-dashed'}
+                    icon={step.done ? 'check-circle' : 'circle-dashed'}
                     size={20}
                     tone={step.done ? 'success' : 'tertiary'}
                   />
@@ -188,7 +188,7 @@ export function GettingStarted() {
             {RESOURCES.map((r) => (
               <Panel key={r.id}>
                 <Stack gap={2} align="start">
-                  <Icon name={r.icon} size={20} tone="accent" />
+                  <Icon icon={r.icon} size={20} tone="accent" />
                   <Text weight="semibold">{r.title}</Text>
                   <Text tone="secondary" size="sm">
                     {r.description}

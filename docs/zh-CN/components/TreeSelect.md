@@ -25,13 +25,13 @@ import { TreeSelect } from 'vellum-ui'
 const teams = [
   {
     value: 'product',
-    title: 'Product',
+    label: 'Product',
     children: [
-      { value: 'design', title: 'Design' },
-      { value: 'dev', title: 'Engineering' },
+      { value: 'design', label: 'Design' },
+      { value: 'dev', label: 'Engineering' },
     ],
   },
-  { value: 'marketing', title: 'Marketing' },
+  { value: 'marketing', label: 'Marketing' },
 ]
 
 export function Basic() {
@@ -60,13 +60,13 @@ import { TreeSelect } from 'vellum-ui'
 const teams = [
   {
     value: 'product',
-    title: 'Product',
+    label: 'Product',
     children: [
-      { value: 'design', title: 'Design' },
-      { value: 'dev', title: 'Engineering' },
+      { value: 'design', label: 'Design' },
+      { value: 'dev', label: 'Engineering' },
     ],
   },
-  { value: 'marketing', title: 'Marketing' },
+  { value: 'marketing', label: 'Marketing' },
 ]
 
 export function Checkable() {
@@ -89,9 +89,13 @@ export function Checkable() {
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `options` | `readonly TreeSelectOption<V>[]` | 节点树。 | — | 是 |
+| `filterOption` | `boolean \| ((input: string, option: TreeSelectOption<V>) => boolean)` | 开启 `showSearch` 时按搜索文字筛选节点：`true`（默认）匹配从节点 `label` 中提取的文字（不区分大小写）， `false` 关闭本地筛选（配合 `onSearch` 做远程搜索），也可以传入自定义筛选函数。 | — | 否 |
 | `defaultExpandAll` | `boolean` | 打开时展开全部节点。 | — | 否 |
 | `placeholder` | `string` | 没有选择时显示的文字。 | — | 否 |
 | `showSearch` | `boolean` | 可以输入文字筛选选项。 | — | 否 |
+| `onSearch` | `(value: string) => void` | 开启 `showSearch` 后，用户输入搜索文字时调用。 | — | 否 |
+| `maxTagCount` | `number \| 'responsive'` | 多选时最多显示的标签数，超出部分折叠为「+N」，设为 `'responsive'` 时按框宽自适应。 | — | 否 |
+| `notFoundContent` | `ReactNode` | 没有匹配选项时在下拉列表中显示的内容。 | — | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
 | `loading` | `boolean` | 显示加载指示，如正在获取选项时。 | — | 否 |
 | `block` | `boolean` | 占满容器宽度。在 Form.Item 中本来就占满宽度；表单以外需要与其他输入框等宽时使用。 | — | 否 |
@@ -106,7 +110,7 @@ export function Checkable() {
 | `aria-label` | `string` | 读屏名称，没有可见的标签时提供。 | — | 否 |
 | `aria-labelledby` | `string` | 作为标签的元素的 id。 | — | 否 |
 | `aria-describedby` | `string` | 说明这个输入的元素（如提示文字）的 id。 | — | 否 |
-| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、 TimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上， DatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。 | — | 否 |
 | `autoFocus` | `boolean` | 挂载时聚焦。 | — | 否 |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | 获得焦点时调用。 | — | 否 |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | 失去焦点时调用。 | — | 否 |
@@ -172,14 +176,14 @@ TreeSelect 的一个节点。
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `value` | `V` | 节点的值。 | — | 是 |
-| `title` | `ReactNode` | 节点的文字。 | — | 是 |
+| `label` | `ReactNode` | 节点的文字。 | — | 是 |
 | `children` | `readonly TreeSelectOption<V>[]` | 子节点。 | — | 否 |
 | `disabled` | `boolean` | 节点不可选、不可勾选。 | — | 否 |
 | `selectable` | `boolean` | 节点可以展开但不能选择，如分组标题。 | — | 否 |
 
 ### SelectRef
 
-Select、TreeSelect 的句柄：聚焦与失焦。
+复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。
 
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |

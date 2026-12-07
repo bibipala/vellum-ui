@@ -25,7 +25,6 @@ import type { ColorModePreference, ThemeDefinition } from '../themes/index.ts'
 import { defaultTheme } from '../themes/index.ts'
 import type { ViewerStage } from '../tokens/viewer-stage.ts'
 import { toAntdTheme } from './antd.ts'
-import type { ExtendedThemeDefinition } from './compile.ts'
 import { compileThemeWithDerived, resolveTheme, toCssText } from './compile.ts'
 import type { ThemeBase, ThemeScope, ViewerStageState } from './context.ts'
 import {
@@ -53,7 +52,7 @@ export interface ThemeProviderProps {
    * CSS 变量。
    * @default defaultTheme
    */
-  readonly theme?: ThemeDefinition | ExtendedThemeDefinition
+  readonly theme?: ThemeDefinition
   /**
    * Color mode preference (controlled): `light`, `dark` or `system`. Use it with `onColorModeChange` when the
    * preference is stored elsewhere, such as in the user settings; without it, the preference is kept inside and

@@ -9,6 +9,7 @@
  */
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { ChartRenderer, ChartSelectInfo } from '../../src/charts.ts'
 import { AreaChart, ChartContainer, LineChart } from '../../src/charts.ts'
 import { useTheme } from '../../src/index.ts'
 import { plot as plotOf, rendered as renderedOf, tableView, visibleTooltip } from './charts.tsx'
@@ -544,5 +545,179 @@ describe('AreaChart 与 ChartContainer', () => {
     ).toBe(true)
     await userEvent.click(page.getByText('Table', { exact: true }))
     await expect.poll(() => tableView()?.cells).toEqual([['one']])
+  })
+})
+
+function ControlledChart(props: {
+  readonly onHiddenKeysChange?: (keys: readonly string[]) => void
+  readonly onViewChange?: (view: 'chart' | 'table') => void
+  readonly lockHidden?: boolean
+  readonly lockView?: boolean
+}) {
+  const [hiddenKeys, setHiddenKeys] = useState<readonly string[]>(['cost'])
+  const [view, setView] = useState<'chart' | 'table'>('chart')
+  return (
+    <div style={{ width: 640 }}>
+      <LineChart
+        title="Monthly totals"
+        data={rows}
+        x="month"
+        xLabel="Month"
+        series={series}
+        hiddenKeys={hiddenKeys}
+        onHiddenKeysChange={(keys) => {
+          props.onHiddenKeysChange?.(keys)
+          if (!props.lockHidden) setHiddenKeys(keys)
+        }}
+        view={view}
+        onViewChange={(next) => {
+          props.onViewChange?.(next)
+          if (!props.lockView) setView(next)
+        }}
+      />
+    </div>
+  )
+}
+
+describe('受控图例、受控视图、Canvas 渲染器与选中回调', () => {
+  it('defaultHiddenKeys 初始隐藏指定系列；受控 hiddenKeys 由外部驱动', async () => {
+    const onHidden = vi.fn()
+    const view = await render(
+      <div style={{ width: 640 }}>
+        <LineChart
+          title="Monthly totals"
+          data={rows}
+          x="month"
+          series={series}
+          defaultHiddenKeys={['cost']}
+          onHiddenKeysChange={onHidden}
+        />
+      </div>,
+    )
+    await rendered()
+    const cost = page.getByRole('button', { name: 'Cost' })
+    await expect.element(cost).toHaveAttribute('aria-pressed', 'false')
+    expect(lineStrokes()).toHaveLength(1)
+    await userEvent.click(cost)
+    expect(onHidden).toHaveBeenCalledWith([])
+    await expect.poll(() => lineStrokes().length).toBe(2)
+
+    const onLocked = vi.fn()
+    await view.rerender(<ControlledChart lockHidden onHiddenKeysChange={onLocked} />)
+    await expect.poll(() => lineStrokes().length).toBe(1)
+    await userEvent.click(page.getByRole('button', { name: 'Cost' }))
+    expect(onLocked).toHaveBeenCalledWith([])
+    // 外部未更新 hiddenKeys 时保持受控
+    expect(page.getByRole('button', { name: 'Cost' }).element().getAttribute('aria-pressed')).toBe(
+      'false',
+    )
+    expect(lineStrokes()).toHaveLength(1)
+
+    await view.rerender(<ControlledChart onHiddenKeysChange={onLocked} />)
+    await userEvent.click(page.getByRole('button', { name: 'Cost' }))
+    await expect.poll(() => lineStrokes().length).toBe(2)
+  })
+
+  it('defaultView 与受控 view 控制图表 / 表格切换', async () => {
+    const onView = vi.fn()
+    const view = await render(
+      <div style={{ width: 640 }}>
+        <LineChart
+          title="Monthly totals"
+          data={rows}
+          x="month"
+          series={series}
+          defaultView="table"
+          onViewChange={onView}
+        />
+      </div>,
+    )
+    await expect.poll(() => tableView()?.cells.length).toBe(4)
+    await userEvent.click(page.getByText('Chart', { exact: true }))
+    expect(onView).toHaveBeenCalledWith('chart')
+    await rendered()
+
+    const onControlledView = vi.fn()
+    await view.rerender(<ControlledChart lockView onViewChange={onControlledView} />)
+    await rendered()
+    await userEvent.click(page.getByText('Table', { exact: true }))
+    expect(onControlledView).toHaveBeenCalledWith('table')
+    // 外部未更新 view 时仍留在图表视图
+    expect(tableView()).toBeNull()
+
+    await view.rerender(<ControlledChart onViewChange={onControlledView} />)
+    await userEvent.click(page.getByText('Table', { exact: true }))
+    await expect.poll(() => tableView()?.cells.length).toBe(4)
+  })
+
+  it('renderer="canvas" 使用 Canvas 渲染，切换渲染器时正常重建', async () => {
+    const renderWith = (renderer: ChartRenderer) => (
+      <div style={{ width: 640 }}>
+        <LineChart
+          title="Monthly totals"
+          data={rows}
+          x="month"
+          series={series}
+          renderer={renderer}
+        />
+      </div>
+    )
+    const view = await render(renderWith('canvas'))
+    const el = plot()
+    await expect.poll(() => el.dataset.rendered, { timeout: 5000 }).toBe('true')
+    const canvas = el.querySelector('canvas')
+    expect(canvas).not.toBeNull()
+    expect(canvas?.width ?? 0).toBeGreaterThan(0)
+    expect(el.querySelector('svg')).toBeNull()
+
+    await view.rerender(renderWith('svg'))
+    await rendered(el)
+    expect(el.querySelector('svg')).not.toBeNull()
+    expect(el.querySelector('canvas')).toBeNull()
+  })
+
+  it('onSelect：键盘 Enter / 空格在当前项触发，Esc 后不再触发；点击网格区域同样触发', async () => {
+    const selected: ChartSelectInfo[] = []
+    await render(
+      <div style={{ width: 640 }}>
+        <LineChart
+          title="Monthly totals"
+          data={rows}
+          x="month"
+          series={series}
+          onSelect={(info) => selected.push(info)}
+        />
+      </div>,
+    )
+    const el = plot()
+    await rendered(el)
+    el.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect.poll(() => visibleTooltip()?.textContent).toMatch(/^Jan/)
+    await userEvent.keyboard('{Enter}')
+    expect(selected).toEqual([
+      { seriesKey: 'revenue', index: 0, label: 'Jan', value: 1200, x: 'Jan', y: 1200 },
+    ])
+    await userEvent.keyboard('{ArrowRight}')
+    await expect.poll(() => visibleTooltip()?.textContent).toMatch(/^Feb/)
+    await userEvent.keyboard(' ')
+    expect(selected.at(-1)).toEqual({
+      seriesKey: 'revenue',
+      index: 1,
+      label: 'Feb',
+      value: 1500,
+      x: 'Feb',
+      y: 1500,
+    })
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => visibleTooltip()).toBeNull()
+    await userEvent.keyboard('{Enter}')
+    expect(selected).toHaveLength(2)
+
+    await userEvent.click(el, { position: { x: 320, y: 120 } })
+    expect(selected).toHaveLength(3)
+    expect(['revenue', 'cost']).toContain(selected[2]?.seriesKey)
+    expect(selected[2]?.index).toBeGreaterThanOrEqual(0)
+    expect(selected[2]?.index).toBeLessThan(rows.length)
   })
 })

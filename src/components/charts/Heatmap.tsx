@@ -4,13 +4,15 @@
  */
 import { useCallback, useMemo } from 'react'
 import { useT } from '../../i18n/index.ts'
-import { useFormatValue, type ValueFormat } from '../format.ts'
-import { type ChartCommonProps, ChartContainer, commonProps } from './ChartContainer.tsx'
-import { type ChartLoader, type ChartNav, ChartPlot, type PlotEnv } from './engine.tsx'
+import type { ValueFormat } from '../format.ts'
+import { useFormatValue } from '../format.ts'
+import type { ChartCommonProps, ChartSelectInfo } from './ChartContainer.tsx'
+import { ChartContainer, commonProps } from './ChartContainer.tsx'
+import type { ChartLoader, ChartNav, PlotEnv } from './engine.tsx'
+import { ChartPlot } from './engine.tsx'
 import styles from './heatmap.module.css'
+import type { HeatmapCell, HeatmapModel } from './heatmap-model.ts'
 import {
-  type HeatmapCell,
-  type HeatmapModel,
   heatmapDomain,
   heatmapOption,
   heatmapTable,
@@ -141,6 +143,30 @@ export function Heatmap(props: HeatmapProps) {
   const cells = useMemo(() => placeCells(model), [model])
   const domain = useMemo(() => heatmapDomain(model, cells), [model, cells])
   const build = useCallback((env: PlotEnv) => heatmapOption(model, env), [model])
+  const resolveSelect = useCallback(
+    (_seriesIndex: number, dataIndex: number): ChartSelectInfo | null => {
+      const cell = cells[dataIndex]
+      if (!cell) return null
+      const xCat = xCategories[cell.col] ?? ''
+      const yCat = yCategories[cell.row] ?? ''
+      let originalIndex = -1
+      for (let i = data.length - 1; i >= 0; i--) {
+        const d = data[i]
+        if (d && d.x === xCat && d.y === yCat) {
+          originalIndex = i
+          break
+        }
+      }
+      return {
+        index: originalIndex >= 0 ? originalIndex : dataIndex,
+        label: `${xCat} · ${yCat}`,
+        value: cell.value,
+        x: xCat,
+        y: cell.row,
+      }
+    },
+    [cells, xCategories, yCategories, data],
+  )
   const nav = useMemo<ChartNav>(() => {
     const index = new Map(cells.map((c, i) => [`${c.col}:${c.row}`, i]))
     return {
@@ -178,6 +204,9 @@ export function Heatmap(props: HeatmapProps) {
           load={LOAD}
           build={build}
           nav={nav}
+          renderer={props.renderer}
+          onSelect={props.onSelect}
+          resolveSelect={resolveSelect}
           label={props.title ?? kind}
           kind={kind}
           hint={t('chart.keys.grid')}

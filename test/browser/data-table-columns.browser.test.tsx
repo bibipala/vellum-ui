@@ -7,7 +7,12 @@
  *   固定到开头 / 结尾、恢复默认；
  * - 保存在本机：调整后保存，重新挂载时恢复；忽略已经不存在的列，新增的列按默认显示；保存的数据无效时用默认值。
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { useRef, useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type {
+  DataTableColumnState,
+  DataTableHandle,
+} from '../../src/components/data-table/DataTable.tsx'
 import { DataTable, type DataTableColumn, type DataTableProps } from '../../src/index.ts'
 import {
   css,
@@ -537,5 +542,274 @@ describe('DataTable：保存在本机', () => {
     localStorage.setItem(STORAGE, '{not json')
     await render(<Table columnSettings storageKey={STORAGE} />)
     expect(headers()).toEqual(['Name', 'Owner', 'Status', 'Size'])
+  })
+})
+
+function ControlledColumnsTable(props: {
+  readonly initial: DataTableColumnState
+  readonly storageKey?: string
+  readonly onChange: (next: DataTableColumnState) => void
+  readonly onResetClick?: (api: DataTableHandle | null) => void
+  readonly resetLabel?: string
+}) {
+  const handleRef = useRef<DataTableHandle>(null)
+  const [colState, setColState] = useState<DataTableColumnState>(props.initial)
+  return (
+    <>
+      {props.resetLabel && (
+        <button
+          type="button"
+          onClick={() => {
+            props.onResetClick?.(handleRef.current)
+            handleRef.current?.resetColumns()
+          }}
+        >
+          {props.resetLabel}
+        </button>
+      )}
+      <Table
+        ref={handleRef}
+        columnSettings
+        storageKey={props.storageKey}
+        columnState={colState}
+        onColumnStateChange={(next) => {
+          props.onChange(next)
+          setColState(next)
+        }}
+      />
+    </>
+  )
+}
+
+function UncontrolledResetTable(props: { readonly storageKey: string }) {
+  const handleRef = useRef<DataTableHandle>(null)
+  return (
+    <>
+      <button type="button" onClick={() => handleRef.current?.resetColumns()}>
+        Reset uncontrolled
+      </button>
+      <Table ref={handleRef} storageKey={props.storageKey} />
+    </>
+  )
+}
+
+function ScrollableTableHost(props: {
+  readonly rows: readonly Row[]
+  readonly height: number
+  readonly virtual: boolean
+  readonly onApi?: (api: DataTableHandle | null) => void
+  readonly jumps: readonly {
+    readonly label: string
+    readonly index: number
+    readonly align: 'start' | 'center' | 'end' | 'auto'
+  }[]
+}) {
+  const handleRef = useRef<DataTableHandle>(null)
+  return (
+    <>
+      {props.jumps.map((j) => (
+        <button
+          key={j.label}
+          type="button"
+          onClick={() => {
+            props.onApi?.(handleRef.current)
+            handleRef.current?.scrollToRow(j.index, j.align)
+          }}
+        >
+          {j.label}
+        </button>
+      ))}
+      <Table ref={handleRef} rows={props.rows} height={props.height} virtual={props.virtual} />
+    </>
+  )
+}
+
+describe('DataTable：受控 columnState 与命令式句柄', () => {
+  it('受控 columnState 覆盖列顺序、隐藏、固定与列宽，忽略 storageKey；每次提交变更通知 onColumnStateChange', async () => {
+    localStorage.setItem(STORAGE, JSON.stringify({ v: 1, hidden: { owner: true } }))
+    const onChange = vi.fn()
+    await render(
+      <ControlledColumnsTable
+        storageKey={STORAGE}
+        initial={{ hidden: ['status'], pins: { size: 'start' }, widths: { owner: 260 } }}
+        onChange={onChange}
+      />,
+    )
+    expect(headers()).toEqual(['Size', 'Name', 'Owner'])
+    expect(header('Size').getAttribute('data-pin')).toBe('start')
+    expect(width('Owner')).toBe(260)
+
+    // 拖动调整列宽：拖动过程中实时更新宽度但不触发回调，松手后提交一次
+    const h = handle('Size')
+    const frameLeft = (page.getByTestId('frame').element() as HTMLElement).getBoundingClientRect()
+      .left
+    const x = h.getBoundingClientRect().left + h.getBoundingClientRect().width / 2 - frameLeft
+    await userEvent.hover(h)
+    await userEvent.pointer({ keys: '[MouseLeft>]' })
+    await userEvent.hover(page.getByTestId('frame'), { position: { x: x + 40, y: 20 } })
+    await expect.poll(() => now('Size')).toBe(160)
+    expect(onChange).not.toHaveBeenCalled()
+    await userEvent.pointer({ keys: '[/MouseLeft]' })
+    await settle()
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenLastCalledWith({
+      hidden: ['status'],
+      pins: { size: 'start' },
+      widths: { owner: 260, size: 160 },
+    })
+    expect(width('Size')).toBe(160)
+
+    // 键盘调整与恢复单列宽度
+    handle('Owner').focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(onChange).toHaveBeenLastCalledWith({
+      hidden: ['status'],
+      pins: { size: 'start' },
+      widths: { owner: 276, size: 160 },
+    })
+    await userEvent.keyboard('{Enter}')
+    expect(onChange).toHaveBeenLastCalledWith({
+      hidden: ['status'],
+      pins: { size: 'start' },
+      widths: { size: 160 },
+    })
+
+    // 列设置：显示列、调整顺序、取消固定、恢复默认
+    await openSettings()
+    await userEvent.click(setting('Status'))
+    expect(headers()).toEqual(['Size', 'Name', 'Owner', 'Status'])
+    expect(onChange).toHaveBeenLastCalledWith({
+      pins: { size: 'start' },
+      widths: { size: 160 },
+    })
+    await clickTool('Move Owner up')
+    expect(headers()).toEqual(['Size', 'Owner', 'Name', 'Status'])
+    expect(onChange).toHaveBeenLastCalledWith({
+      order: ['owner', 'name', 'status', 'size'],
+      pins: { size: 'start' },
+      widths: { size: 160 },
+    })
+    await clickTool('Pin Size to the start')
+    expect(headers()).toEqual(['Owner', 'Name', 'Status', 'Size'])
+    expect(onChange).toHaveBeenLastCalledWith({
+      order: ['owner', 'name', 'status', 'size'],
+      widths: { size: 160 },
+    })
+    await parkPointer()
+    await userEvent.click(page.getByRole('button', { name: 'Restore defaults' }))
+    expect(headers()).toEqual(['Name', 'Owner', 'Status', 'Size'])
+    expect(width('Size')).toBe(120)
+    expect(onChange).toHaveBeenLastCalledWith({})
+    // 受控模式不改写 localStorage
+    expect(JSON.parse(localStorage.getItem(STORAGE) ?? 'null')).toEqual({
+      v: 1,
+      hidden: { owner: true },
+    })
+  })
+
+  it('DataTableHandle.resetColumns：恢复受控与非受控列状态为默认', async () => {
+    let ref: DataTableHandle | null = null
+    const onChange = vi.fn()
+    const view = await render(
+      <ControlledColumnsTable
+        initial={{
+          order: ['size', 'name', 'owner', 'status'],
+          hidden: ['owner'],
+          pins: { size: 'start' },
+          widths: { name: 240 },
+        }}
+        onChange={onChange}
+        resetLabel="Reset via ref"
+        onResetClick={(api) => {
+          ref = api
+        }}
+      />,
+    )
+    expect(headers()).toEqual(['Size', 'Name', 'Status'])
+    expect(width('Name')).toBe(240)
+    await userEvent.click(page.getByRole('button', { name: 'Reset via ref' }))
+    expect(ref).not.toBeNull()
+    expect(onChange).toHaveBeenLastCalledWith({})
+    expect(headers()).toEqual(['Name', 'Owner', 'Status', 'Size'])
+    expect(width('Name')).toBe(160)
+    await view.unmount()
+
+    // 非受控 + storageKey：resetColumns 同样清除本地存储
+    localStorage.setItem(STORAGE, JSON.stringify({ v: 1, hidden: { status: true } }))
+    await render(<UncontrolledResetTable storageKey={STORAGE} />)
+    expect(headers()).toEqual(['Name', 'Owner', 'Size'])
+    await userEvent.click(page.getByRole('button', { name: 'Reset uncontrolled' }))
+    expect(headers()).toEqual(['Name', 'Owner', 'Status', 'Size'])
+    expect(localStorage.getItem(STORAGE)).toBeNull()
+  })
+
+  it('DataTableHandle.scrollToRow：在虚拟滚动与普通滚动表格中把目标行滚入表头下方的可见区域', async () => {
+    const manyRows: Row[] = Array.from({ length: 300 }, (_, i) => ({
+      id: `v${i}`,
+      name: `Project ${i}`,
+      owner: 'Sam Lee',
+      status: 'Active',
+      size: i,
+    }))
+    const visibleIn = (el: Element) => {
+      const r = el.getBoundingClientRect()
+      const s = scroller().getBoundingClientRect()
+      const head = table().tHead?.getBoundingClientRect().height ?? 0
+      return r.top >= s.top + head - 1 && r.bottom <= s.bottom + 1
+    }
+
+    let api: DataTableHandle | null = null
+    const view = await render(
+      <ScrollableTableHost
+        rows={manyRows}
+        height={280}
+        virtual
+        onApi={(handleApi) => {
+          api = handleApi
+        }}
+        jumps={[
+          { label: 'Jump 180', index: 180, align: 'start' },
+          { label: 'Jump end', index: 299, align: 'end' },
+        ]}
+      />,
+    )
+    await frames(8)
+    await userEvent.click(page.getByRole('button', { name: 'Jump 180' }))
+    await frames(10)
+    expect(api).not.toBeNull()
+    const row180 = table().querySelector('tbody tr[data-index="180"]')
+    expect(row180).not.toBeNull()
+    expect(row180?.textContent).toContain('Project 180')
+    expect(visibleIn(row180 as Element)).toBe(true)
+
+    await userEvent.click(page.getByRole('button', { name: 'Jump end' }))
+    await frames(10)
+    const row299 = table().querySelector('tbody tr[data-index="299"]')
+    expect(row299).not.toBeNull()
+    expect(visibleIn(row299 as Element)).toBe(true)
+    await view.unmount()
+
+    // 非虚拟滚动表格（有固定高度）：同样避开吸顶表头
+    await render(
+      <ScrollableTableHost
+        rows={manyRows.slice(0, 30)}
+        height={220}
+        virtual={false}
+        jumps={[
+          { label: 'Jump 20', index: 20, align: 'start' },
+          { label: 'Jump 20 auto', index: 20, align: 'auto' },
+        ]}
+      />,
+    )
+    await frames(4)
+    await userEvent.click(page.getByRole('button', { name: 'Jump 20' }))
+    await frames(4)
+    const row20 = table().querySelector('tbody tr[data-index="20"]') as HTMLElement
+    expect(visibleIn(row20)).toBe(true)
+    const scrollAfterStart = scroller().scrollTop
+    // 已在可见区域内时，auto 不改变滚动位置
+    await userEvent.click(page.getByRole('button', { name: 'Jump 20 auto' }))
+    await frames(2)
+    expect(scroller().scrollTop).toBe(scrollAfterStart)
   })
 })

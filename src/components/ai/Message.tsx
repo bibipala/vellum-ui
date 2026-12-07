@@ -43,6 +43,12 @@ export interface MessageProps extends Pick<BaseProps, 'testId'> {
    */
   readonly children?: ReactNode
   /**
+   * Treats the body as empty when `true`, so a `streaming` message shows the "Generating" indicator even when
+   * `children` is a React element such as `<Markdown content="" streaming />`. Inferred from `children` when omitted.
+   * @zh 为 `true` 时把消息体视为空，`streaming` 状态下即使 `children` 是 `<Markdown content="" streaming />` 这样的元素也会显示「正在生成」指示。省略时根据 `children` 自动判断。
+   */
+  readonly empty?: boolean
+  /**
    * Name of the author, shown above the content and used as the accessible name of the message. Without it,
    * nothing is shown and screen readers read "You" or "Assistant".
    * @zh 作者名称：显示在内容上方，也是消息的读屏名称。不传时不显示，读屏读「你」或「助手」。
@@ -121,7 +127,7 @@ function isEmpty(node: ReactNode): boolean {
 export function Message(props: MessageProps) {
   const t = useT()
   const { author, status = 'done', children } = props
-  const empty = isEmpty(children)
+  const empty = props.empty ?? isEmpty(children)
   const label = props.name ?? t(author === 'user' ? 'message.user' : 'message.assistant')
   const header = props.name !== undefined || props.meta !== undefined
   return (

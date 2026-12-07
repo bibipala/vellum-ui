@@ -4,7 +4,7 @@
 
 # Avatar
 
-头像：取名称首字的字母头像。按名称稳定地取蓝、绿、橙、紫、青五种色调之一（浅底深字，深色模式为暗底浅字），不描边；以图标代替文字时用中性填充底。可加强调色外环，可在右下角显示状态角标。头像本身对读屏隐藏（名称一般已显示在旁边），只有状态角标会被读出。
+头像：显示图片（`src`）、图标（`icon`）或名称首字。按名称稳定地取蓝、绿、橙、紫、青五种色调之一（浅底深字，深色模式为暗底浅字），不描边；`src` 加载失败时自动回退为图标或首字。可加强调色外环，可在右下角显示状态角标。除非传入 `src` 与 `alt`，否则头像本身对读屏隐藏（名称一般已显示在旁边），状态角标始终会被读出。
 
 **分类**：基础　**常见用途**：会话、团队、项目的头像；列表行的 leading；账户菜单；带在线状态的成员头像
 
@@ -81,8 +81,11 @@ export function WithStatus() {
 | `size` | `number` | 像素尺寸：常用 20（表格、标签）、28（侧栏）、32（列表）。 | `32` | 否 |
 | `ring` | `boolean` | 强调色外环：团队、当前用户等需要突出的头像。 | — | 否 |
 | `icon` | `IconName \| IconComponent` | 以图标代替文字（如系统通知），底色为中性填充，不取色调：图标名，或 Lucide 的 `Bell` 这样的图标组件。 | — | 否 |
+| `src` | `string` | 头像图片的 URL；加载失败时自动回退到首字或 `icon`。 | — | 否 |
+| `alt` | `string` | 传入 `src` 时图片的替代文本；名称已显示在旁边时可省略。 | — | 否 |
 | `status` | `StatusDotProps['tone']` | 右下角的状态角标（StatusDot 的色调），如在线状态；不传则不显示。 | — | 否 |
 | `statusLabel` | `string` | 状态角标的读屏名称，如「在线」；不传时用色调的默认名称。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 
@@ -113,7 +116,7 @@ StatusDot 属性。
 
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `tone` | `'success' \| 'warning' \| 'danger' \| 'neutral' \| 'accent'` | 色调：success 正常、warning 注意、danger 异常、neutral 未激活、accent 提醒。业务含义（在线、运行中、已停用……）由调用方映射到色调，并通过 `aria-label` 说明。 | — | 是 |
+| `tone` | `'success' \| 'warning' \| 'danger' \| 'info' \| 'neutral' \| 'accent'` | 色调：success 正常、warning 注意、danger 异常、info 信息、neutral 未激活、accent 提醒。业务含义（在线、运行中、已停用……）由调用方映射到色调，并通过 `aria-label` 说明。 | — | 是 |
 
 ### IconComponentProps
 
@@ -127,6 +130,7 @@ Icon 传给图标组件的属性。Lucide 图标（`import { Plus } from 'lucide
 | `aria-hidden` | `boolean` | 纯装饰的图标为 `true`（对读屏隐藏）。 | — | 否 |
 | `aria-label` | `string` | 有含义的图标的读屏名称。 | — | 否 |
 | `role` | `string` | 有含义的图标为 `img`。 | — | 否 |
+| `data-testid` | `string` | 传递给渲染出的 `<svg>` 的测试定位属性。 | — | 否 |
 
 ### BaseProps
 

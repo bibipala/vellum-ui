@@ -93,7 +93,6 @@ export function States() {
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `prefix` | `ReactNode` | 文字前面、框内的内容，如图标。 | — | 否 |
 | `type` | `'text' \| 'email' \| 'tel' \| 'url' \| 'search' \| 'date' \| 'datetime-local' \| 'time' \| 'month'` | 原生输入类型，如 `email`、`tel`、`url`。日期与时间类型显示浏览器自带的选择器；外观要统一时用 DatePicker、TimePicker。 | `'text'` | 否 |
 | `numeric` | `boolean` | 等宽数字：金额、数量、编号等数字输入，数字位宽一致便于对齐与核对（与 `<Text numeric>` 一致）。 | — | 否 |
 | `ref` | `Ref<InputRef>` | 输入框的句柄。 | — | 否 |
@@ -105,6 +104,7 @@ export function States() {
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置：`error`、`warning` 时输入框显示对应的颜色。 | — | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边），`borderless` 无底色（用于命令面板等其他表面内部）。 | `'filled'` | 否 |
 | `allowClear` | `boolean` | 有文字时显示清除按钮。 | — | 否 |
+| `prefix` | `ReactNode` | 文字前面、框内的内容，如图标。 | — | 否 |
 | `suffix` | `ReactNode` | 文字后面、框内的内容，如单位。 | — | 否 |
 | `maxLength` | `number` | 最多字符数，原生属性：输入框不接受更多的字符（输入到上限后无法继续输入，粘贴的文字被截断）。要允许多输入、改为显示错误提示，不设它，改用 Form 的规则 `{ max, message }`。与 `showCount` 一起使用时，计数显示上限。 | — | 否 |
 | `showCount` | `boolean` | 在框内末尾显示字数统计：已输入的字符数，有 `maxLength` 时还显示上限（「12 / 100」）。读屏不在每次输入时播报，而是在聚焦时把字数（如「已输入 12 个字符，最多 100 个」）作为输入框的说明读出。 | — | 否 |
@@ -131,6 +131,7 @@ export function States() {
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置：`error`、`warning` 时输入框显示对应的颜色。 | — | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边），`borderless` 无底色（用于命令面板等其他表面内部）。 | `'filled'` | 否 |
 | `allowClear` | `boolean` | 有文字时显示清除按钮。 | — | 否 |
+| `prefix` | `ReactNode` | 文字前面、框内的内容，如图标。 | — | 否 |
 | `suffix` | `ReactNode` | 文字后面、框内的内容，如单位。 | — | 否 |
 | `maxLength` | `number` | 最多字符数，原生属性：输入框不接受更多的字符（输入到上限后无法继续输入，粘贴的文字被截断）。要允许多输入、改为显示错误提示，不设它，改用 Form 的规则 `{ max, message }`。与 `showCount` 一起使用时，计数显示上限。 | — | 否 |
 | `showCount` | `boolean` | 在框内末尾显示字数统计：已输入的字符数，有 `maxLength` 时还显示上限（「12 / 100」）。读屏不在每次输入时播报，而是在聚焦时把字数（如「已输入 12 个字符，最多 100 个」）作为输入框的说明读出。 | — | 否 |
@@ -149,8 +150,9 @@ export function States() {
 
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
+| `prefix` | `ReactNode` | 文字前面、框内的自定义内容，非 `loading` 时替换默认的搜索图标；传 `null` 不显示。 | — | 否 |
 | `onSearch` | `(value: string, info: InputSearchInfo) => void` | 搜索：按回车时以当前文字调用；`allowClear` 时点清除按钮以空字符串调用（`info.source` 为 `clear`）。输入法组字过程中的回车、`loading` 期间的回车不触发。 | — | 否 |
-| `loading` | `boolean` | 搜索中：框内的搜索图标换成转动的加载指示，期间回车不重复触发。 | — | 否 |
+| `loading` | `boolean` | 搜索中：框内前面的图标换成转动的加载指示，期间回车不重复触发。 | — | 否 |
 | `ref` | `Ref<InputRef>` | 输入框的句柄。 | — | 否 |
 | `value` | `string` | 当前文字（受控）。 | — | 否 |
 | `defaultValue` | `string` | 初始文字（非受控）。 | — | 否 |
@@ -170,8 +172,8 @@ export function States() {
 
 ## Input.TextArea
 
-多行输入框，如用于描述、备注；`autoSize` 让它随内容增高。它的 ref 是句柄（`TextAreaRef`），含 `focus`、`blur`
-与原生的 `textarea`。
+多行输入框，如用于描述、备注；`autoSize` 让它随内容增高。它的 ref 是句柄（`TextAreaRef`），含 `focus`、`blur`、
+`select` 与原生的 `textarea`。
 
 ### 属性
 
@@ -180,6 +182,8 @@ export function States() {
 | `value` | `string` | 当前文字（受控）。 | — | 否 |
 | `defaultValue` | `string` | 初始文字（非受控）。 | — | 否 |
 | `onChange` | `(event: ChangeEvent<HTMLTextAreaElement>) => void` | 文字每次变化时调用，参数是原生的变更事件（`e.target.value`）。 | — | 否 |
+| `onPressEnter` | `(event: KeyboardEvent<HTMLTextAreaElement>) => void` | 按下 `Enter` 时调用。 | — | 否 |
+| `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `autoSize` | `boolean \| { readonly minRows?: number; readonly maxRows?: number }` | 随内容增高：`true`，或最少与最多的行数。 | — | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置。 | — | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边）或 `borderless` 无底色。 | `'filled'` | 否 |
@@ -202,7 +206,7 @@ Input（及 Password、Search）的句柄：聚焦、失焦、选中文字，以
 
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `focus` | `(options?: FocusOptions) => void` | 聚焦输入框；`cursor` 指定光标位置或选中文字。 | — | 是 |
+| `focus` | `(options?: InputFocusOptions) => void` | 聚焦输入框；`cursor` 指定光标位置或选中文字。 | — | 是 |
 | `blur` | `() => void` | 移除焦点。 | — | 是 |
 | `select` | `() => void` | 选中全部文字。 | — | 是 |
 | `input` | `HTMLInputElement \| null` | 原生的 `<input>` 元素。 | — | 是 |
@@ -217,15 +221,16 @@ Input.Search 的一次搜索来自哪里。
 
 ### TextAreaRef
 
-Input.TextArea 的句柄：聚焦、失焦，以及原生元素。
+Input.TextArea 的句柄：聚焦、失焦、选中文字，以及原生元素。
 
 | 字段 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `focus` | `(options?: FocusOptions) => void` | 聚焦输入框；`cursor` 指定光标位置或选中文字。 | — | 是 |
+| `focus` | `(options?: InputFocusOptions) => void` | 聚焦输入框；`cursor` 指定光标位置或选中文字。 | — | 是 |
 | `blur` | `() => void` | 移除焦点。 | — | 是 |
+| `select` | `() => void` | 选中全部文字。 | — | 是 |
 | `textarea` | `HTMLTextAreaElement \| null` | 原生的 `<textarea>` 元素。 | — | 是 |
 
-### FocusOptions
+### InputFocusOptions
 
 聚焦文本框时光标的位置：开头（`start`）、末尾（`end`），或选中全部文字（`all`）。
 

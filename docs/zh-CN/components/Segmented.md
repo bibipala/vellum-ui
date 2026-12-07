@@ -87,8 +87,8 @@ Segmented 的一个选项：在 ChoiceOption 之上还可以有图标。
 | `label` | `ReactNode` | 选项的文字；只有图标的选项可以省略（此时要提供 `title`）。 | — | 否 |
 | `icon` | `IconName \| IconComponent` | 文字前的图标：图标名，或 Lucide 的 `List` 这样的图标组件（与 Button、IconButton 一致）。 | — | 否 |
 | `title` | `string` | 选项的提示；只有图标的选项必须提供，它同时是读屏名称。 | — | 否 |
-| `value` | `V` | 选项的值。 | — | 是 |
 | `disabled` | `boolean` | 选项不可选。 | — | 否 |
+| `value` | `V` | 选项的值。 | — | 是 |
 
 ### ChoiceOption<V>
 
@@ -129,3 +129,4 @@ Icon 传给图标组件的属性。Lucide 图标（`import { Plus } from 'lucide
 | `aria-hidden` | `boolean` | 纯装饰的图标为 `true`（对读屏隐藏）。 | — | 否 |
 | `aria-label` | `string` | 有含义的图标的读屏名称。 | — | 否 |
 | `role` | `string` | 有含义的图标为 `img`。 | — | 否 |
+| `data-testid` | `string` | 传递给渲染出的 `<svg>` 的测试定位属性。 | — | 否 |

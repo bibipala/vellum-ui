@@ -101,13 +101,18 @@ export function WithInput() {
 | `max` | `number` | 最大值。 | `100` | 否 |
 | `step` | `number \| null` | 取值的步长；为 `null` 时只能选 `marks` 中的值。 | `1` | 否 |
 | `marks` | `Readonly<Record<number, ReactNode>>` | 轨道下方的刻度：值 → 文字。 | — | 否 |
+| `formatValue` | `(value: number) => string` | 格式化手柄提示中显示与读屏播报的值，如 `(v) => v + '%'`。 | — | 否 |
 | `disabled` | `boolean` | 禁用。 | — | 否 |
-| `aria-label` | `string` | 手柄的读屏名称，没有可见的标签时提供。 | — | 否 |
+| `ref` | `Ref<SelectRef>` | 滑块的句柄。 | — | 否 |
+| `id` | `string` | 输入元素的 id，供 `<label for>` 指向（Form.Item 会设置）。 | — | 否 |
+| `aria-label` | `string` | 读屏名称，没有可见的标签时提供。 | — | 否 |
 | `aria-labelledby` | `string` | 作为标签的元素的 id。 | — | 否 |
-| `aria-describedby` | `string` | 说明这个滑块的元素（如提示文字）的 id。 | — | 否 |
-| `id` | `string` | 滑块的 id（Form.Item 会设置）。 | — | 否 |
-
-另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
+| `aria-describedby` | `string` | 说明这个输入的元素（如提示文字）的 id。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上， DatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。 | — | 否 |
+| `autoFocus` | `boolean` | 挂载时聚焦。 | — | 否 |
+| `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | 获得焦点时调用。 | — | 否 |
+| `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | 失去焦点时调用。 | — | 否 |
+| `onKeyDown` | `(event: KeyboardEvent<HTMLElement>) => void` | 在输入框中按键时调用。 | — | 否 |
 
 不接受 `style` 与 `className`：外观只能通过上面的语义参数与主题调整。
 
@@ -138,3 +143,16 @@ Slider 的属性随用法不同。上表中的属性适用于所有用法；下�
 | `defaultValue` | `readonly [number, number]` | 初始范围（非受控）。 | — | 否 |
 | `onChange` | `(value: [number, number]) => void` | 范围变化时调用，拖动过程中也会调用。 | — | 否 |
 | `onChangeComplete` | `(value: [number, number]) => void` | 拖动结束或按键改变范围时调用一次。 | — | 否 |
+
+## 类型
+
+上文用到的本库类型，用 `import type { … } from 'vellum-ui'` 引入。
+
+### SelectRef
+
+复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | 聚焦。 | — | 是 |
+| `blur` | `() => void` | 移除焦点。 | — | 是 |

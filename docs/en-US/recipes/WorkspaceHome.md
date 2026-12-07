@@ -146,7 +146,7 @@ export function WorkspaceHome() {
         </div>
         <div className={styles.upNext}>
           <span className={styles.chip}>
-            <Icon name="clock" size={18} />
+            <Icon icon="clock" size={18} />
           </span>
           <Stack gap={1}>
             <Text size="xs" tone="secondary" overline>
@@ -174,7 +174,7 @@ export function WorkspaceHome() {
               onClick={() => open(a.label.toLowerCase())}
             >
               <span className={styles.chip}>
-                <Icon name={a.icon} size={18} />
+                <Icon icon={a.icon} size={18} />
               </span>
               <span className={styles.tileText}>
                 <Text weight="semibold">{a.label}</Text>
@@ -205,7 +205,7 @@ export function WorkspaceHome() {
                 >
                   <span className={styles.thumb} data-tone={KINDS[item.kind].tone}>
                     <span className={styles.chip}>
-                      <Icon name={KINDS[item.kind].icon} size={20} />
+                      <Icon icon={KINDS[item.kind].icon} size={20} />
                     </span>
                   </span>
                   <span className={styles.cardBody}>

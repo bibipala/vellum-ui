@@ -79,6 +79,7 @@ export function Variants() {
 | --- | --- | --- | --- | --- |
 | `items` | `readonly BreadcrumbItem[]` | The path from the top level to the current page; the last item is the current page and is not a link. Items with `href` are links; items with only `onClick` are rendered as buttons; items with `menu` are buttons that open a dropdown menu (such as sibling folders). | — | Yes |
 | `aria-label` | `string` | Accessible name of the navigation landmark; the built-in text by default ("Breadcrumb"). | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
 
@@ -105,6 +106,7 @@ The menu of a Dropdown.
 | --- | --- | --- | --- | --- |
 | `items` | `readonly DropdownMenuItem[]` | Menu items: actions and dividers (`{ type: 'divider' }`). | — | Yes |
 | `onClick` | `(info: { readonly key: string }) => void` | Called with the key of the chosen item; the menu closes afterwards. | — | No |
+| `onSelect` | `(key: string) => void` | Called with the key of the chosen item (consistent with ContextMenu); the menu closes afterwards. | — | No |
 | `selectedKeys` | `readonly string[]` | Keys of the items shown as selected, such as the current option of a settings menu. | — | No |
 
 ### DropdownMenuItem
@@ -127,6 +129,7 @@ An action in a Dropdown menu.
 | `danger` | `boolean` | Destructive action, shown in the danger color. | — | No |
 | `disabled` | `boolean` | Disabled: shown but cannot be chosen. | — | No |
 | `shortcut` | `string \| readonly string[]` | Shortcut hint shown at the end of the item with Kbd, such as `'mod+c'`. Only a hint: register the shortcut itself with useHotkeys. | — | No |
+| `onClick` | `() => void` | Called when this item is chosen. | — | No |
 
 ### DropdownMenuDivider
 
@@ -170,3 +173,4 @@ component of another icon set, or an SVG of your own, works too if it accepts th
 | `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
 | `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
 | `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |

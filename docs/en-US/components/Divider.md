@@ -4,10 +4,11 @@
 
 # Divider
 
-A divider that separates content at the same level, optionally with text (such as date separators in a message
-list). Prefer spacing and backgrounds to express hierarchy; use a divider only when a line is really needed.
+A divider that separates content at the same level, horizontally (optionally with text, such as date separators
+in a message list) or vertically between inline items. Prefer spacing and backgrounds to express hierarchy; use a
+divider only when a line is really needed.
 
-**Category**: Primitives · **Common uses**: Date separators in message lists, groups in menus and lists
+**Category**: Primitives · **Common uses**: Date separators in message lists, groups in menus and lists, inline toolbar separators
 
 ## Import
 
@@ -47,11 +48,33 @@ export function WithText() {
 }
 ```
 
+### Vertical divider
+
+`orientation="vertical"` separates inline actions or metadata.
+
+```tsx
+import { Divider, Inline, LinkButton } from 'vellum-ui'
+
+export function Vertical() {
+  return (
+    <Inline gap={0}>
+      <LinkButton>Edit</LinkButton>
+      <Divider orientation="vertical" />
+      <LinkButton>Duplicate</LinkButton>
+      <Divider orientation="vertical" />
+      <LinkButton tone="danger">Remove</LinkButton>
+    </Inline>
+  )
+}
+```
+
 ## Props
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `children` | `ReactNode` | Text in the middle of the line, such as a date in a message list. | — | No |
+| `orientation` | `'horizontal' \| 'vertical'` | Direction of the line: `horizontal` (default) between blocks, `vertical` between inline actions or items. | `'horizontal'` | No |
+| `children` | `ReactNode` | Text in the middle of the line, such as a date in a message list (only with `orientation="horizontal"`). | — | No |
 | `plain` | `boolean` | Shows the text in the regular body style instead of as a heading. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

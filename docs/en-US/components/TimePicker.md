@@ -68,19 +68,23 @@ export function Disabled() {
 | `defaultValue` | `string \| null` | Initial time (uncontrolled). | — | No |
 | `onChange` | `(value: string \| null) => void` | Called with the new time; `null` when cleared. | — | No |
 | `placeholder` | `string` | Text shown while there is no value. | — | No |
-| `format` | `string` | Display format using dayjs tokens, such as `HH:mm`. When the format omits seconds, the value and onChange output also omit seconds (`HH:mm`); otherwise they use `HH:mm:ss`, regardless of the display format. | — | No |
 | `minuteStep` | `number` | Step of the minute column, such as `15` for quarter hours. | `1` | No |
+| `format` | `string` | Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). On DatePicker it does not change the value format; on TimePicker, omitting seconds from the format also omits seconds from the value (`HH:mm` instead of `HH:mm:ss`). | — | No |
 | `allowClear` | `boolean` | Shows a clear button while there is a value. | `true` | No |
 | `disabled` | `boolean` | Disables the field. | — | No |
 | `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless`. | `'filled'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
 | `block` | `boolean` | Fills the width of the container. | — | No |
+| `open` | `boolean` | The popup panel is open (controlled). | — | No |
+| `defaultOpen` | `boolean` | The popup panel is open initially. | — | No |
+| `onOpenChange` | `(open: boolean) => void` | Called when the popup panel opens or closes. | — | No |
+| `ref` | `Ref<SelectRef>` | Handle of the picker. | — | No |
 | `id` | `string` | Id of the input element, so that a `<label for>` can point to it (Form.Item sets it). | — | No |
 | `aria-label` | `string` | Accessible name, when there is no visible label. | — | No |
 | `aria-labelledby` | `string` | Id of the element that labels the input. | — | No |
 | `aria-describedby` | `string` | Id of the element that describes the input, such as a hint. | — | No |
-| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the input of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the two inputs of a range picker. | — | No |
 | `autoFocus` | `boolean` | Focuses the input when it mounts. | — | No |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input gets the focus. | — | No |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input loses the focus. | — | No |
@@ -102,22 +106,40 @@ seconds); `null` when empty.
 | `defaultValue` | `readonly [string, string] \| null` | Initial range (uncontrolled). | — | No |
 | `onChange` | `(value: [string, string] \| null) => void` | Called with the new range; `null` when cleared. | — | No |
 | `placeholder` | `readonly [string, string]` | Texts shown in the start and end fields while there is no value. | — | No |
-| `format` | `string` | Display format using dayjs tokens, such as `HH:mm`. When the format omits seconds, the value and onChange output also omit seconds (`HH:mm`); otherwise they use `HH:mm:ss`, regardless of the display format. | — | No |
 | `minuteStep` | `number` | Step of the minute column, such as `15` for quarter hours. | `1` | No |
+| `format` | `string` | Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). On DatePicker it does not change the value format; on TimePicker, omitting seconds from the format also omits seconds from the value (`HH:mm` instead of `HH:mm:ss`). | — | No |
 | `allowClear` | `boolean` | Shows a clear button while there is a value. | `true` | No |
 | `disabled` | `boolean` | Disables the field. | — | No |
 | `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless`. | `'filled'` | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
 | `block` | `boolean` | Fills the width of the container. | — | No |
+| `open` | `boolean` | The popup panel is open (controlled). | — | No |
+| `defaultOpen` | `boolean` | The popup panel is open initially. | — | No |
+| `onOpenChange` | `(open: boolean) => void` | Called when the popup panel opens or closes. | — | No |
+| `ref` | `Ref<SelectRef>` | Handle of the picker. | — | No |
 | `id` | `string` | Id of the input element, so that a `<label for>` can point to it (Form.Item sets it). | — | No |
 | `aria-label` | `string` | Accessible name, when there is no visible label. | — | No |
 | `aria-labelledby` | `string` | Id of the element that labels the input. | — | No |
 | `aria-describedby` | `string` | Id of the element that describes the input, such as a hint. | — | No |
-| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the input of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the two inputs of a range picker. | — | No |
 | `autoFocus` | `boolean` | Focuses the input when it mounts. | — | No |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input gets the focus. | — | No |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input loses the focus. | — | No |
 | `onKeyDown` | `(event: KeyboardEvent<HTMLElement>) => void` | Called on key presses in the input. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.
+
+## Types
+
+Types of this library used above. Import them with `import type { … } from 'vellum-ui'`.
+
+### SelectRef
+
+Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,
+TimePicker): focus and blur.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | Focuses the input. | — | Yes |
+| `blur` | `() => void` | Removes the focus. | — | Yes |

@@ -89,8 +89,8 @@ An option of Segmented: a ChoiceOption that can also have an icon.
 | `label` | `ReactNode` | Text of the option; leave it out for an option with only an icon (then give `title`). | — | No |
 | `icon` | `IconName \| IconComponent` | Icon before the label: a name, or an icon component such as Lucide's `List` (like Button and IconButton). | — | No |
 | `title` | `string` | Tooltip of the option; required for an option with only an icon, where it is also the accessible name. | — | No |
-| `value` | `V` | Value of the option. | — | Yes |
 | `disabled` | `boolean` | The option cannot be chosen. | — | No |
+| `value` | `V` | Value of the option. | — | Yes |
 
 ### ChoiceOption<V>
 
@@ -135,3 +135,4 @@ component of another icon set, or an SVG of your own, works too if it accepts th
 | `aria-hidden` | `boolean` | `true` for a decorative icon (hidden from screen readers). | — | No |
 | `aria-label` | `string` | Accessible name of a meaningful icon. | — | No |
 | `role` | `string` | `img` for a meaningful icon. | — | No |
+| `data-testid` | `string` | Test id forwarded to the rendered `<svg>`. | — | No |

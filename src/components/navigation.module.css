@@ -22,6 +22,12 @@
   font-size: var(--vl-font-size-sm);
 }
 
+.steps[data-size="lg"] {
+  --step-icon-size: 32px;
+  --step-gap: var(--vl-space-4);
+  font-size: var(--vl-font-size-lg);
+}
+
 .steps[data-orientation="vertical"] {
   flex-direction: column;
   gap: 0;
@@ -48,6 +54,10 @@
 
 .steps[data-orientation="vertical"][data-size="sm"] > .step {
   padding-block-end: var(--vl-space-4);
+}
+
+.steps[data-orientation="vertical"][data-size="lg"] > .step {
+  padding-block-end: var(--vl-space-6);
 }
 
 .steps[data-orientation="vertical"] > .step:last-child {
@@ -103,6 +113,10 @@
 
 .steps[data-size="sm"] .stepIcon {
   font-size: var(--vl-font-size-xs);
+}
+
+.steps[data-size="lg"] .stepIcon {
+  font-size: var(--vl-font-size-md);
 }
 
 .step[data-status="process"] .stepIcon {

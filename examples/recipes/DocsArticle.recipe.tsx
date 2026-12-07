@@ -303,7 +303,7 @@ function Feedback() {
     return (
       <div className={styles.feedback} role="status">
         <span className={styles.thanks}>
-          <Icon name="check-circle" size={20} tone="success" />
+          <Icon icon="check-circle" size={20} tone="success" />
           <Text weight="semibold">Thank you for the feedback.</Text>
         </span>
         <Text size="sm" tone="secondary">
@@ -329,7 +329,7 @@ function Feedback() {
               aria-pressed={vote === v}
               onClick={() => setVote(v)}
             >
-              <Icon name={v === 'up' ? 'thumbs-up' : 'thumbs-down'} size={16} />
+              <Icon icon={v === 'up' ? 'thumbs-up' : 'thumbs-down'} size={16} />
               {v === 'up' ? 'Yes' : 'No'}
             </button>
           ))}
@@ -499,7 +499,7 @@ export function DocsArticle() {
               goToSection(id)
             }}
           >
-            <Icon name="link" size={16} />
+            <Icon icon="link" size={16} />
           </a>
         </h2>
         {children}
@@ -522,7 +522,7 @@ export function DocsArticle() {
           onClick={() => openPage('introduction')}
         >
           <span className={styles.mark}>
-            <Icon name="webhook" size={16} />
+            <Icon icon="webhook" size={16} />
           </span>
           {PRODUCT}
           <span className={styles.brandDocs}>Docs</span>
@@ -542,7 +542,7 @@ export function DocsArticle() {
           data-vl-state=""
           onClick={() => setSearchOpen(true)}
         >
-          <Icon name="search" size={16} />
+          <Icon icon="search" size={16} />
           <span className={styles.searchLabel}>Search the docs</span>
           <Kbd keys="mod+k" />
         </button>
@@ -699,9 +699,9 @@ export function DocsArticle() {
                         onClick={() => openPage(page.key)}
                       >
                         <span className={styles.pagerHint}>
-                          {i === 0 && <Icon name="arrow-left" size={14} />}
+                          {i === 0 && <Icon icon="arrow-left" size={14} />}
                           {i === 0 ? 'Previous' : 'Next'}
-                          {i === 1 && <Icon name="arrow-right" size={14} />}
+                          {i === 1 && <Icon icon="arrow-right" size={14} />}
                         </span>
                         <span className={styles.pagerTitle}>{page.label}</span>
                       </button>

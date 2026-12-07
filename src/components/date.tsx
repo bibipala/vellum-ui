@@ -7,13 +7,13 @@ import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 // 日期组件按语言格式化时需要 dayjs 的语言数据（en 内置）
 import 'dayjs/locale/zh-cn.js'
-import type { JSX } from 'react'
+import type { JSX, Ref } from 'react'
 import { useMemo } from 'react'
 import type { ControlSize } from './basic.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
 import styles from './inputs.module.css'
 import { toAntSize, withInjected } from './internal.ts'
-import type { FieldAttributes } from './select.tsx'
+import type { FieldAttributes, SelectRef } from './select.tsx'
 
 // antd 的属性类型与本库的声明在结构上兼容，但 antd 的泛型与重载让直接传递很繁琐：内部统一转成宽松的对象再交给 antd
 type Loose = Record<string, unknown>
@@ -21,9 +21,11 @@ type Loose = Record<string, unknown>
 /** 日期与时间选择共有的属性。 */
 interface PickerFieldProps extends FieldAttributes {
   /**
-   * Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). It does not change the
-   * format of the value.
-   * @zh 框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。不改变值的格式。
+   * Display format of the value in the field, such as `YYYY/MM/DD` or `HH:mm` (dayjs tokens). On DatePicker it does
+   * not change the value format; on TimePicker, omitting seconds from the format also omits seconds from the value
+   * (`HH:mm` instead of `HH:mm:ss`).
+   * @zh 框中显示的格式，如 `YYYY/MM/DD`、`HH:mm`（dayjs 的格式记号）。DatePicker 中不改变值的格式；TimePicker 中
+   * 格式不含秒时，值与 onChange 输出也不含秒（`HH:mm`，否则为 `HH:mm:ss`）。
    */
   readonly format?: string
   /**
@@ -60,6 +62,26 @@ interface PickerFieldProps extends FieldAttributes {
    * @zh 占满容器的宽度。
    */
   readonly block?: boolean
+  /**
+   * The popup panel is open (controlled).
+   * @zh 选择面板是否打开（受控）。
+   */
+  readonly open?: boolean
+  /**
+   * The popup panel is open initially.
+   * @zh 选择面板初始是否打开。
+   */
+  readonly defaultOpen?: boolean
+  /**
+   * Called when the popup panel opens or closes.
+   * @zh 选择面板打开或关闭时调用。
+   */
+  readonly onOpenChange?: (open: boolean) => void
+  /**
+   * Handle of the picker.
+   * @zh 选择器的句柄。
+   */
+  readonly ref?: Ref<SelectRef>
 }
 
 /** 单个日期与日期范围共有的属性。 */
@@ -81,6 +103,16 @@ interface DateFieldProps extends PickerFieldProps {
    * @zh 不能选择的日期，如过去的日期。参数是 `YYYY-MM-DD` 格式的日期。
    */
   readonly disabledDate?: (date: string) => boolean
+  /**
+   * Earliest selectable date as an ISO string, such as `2026-01-01`.
+   * @zh 可选择的最小日期，ISO 字符串，如 `2026-01-01`。
+   */
+  readonly minDate?: string
+  /**
+   * Latest selectable date as an ISO string, such as `2026-12-31`.
+   * @zh 可选择的最大日期，ISO 字符串，如 `2026-12-31`。
+   */
+  readonly maxDate?: string
 }
 
 /** DatePicker 自有的属性。 */
@@ -187,8 +219,21 @@ function withRangeTestId(testId: string | undefined, picker: JSX.Element): JSX.E
   )
 }
 
-function dateProps(props: DateFieldProps) {
-  const { picker, showTime, disabledDate, size, block, testId, ...rest } = props
+function useDateProps(props: DateFieldProps) {
+  const {
+    picker,
+    showTime,
+    disabledDate,
+    minDate,
+    maxDate,
+    onOpenChange,
+    size,
+    block,
+    testId,
+    ...rest
+  } = props
+  const parsedMin = useMemo(() => toDayjs(minDate) ?? undefined, [minDate])
+  const parsedMax = useMemo(() => toDayjs(maxDate) ?? undefined, [maxDate])
   return {
     rest,
     testId,
@@ -197,6 +242,9 @@ function dateProps(props: DateFieldProps) {
       picker: picker === 'date' ? undefined : picker,
       showTime,
       disabledDate: disabledDate ? (d: Dayjs) => disabledDate(d.format('YYYY-MM-DD')) : undefined,
+      minDate: parsedMin,
+      maxDate: parsedMax,
+      onOpenChange: onOpenChange ? (next: boolean) => onOpenChange(next) : undefined,
       size: toAntSize(size),
       className: withInjected(block ? styles.block : undefined, rest),
     },
@@ -205,7 +253,7 @@ function dateProps(props: DateFieldProps) {
 
 function DatePickerRoot(props: DatePickerProps) {
   const { value, defaultValue, onChange, ...fields } = props
-  const { rest, testId, format, common } = dateProps(fields)
+  const { rest, testId, format, common } = useDateProps(fields)
   const label = useFieldLabel(rest)
   const parsedValue = useMemo(() => toDayjs(value), [value])
   const parsedDefault = useMemo(() => toDayjs(defaultValue), [defaultValue])
@@ -233,7 +281,7 @@ const parseDateRange = (value: readonly [string, string]) => {
 
 function RangePicker(props: RangePickerProps) {
   const { value, defaultValue, onChange, placeholder, ...fields } = props
-  const { rest, testId, format, common } = dateProps(fields)
+  const { rest, testId, format, common } = useDateProps(fields)
   const label = useFieldLabel(rest)
   const parsedValue = useRangeMemo(value, parseDateRange)
   const parsedDefault = useRangeMemo(defaultValue, parseDateRange)
@@ -298,13 +346,6 @@ export const DatePicker: DatePickerComponent = /* @__PURE__ */ Object.assign(Dat
 
 /** 时间选择共有的属性。 */
 interface TimeFieldProps extends PickerFieldProps {
-  /**
-   * Display format using dayjs tokens, such as `HH:mm`. When the format omits seconds, the value and onChange
-   * output also omit seconds (`HH:mm`); otherwise they use `HH:mm:ss`, regardless of the display format.
-   * @zh 使用 dayjs 格式记号的显示格式，如 `HH:mm`。格式不含秒时，值与 onChange 输出也不含秒（`HH:mm`）；
-   * 否则使用 `HH:mm:ss`，不随其他显示格式变化。
-   */
-  readonly format?: string
   /**
    * Step of the minute column, such as `15` for quarter hours.
    * @zh 分钟列的步长，如 `15` 表示按刻钟选择。
@@ -389,12 +430,13 @@ const parseTimeRange = (v: readonly [string, string]) => {
 }
 
 function timeProps(props: TimeFieldProps) {
-  const { size, block, testId, ...rest } = props
+  const { size, block, testId, onOpenChange, ...rest } = props
   return {
     rest,
     testId,
     format: timeFormat(props.format),
     common: {
+      onOpenChange: onOpenChange ? (next: boolean) => onOpenChange(next) : undefined,
       size: toAntSize(size),
       className: withInjected(block ? styles.block : undefined, rest),
     },

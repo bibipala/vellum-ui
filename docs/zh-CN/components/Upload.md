@@ -275,12 +275,12 @@ export function Preview() {
 | `hint` | `ReactNode` | 标题下方的说明，如接受的类型与大小限制。 | — | 否 |
 | `children` | `ReactNode` | 自定义内容，替换默认的图标、标题与说明。 | — | 否 |
 | `testId` | `string` | 测试定位，输出为隐藏的文件输入框的 `data-testid`：测试在这里设置要上传的文件（如 Playwright 的 `setInputFiles`）。 | — | 否 |
-| `onChange` | `(info: UploadChangeInfo) => void` | 文件加入、状态变化或被移除时调用。 | — | 否 |
-| `disabled` | `boolean` | 禁止选择与移除文件。 | — | 否 |
 | `accept` | `string` | 接受的文件类型：逗号分隔的扩展名与 MIME 类型，如 `".pdf,image/png,image/*"`。点选与拖入的文件都会校验，不符合的不加入列表，并调用 `onReject`。默认接受所有类型。 | — | 否 |
 | `maxSize` | `number` | 单个文件的最大字节数，如 10 MB 写作 `10 * 1024 * 1024`。超过的文件不加入列表，并调用 `onReject`。默认不限制；服务端同样要校验大小。 | — | 否 |
 | `onReject` | `(file: File, reason: UploadRejectReason) => void` | 文件因 `accept`（`reason` 为 `type`）或 `maxSize`（`size`）被拒绝时调用，可用来显示消息条。 | — | 否 |
+| `disabled` | `boolean` | 禁止选择与移除文件。 | — | 否 |
 | `name` | `string` | 向 `action` POST 时文件字段的名字。 | `'file'` | 否 |
+| `onChange` | `(info: UploadChangeInfo) => void` | 文件加入、状态变化或被移除时调用。 | — | 否 |
 | `multiple` | `boolean` | 可以一次选择多个文件。 | — | 否 |
 | `action` | `string` | 没有 `customRequest` 时，接收文件的地址：每个文件以 `multipart/form-data` POST 发送。 | — | 否 |
 | `customRequest` | `(options: UploadRequestOptions) => { abort(): void } \| undefined` | 发送一个文件：用 `options` 中的回调汇报进度与结果。返回带 `abort()` 的对象时，「移除」可以取消请求。没有 `customRequest` 也没有 `action` 时，文件只加入列表。 | — | 否 |

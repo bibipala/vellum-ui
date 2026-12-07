@@ -25,13 +25,13 @@ import { TreeSelect } from 'vellum-ui'
 const teams = [
   {
     value: 'product',
-    title: 'Product',
+    label: 'Product',
     children: [
-      { value: 'design', title: 'Design' },
-      { value: 'dev', title: 'Engineering' },
+      { value: 'design', label: 'Design' },
+      { value: 'dev', label: 'Engineering' },
     ],
   },
-  { value: 'marketing', title: 'Marketing' },
+  { value: 'marketing', label: 'Marketing' },
 ]
 
 export function Basic() {
@@ -61,13 +61,13 @@ import { TreeSelect } from 'vellum-ui'
 const teams = [
   {
     value: 'product',
-    title: 'Product',
+    label: 'Product',
     children: [
-      { value: 'design', title: 'Design' },
-      { value: 'dev', title: 'Engineering' },
+      { value: 'design', label: 'Design' },
+      { value: 'dev', label: 'Engineering' },
     ],
   },
-  { value: 'marketing', title: 'Marketing' },
+  { value: 'marketing', label: 'Marketing' },
 ]
 
 export function Checkable() {
@@ -90,9 +90,13 @@ export function Checkable() {
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `options` | `readonly TreeSelectOption<V>[]` | The tree of nodes. | — | Yes |
+| `filterOption` | `boolean \| ((input: string, option: TreeSelectOption<V>) => boolean)` | Filters nodes by the search text when `showSearch` is enabled: `true` (the default) matches the text extracted from each node's `label` (ignoring case), `false` disables local filtering (for remote search with `onSearch`), or a custom predicate. | — | No |
 | `defaultExpandAll` | `boolean` | Expands all nodes when the list opens. | — | No |
 | `placeholder` | `string` | Text shown while nothing is selected. | — | No |
 | `showSearch` | `boolean` | Lets the user type to filter the options by their text. | — | No |
+| `onSearch` | `(value: string) => void` | Called with the search text as the user types while `showSearch` is enabled. | — | No |
+| `maxTagCount` | `number \| 'responsive'` | Maximum number of selected tags shown in `multiple` mode before collapsing the rest into a "+N" summary, or `'responsive'` to fit the field width. | — | No |
+| `notFoundContent` | `ReactNode` | Content shown in the dropdown when there are no matching options. | — | No |
 | `disabled` | `boolean` | Disables the field. | — | No |
 | `loading` | `boolean` | Shows a loading indicator, such as while the options are fetched. | — | No |
 | `block` | `boolean` | Fills the width of the container. Inside Form.Item the field fills the width already; use it outside forms when the field must be as wide as other inputs. | — | No |
@@ -107,7 +111,7 @@ export function Checkable() {
 | `aria-label` | `string` | Accessible name, when there is no visible label. | — | No |
 | `aria-labelledby` | `string` | Id of the element that labels the input. | — | No |
 | `aria-describedby` | `string` | Id of the element that describes the input, such as a hint. | — | No |
-| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the input of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker. | — | No |
+| `testId` | `string` | Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and ColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the two inputs of a range picker. | — | No |
 | `autoFocus` | `boolean` | Focuses the input when it mounts. | — | No |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input gets the focus. | — | No |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | Called when the input loses the focus. | — | No |
@@ -175,14 +179,15 @@ A node of TreeSelect.
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `value` | `V` | Value of the node. | — | Yes |
-| `title` | `ReactNode` | Text of the node. | — | Yes |
+| `label` | `ReactNode` | Text of the node. | — | Yes |
 | `children` | `readonly TreeSelectOption<V>[]` | Child nodes. | — | No |
 | `disabled` | `boolean` | The node cannot be selected or checked. | — | No |
 | `selectable` | `boolean` | The node can be expanded but not selected, such as a group heading. | — | No |
 
 ### SelectRef
 
-Handle of Select and TreeSelect: focus and blur.
+Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,
+TimePicker): focus and blur.
 
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |

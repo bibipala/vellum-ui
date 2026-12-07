@@ -46,17 +46,17 @@ export function States() {
 }
 
 /**
- * Compact row with actions on hover
- * A file list: compact density, and the actions appear only on hover.
+ * Dense row with actions on hover
+ * A file list: `dense` reduces the row height, and the actions appear only on hover.
  * @zh 紧凑行与悬停操作
- * 文件列表：紧凑密度，操作只在悬停时出现。
+ * 文件列表：`dense` 减小行高，操作只在悬停时出现。
  * @section Variants
  */
 export function CompactWithActions() {
   return (
     <ListItem
-      density="compact"
-      leading={<Icon name="file-image" />}
+      dense
+      leading={<Icon icon="file-image" />}
       title="cover.png"
       meta={<Text numeric>48.2 MB</Text>}
       actionsOnHover
@@ -81,20 +81,9 @@ export function CompactWithActions() {
 export function Links() {
   return (
     <Stack as="nav" gap={1} aria-label="Project">
-      <ListItem
-        density="compact"
-        leading={<Icon name="home" />}
-        title="Overview"
-        href="#overview"
-        current
-      />
-      <ListItem density="compact" leading={<Icon name="users" />} title="Members" href="#members" />
-      <ListItem
-        density="compact"
-        leading={<Icon name="settings" />}
-        title="Settings"
-        href="#settings"
-      />
+      <ListItem dense leading={<Icon icon="home" />} title="Overview" href="#overview" current />
+      <ListItem dense leading={<Icon icon="users" />} title="Members" href="#members" />
+      <ListItem dense leading={<Icon icon="settings" />} title="Settings" href="#settings" />
     </Stack>
   )
 }

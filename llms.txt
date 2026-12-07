@@ -62,7 +62,7 @@ Whole products from different fields, each with a look of its own: the component
 
 - [Box](docs/en-US/components/Box.md): A general-purpose container whose padding, surface, radius and border all come from tokens.
 - [Center](docs/en-US/components/Center.md): Centers its content horizontally and vertically in the available space.
-- [Divider](docs/en-US/components/Divider.md): A divider that separates content at the same level, optionally with text (such as date separators in a message list).
+- [Divider](docs/en-US/components/Divider.md): A divider that separates content at the same level, horizontally (optionally with text, such as date separators in a message list) or vertically between inline items.
 - [Grid](docs/en-US/components/Grid.md): Arranges children in a grid, with a fixed number of columns or filled automatically by a minimum column width.
 - [Inline](docs/en-US/components/Inline.md): Lays out children horizontally, vertically centered by default.
 - [Spacer](docs/en-US/components/Spacer.md): Flexible space that fills the remaining space in an Inline or Stack and pushes the following elements to the other end.
@@ -72,7 +72,7 @@ Whole products from different fields, each with a look of its own: the component
 ### Basic
 
 - [AutoComplete](docs/en-US/components/AutoComplete.md): AutoComplete is a text input that suggests values while typing; unlike Select, any text can be entered.
-- [Avatar](docs/en-US/components/Avatar.md): A letter avatar showing the first character of a name.
+- [Avatar](docs/en-US/components/Avatar.md): A letter or image avatar showing an image (`src`), an icon (`icon`) or the first character of a name.
 - [Breadcrumb](docs/en-US/components/Breadcrumb.md): Breadcrumb shows where the current page is in the hierarchy and links to its parent pages.
 - [Button](docs/en-US/components/Button.md): Buttons trigger an action.
 - [Cascader](docs/en-US/components/Cascader.md): Cascader picks a value from options nested in several levels, such as region → city → district or category → subcategory; each level opens in its own column.
@@ -85,7 +85,7 @@ Whole products from different fields, each with a look of its own: the component
 - [Dropdown](docs/en-US/components/Dropdown.md): Dropdown menu: a list of actions (`menu.items`) that opens when the trigger is clicked or hovered.
 - [Form](docs/en-US/components/Form.md): Collects, validates and submits data.
 - [Heading](docs/en-US/components/Heading.md): A heading whose font, weight and letter spacing come from tokens.
-- [Icon](docs/en-US/components/Icon.md): A line icon (Lucide) with a consistent stroke width, given by name (`name="plus"`) or as an icon component (`icon={Plus}`).
+- [Icon](docs/en-US/components/Icon.md): A line icon (Lucide) with a consistent stroke width, given by name (`icon="plus"`) or as an icon component (`icon={Plus}`).
 - [IconButton](docs/en-US/components/IconButton.md): A square icon button with a transparent background, a tooltip and an accessible name.
 - [Input](docs/en-US/components/Input.md): Single-line text input.
 - [InputNumber](docs/en-US/components/InputNumber.md): Numeric input with step buttons and tabular numbers.
@@ -151,7 +151,7 @@ Whole products from different fields, each with a look of its own: the component
 
 - [Alert](docs/en-US/components/Alert.md): An alert for persistent information on a page or in an area that needs the user's attention (warnings, limits, next steps); `tone` sets the meaning.
 - [App](docs/en-US/components/App.md): Root component of the application: provides the context for messages (useMessage) and danger confirmations (useConfirmDanger), so that they use the current theme.
-- [Drawer](docs/en-US/components/Drawer.md): Drawer that slides in from the right, for viewing details or editing longer content without leaving the current page.
+- [Drawer](docs/en-US/components/Drawer.md): Drawer that slides in from the right (or `left` with `placement="left"`), for viewing details or editing longer content without leaving the current page.
 - [EmptyState](docs/en-US/components/EmptyState.md): Empty state: an icon or illustration, an explanation and a call to action.
 - [ErrorState](docs/en-US/components/ErrorState.md): Error state: shown instead of the content when loading fails, with the reason and a way to retry.
 - [Loading](docs/en-US/components/Loading.md): Loading indicator: a centered spinner.
@@ -188,8 +188,8 @@ Whole products from different fields, each with a look of its own: the component
 
 ## API reference
 
-- [Theme](docs/en-US/api/theme.md): `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `builtinThemes`, `DEFAULT_THEME_ID`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
-- [Colors](docs/en-US/api/colors.md): `contrastRatio`, `deriveStates`, `formatOklch`, `oklch`, `relativeLuminance`, `toHex`, `CHART_CATEGORICAL_COUNT`, `CHART_RAMP_STEPS`
+- [Theme](docs/en-US/api/theme.md): `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
+- [Colors](docs/en-US/api/colors.md): `contrastRatio`, `formatOklch`, `oklch`, `relativeLuminance`, `toHex`, `CHART_CATEGORICAL_COUNT`, `CHART_RAMP_STEPS`
 - [Localization](docs/en-US/api/i18n.md): `builtinMessages`, `enUS`, `formatMessage`, `useT`, `zhCN`, `LocaleProvider`
 - [Keyboard shortcuts](docs/en-US/api/hotkeys.md): `HotkeysProvider`, `useRegisteredHotkeys`
 - [Streaming](docs/en-US/api/streaming.md): `readSSE`, `readTextStream`, `StreamResponseError`
@@ -198,7 +198,7 @@ Whole products from different fields, each with a look of its own: the component
 ## Optional
 
 - [Design tokens](docs/en-US/tokens.md): the CSS variables of the theme, for custom CSS in an application
-- [Migration guides](MIGRATION.md): upgrading to 2.1 and 2.0, and migrating from 0.x to 1.0 (old props in the Ant Design style and their replacements)
+- [Migration guides](MIGRATION.md): upgrading to 3.0, 2.1 and 2.0, and migrating from 0.x to 1.0 (old props in the Ant Design style and their replacements)
 - [Component overview](docs/en-US/README.md): the same index as tables, with common uses
 - [Simplified Chinese documentation](docs/zh-CN/README.md): the same documentation in Chinese
 - [components.json](docs/components.json): the component documentation as data, in both languages

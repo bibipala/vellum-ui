@@ -162,20 +162,6 @@
           "required": false
         },
         {
-          "name": "onChange",
-          "type": "(info: UploadChangeInfo) => void",
-          "description": "文件加入、状态变化或被移除时调用。",
-          "default": null,
-          "required": false
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "description": "禁止选择与移除文件。",
-          "default": null,
-          "required": false
-        },
-        {
           "name": "accept",
           "type": "string",
           "description": "接受的文件类型：逗号分隔的扩展名与 MIME 类型，如 `\".pdf,image/png,image/*\"`。点选与拖入的文件都会校验，不符合的不加入列表，并调用 `onReject`。默认接受所有类型。",
@@ -197,10 +183,24 @@
           "required": false
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "禁止选择与移除文件。",
+          "default": null,
+          "required": false
+        },
+        {
           "name": "name",
           "type": "string",
           "description": "向 `action` POST 时文件字段的名字。",
           "default": "'file'",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(info: UploadChangeInfo) => void",
+          "description": "文件加入、状态变化或被移除时调用。",
+          "default": null,
           "required": false
         },
         {

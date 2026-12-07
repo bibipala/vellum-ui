@@ -56,8 +56,15 @@
     {
       "name": "max",
       "type": "number",
-      "description": "主窗格的最大像素尺寸；`End` 把窗格展开到这个尺寸。不会超过 Splitter 本身。",
+      "description": "主窗格的最大像素尺寸；`End` 把窗格展开到这个尺寸。不会超过 Splitter 本身（扣除手柄与 `secondaryMin`）。",
       "default": null,
+      "required": false
+    },
+    {
+      "name": "secondaryMin",
+      "type": "number",
+      "description": "次窗格的最小像素尺寸；限制主窗格的最大尺寸，保证次窗格至少保留这么多空间。",
+      "default": "0",
       "required": false
     },
     {

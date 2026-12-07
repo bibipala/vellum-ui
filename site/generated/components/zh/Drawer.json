@@ -35,8 +35,36 @@
     {
       "name": "onClose",
       "type": "() => void",
-      "description": "用户关闭抽屉时调用：关闭按钮、`Esc` 或者点击抽屉外。",
+      "description": "用户关闭抽屉时调用：关闭按钮、`Esc` 或者点击抽屉外（见 `maskClosable`）。",
       "default": null,
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "用户关闭抽屉时调用，参数为 `false`（与 `onClose` 同时触发）。",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "placement",
+      "type": "'right' | 'left'",
+      "description": "抽屉滑出的方向：`right` 右侧（默认）或 `left` 左侧。",
+      "default": "'right'",
+      "required": false
+    },
+    {
+      "name": "closable",
+      "type": "boolean",
+      "description": "在头部显示关闭按钮。",
+      "default": "true",
+      "required": false
+    },
+    {
+      "name": "maskClosable",
+      "type": "boolean",
+      "description": "点击抽屉外关闭抽屉。内容不能被误关丢失时关掉它。",
+      "default": "true",
       "required": false
     },
     {
@@ -44,6 +72,13 @@
       "type": "number | string",
       "description": "抽屉的宽度：像素数，或者 CSS 长度。",
       "default": "378",
+      "required": false
+    },
+    {
+      "name": "aria-label",
+      "type": "string",
+      "description": "抽屉的读屏名称；没有 `title` 时需要提供。",
+      "default": null,
       "required": false
     },
     {

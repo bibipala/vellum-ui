@@ -182,11 +182,17 @@ export function Disabled() {
 | `size` | `'sm' \| 'md' \| 'lg'` | 尺寸：`sm` 用于表格行内与工具栏，`lg` 用于醒目的表单。 | `'md'` | 否 |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | 外观：`filled` 填充式（不描边的凹槽，默认），`outlined` 描边式（表面色底配细描边）或 `borderless` 无底色。 | `'filled'` | 否 |
 | `status` | `'error' \| 'warning'` | 校验状态，通常由 Form.Item 设置。 | — | 否 |
+| `changeOnSelect` | `boolean` | 允许选择任意层级的选项，不必选到最后一级叶子节点。 | `false` | 否 |
+| `maxTagCount` | `number \| 'responsive'` | 多选时最多显示的标签数，超出部分折叠为「+N」，设为 `'responsive'` 时按框宽自适应。 | — | 否 |
+| `open` | `boolean` | 下拉菜单是否打开（受控）。 | — | 否 |
+| `defaultOpen` | `boolean` | 下拉菜单初始是否打开。 | — | 否 |
+| `onOpenChange` | `(open: boolean) => void` | 下拉菜单打开或关闭时调用。 | — | 否 |
+| `ref` | `Ref<SelectRef>` | 级联选择器的句柄。 | — | 否 |
 | `id` | `string` | 输入元素的 id，供 `<label for>` 指向（Form.Item 会设置）。 | — | 否 |
 | `aria-label` | `string` | 读屏名称，没有可见的标签时提供。 | — | 否 |
 | `aria-labelledby` | `string` | 作为标签的元素的 id。 | — | 否 |
 | `aria-describedby` | `string` | 说明这个输入的元素（如提示文字）的 id。 | — | 否 |
-| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 输出在根元素上，DatePicker、 TimePicker 输出在输入框上，范围选择输出在包住两个输入框、不生成盒子的元素上。 | — | 否 |
+| `testId` | `string` | 测试定位，输出为 `data-testid`：Select、TreeSelect、Cascader、AutoComplete 与 ColorPicker 输出在根元素上， DatePicker、TimePicker 输出在输入框上，Slider 与范围选择输出在包住控件、不生成盒子的元素上。 | — | 否 |
 | `autoFocus` | `boolean` | 挂载时聚焦。 | — | 否 |
 | `onFocus` | `(event: FocusEvent<HTMLElement>) => void` | 获得焦点时调用。 | — | 否 |
 | `onBlur` | `(event: FocusEvent<HTMLElement>) => void` | 失去焦点时调用。 | — | 否 |
@@ -236,3 +242,12 @@ Cascader 的一个选项；`children` 是下一级的选项。
 | `label` | `ReactNode` | 选项的文字。 | — | 是 |
 | `children` | `readonly CascaderOption<V>[]` | 下一级的选项。 | — | 否 |
 | `disabled` | `boolean` | 选项不可选。 | — | 否 |
+
+### SelectRef
+
+复合选择器的句柄（Select、TreeSelect、Cascader、AutoComplete、ColorPicker、Slider、DatePicker、TimePicker）：聚焦与失焦。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `focus` | `() => void` | 聚焦。 | — | 是 |
+| `blur` | `() => void` | 移除焦点。 | — | 是 |

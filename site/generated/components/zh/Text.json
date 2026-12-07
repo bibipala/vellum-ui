@@ -20,7 +20,7 @@
     },
     {
       "name": "tone",
-      "type": "'primary' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'warning' | 'success'",
+      "type": "'primary' | 'secondary' | 'tertiary' | 'accent' | 'danger' | 'warning' | 'success' | 'info'",
       "description": "色调：primary 主要文字、secondary 次要说明、tertiary 弱提示，其余为语义色。",
       "default": "'primary'",
       "required": false

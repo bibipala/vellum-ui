@@ -199,6 +199,14 @@ export function States() {
 | `emptyDescription` | `ReactNode` | 没有数据时空状态的文字，默认「暂无数据」（随 `locale`）。 | — | 否 |
 | `actions` | `ReactNode` | 右上角的操作，在视图切换之前（如菜单、时间范围）。 | — | 否 |
 | `plain` | `boolean` | 不带卡片（没有底色、阴影与内边距），用于放在面板、对话框、抽屉中的图表。 | `false` | 否 |
+| `hiddenKeys` | `readonly string[]` | 被隐藏的系列或扇区的 key（受控），与 `onHiddenKeysChange` 配合使用。 | — | 否 |
+| `defaultHiddenKeys` | `readonly string[]` | 初始隐藏的系列或扇区的 key（非受控）。 | — | 否 |
+| `onHiddenKeysChange` | `(keys: readonly string[]) => void` | 切换图例项时以新的隐藏项调用。直接使用 ChartContainer 时，提供后会把图例项变为切换按钮。 | — | 否 |
+| `view` | `'chart' \| 'table'` | 当前视图：`'chart'` 为图形，`'table'` 为无障碍表格视图（受控），与 `onViewChange` 配合使用。 | — | 否 |
+| `defaultView` | `'chart' \| 'table'` | 省略 `view` 时的初始视图（非受控）。 | `'chart'` | 否 |
+| `onViewChange` | `(view: 'chart' \| 'table') => void` | 用户在 `'chart'` 与 `'table'` 之间切换时调用。 | — | 否 |
+| `renderer` | `'svg' \| 'canvas'` | 图形的渲染方式：`'svg'` 输出清晰的矢量图形，`'canvas'` 适合数据量大的图表。 | `'svg'` | 否 |
+| `onSelect` | `(info: ChartSelectInfo) => void` | 点击柱、点、扇区、格子，或在键盘浏览时按 `Enter` / 空格激活当前项时调用。 | — | 否 |
 
 另外支持所有原语共有的 `testId`（输出为 `data-testid`）、`aria-label`、`role`、`id`。
 
@@ -206,7 +214,7 @@ export function States() {
 
 ## 类型
 
-上文用到的本库类型：ChartSeries、ChartXValue 用 `import type { … } from 'vellum-ui/charts'` 引入，ValueFormat 用 `import type { … } from 'vellum-ui'` 引入。
+上文用到的本库类型：ChartSeries、ChartXValue、ChartSelectInfo 用 `import type { … } from 'vellum-ui/charts'` 引入，ValueFormat 用 `import type { … } from 'vellum-ui'` 引入。
 
 ### ChartSeries<K>
 
@@ -238,3 +246,16 @@ type ValueFormat = 'auto' | 'number' | 'compact' | 'percent' | ((value: number) 
 ```ts
 type ChartXValue = string | number | Date
 ```
+
+### ChartSelectInfo
+
+点击或用 `Enter` / 空格激活柱、点、扇区、格子时传给 `onSelect` 的选中项信息。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `seriesKey` | `string` | 选中项所属系列（或扇区）的 key；热力图等没有系列的图表不提供。 | — | 否 |
+| `index` | `number` | 选中项在数据中的序号（从 0 开始：类别序号、系列内的点序号、扇区序号或格子序号）。 | — | 是 |
+| `label` | `string` | 选中项的显示标签（类别文字、扇区名称、点标签，或热力图的列与行名称）。 | — | 否 |
+| `value` | `number` | 选中项的数值（柱值、折线值、扇区值或格子值）。 | — | 否 |
+| `x` | `ChartXValue` | 选中项的横轴（x）取值：直角坐标图上的原始类别值、散点图的横坐标，或热力图的列类别。 | — | 否 |
+| `y` | `number` | 选中项的纵轴（y）数值：散点图的纵坐标、直角坐标图的数值，或热力图中从 0 开始的行序号。 | — | 否 |

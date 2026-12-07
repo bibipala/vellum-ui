@@ -103,6 +103,34 @@
       "required": false
     },
     {
+      "name": "open",
+      "type": "boolean",
+      "description": "The suggestion list is open (controlled).",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "description": "The suggestion list is open initially.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "Called when the suggestion list opens or closes.",
+      "default": null,
+      "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<SelectRef>",
+      "description": "Handle of the field.",
+      "default": null,
+      "required": false
+    },
+    {
       "name": "id",
       "type": "string",
       "description": "Id of the input element, so that a `<label for>` can point to it (Form.Item sets it).",
@@ -133,7 +161,7 @@
     {
       "name": "testId",
       "type": "string",
-      "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader and AutoComplete, on the\ninput of DatePicker and TimePicker, and on an element that adds no box around the two inputs of a range picker.",
+      "description": "Test id, rendered as `data-testid`: on the root element of Select, TreeSelect, Cascader, AutoComplete and\nColorPicker, on the input of DatePicker and TimePicker, and on an element that adds no box around Slider or the\ntwo inputs of a range picker.",
       "default": null,
       "required": false
     },
@@ -190,6 +218,29 @@
           "description": "Content shown in the list; `value` by default.",
           "default": null,
           "required": false
+        }
+      ],
+      "values": []
+    },
+    {
+      "name": "SelectRef",
+      "entry": "vellum-ui",
+      "summary": "Handle of composite pickers (Select, TreeSelect, Cascader, AutoComplete, ColorPicker, Slider, DatePicker,\nTimePicker): focus and blur.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "focus",
+          "type": "() => void",
+          "description": "Focuses the input.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "blur",
+          "type": "() => void",
+          "description": "Removes the focus.",
+          "default": null,
+          "required": true
         }
       ],
       "values": []

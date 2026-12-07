@@ -4,8 +4,8 @@
 
 # Drawer
 
-Drawer that slides in from the right, for viewing details or editing longer content without leaving the
-current page.
+Drawer that slides in from the right (or `left` with `placement="left"`), for viewing details or editing longer
+content without leaving the current page.
 
 **Interaction**: when it opens, focus moves into the drawer and `Tab` / `Shift+Tab` cycle inside it; `Esc`
 closes it, and focus returns to the element that was focused before opening.
@@ -112,8 +112,13 @@ export function WithFooter() {
 | `title` | `ReactNode` | Title in the header. | — | No |
 | `children` | `ReactNode` | Content of the drawer. It is unmounted after the drawer has closed (when the closing animation ends), so a form in it starts afresh the next time the drawer opens. State owned outside the drawer survives. | — | No |
 | `footer` | `ReactNode` | Actions at the bottom, such as Cancel and Save, laid out with Inline (`justify="end"`). The footer stays visible while the content scrolls. | — | No |
-| `onClose` | `() => void` | Called when the user closes the drawer: the close button, `Esc` or a click outside the drawer. | — | No |
+| `onClose` | `() => void` | Called when the user closes the drawer: the close button, `Esc` or a click outside the drawer (see `maskClosable`). | — | No |
+| `onOpenChange` | `(open: boolean) => void` | Called with `false` when the user closes the drawer (alongside `onClose`). | — | No |
+| `placement` | `'right' \| 'left'` | Side of the screen the drawer slides in from: `right` (default) or `left`. | `'right'` | No |
+| `closable` | `boolean` | Shows the close button in the header. | `true` | No |
+| `maskClosable` | `boolean` | Clicking outside the drawer closes it. Turn it off when the content must not be lost by accident. | `true` | No |
 | `width` | `number \| string` | Width of the drawer: a number in pixels or a CSS length. | `378` | No |
+| `aria-label` | `string` | Accessible name of the drawer; needed when there is no `title`. | — | No |
 | `testId` | `string` | Test hook, rendered as `data-testid` on the drawer. | — | No |
 
 Does not accept `style` or `className`: appearance is adjusted only through the semantic props above and the theme.

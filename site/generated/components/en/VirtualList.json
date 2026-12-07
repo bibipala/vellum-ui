@@ -73,13 +73,51 @@
       "description": "Test id, rendered as `data-testid` on the scrolling element.",
       "default": null,
       "required": false
+    },
+    {
+      "name": "ref",
+      "type": "Ref<VirtualListHandle>",
+      "description": "Handle for scrolling to a row or the end of the list.",
+      "default": null,
+      "required": false
     }
   ],
   "modes": [],
   "base": false,
   "native": null,
   "members": [],
-  "types": [],
+  "types": [
+    {
+      "name": "VirtualListHandle",
+      "entry": "vellum-ui",
+      "summary": "Controls the scrolling of a VirtualList through `ref`.",
+      "definition": null,
+      "fields": [
+        {
+          "name": "scrollToIndex",
+          "type": "(index: number, align?: 'start' | 'center' | 'end') => void",
+          "description": "Scrolls to the row at `index` with the given alignment (`'start'` by default).",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "scrollToEnd",
+          "type": "() => void",
+          "description": "Scrolls to the end of the list.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "isAtEnd",
+          "type": "() => boolean",
+          "description": "Whether the scroll position is currently at the end (within about 1.5 rows).",
+          "default": null,
+          "required": true
+        }
+      ],
+      "values": []
+    }
+  ],
   "examples": [
     {
       "name": "Basic",

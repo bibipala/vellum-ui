@@ -99,7 +99,6 @@ export function States() {
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `prefix` | `ReactNode` | Content before the text, inside the field, such as an icon. | — | No |
 | `type` | `'text' \| 'email' \| 'tel' \| 'url' \| 'search' \| 'date' \| 'datetime-local' \| 'time' \| 'month'` | Native input type, such as `email`, `tel` or `url`. The date and time types show the browser's own picker; prefer DatePicker and TimePicker for a consistent look. | `'text'` | No |
 | `numeric` | `boolean` | Tabular numbers for numeric input such as amounts, quantities and reference numbers: every digit has the same width, which makes values easy to align and check (same as `<Text numeric>`). | — | No |
 | `ref` | `Ref<InputRef>` | Handle of the field. | — | No |
@@ -111,6 +110,7 @@ export function States() {
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item: `error` or `warning` colors the field. | — | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless` (no background, for fields inside other surfaces such as a command palette). | `'filled'` | No |
 | `allowClear` | `boolean` | Shows a clear button while the field has text. | — | No |
+| `prefix` | `ReactNode` | Content before the text, inside the field, such as an icon. | — | No |
 | `suffix` | `ReactNode` | Content after the text, inside the field, such as a unit. | — | No |
 | `maxLength` | `number` | Largest number of characters, a native attribute: the field does not accept more (typing stops at the limit and pasted text is cut). To let people type more and show an error message instead, leave it out and use a Form rule `{ max, message }`. With `showCount`, the counter shows the limit. | — | No |
 | `showCount` | `boolean` | Shows a character counter at the end of the field: the number of characters, and the limit with `maxLength` ("12 / 100"). Screen readers do not read it on every keystroke; they read the count, such as "12 of 100 characters", as the description of the field when it gets the focus. | — | No |
@@ -138,6 +138,7 @@ Password input: the text is masked, and a button at the end of the field shows i
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item: `error` or `warning` colors the field. | — | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless` (no background, for fields inside other surfaces such as a command palette). | `'filled'` | No |
 | `allowClear` | `boolean` | Shows a clear button while the field has text. | — | No |
+| `prefix` | `ReactNode` | Content before the text, inside the field, such as an icon. | — | No |
 | `suffix` | `ReactNode` | Content after the text, inside the field, such as a unit. | — | No |
 | `maxLength` | `number` | Largest number of characters, a native attribute: the field does not accept more (typing stops at the limit and pasted text is cut). To let people type more and show an error message instead, leave it out and use a Form rule `{ max, message }`. With `showCount`, the counter shows the limit. | — | No |
 | `showCount` | `boolean` | Shows a character counter at the end of the field: the number of characters, and the limit with `maxLength` ("12 / 100"). Screen readers do not read it on every keystroke; they read the count, such as "12 of 100 characters", as the description of the field when it gets the focus. | — | No |
@@ -157,8 +158,9 @@ screen readers announce a search field.
 
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
+| `prefix` | `ReactNode` | Custom content before the text, replacing the default search icon while not `loading`; pass `null` to omit it. | — | No |
 | `onSearch` | `(value: string, info: InputSearchInfo) => void` | Search: called with the current text when `Enter` is pressed, and with an empty string when the clear button of `allowClear` is clicked (`info.source` is `clear`). `Enter` while composing text with an input method, and while `loading`, does not search. | — | No |
-| `loading` | `boolean` | Searching: the search icon in the field becomes a spinning loading indicator, and `Enter` does not search again meanwhile. | — | No |
+| `loading` | `boolean` | Searching: the leading icon in the field becomes a spinning loading indicator, and `Enter` does not search again meanwhile. | — | No |
 | `ref` | `Ref<InputRef>` | Handle of the field. | — | No |
 | `value` | `string` | Current text (controlled). | — | No |
 | `defaultValue` | `string` | Initial text (uncontrolled). | — | No |
@@ -179,7 +181,7 @@ Does not accept `style` or `className`: appearance is adjusted only through the 
 ## Input.TextArea
 
 Multi-line text input, such as for descriptions and comments; `autoSize` makes it grow with the content. Its ref
-is a handle (`TextAreaRef`) with `focus`, `blur` and the native `textarea`.
+is a handle (`TextAreaRef`) with `focus`, `blur`, `select` and the native `textarea`.
 
 ### Props
 
@@ -188,6 +190,8 @@ is a handle (`TextAreaRef`) with `focus`, `blur` and the native `textarea`.
 | `value` | `string` | Current text (controlled). | — | No |
 | `defaultValue` | `string` | Initial text (uncontrolled). | — | No |
 | `onChange` | `(event: ChangeEvent<HTMLTextAreaElement>) => void` | Called on every change of the text, with the native change event (`e.target.value`). | — | No |
+| `onPressEnter` | `(event: KeyboardEvent<HTMLTextAreaElement>) => void` | Called when `Enter` is pressed. | — | No |
+| `size` | `'sm' \| 'md' \| 'lg'` | Size: `sm` in table rows and toolbars, `lg` for prominent forms. | `'md'` | No |
 | `autoSize` | `boolean \| { readonly minRows?: number; readonly maxRows?: number }` | Grows with the content: `true`, or the smallest and largest number of rows. | — | No |
 | `status` | `'error' \| 'warning'` | Validation status, usually set by Form.Item. | — | No |
 | `variant` | `'outlined' \| 'filled' \| 'borderless'` | Appearance: `filled` (a borderless well in the surface, the default), `outlined` (surface background with a thin border) or `borderless`. | `'filled'` | No |
@@ -210,7 +214,7 @@ Handle of Input (and Password, Search): focus, blur, select, and the native elem
 
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `focus` | `(options?: FocusOptions) => void` | Focuses the field; `cursor` places the cursor or selects the text. | — | Yes |
+| `focus` | `(options?: InputFocusOptions) => void` | Focuses the field; `cursor` places the cursor or selects the text. | — | Yes |
 | `blur` | `() => void` | Removes the focus. | — | Yes |
 | `select` | `() => void` | Selects all text. | — | Yes |
 | `input` | `HTMLInputElement \| null` | The native `<input>` element. | — | Yes |
@@ -225,15 +229,16 @@ Where a search of Input.Search comes from.
 
 ### TextAreaRef
 
-Handle of Input.TextArea: focus, blur, and the native element.
+Handle of Input.TextArea: focus, blur, select, and the native element.
 
 | Field | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
-| `focus` | `(options?: FocusOptions) => void` | Focuses the field; `cursor` places the cursor or selects the text. | — | Yes |
+| `focus` | `(options?: InputFocusOptions) => void` | Focuses the field; `cursor` places the cursor or selects the text. | — | Yes |
 | `blur` | `() => void` | Removes the focus. | — | Yes |
+| `select` | `() => void` | Selects all text. | — | Yes |
 | `textarea` | `HTMLTextAreaElement \| null` | The native `<textarea>` element. | — | Yes |
 
-### FocusOptions
+### InputFocusOptions
 
 Where to put the cursor when focusing a text field: at the `start`, at the `end`, or select `all` of the text.
 

@@ -37,6 +37,37 @@ export interface DataTableSort {
   readonly direction: DataTableSortDirection
 }
 
+/**
+ * Column preferences of a DataTable: order, hidden columns, pinned columns and widths. Pass it as `columnState` with
+ * `onColumnStateChange` to store preferences yourself (for example in SQLite or an application store). Omitting a
+ * field uses the defaults defined on `columns`.
+ * @zh DataTable 的列偏好：顺序、隐藏的列、固定的列与列宽。配合 `columnState` 与 `onColumnStateChange` 由应用自行持久化
+ * （如存入 SQLite 或应用存储）。省略某个字段时使用 `columns` 定义的默认值。
+ */
+export interface DataTableColumnState {
+  /**
+   * Column keys in display order; omitted to use the default order of `columns`.
+   * @zh 按显示顺序排列的列键；省略时使用 `columns` 的默认顺序。
+   */
+  readonly order?: readonly string[]
+  /**
+   * Keys of the hidden columns; omitted to use each column's `defaultHidden`. An empty array shows every column.
+   * @zh 隐藏的列键；省略时使用各列的 `defaultHidden`。空数组表示显示全部列。
+   */
+  readonly hidden?: readonly string[]
+  /**
+   * Pinned columns (`key` → `'start'` or `'end'`); omitted to use each column's `pin`. An empty object unpins every
+   * column.
+   * @zh 固定的列（`key` → `'start'` 或 `'end'`）；省略时使用各列的 `pin`。空对象表示取消全部固定。
+   */
+  readonly pins?: Readonly<Record<string, DataTablePin>>
+  /**
+   * Overridden column widths in pixels (`key` → width); omitted to use each column's `width`.
+   * @zh 调整后的列宽（像素，`key` → 宽度）；省略时使用各列的 `width`。
+   */
+  readonly widths?: Readonly<Record<string, number>>
+}
+
 /** 模型需要的列定义字段（DataTableColumn 的子集）。 */
 export interface ModelColumn {
   readonly key: string
@@ -282,6 +313,116 @@ export function serializeState(columns: readonly ModelColumn[], state: ColumnSta
     Object.keys(width).length > 0
   if (!changed) return null
   return JSON.stringify({ v: STORAGE_VERSION, order, hidden, pin, width })
+}
+
+function setOwn<V>(target: Record<string, V>, key: string, value: V) {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  })
+}
+
+/** 将公开的受控列状态转换为内部列状态（与列定义上的默认值求差）。 */
+export function fromPublicColumnState(
+  columns: readonly ModelColumn[],
+  state: DataTableColumnState,
+): ColumnState {
+  const byKey = new Map(columns.map((c) => [c.key, c]))
+  const order = Array.isArray(state.order)
+    ? state.order.filter((k): k is string => typeof k === 'string')
+    : null
+
+  const hidden: Record<string, boolean> = Object.create(null)
+  if (Array.isArray(state.hidden)) {
+    const hiddenSet = new Set(state.hidden.filter((k): k is string => typeof k === 'string'))
+    for (const c of columns) {
+      if (!canHide(c)) continue
+      const want = hiddenSet.has(c.key)
+      const def = c.defaultHidden === true
+      if (want !== def) hidden[c.key] = want
+    }
+    for (const k of hiddenSet) {
+      if (!byKey.has(k)) hidden[k] = true
+    }
+  }
+
+  const pin: Record<string, DataTablePin | null> = Object.create(null)
+  if (isRecord(state.pins)) {
+    for (const c of columns) {
+      const raw = hasOwn(state.pins, c.key) ? state.pins[c.key] : undefined
+      const want: DataTablePin | null = raw === 'start' || raw === 'end' ? raw : null
+      const def = c.pin ?? null
+      if (want !== def) pin[c.key] = want
+    }
+    for (const [k, v] of Object.entries(state.pins)) {
+      if (!byKey.has(k) && (v === 'start' || v === 'end')) pin[k] = v
+    }
+  }
+
+  const width: Record<string, number> = Object.create(null)
+  if (isRecord(state.widths)) {
+    for (const [k, v] of Object.entries(state.widths)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) width[k] = v
+    }
+  }
+
+  return { order, hidden, pin, width }
+}
+
+/** 将内部列状态转换为公开的受控列状态；未改动的维度省略，全部为默认时返回 `{}`。 */
+export function toPublicColumnState(
+  columns: readonly ModelColumn[],
+  state: ColumnState,
+): DataTableColumnState {
+  const byKey = new Map(columns.map((c) => [c.key, c]))
+  const defaults = columns.map((c) => c.key)
+  let order: readonly string[] | undefined
+  if (state.order !== null) {
+    const merged = mergeOrder(defaults, state.order)
+    const sameAsDefault =
+      merged.length === defaults.length && merged.every((k, i) => k === defaults[i])
+    if (!sameAsDefault) order = merged
+  }
+
+  let hidden: readonly string[] | undefined
+  if (Object.keys(state.hidden).length > 0) {
+    const list: string[] = []
+    for (const c of columns) {
+      if (isHidden(c, state)) list.push(c.key)
+    }
+    for (const [k, v] of Object.entries(state.hidden)) {
+      if (!byKey.has(k) && v === true) list.push(k)
+    }
+    hidden = list
+  }
+
+  let pins: Record<string, DataTablePin> | undefined
+  if (Object.keys(state.pin).length > 0) {
+    pins = {}
+    for (const c of columns) {
+      const p = pinOf(c, state)
+      if (p !== null) setOwn(pins, c.key, p)
+    }
+    for (const [k, v] of Object.entries(state.pin)) {
+      if (!byKey.has(k) && (v === 'start' || v === 'end')) setOwn(pins, k, v)
+    }
+  }
+
+  let widths: Record<string, number> | undefined
+  const widthEntries = Object.entries(state.width)
+  if (widthEntries.length > 0) {
+    widths = {}
+    for (const [k, v] of widthEntries) setOwn(widths, k, v)
+  }
+
+  return {
+    ...(order !== undefined ? { order } : {}),
+    ...(hidden !== undefined ? { hidden } : {}),
+    ...(pins !== undefined ? { pins } : {}),
+    ...(widths !== undefined ? { widths } : {}),
+  }
 }
 
 // —— 排序 ——
