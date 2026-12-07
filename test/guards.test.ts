@@ -86,8 +86,8 @@ describe('自研组件样式只引用令牌', () => {
       expect(vars['--vl-focus-ring-offset']).toBe('2px')
     }
     const css = readFileSync(join(uiSrc, 'base.css'), 'utf8')
-    // antd 的样式在级联层里，这条规则不需要提高优先级：行首的 :is(…)，第一项是复选框
-    const rule = /^:is\(\s*(\.ant-checkbox:has[^{]*)\)\s*\{([^}]*)\}/m.exec(css)
+    // antd 的样式在级联层里，这条规则放在其后的 @layer vellum 中，不需要提高优先级：:is(…)，第一项是复选框
+    const rule = /^\s*:is\(\s*(\.ant-checkbox:has[^{]*)\)\s*\{([^}]*)\}/m.exec(css)
     expect(rule, '缺少 antd 组件焦点环的覆盖规则').not.toBeNull()
     const [, selectors = '', body = ''] = rule ?? []
     for (const s of [
@@ -124,7 +124,7 @@ describe('自研组件样式只引用令牌', () => {
     const padding = (selector: string) =>
       Number(
         new RegExp(
-          `^${selector.replace('.', '\\.')} \\{\\s*--ant-select-padding-horizontal: (\\d+)px;`,
+          `^\\s*${selector.replace('.', '\\.')} \\{\\s*--ant-select-padding-horizontal: (\\d+)px;`,
           'm',
         ).exec(css)?.[1],
       )

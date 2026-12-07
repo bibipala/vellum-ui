@@ -14,8 +14,14 @@ usually come in a new major version, but a minor version can contain them too: e
 - AI (`safeLink`, `safeImageSrc`, `hostOf`): reject backslash protocol-relative URL bypasses (`/\evil.com`, `\/evil.com`, `\\evil.com`) and ASCII control characters, validating parsed origins against WHATWG URL resolution so untrusted AI links cannot navigate the host window or bypass image allowlists.
 - Upload: filter unsafe URL schemes (`javascript:`, `data:`, `vbscript:`) on file links.
 
+### Breaking changes
+
+- `ThemeProvider` no longer mutates the global `dayjs.locale()` during render (preventing concurrent-render and multi-request SSR pollution; `DatePicker` / `TimePicker` already bind their locale per instance via antd's `ConfigProvider`). If your application calls `dayjs()` directly, set `dayjs.locale(...)` explicitly in your app.
+
 ### Changed
 
+- Theme engine & CSS layers: declare `@layer vellum-defaults, antd, vellum;` and place library overrides in `@layer vellum` so unlayered consumer CSS and higher layers override cleanly; support nested/scoped `ThemeProvider` instances without clobbering `document.documentElement`; use `useSyncExternalStore` for `colorMode="system"` (eliminating SSR hydration mismatches) and a shared Context + single `matchMedia` store for `useReducedMotion()`; unify antd and library derived colors via single-pass `deriveColors` and CSS variables (including `tokenOverrides` syncing to antd); extract `BuiltinEmpty` so `ThemeProvider` no longer pulls `basic.tsx`, `overlays.tsx`, `Icon`, or the icon registry into every bundle; remove initial-paint `body` color transition from `global.css`.
+- Form & Upload internals: remove `ErrorProbe` from `Form.Item` (tracking errored fields via `onFieldsChange` and wrapped `FormInstance.resetFields` so refs stay stable across keystrokes, custom `id`s are preserved, and `resetFields()` resets blur-first validation), expose internal form disabled/label contexts so `Upload`, `Segmented`, and `ColorPicker` honor `<Form disabled>` and `Form.Item` labels, and rewrite `Upload` / `Upload.Dropzone` natively without Ant Design's `Upload` (fixing `startTransition` controlled `customRequest`, stale `retry` config, and invalid block-in-`<span>` nesting).
 - Packaging: strip bilingual JSDoc comments from emitted runtime `dist/**/*.js` (full TSDoc stays in `dist/**/*.d.ts`), emit JS sourcemaps and `.d.ts.map` declaration maps, replace the duplicated 223 KB `dist/styles.css` with `@import` of `core.css`, `charts.css` and `ai.css`, move `stories/sample.ts` to `examples/_sample.ts`, drop unused `docs/assets/themes/` PNGs, and align build target to `es2023`.
 
 ### Fixed

@@ -5,6 +5,7 @@
  * 按内容分成几个上下文，组件只订阅自己用到的部分：
  * - 编译出的 CSS 变量：图表在主题、明暗变化后重新读取配色；
  * - 看图背景：FilePreview 与 Lightbox 的背景档位及切换函数；
+ * - 减少动态效果：应用内开关的状态（支持嵌套 ThemeProvider）；
  * - 其余部分：解析后的主题、明暗偏好，以及设置函数。
  * 设置函数在 ThemeProvider 挂载期间身份不变，各上下文的值只在自己的内容变化时换新：只切换看图背景时，读取 CSS 变量
  * 的组件不重新渲染。公开的 useTheme 把它们合成 ThemeContextValue。
@@ -75,14 +76,46 @@ export interface ViewerStageState {
 export const ThemeBaseContext = createContext<ThemeBase | null>(null)
 export const CssVarsContext = createContext<CssVars | null>(null)
 export const ViewerStageContext = createContext<ViewerStageState | null>(null)
+export const ReducedMotionContext = createContext<boolean | null>(null)
+
+/** 对字符串做 FNV-1a 32 位哈希并输出为短 base-36 指纹，保证同 id 的不同自定义主题不共用 antd CSS 变量类名。 */
+function hashThemeFingerprint(input: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(36)
+}
+
+const cssVarClassCache = new WeakMap<object, string>()
 
 /**
  * antd 的 CSS 变量（`--vl-ant-*`）所在的类名，即 ThemeProvider 交给 antd 的 `cssVar.key`（theme/antd.ts）。antd 组件的
  * 根元素都带着它；App 的根元素也带上它，应用中不属于 antd 组件的元素（如 antd 全局样式中的链接）同样取到这些变量，
- * 与原来的 antd App 相同。组件库内部使用，不从入口导出。
+ * 与原来的 antd App 相同。对 `theme.id` 做安全字符清洗，并在携带颜色、标尺或令牌覆盖时附加确定性指纹，防止共用
+ * 同一个 `id`（如 `default`）的两个自定义主题互相覆盖样式。组件库内部使用，不从入口导出。
  */
-export function antdCssVarClass(theme: Pick<Theme, 'id' | 'mode'>): string {
-  return `vl-${theme.id}-${theme.mode}`
+export function antdCssVarClass(
+  theme: Pick<Theme, 'id' | 'mode'> & Partial<Pick<Theme, 'colors' | 'scale' | 'tokenOverrides'>>,
+): string {
+  const cached = cssVarClassCache.get(theme)
+  if (cached !== undefined) return cached
+  const safeId = theme.id.replace(/[^a-zA-Z0-9_-]/g, '-') || 'theme'
+  const base = `vl-${safeId}-${theme.mode}`
+  const hasPayload =
+    theme.colors !== undefined || theme.scale !== undefined || theme.tokenOverrides !== undefined
+  const result = hasPayload
+    ? `${base}-${hashThemeFingerprint(
+        JSON.stringify({
+          colors: theme.colors,
+          scale: theme.scale,
+          tokenOverrides: theme.tokenOverrides,
+        }),
+      )}`
+    : base
+  cssVarClassCache.set(theme, result)
+  return result
 }
 
 /**
@@ -96,6 +129,11 @@ export function useCssVars(): CssVars | null {
 /** 组件库内部：看图背景的档位与切换函数，ThemeProvider 之外为 null。不从入口导出。 */
 export function useViewerStage(): ViewerStageState | null {
   return useContext(ViewerStageContext)
+}
+
+/** 组件库内部：ThemeProvider 提供的应用内「减少动态效果」设置，ThemeProvider 之外为 null。不从入口导出。 */
+export function useReducedMotionContext(): boolean | null {
+  return useContext(ReducedMotionContext)
 }
 
 /**

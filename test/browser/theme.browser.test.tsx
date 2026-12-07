@@ -2,8 +2,20 @@
  * 主题在真实浏览器中的运行时切换（ThemeProvider）：明暗、「减少动态效果」切换后无需刷新即生效，
  * 组件的实际样式随之变化。另含 CodeBlock：内容超出时可以用键盘聚焦并滚动。
  */
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { Button, CodeBlock, type MessageApi, useMessage, useTheme } from '../../src/index.ts'
+import { useReducedMotion } from '../../src/components/useReducedMotion.ts'
+import {
+  Button,
+  CodeBlock,
+  defaultTheme,
+  extendTheme,
+  type MessageApi,
+  oklch,
+  ThemeProvider,
+  useMessage,
+  useTheme,
+} from '../../src/index.ts'
 import { css, ms, page, render, settle, token, transitionOf, userEvent } from './render.tsx'
 
 let theme: ReturnType<typeof useTheme>
@@ -12,6 +24,38 @@ function Probe() {
   theme = useTheme()
   api = useMessage()
   return <Button>Save</Button>
+}
+
+const brandTheme = extendTheme(defaultTheme, {
+  id: 'brand',
+  colors: { accent: oklch(0.55, 0.2, 150) },
+})
+
+function MotionReadout(props: { readonly id: string }) {
+  const reduced = useReducedMotion()
+  return <span data-testid={props.id}>{String(reduced)}</span>
+}
+
+function NestedHarness() {
+  const [showNested, setShowNested] = useState(true)
+  return (
+    <>
+      <MotionReadout id="outer-motion" />
+      <button type="button" onClick={() => setShowNested((v) => !v)}>
+        Toggle nested
+      </button>
+      {showNested && (
+        <ThemeProvider theme={brandTheme} defaultColorMode="dark" reducedMotion>
+          <div data-testid="nested-box">
+            <MotionReadout id="nested-motion" />
+            <ThemeProvider>
+              <MotionReadout id="inherited-motion" />
+            </ThemeProvider>
+          </div>
+        </ThemeProvider>
+      )}
+    </>
+  )
 }
 
 describe('ThemeProvider 运行时切换', () => {
@@ -48,6 +92,41 @@ describe('ThemeProvider 运行时切换', () => {
     expect(transitionOf(msg, 'opacity')).toBe(0)
     expect(transitionOf(msg, 'transform')).toBe(0)
     expect(css(msg).opacity).toBe('1')
+  })
+
+  it('卸载根 ThemeProvider 时清理注入的 style 与 html 属性', async () => {
+    const view = await render(<Probe />)
+    expect(document.getElementById('vl-theme-vars')).not.toBeNull()
+    expect(document.documentElement.dataset.vlTheme).toBe('default')
+    await view.unmount()
+    expect(document.getElementById('vl-theme-vars')).toBeNull()
+    expect(document.documentElement.dataset.vlTheme).toBeUndefined()
+    expect(document.documentElement.dataset.vlMode).toBeUndefined()
+    expect(document.documentElement.dataset.vlReducedMotion).toBeUndefined()
+  })
+
+  it('嵌套 ThemeProvider：局部覆盖主题与减少动态效果，不改写 html，卸载后移除局部样式', async () => {
+    await render(<NestedHarness />, { defaultColorMode: 'light', reducedMotion: false })
+    const rootCanvas = token('color-bg-canvas')
+    expect(document.documentElement.dataset.vlTheme).toBe('default')
+    expect(document.documentElement.dataset.vlMode).toBe('light')
+    expect(document.documentElement.dataset.vlReducedMotion).toBe('false')
+    expect(page.getByTestId('outer-motion').element().textContent).toBe('false')
+    expect(page.getByTestId('nested-motion').element().textContent).toBe('true')
+    expect(page.getByTestId('inherited-motion').element().textContent).toBe('true')
+
+    const nestedBox = page.getByTestId('nested-box').element()
+    const nestedCanvas = css(nestedBox).getPropertyValue('--vl-color-bg-canvas').trim()
+    expect(nestedCanvas).not.toBe('')
+    expect(nestedCanvas).not.toBe(rootCanvas)
+    expect(ms(css(nestedBox).getPropertyValue('--vl-motion-duration-fast').trim())).toBe(0)
+    expect(ms(token('motion-duration-fast'))).toBeGreaterThan(0)
+    expect(document.querySelectorAll('style[data-vl-scope]').length).toBe(2)
+
+    await userEvent.click(page.getByRole('button', { name: 'Toggle nested' }))
+    await expect.poll(() => document.querySelectorAll('style[data-vl-scope]').length).toBe(0)
+    expect(document.getElementById('vl-theme-vars')).not.toBeNull()
+    expect(document.documentElement.dataset.vlMode).toBe('light')
   })
 })
 

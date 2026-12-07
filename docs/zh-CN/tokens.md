@@ -26,8 +26,14 @@
 | `color-text-on-accent` | `oklch(100% 0 none)` | `oklch(100% 0 none)` |
 | `color-border-strong-hover` | `oklch(20% 0.005 263 / 0.27)` | `oklch(100% 0 none / 0.252)` |
 | `color-fill-control` | `oklch(20% 0.005 263 / 0.065)` | `oklch(95% 0.004 263 / 0.08)` |
+| `color-fill-control-hover` | `oklch(20% 0.005 263 / 0.095)` | `oklch(95% 0.004 263 / 0.12)` |
+| `color-fill-control-active` | `oklch(20% 0.005 263 / 0.125)` | `oklch(95% 0.004 263 / 0.16)` |
+| `color-fill-control-disabled` | `oklch(20% 0.005 263 / 0.04)` | `oklch(95% 0.004 263 / 0.05)` |
 | `color-fill-field` | `oklch(20% 0.005 263 / 0.04)` | `oklch(95% 0.004 263 / 0.06)` |
 | `color-fill-field-hover` | `oklch(20% 0.005 263 / 0.065)` | `oklch(95% 0.004 263 / 0.09)` |
+| `color-fill-field-active` | `oklch(100% 0 none)` | `oklch(23.5% 0.009 263)` |
+| `color-slider-rail-hover` | `oklch(87.5% 0.006 263)` | `oklch(35% 0.011 263)` |
+| `color-slider-track-hover` | `oklch(53% 0.215 263)` | `oklch(70% 0.18 263)` |
 | `color-scrollbar` | `oklch(20% 0.005 263 / 0.26)` | `oklch(95% 0.004 263 / 0.3)` |
 | `color-scrollbar-hover` | `oklch(20% 0.005 263 / 0.44)` | `oklch(95% 0.004 263 / 0.48)` |
 | `color-fill-hover` | `oklch(20% 0.005 263 / 0.06)` | `oklch(95% 0.004 263 / 0.08)` |
@@ -69,6 +75,8 @@
 | `color-shadow` | `oklch(20% 0.01 263 / 0.1)` | `oklch(0% 0 none / 0.55)` |
 | `color-focus-ring` | `oklch(57% 0.215 263)` | `oklch(66% 0.18 263)` |
 | `color-focus-halo` | `oklch(57% 0.215 263 / 0.16)` | `oklch(66% 0.18 263 / 0.26)` |
+| `color-status-halo-danger` | `oklch(58% 0.2 25 / 0.2)` | `oklch(66% 0.19 25 / 0.2)` |
+| `color-status-halo-warning` | `oklch(72% 0.15 70 / 0.22)` | `oklch(80% 0.14 80 / 0.22)` |
 | `state-hover-opacity` | `0.06` | `0.08` |
 | `state-press-opacity` | `0.1` | `0.12` |
 | `color-mask` | `oklch(20% 0.02 263 / 0.32)` | `oklch(10% 0.01 263 / 0.6)` |

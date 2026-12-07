@@ -1,15 +1,14 @@
 /**
- * 语言包：内置 en-US（默认）与 zh-CN，覆盖全部文本键；ThemeProvider 的 `locale` 同时切换组件文本、
- * 内部 antd 组件的语言包与 dayjs 的语言。组件内的默认文本都走语言包：除语言包文件外，src 中不出现
+ * 语言包：内置 en-US（默认）与 zh-CN，覆盖全部文本键；ThemeProvider 的 `locale` 同时切换组件文本与
+ * 内部 antd 组件的语言包（不修改全局 dayjs.locale）。组件内的默认文本都走语言包：除语言包文件外，src 中不出现
  * CJK 字符的字符串字面量或 JSX 文本（注释与 TSDoc 不算）。
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from '@typescript/typescript6'
-import dayjs from 'dayjs'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   builtinMessages,
   DatePicker,
@@ -54,11 +53,7 @@ describe('内置语言包', () => {
 const html = (node: React.ReactNode) => renderToStaticMarkup(node)
 
 describe('ThemeProvider 的 locale', () => {
-  afterEach(() => {
-    dayjs.locale('en')
-  })
-
-  it('默认 en-US：组件文本、antd 语言包与 dayjs 都是英文', () => {
+  it('默认 en-US：组件文本与 antd 语言包都是英文', () => {
     expect(html(<Loading />)).toContain('aria-label="Loading"')
     const out = html(
       <ThemeProvider>
@@ -70,10 +65,9 @@ describe('ThemeProvider 的 locale', () => {
     expect(out).toContain('aria-label="Loading"')
     expect(out).toContain('Failed to load')
     expect(out).toContain('placeholder="Select date"')
-    expect(dayjs.locale()).toBe('en')
   })
 
-  it('zh-CN：组件文本、antd 语言包与 dayjs 一起切换', () => {
+  it('zh-CN：组件文本与 antd 语言包一起切换', () => {
     const out = html(
       <ThemeProvider locale="zh-CN">
         <Loading />
@@ -85,17 +79,18 @@ describe('ThemeProvider 的 locale', () => {
     expect(out).toContain('加载失败')
     expect(out).toContain('重试')
     expect(out).toContain('placeholder="请选择日期"')
-    expect(dayjs.locale()).toBe('zh-cn')
     // 切回 en-US
-    html(
+    const back = html(
       <ThemeProvider locale="en-US">
         <Loading />
+        <DatePicker />
       </ThemeProvider>,
     )
-    expect(dayjs.locale()).toBe('en')
+    expect(back).toContain('aria-label="Loading"')
+    expect(back).toContain('placeholder="Select date"')
   })
 
-  it('自定义文本表：缺少的键用 en-US 补齐，antd 与 dayjs 为 en-US', () => {
+  it('自定义文本表：缺少的键用 en-US 补齐，antd 为 en-US', () => {
     const out = html(
       <ThemeProvider locale={{ 'spin.loading': 'Chargement' }}>
         <Loading />
@@ -106,7 +101,6 @@ describe('ThemeProvider 的 locale', () => {
     expect(out).toContain('aria-label="Chargement"')
     expect(out).toContain('Retry')
     expect(out).toContain('placeholder="Select date"')
-    expect(dayjs.locale()).toBe('en')
   })
 
   it('messages 在 locale 之上覆盖个别文本', () => {

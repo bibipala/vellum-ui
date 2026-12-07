@@ -223,14 +223,14 @@
   /*
    * 遮罩：AppShell 只在抽屉打开时、以及关闭后淡出的过程中渲染它。打开时与侧栏一起淡入（起点见下面的
    * @starting-style），关闭时用离场时长与离开曲线淡出、不再接收点击，淡出结束后卸载（useExitTransition）。两个方向
-   * 都是过渡：快速连续开关时从当前的透明度折返，不从 0 重新开始。
+   * 都是过渡：快速连续开关时从当前的透明度折返，不从 0 重新开始。遮罩色与对话框、抽屉的遮罩相同（color-mask）。
    */
   .scrim {
     display: block;
     position: absolute;
     inset: 0;
     z-index: var(--vl-z-overlay);
-    background: var(--vl-color-shadow);
+    background: var(--vl-color-mask);
     transition: opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-standard);
   }
   .frame:not([data-open]) > .scrim {

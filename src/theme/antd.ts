@@ -6,31 +6,58 @@
  * v3「清透分层」：次要按钮是中性填充、不描边，实色按钮轻微凸起；输入框是不描边的凹槽（填充式），
  * 层次靠底色，阴影只给浮层。
  */
-import { theme as antdTheme, type ThemeConfig } from 'antd'
+import type { ThemeConfig } from 'antd'
+import { theme as antdTheme } from 'antd'
 import { controlGeometry, switchGeometry } from '../tokens/component.ts'
-import { type Oklch, toHex } from '../tokens/oklch.ts'
+import { toHex } from '../tokens/oklch.ts'
 import { fixedGeometry } from '../tokens/semantic.ts'
-import { cssVar, type Theme } from './compile.ts'
+import type { Theme } from './compile.ts'
+import { cssVar } from './compile.ts'
 import { antdCssVarClass } from './context.ts'
+import type { DerivedColors } from './derive.ts'
 import { deriveColors } from './derive.ts'
+
+/** 解析 tokenOverrides 中的像素值（如 `'12px'` 或 `'0'`），非纯像素数值时返回 undefined 回退到主题默认值。 */
+function parsePx(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined
+  const match = /^\s*(-?\d+(?:\.\d+)?)(?:px)?\s*$/.exec(value)
+  if (!match) return undefined
+  const num = Number(match[1])
+  return Number.isFinite(num) ? num : undefined
+}
 
 /**
  * 生成 antd 主题配置。这里只做映射：派生的颜色来自 deriveColors、控件尺寸来自 controlGeometry，与本库 CSS 变量的
- * 取值是同一份（两边不一致的几处，用 deriveColors 中 antd 前缀的那一份）。
+ * 取值是同一份。可选参数 `derived` 允许 ThemeProvider 传入已算好的派生色，避免同一主题重复计算。
  */
-export function toAntdTheme(theme: Theme): ThemeConfig {
+export function toAntdTheme(theme: Theme, derived?: DerivedColors): ThemeConfig {
   const t = theme
   const c = t.colors
   const s = t.scale
+  const o = t.tokenOverrides
   const dark = t.mode === 'dark'
-  const d = deriveColors(c, t.mode)
+  const d = derived ?? deriveColors(c, t.mode)
+  const px = (token: string, fallback: number) => parsePx(o[token]) ?? fallback
+  const radiusXs = px('radius-xs', fixedGeometry.radiusXs)
+  const radiusSm = px('radius-sm', s.radius.sm)
+  const radiusMd = px('radius-md', s.radius.md)
+  const radiusLg = px('radius-lg', s.radius.lg)
+  const radius2xl = px('radius-2xl', s.radius['2xl'])
+  const fontSizeMd = px('font-size-md', s.fontSize.md)
+  const fontSizeSm = parsePx(o['font-size-sm'])
+  const fontSizeLg = parsePx(o['font-size-lg'])
+  const controlHeightSm = px('control-height-sm', controlGeometry.height.sm)
+  const controlHeightMd = px('control-height-md', controlGeometry.height.md)
+  const controlHeightLg = px('control-height-lg', controlGeometry.height.lg)
+  const focusRingWidth = px('focus-ring-width', fixedGeometry.focusRingWidth)
+  const focusHaloWidth = px('focus-halo-width', fixedGeometry.focusHaloWidth)
   // 两种写法：
   // - 全局令牌（种子、映射令牌，包括写在某个组件里的同名覆盖，如输入框的 colorFillTertiary）给十六进制：antd 的主题
   //   算法与组件的 prepareComponentToken 会对它们做颜色运算（如 InputNumber 由 colorFillSecondary 算出按钮底色，
   //   Image 由 colorBgMask 算出操作按钮的底色），CSS 变量的引用算不出来；
   // - 组件令牌中取值正好是本库某个 CSS 变量的颜色，引用该变量（与下面的 shadow-* 相同）。antd 只把组件令牌写成 CSS
   //   变量的声明（--vl-ant-<组件>-<令牌>），样式与 prepareComponentToken 都不对它做运算；这样局部改写本库的变量（如
-  //   toCssText 的选择器、看图工具栏换掉的文字与填充色）时，antd 组件随之变化，而不是停在全局主题的快照上
+  //   嵌套 ThemeProvider、toCssText 的选择器、看图工具栏换掉的文字与填充色）时，antd 组件随之变化，而不是停在快照上
   // 状态层：悬停 6% / 按下 10%，深色 8% / 12%（全局令牌用十六进制，组件令牌引用 CSS 变量）
   const fillHover = toHex(d.fillHover)
   const fillActive = toHex(d.fillActive)
@@ -47,18 +74,17 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
   // 细边与同色光环。凹下去的「槽」与凸起或平铺的按钮「块」靠明暗区分，不靠一圈描边。
   // variant="outlined" 仍可用：表面色底配细描边（borderStrong），悬停时描边加深（hoverBorderColor）
   // filled 变体（variant="filled"）沿用中性填充：底色 colorFillTertiary，悬停 colorFillSecondary
-  const statusHalo = (color: Oklch) => haloShadow(toHex(color))
   const field = {
     colorFillTertiary: toHex(d.fieldFill.rest),
     colorFillSecondary: toHex(d.fieldFill.hover),
-    // 聚焦时凹槽「亮起」为表面色（深色模式是更亮一档的浮层色）
-    activeBg: cssVar(dark ? 'color-bg-elevated' : 'color-bg-surface'),
+    // 聚焦时凹槽「亮起」为表面色（深色模式是更亮一档的浮层色），通过 CSS 变量随局部主题联动
+    activeBg: cssVar('color-fill-field-active'),
     hoverBorderColor: cssVar('color-border-strong-hover'),
     activeBorderColor: cssVar('color-accent'),
     activeShadow: haloShadow(cssVar('color-focus-halo')),
-    // 偏差：与填充式（base.css）的光环透明度不同，见 deriveColors 的 statusHalo
-    errorActiveShadow: statusHalo(d.antdStatusHalo.danger),
-    warningActiveShadow: statusHalo(d.antdStatusHalo.warning),
+    // 错误、警告时的光环：与填充式（base.css）共用同一份取值
+    errorActiveShadow: haloShadow(cssVar('color-status-halo-danger')),
+    warningActiveShadow: haloShadow(cssVar('color-status-halo-warning')),
   }
   const fieldPadding = {
     paddingInline: controlGeometry.fieldPaddingInline.md,
@@ -70,14 +96,14 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
     cssVar: { prefix: 'vl-ant', key: antdCssVarClass(t) },
     hashed: false,
     token: {
-      // 主按钮：悬停略亮、按下略暗（两种模式一致），见 deriveColors 的 antdPrimaryHover / antdPrimaryActive
+      // 主按钮的悬停、按下由 deriveStates 统一派生
       colorPrimary: toHex(c.accentFill),
-      colorPrimaryHover: toHex(d.antdPrimaryHover),
-      colorPrimaryActive: toHex(d.antdPrimaryActive),
-      // 链接。偏差：悬停、按下与 color-accent-text-hover / -active 不同，见 deriveColors
+      colorPrimaryHover: toHex(d.primaryHover),
+      colorPrimaryActive: toHex(d.primaryActive),
+      // 链接的悬停、按下与文字链接（LinkButton，color-accent-text-hover / -active）相同
       colorLink: toHex(c.accentText),
-      colorLinkHover: toHex(d.antdLinkHover),
-      colorLinkActive: toHex(d.antdLinkActive),
+      colorLinkHover: toHex(d.accentTextHover),
+      colorLinkActive: toHex(d.accentTextActive),
       colorError: toHex(c.danger),
       colorWarning: toHex(c.warning),
       colorSuccess: toHex(c.success),
@@ -112,15 +138,18 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
       controlItemBgActive: fillSelected,
       controlItemBgActiveHover: fillSelected,
       controlOutline: halo,
-      controlOutlineWidth: fixedGeometry.focusHaloWidth,
+      controlOutlineWidth: focusHaloWidth,
       // 键盘焦点环：antd 组件的焦点轮廓用 lineWidthFocus 与 colorPrimaryBorder 绘制，
-      // 默认是 3px 浅色。统一为本库的焦点环（focus-ring-width，2px）与强调色；外扩由 base.css 补齐（antd 的外扩写死为 1px）。
+      // 默认是 3px 浅色。统一为本库的焦点环（focus-ring-width，2px）与强调色；
+      // 外扩（focus-ring-offset）在 antd 中无对应令牌，由 base.css 经 --vl-focus-ring-offset 补齐。
       // colorPrimaryBorder 在 antd 中另外只用于未导出的 Slider、Upload 与按钮的 filled 变体
-      lineWidthFocus: fixedGeometry.focusRingWidth,
+      lineWidthFocus: focusRingWidth,
       colorPrimaryBorder: toHex(c.accent),
       fontFamily: s.fontFamilyBody,
       fontFamilyCode: s.fontFamilyMono,
-      fontSize: s.fontSize.md,
+      fontSize: fontSizeMd,
+      ...(fontSizeSm === undefined ? {} : { fontSizeSM: fontSizeSm }),
+      ...(fontSizeLg === undefined ? {} : { fontSizeLG: fontSizeLg }),
       fontSizeHeading1: s.fontSize['4xl'],
       fontSizeHeading2: s.fontSize['3xl'],
       fontSizeHeading3: s.fontSize['2xl'],
@@ -128,14 +157,14 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
       fontWeightStrong: s.fontWeight.semibold,
       lineWidth: s.borderWidth,
       lineHeight: s.lineHeightBody,
-      borderRadius: s.radius.md,
-      borderRadiusSM: s.radius.sm,
-      borderRadiusLG: s.radius.lg,
-      borderRadiusXS: fixedGeometry.radiusXs,
-      borderRadiusOuter: s.radius.md,
-      controlHeight: controlGeometry.height.md,
-      controlHeightSM: controlGeometry.height.sm,
-      controlHeightLG: controlGeometry.height.lg,
+      borderRadius: radiusMd,
+      borderRadiusSM: radiusSm,
+      borderRadiusLG: radiusLg,
+      borderRadiusXS: radiusXs,
+      borderRadiusOuter: radiusMd,
+      controlHeight: controlHeightMd,
+      controlHeightSM: controlHeightSm,
+      controlHeightLG: controlHeightLg,
       wireframe: false,
       motionDurationFast: motionDuration('motion-duration-fast'),
       motionDurationMid: motionDuration('motion-duration-base'),
@@ -159,12 +188,12 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
         defaultBg: cssVar('color-fill-control'),
         defaultBorderColor: 'transparent',
         defaultColor: cssVar('color-text-primary'),
-        defaultHoverBg: toHex(d.controlFill.hover),
+        defaultHoverBg: cssVar('color-fill-control-hover'),
         defaultHoverBorderColor: 'transparent',
         defaultHoverColor: cssVar('color-text-primary'),
-        defaultActiveBg: toHex(d.controlFill.active),
+        defaultActiveBg: cssVar('color-fill-control-active'),
         // 禁用：比静止时更浅的底色，配禁用文字色
-        defaultBgDisabled: toHex(d.controlFill.disabled),
+        defaultBgDisabled: cssVar('color-fill-control-disabled'),
         defaultActiveBorderColor: 'transparent',
         defaultActiveColor: cssVar('color-text-primary'),
         textHoverBg: cssVar('color-fill-hover'),
@@ -198,16 +227,8 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
       },
       DatePicker: { ...field, ...fieldPadding },
       // 复选框 16px，圆角 radius-xs（4px；控件的 sm 圆角放在 16px 的小方块上过圆，像圆点）
-      Checkbox: { colorBorder: toHex(c.fillStrong), borderRadiusSM: fixedGeometry.radiusXs },
+      Checkbox: { colorBorder: toHex(c.fillStrong), borderRadiusSM: radiusXs },
       Radio: { colorBorder: toHex(c.fillStrong) },
-      Layout: {
-        bodyBg: cssVar('color-bg-canvas'),
-        headerBg: 'transparent',
-        siderBg: cssVar('color-bg-canvas'),
-        headerColor: cssVar('color-text-primary'),
-        headerHeight: 52,
-        headerPadding: '0 20px',
-      },
       Menu: {
         itemBg: 'transparent',
         subMenuItemBg: 'transparent',
@@ -217,7 +238,7 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
         itemSelectedBg: cssVar('color-fill-selected'),
         itemSelectedColor: cssVar('color-accent-text'),
         itemActiveBg: cssVar('color-fill-active'),
-        itemBorderRadius: s.radius.md,
+        itemBorderRadius: radiusMd,
         itemHeight: 36,
         itemMarginInline: 8,
         itemMarginBlock: 2,
@@ -231,10 +252,9 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
         contentBg: cssVar('color-bg-elevated'),
         headerBg: cssVar('color-bg-elevated'),
         footerBg: 'transparent',
-        titleFontSize: s.fontSize.lg,
-        borderRadiusLG: s.radius['2xl'],
+        titleFontSize: fontSizeLg ?? s.fontSize.lg,
+        borderRadiusLG: radius2xl,
       },
-      Drawer: { colorBgElevated: toHex(c.bgElevated) },
       // 表单：标签不加冒号（Form 默认 colon=false），标签与控件之间 12px；行内布局换行后，两行之间留 16px
       Form: {
         labelColonMarginInlineStart: 0,
@@ -247,20 +267,15 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
         itemSelectedColor: cssVar('color-text-primary'),
         itemHoverColor: cssVar('color-text-primary'),
         itemColor: cssVar('color-text-secondary'),
-        titleFontSize: s.fontSize.md,
+        titleFontSize: fontSizeMd,
         motionDurationSlow: motionDuration('motion-duration-base'),
-      },
-      Tag: {
-        defaultBg: cssVar('color-fill-hover'),
-        defaultColor: cssVar('color-text-secondary'),
-        borderRadiusSM: s.radius.full,
       },
       Segmented: {
         trackBg: cssVar('color-fill'),
         itemSelectedBg: cssVar(dark ? 'color-fill-strong' : 'color-bg-surface'),
         itemHoverBg: cssVar('color-fill-hover'),
-        borderRadius: s.radius.md,
-        borderRadiusSM: s.radius.sm,
+        borderRadius: radiusMd,
+        borderRadiusSM: radiusSm,
         motionDurationSlow: motionDuration('motion-duration-base'),
       },
       // 提示气泡在两种模式下都是深底浅字，和页面内容明显区分
@@ -268,7 +283,6 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
         colorBgSpotlight: toHex(d.tooltipBg),
         colorTextLightSolid: '#ffffff',
       },
-      Card: { colorBgContainer: toHex(c.bgSurface), headerFontSize: s.fontSize.md },
       // 树不带自己的底色：放在卡片、侧栏或下拉弹层里都取所在表面的颜色（antd 默认是一块没有内边距的表面色底板）
       Tree: {
         colorBgContainer: 'transparent',
@@ -276,7 +290,6 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
         nodeSelectedBg: cssVar('color-fill-selected'),
         directoryNodeSelectedBg: cssVar('color-fill-selected'),
       },
-      Badge: { dotSize: 8, statusSize: 8 },
       // 开关的尺寸与本库的组件令牌 switch-* 同一份取值（base.css 由它们算出手柄的平移距离）
       Switch: {
         trackHeight: switchGeometry.trackHeight,
@@ -289,7 +302,6 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
         colorTextQuaternary: toHex(c.fillStrong),
         colorTextTertiary: toHex(d.switchTrackHover),
       },
-      Avatar: { colorTextPlaceholder: toHex(c.textSecondary) },
       // 当前页：强调色浅底配强调色文字，不描边（描边由 base.css 去掉）；其他页悬停、按下用状态层
       // （antd 取 colorBgTextHover / colorBgTextActive，即上面的 fillHover / fillActive）
       Pagination: {
@@ -300,15 +312,13 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
         itemActiveColor: cssVar('color-accent-text'),
         itemActiveColorHover: cssVar('color-accent-text'),
       },
-      Message: { contentBg: cssVar('color-bg-elevated') },
-      Notification: { colorBgElevated: toHex(c.bgElevated) },
       // 滑块：轨道为中性填充（较深的一档，细轨道在画布与卡片上都看得见），选中段与手柄为强调色；
       // 手柄聚焦的外圈用光环色（键盘焦点环另由 base.css 统一）
       Slider: {
         railBg: cssVar('color-fill-strong'),
-        railHoverBg: toHex(d.sliderRailHover),
+        railHoverBg: cssVar('color-slider-rail-hover'),
         trackBg: cssVar('color-accent'),
-        trackHoverBg: toHex(d.sliderTrackHover),
+        trackHoverBg: cssVar('color-slider-track-hover'),
         handleColor: cssVar('color-accent'),
         handleActiveColor: cssVar('color-accent'),
         handleActiveOutlineColor: cssVar('color-focus-halo'),
@@ -324,8 +334,6 @@ export function toAntdTheme(theme: Theme): ThemeConfig {
         lastItemColor: cssVar('color-text-primary'),
         separatorColor: cssVar('color-text-tertiary'),
       },
-      // 气泡卡片与颜色选择的面板：浮层表面色（阴影由 base.css 统一）
-      Popover: { colorBgElevated: toHex(c.bgElevated) },
     },
   }
 }

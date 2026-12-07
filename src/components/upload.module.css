@@ -1,4 +1,4 @@
-/* 上传：只引用令牌。文件列表用 ListItem；拖放区为填充底与虚线（虚线是例外：表示可以投放的区域） */
+/* 上传：只引用令牌。纯原生文件选择、拖放区与文件列表；拖放区为填充底与虚线（虚线是例外：表示可以投放的区域） */
 
 .root {
   display: flex;
@@ -7,36 +7,40 @@
   min-width: 0;
 }
 
-/*
- * 拖放区：外层画出填充底、虚线与状态层（data-vl-state），antd 的元素透明、不描边；antd 的表格布局（内容居中）保持不变。
- */
+.input {
+  display: none;
+}
+
+.select {
+  display: block;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.trigger[data-disabled] {
+  cursor: not-allowed;
+}
+
+/* 拖放区：填充底、虚线轮廓与统一状态层（data-vl-state） */
 .dropzone {
+  display: block;
+  padding: var(--vl-space-6) var(--vl-space-4);
   border: var(--vl-border-width) dashed var(--vl-color-fill-strong);
   border-radius: var(--vl-radius-lg);
   background: var(--vl-color-fill);
   color: var(--vl-color-text-secondary);
+  cursor: pointer;
   transition:
     background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
     border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
     color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
 }
 
-.dropzone :global(.ant-upload-wrapper),
-.dropzone :global(.ant-upload.ant-upload-drag) {
-  display: block;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-}
-
-.dropzone :global(.ant-upload.ant-upload-btn) {
-  padding: var(--vl-space-6) var(--vl-space-4);
-  border-radius: inherit;
-  outline: none;
-}
-
-/* 键盘焦点环画在整个拖放区上（内部的按钮元素不画） */
-.dropzone:has(:global(.ant-upload-btn):focus-visible) {
+.dropzone:focus-visible {
   outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
   outline-offset: var(--vl-focus-ring-offset);
 }
@@ -55,9 +59,6 @@
 
 .dropzone[data-disabled] {
   opacity: 0.5;
-}
-
-.dropzone[data-disabled] :global(.ant-upload) {
   cursor: not-allowed;
 }
 
@@ -93,6 +94,74 @@
   color: var(--vl-color-danger-text);
 }
 
+/* 文件行：与 ListItem 紧凑密度保持一致的布局与令牌，主体用块级容器避免 Progress 的 div 嵌套在 span 内 */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--vl-space-2);
+  min-width: 0;
+  padding: var(--vl-space-1) var(--vl-space-2);
+  border-radius: var(--vl-radius-md);
+  color: var(--vl-color-text-primary);
+}
+
+.leading {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--vl-space-2);
+  min-width: 0;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--vl-font-size-md);
+  font-weight: var(--vl-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  flex: none;
+  color: var(--vl-color-text-tertiary);
+  font-size: var(--vl-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  overflow: hidden;
+  color: var(--vl-color-text-secondary);
+  font-size: var(--vl-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress {
+  padding-block: var(--vl-space-1);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--vl-space-1);
+}
+
 /* 文件名链接、按钮：与正文同色，悬停下划线；焦点环与其他控件一致 */
 .name {
   margin: 0;
@@ -114,9 +183,4 @@
 .name:focus-visible {
   outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
   outline-offset: var(--vl-focus-ring-offset);
-}
-
-.progress {
-  display: block;
-  padding-block: var(--vl-space-1);
 }

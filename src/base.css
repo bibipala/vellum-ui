@@ -4,8 +4,14 @@
  * global.css 中），但未限定作用域的 .ant-* 选择器也会影响同页直接使用的 Ant Design 组件。只引用令牌变量。
  */
 
-/* 显式声明级联层顺序，防止加载顺序不同导致 antd 与 vellum-defaults 层反转 */
-@layer vellum-defaults, antd;
+/*
+ * 显式声明三层级联顺序（优先级由低到高）：
+ * - vellum-defaults：零侵入默认值（主题变量、App 正文样式、默认焦点环）；
+ * - antd：Ant Design 运行时注入的样式（ThemeProvider 的 StyleProvider）；
+ * - vellum：本库的状态层、antd 覆盖与「减少动态效果」。
+ * 使用方不在层里的样式始终高于三者，与选择器优先级、加载顺序无关。
+ */
+@layer vellum-defaults, antd, vellum;
 
 /*
  * 组件的键盘焦点环：统一的强调色焦点环，只在键盘操作时出现（页面上其他元素的焦点环见 global.css）。
@@ -18,873 +24,883 @@
   }
 }
 
-/*
- * 统一状态层：可点击元素加 `data-vl-state`，悬停、按下时在内容色（currentColor）上叠加
- * 固定透明度。按下立即生效，松开后 fast 恢复；不缩放、不位移；禁用时没有状态层。
- * 伪元素铺满元素、继承圆角、在内容之下，不影响布局。用 :where 把基础规则的优先级降为 0，组件自身的
- * position（如绝对定位的按钮）不会被覆盖。元素自身不能再使用 ::before。
- */
-:where([data-vl-state]) {
-  position: relative;
-  isolation: isolate;
-}
+@layer vellum {
+  /*
+   * 统一状态层：可点击元素加 `data-vl-state`，悬停、按下时在内容色（currentColor）上叠加
+   * 固定透明度。按下立即生效，松开后 fast 恢复；不缩放、不位移；禁用时没有状态层。
+   * 伪元素铺满元素、继承圆角、在内容之下，不影响布局。用 :where 把基础规则的优先级降为 0，组件自身的
+   * position（如绝对定位的按钮）不会被覆盖。元素自身不能再使用 ::before。
+   */
+  :where([data-vl-state]) {
+    position: relative;
+    isolation: isolate;
+  }
 
-:where([data-vl-state])::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: currentColor;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
-}
+  :where([data-vl-state])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+  }
 
-/* 触屏没有悬停，避免点按后状态层一直停留 */
-@media (hover: hover) {
-  :where([data-vl-state]):hover::before {
+  /* 触屏没有悬停，避免点按后状态层一直停留 */
+  @media (hover: hover) {
+    :where([data-vl-state]):hover::before {
+      opacity: var(--vl-state-hover-opacity);
+    }
+  }
+
+  /*
+   * 打开了下拉菜单或气泡卡片的触发元素保持悬停时的状态层，指针移开（或用键盘打开）时也看得出菜单属于哪个按钮。
+   * 写在 :active 之前，再次按下触发元素时仍能显示按下态；antd 的按钮没有状态层，在底色上叠加同样的一层（实色按钮不叠加）
+   */
+  :where([data-vl-state]):is(.ant-dropdown-open, .ant-popover-open)::before {
     opacity: var(--vl-state-hover-opacity);
   }
-}
 
-/*
- * 打开了下拉菜单或气泡卡片的触发元素保持悬停时的状态层，指针移开（或用键盘打开）时也看得出菜单属于哪个按钮。
- * 写在 :active 之前，再次按下触发元素时仍能显示按下态；antd 的按钮没有状态层，在底色上叠加同样的一层（实色按钮不叠加）
- */
-:where([data-vl-state]):is(.ant-dropdown-open, .ant-popover-open)::before {
-  opacity: var(--vl-state-hover-opacity);
-}
+  .ant-btn:not(.ant-btn-variant-solid):is(.ant-dropdown-open, .ant-popover-open) {
+    background-image: linear-gradient(var(--vl-color-fill-hover), var(--vl-color-fill-hover));
+  }
 
-.ant-btn:not(.ant-btn-variant-solid):is(.ant-dropdown-open, .ant-popover-open) {
-  background-image: linear-gradient(var(--vl-color-fill-hover), var(--vl-color-fill-hover));
-}
+  :where([data-vl-state]):active::before {
+    opacity: var(--vl-state-press-opacity);
+    transition-duration: var(--vl-motion-duration-instant);
+  }
 
-:where([data-vl-state]):active::before {
-  opacity: var(--vl-state-press-opacity);
-  transition-duration: var(--vl-motion-duration-instant);
-}
-
-/* 嵌套的可点击元素（如列表行里的操作按钮）按下时，外层不跟着变深；用 :where 保持优先级与 :active / :disabled 一致 */
-:where([data-vl-state]):active:where(:has([data-vl-state]:active))::before {
-  opacity: 0;
-  transition-duration: var(--vl-motion-duration-fast);
-}
-
-@media (hover: hover) {
+  /* 嵌套的可点击元素（如列表行里的操作按钮）按下时，外层不跟着变深；用 :where 保持优先级与 :active / :disabled 一致 */
   :where([data-vl-state]):active:where(:has([data-vl-state]:active))::before {
-    opacity: var(--vl-state-hover-opacity);
+    opacity: 0;
+    transition-duration: var(--vl-motion-duration-fast);
   }
-}
 
-:where([data-vl-state]):is(:disabled, [aria-disabled="true"])::before {
-  opacity: 0;
-}
-
-/*
- * 本文件不在级联层里，antd 的运行时样式在 antd 层里（ThemeProvider 的 StyleProvider），所以
- * 这里的规则总是压过 antd，与选择器的优先级、样式注入的顺序无关。选择器只需写准要改的元素；规则之间的先后仍按优先级
- * 与书写顺序。
- */
-
-/*
- * 弹层（下拉、选择器、气泡卡片、颜色面板）：实色表面 + 浮起阴影，不描边；深色模式的轮廓已包含在阴影令牌中。
- * antd 6 的气泡卡片内层是 `-container`（antd 5 是 `-inner`）。消息条是自研组件（message.module.css），不再使用 antd 的 message。
- */
-.ant-dropdown .ant-dropdown-menu,
-.ant-select-dropdown,
-.ant-picker-dropdown .ant-picker-panel-container,
-.ant-popover .ant-popover-container,
-.ant-cascader-dropdown,
-.ant-notification .ant-notification-notice {
-  background: var(--vl-color-bg-elevated);
-  box-shadow: var(--vl-shadow-float);
-}
-
-/*
- * 弹层的嵌套圆角：内圆角 = 外圆角 − 间距。弹层的圆角是 lg（12px），四周留 popup-padding（4px），
- * 选项与菜单项的圆角取二者之差（8px），选项的圆弧与弹层的圆弧同心（不随 borderRadiusSM 变化）。
- */
-.ant-dropdown .ant-dropdown-menu,
-.ant-select-dropdown,
-.ant-cascader-dropdown {
-  border-radius: var(--vl-radius-lg);
-}
-
-.ant-dropdown .ant-dropdown-menu,
-.ant-select-dropdown {
-  padding: var(--vl-popup-padding);
-}
-
-/*
- * 级联选择的弹层同时是 ant-select-dropdown，而每一列（ant-cascader-menu）自己已经有 4px 的内边距：两层叠加后选项
- * 距弹层边缘 8px，与下拉选择、下拉菜单（4px）不一致，选项的圆弧也不再与弹层同心。四周的间距只留列自己的那一层
- * （写在上一条规则之后，同样的优先级时后写的生效）。
- */
-.ant-cascader-dropdown {
-  padding: 0;
-}
-
-/*
- * 宽度由内容决定的控件：开关、分段控件、按钮式单选、颜色选择的触发块。它们本是行内块，放进纵向的弹性容器（Stack
- * 默认拉伸子元素）或网格的格子里就会被拉成整行：开关变成一条长条，分段控件的轨道横贯整行而选项挤在左边。给出内容
- * 宽度后不再被拉伸；要占满整行的分段控件用 `block`。:where 不提高优先级，使用方仍可以自己指定宽度。
- */
-:where(
-  .ant-switch,
-  .ant-segmented:not(.ant-segmented-block),
-  .ant-radio-group:not(.ant-radio-group-block),
-  .ant-color-picker-trigger
-) {
-  width: fit-content;
-}
-
-/*
- * 开关：手柄用 transform 滑动，由合成线程执行，沿回弹的弹簧落到另一端（越过终点约 0.6px 再回来）。antd 用 inset-inline-start 移动手柄（transition: all），轨道内的文字层
- * 同时过渡 padding 与 margin，都是每帧重新布局的主线程动画：切换开关时页面往往同时重新渲染（乐观更新、整页状态），
- * 主线程一忙手柄就停住，看起来掉帧。这里选中时手柄留在起点，再平移「轨道宽度 − 手柄 − 两侧内边距」。本库的
- * Switch 不在轨道内显示文字，宽度就是最小宽度，空的文字层不做动画；轨道只过渡背景色。
- * 尺寸取本库的组件令牌 switch-*（与传给 antd 的 Switch 令牌出自同一份取值，见 tokens/component.ts 的 switchGeometry），
- * 不读 antd 生成的 CSS 变量。
- */
-.ant-switch {
-  --vl-switch-travel: calc(
-    var(--vl-switch-track-width) -
-    var(--vl-switch-handle-size) -
-    var(--vl-switch-track-padding) *
-    2
-  );
-  transition: background-color var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
-}
-
-.ant-switch.ant-switch-small {
-  --vl-switch-travel: calc(
-    var(--vl-switch-track-width-sm) -
-    var(--vl-switch-handle-size-sm) -
-    var(--vl-switch-track-padding) *
-    2
-  );
-}
-
-.ant-switch .ant-switch-handle {
-  transition: transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce);
-}
-
-.ant-switch.ant-switch-checked .ant-switch-handle {
-  inset-inline-start: var(--vl-switch-track-padding);
-  transform: translateX(var(--vl-switch-travel));
-}
-
-/* 从右到左的页面中，起点在右侧，手柄向左平移 */
-.ant-switch.ant-switch-checked:dir(rtl) .ant-switch-handle {
-  transform: translateX(calc(var(--vl-switch-travel) * -1));
-}
-
-.ant-switch :is(.ant-switch-inner, .ant-switch-inner-checked, .ant-switch-inner-unchecked) {
-  transition: none;
-}
-
-/*
- * 按下时 antd 把手柄的圆（::before）向终点拉长 30%（inset 过渡，也是主线程布局动画）：按下时圆已经开始向终点走，
- * 松开后要等点击处理完、滑动开始（两三帧），圆在半路停住再继续，看起来就是中途卡了一下。圆不拉长，只在松开后滑动一次；
- * 圆自身只过渡颜色与阴影。
- */
-.ant-switch .ant-switch-handle::before {
-  transition:
-    background-color var(--vl-motion-duration-base) var(--vl-motion-ease-standard),
-    box-shadow var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
-}
-
-.ant-switch:not(.ant-switch-disabled):active .ant-switch-handle::before {
-  inset-inline: 0;
-}
-
-.ant-dropdown .ant-dropdown-menu-item,
-.ant-dropdown .ant-dropdown-menu-submenu-title,
-.ant-select-dropdown .ant-select-item,
-.ant-select-dropdown .ant-select-tree-treenode,
-.ant-cascader-dropdown .ant-cascader-menu-item {
-  border-radius: var(--vl-popup-item-radius);
-}
-
-/*
- * 单选的选择器展开时，antd 把已选的文字淡化到 25%：本意是给搜索输入让位，但不可搜索的选择器里看起来像是
- * 值被清掉了或者控件被禁用了。不可搜索时保持原样；可搜索时淡化到 50%，仍然看得出当前值。
- */
-.ant-select-open:not(.ant-select-show-search) .ant-select-content-has-value {
-  opacity: 1;
-}
-
-.ant-select-open.ant-select-show-search .ant-select-content-has-value {
-  opacity: 0.5;
-}
-
-/*
- * 菜单项的图标：antd 给图标加 ant-dropdown-menu-item-icon 类来留出间距，组件库的 Icon 不接受类名，
- * 这里按结构补上与文字的间距；图标用第三级文字色，选中、危险项跟随文字色（原型 proto.css 的 .mi svg）。
- */
-.ant-dropdown .ant-dropdown-menu-item > svg:first-child {
-  flex: none;
-  margin-inline-end: var(--vl-space-2);
-  color: var(--vl-color-text-tertiary);
-}
-
-.ant-dropdown
-  :is(.ant-dropdown-menu-item-selected, .ant-dropdown-menu-item-danger)
-  > svg:first-child {
-  color: inherit;
-}
-
-.ant-modal .ant-modal-content,
-.ant-modal .ant-modal-container {
-  box-shadow: var(--vl-shadow-pop);
-}
-
-/* 对话框标题与内容之间 16px，与抽屉一致（antd 是 8px，标题紧贴着第一个表单项的标签） */
-.ant-modal .ant-modal-header {
-  margin-bottom: var(--vl-space-4);
-}
-
-.ant-tooltip .ant-tooltip-inner {
-  font-size: var(--vl-font-size-xs);
-}
-
-/*
- * 行内表单：一组「标签 + 控件」之间的距离（32px）明显大于标签与控件之间的距离（约 16px），
- * 一眼看出哪个标签属于哪个控件（antd 两者都是 16px 左右，标签看起来像是属于前一个控件）。
- */
-.ant-form-inline .ant-form-item-inline {
-  margin-inline-end: var(--vl-space-6);
-}
-
-.ant-form-inline .ant-form-item-inline:last-child {
-  margin-inline-end: 0;
-}
-
-/* 表单项的标签用中等字重，与控件中的值（常规字重）区分 */
-.ant-form-item .ant-form-item-label > label {
-  font-weight: var(--vl-font-weight-medium);
-}
-
-/*
- * 表单项的提示与错误文字：antd 把它放在占用下边距的区域里（最小高度等于下边距，再用负边距抵消），一行文字
- * 就占满了下边距，下一个标签贴着它（约 2px）。在这块区域下面留出一档间距。
- */
-.ant-form-item-with-help .ant-form-item-additional {
-  box-sizing: border-box;
-  padding-bottom: var(--vl-space-2);
-}
-
-/* antd 按钮：状态体现在填充色深浅上（按主题令牌变色）；按下不缩放 */
-.ant-btn {
-  transition:
-    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
-}
-
-/* 按下立即生效，松开后再按 120ms 恢复 */
-.ant-btn:not(:disabled):active {
-  transition-duration: var(--vl-motion-duration-instant);
-}
-
-/* antd 按钮的键盘焦点环与自研组件一致（antd 默认是 3px 浅色、外扩 1px） */
-.ant-btn:not(:disabled):focus-visible {
-  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
-  outline-offset: var(--vl-focus-ring-offset);
-}
-
-/*
- * 其他 antd 组件的键盘焦点环：线宽与外扩取 focus-ring-width、focus-ring-offset（2px），强调色，只在键盘操作时出现。
- * 颜色与线宽已由主题映射（theme/antd.ts 的 lineWidthFocus、colorPrimaryBorder）统一，antd 把外扩写死为 1px，
- * 这里逐个补齐。输入类组件（Input、Select、DatePicker）聚焦时是「强调色细边 + 光环」，不在此列。
- */
-:is(
-  .ant-checkbox:has(.ant-checkbox-input:focus-visible),
-  .ant-radio:has(.ant-radio-input:focus-visible),
-  .ant-radio-button-wrapper:has(:focus-visible),
-  .ant-switch:focus-visible,
-  .ant-segmented-item-focused,
-  .ant-pagination-item:focus-visible,
-  .ant-pagination-item > :is(a, button):focus-visible,
-  .ant-pagination-jump-prev:is(:focus-visible, :has(> :focus-visible)),
-  .ant-pagination-jump-next:is(:focus-visible, :has(> :focus-visible)),
-  .ant-pagination-item-link:focus-visible,
-  :is(.ant-pagination-prev, .ant-pagination-next):focus-visible .ant-pagination-item-link,
-  .ant-tabs-tab-btn:focus-visible,
-  .ant-tabs-tab-remove:focus-visible,
-  .ant-steps-item[role="button"]:focus-visible,
-  .ant-breadcrumb a:focus-visible,
-  .ant-slider-handle:focus-visible,
-  .ant-color-picker-trigger:focus-visible
-) {
-  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
-  outline-offset: var(--vl-focus-ring-offset);
-}
-
-/*
- * 滑块手柄：antd 用 ::after 画圆形手柄、聚焦时加粗外圈（与悬停相同），键盘焦点环由上面的规则统一画在手柄元素上，
- * 这里让手柄元素本身是圆形，焦点环随之为圆形。
- */
-.ant-slider .ant-slider-handle {
-  border-radius: var(--vl-radius-full);
-}
-
-/* 点击打开的气泡卡片在没有可聚焦内容时由脚本聚焦卡片本身（tabindex=-1），卡片不显示焦点环 */
-.ant-popover [tabindex="-1"]:focus-visible {
-  outline: none;
-}
-
-/*
- * 标签页按钮：antd 给它 transition: all（200ms），焦点环也随之慢慢出现（线宽、外扩、颜色都过渡 200ms），
- * 不符合「焦点环立即出现」。只过渡颜色。键盘聚焦（antd 加 -focus 类）时交给 antd 的焦点样式，它让焦点环立即出现。
- */
-.ant-tabs .ant-tabs-tab-btn:not(.ant-tabs-tab-focus .ant-tabs-tab-btn:focus-visible) {
-  transition-property: color, background-color;
-}
-
-/*
- * 颜色选择的触发块：与输入框一致，不描边的凹槽（底色 fill-field、上沿内阴影），悬停时底色加深，打开时为强调色细边
- * 与光环。antd 给它 transition: all（200ms），焦点环会从文字色的粗线慢慢变过来：只过渡边框、阴影与底色。
- */
-.ant-color-picker-trigger {
-  border-color: transparent;
-  background: var(--vl-color-fill-field);
-}
-
-.ant-color-picker-trigger:not(.ant-color-picker-trigger-disabled) {
-  box-shadow: var(--vl-shadow-field);
-  transition-property: border-color, box-shadow, background-color;
-  transition-duration: var(--vl-motion-duration-fast);
-}
-
-/* 打开时（-active）的样子不随悬停改变：悬停的规则不匹配打开的触发块 */
-.ant-color-picker-trigger:not(
-  .ant-color-picker-trigger-disabled,
-  .ant-color-picker-trigger-active
-):hover {
-  border-color: transparent;
-  background: var(--vl-color-fill-field-hover);
-}
-
-.ant-color-picker-trigger.ant-color-picker-trigger-active {
-  border-color: var(--vl-color-accent);
-  background: var(--vl-color-bg-surface);
-  box-shadow: 0 0 0 var(--vl-focus-halo-width) var(--vl-color-focus-halo);
-}
-
-:root[data-vl-mode="dark"] .ant-color-picker-trigger.ant-color-picker-trigger-active {
-  background: var(--vl-color-bg-elevated);
-}
-
-/*
- * 按钮式单选（Radio.Group variant="button"、Radio.Button）：与 Segmented 相同的外观，中性填充的轨道里，选中项是
- * 浮起的表面色块，不描边（antd 默认是一排描边按钮、选中项强调色描边，与扁平的控件不是一套语言）。
- * 轨道四周 2px，选项圆角 sm（8px）= 轨道圆角 md（10px）− 2px，同心。
- */
-.ant-radio-group:has(> .ant-radio-button-wrapper) {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--vl-radius-md);
-  background: var(--vl-color-fill);
-}
-
-.ant-radio-group > .ant-radio-button-wrapper {
-  height: calc(var(--vl-control-height-md) - 4px);
-  padding-inline: var(--vl-space-3);
-  border: 0;
-  border-radius: var(--vl-radius-sm);
-  background: transparent;
-  color: var(--vl-color-text-secondary);
-  line-height: calc(var(--vl-control-height-md) - 4px);
-  transition:
-    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
-}
-
-.ant-radio-group-small > .ant-radio-button-wrapper {
-  height: calc(var(--vl-control-height-sm) - 4px);
-  line-height: calc(var(--vl-control-height-sm) - 4px);
-  padding-inline: var(--vl-space-2);
-}
-
-.ant-radio-group-large > .ant-radio-button-wrapper {
-  height: calc(var(--vl-control-height-lg) - 4px);
-  line-height: calc(var(--vl-control-height-lg) - 4px);
-}
-
-/* 选项之间的分隔竖线（antd 用 ::before 画）不需要：选项靠底色区分 */
-.ant-radio-group > .ant-radio-button-wrapper::before {
-  display: none;
-}
-
-.ant-radio-group > .ant-radio-button-wrapper:not(.ant-radio-button-wrapper-disabled):hover {
-  color: var(--vl-color-text-primary);
-}
-
-.ant-radio-group > .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
-  background: var(--vl-color-bg-surface);
-  color: var(--vl-color-text-primary);
-  box-shadow: var(--vl-shadow-thumb);
-}
-
-/* 深色模式没有贴近阴影，选中项用较深的中性填充（与 Segmented 一致） */
-:root[data-vl-mode="dark"]
-  .ant-radio-group
-  > .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
-  background: var(--vl-color-fill-strong);
-}
-
-.ant-radio-group > .ant-radio-button-wrapper-disabled {
-  color: var(--vl-color-text-tertiary);
-  opacity: 0.6;
-}
-
-/*
- * 气泡确认：说明文字最宽 320px 后换行，整个气泡不会因为一句长说明横贯页面、甚至超出窗口（antd 不限制宽度）
- */
-.ant-popconfirm .ant-popconfirm-message-text {
-  max-width: 320px;
-}
-
-/*
- * 弹层的进出场（下拉、选择器、日期面板、级联选择、提示气泡、气泡卡片、对话框与它的遮罩）：用过渡（transition）代替
- * antd 一次性播放的关键帧动画，进出场可以随时打断、从当前状态折返。
- *
- * antd 的动画状态机（rc-motion）依次给弹层加 `-enter` / `-appear` / `-leave` 与步骤类名 `-prepare`、`-start`、
- * `-active`，收到弹层自身的 transitionend / animationend 后结束：
- * - 进场：prepare 时弹层已在页面上、用于测量对齐（不能缩放，否则量到的尺寸不对），start 时摆好起始状态（rc-motion 在
- *   这一步用行内的 `transition: none` 让它立即生效），active 时去掉起始状态，弹层沿弹簧过渡到原样；
- * - 离场：不设起始状态，active 时从「当前的样子」过渡到离场状态。打开到一半就关闭，弹层从半路往回走，不先跳到完全打开。
- *   离场中的弹层不接收指针。
- * 弹层从触发它的元素一侧长出：缩放的原点在靠近触发元素的那条边上（按弹层位置的类名），提示气泡与气泡卡片由 antd 设为
- * 箭头所在的一侧，对话框由 antd 设为点击的位置。透明度与缩放同时结束，状态机在同一帧收尾。
- * 时长至少 1ms：「减少动态效果」时动效时长为 0，时长为 0 的过渡不触发 transitionend，状态机会一直停在离场中。
- * 规则之间：起始、prepare、进场、离场依次写，后写的覆盖先写的（同一步骤的类名同时存在时按这个顺序生效）。
- */
-:is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade):is(
-  [class*="-enter"],
-  [class*="-appear"],
-  [class*="-leave"]
-) {
-  animation-name: none;
-}
-
-/* 下拉类弹层：起始时缩小到 0.95、透明，离场缩小到 0.98 并淡出（与起始状态不同，打开后立刻关闭也一定有过渡可结束） */
-:is(
-  .ant-slide-up-enter,
-  .ant-slide-up-appear,
-  .ant-slide-down-enter,
-  .ant-slide-down-appear,
-  .ant-slide-left-enter,
-  .ant-slide-left-appear,
-  .ant-slide-right-enter,
-  .ant-slide-right-appear,
-  .ant-move-up-enter,
-  .ant-move-up-appear,
-  .ant-move-down-enter,
-  .ant-move-down-appear
-) {
-  --vl-popup-from: scale(0.95);
-}
-
-:is(
-  .ant-slide-up-leave,
-  .ant-slide-down-leave,
-  .ant-slide-left-leave,
-  .ant-slide-right-leave,
-  .ant-move-up-leave,
-  .ant-move-down-leave
-) {
-  --vl-popup-to: scale(0.98);
-}
-
-/* 提示气泡、气泡卡片、子菜单（zoom-big）与对话框（zoom）：从 0.94 长出，离场缩小到 0.97 */
-:is(
-  .ant-zoom-enter,
-  .ant-zoom-appear,
-  .ant-zoom-big-enter,
-  .ant-zoom-big-appear,
-  .ant-zoom-big-fast-enter,
-  .ant-zoom-big-fast-appear
-) {
-  --vl-popup-from: scale(0.94);
-}
-
-:is(.ant-zoom-leave, .ant-zoom-big-leave, .ant-zoom-big-fast-leave) {
-  --vl-popup-to: scale(0.97);
-}
-
-/* 遮罩只淡入淡出 */
-:is(.ant-fade-enter, .ant-fade-appear) {
-  --vl-popup-from: none;
-}
-
-.ant-fade-leave {
-  --vl-popup-to: none;
-}
-
-/* 起始状态（prepare 时不缩放：弹层要在这一步测量、对齐） */
-:is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade):is(
-  [class*="-enter"],
-  [class*="-appear"]
-) {
-  opacity: 0;
-  transform: var(--vl-popup-from, none);
-}
-
-:is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade):is(
-  [class*="-enter-prepare"],
-  [class*="-appear-prepare"]
-) {
-  transform: none;
-}
-
-/* 进场：沿弹簧过渡到原样。透明度用同样的时长、标准曲线（前段就基本不透明），与缩放同时结束 */
-:is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade):is(
-  [class*="-enter-active"],
-  [class*="-appear-active"]
-) {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-standard),
-    transform max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring);
-}
-
-/* 离场：从当前状态出发（start 时就换上离场的过渡，打断进场时不会先回到完全打开），用离场时长，比进场快 */
-:is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade)[class*="-leave"] {
-  pointer-events: none;
-  transition:
-    opacity max(var(--vl-motion-duration-exit-fast), 1ms) var(--vl-motion-ease-exit),
-    transform max(var(--vl-motion-duration-exit-fast), 1ms) var(--vl-motion-ease-exit);
-}
-
-:is(
-  [class*="ant-slide-"],
-  [class*="ant-move-"],
-  [class*="ant-zoom"],
-  .ant-fade
-)[class*="-leave-active"] {
-  opacity: 0;
-  transform: var(--vl-popup-to, none);
-}
-
-/*
- * 缩放的原点：弹层贴着触发元素的那条边（在触发元素下方的弹层是上沿，上方的是下沿），左右按对齐方式取左端、右端或
- * 中点（从右到左的页面左右对调）；选择器类（Select、TreeSelect、Cascader、AutoComplete）的弹层与触发元素等宽，取中点。
- * antd 给下拉类动画的原点固定为左上角。
- */
-:is(.ant-select-dropdown, .ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottom"] {
-  transform-origin: 50% 0;
-}
-
-:is(.ant-select-dropdown, .ant-dropdown, .ant-picker-dropdown)[class*="-placement-top"] {
-  transform-origin: 50% 100%;
-}
-
-:is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomLeft"],
-:is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomRight"]:dir(rtl) {
-  transform-origin: 0 0;
-}
-
-:is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomRight"],
-:is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomLeft"]:dir(rtl) {
-  transform-origin: 100% 0;
-}
-
-:is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topLeft"],
-:is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topRight"]:dir(rtl) {
-  transform-origin: 0 100%;
-}
-
-:is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topRight"],
-:is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topLeft"]:dir(rtl) {
-  transform-origin: 100% 100%;
-}
-
-/*
- * 展开、收起（折叠面板、树、内嵌菜单、上传列表）：antd 的折叠动画由脚本量出高度、
- * 过渡 height 与 opacity，这里换成弹簧（不回弹：高度越过终点会在内容下面露出一条空白）。
- * 状态机只认 height 的过渡结束，期限是 500ms，弹簧的时长在期限之内。
- * antd 的这条过渡带 !important，而层里的 !important 高于层外的，这里不能直接改写 transition。它的时长与曲线取
- * antd 的两个全局令牌（CSS 变量 motionDurationMid、motionEaseInOut），只在折叠的元素上改掉这两个变量：同一组件里
- * 读这两个令牌的其他过渡（树节点的底色、菜单项等）不受影响。时长至少 1ms，原因同上。
- */
-.ant-motion-collapse {
-  --vl-ant-motion-duration-mid: max(var(--vl-motion-duration-spring), 1ms);
-  --vl-ant-motion-ease-in-out: var(--vl-motion-ease-spring);
-}
-
-/* 可点击的步骤：键盘焦点环带圆角，与其他控件一致 */
-.ant-steps .ant-steps-item[role="button"] {
-  border-radius: var(--vl-radius-md);
-}
-
-/*
- * 分页：当前页为强调色浅底配强调色文字（主题映射 itemActiveBg / itemActiveColor），去掉 antd 的
- * 强调色描边；其他页悬停、按下用状态层，过渡与其他组件一样快（120ms）。
- */
-.ant-pagination .ant-pagination-item-active,
-.ant-pagination .ant-pagination-item-active:hover {
-  border-color: transparent;
-}
-
-/*
- * 只过渡颜色：只改时长会把 antd 焦点样式里的 outline 过渡也拉长到 120ms，键盘焦点环就会慢慢出现。键盘聚焦的翻页
- * 按钮交给 antd 的焦点样式（焦点环立即出现）。
- */
-.ant-pagination
-  :is(.ant-pagination-item, .ant-pagination-item-link):not(
-    .ant-pagination:not(.ant-pagination-disabled)
-      :is(.ant-pagination-prev, .ant-pagination-next):focus-visible
-      > .ant-pagination-item-link,
-    .ant-pagination:not(.ant-pagination-disabled)
-      :is(.ant-pagination-prev, .ant-pagination-next)
-      .ant-pagination-item-link:focus-visible
-  ) {
-  transition-property: color, background-color, border-color;
-  transition-duration: var(--vl-motion-duration-fast);
-}
-
-/*
- * 选中指示在选项之间滑动：标签页的下划线、分段控件的滑块沿弹簧移动（不回弹：滑动距离长，越过终点几个像素就显得晃）。
- * 分段控件的滑块由 antd 的动画状态机在过渡结束后移除，时长至少 1ms（「减少动态效果」时为 0，不触发 transitionend）。
- */
-.ant-tabs .ant-tabs-ink-bar.ant-tabs-ink-bar-animated {
-  transition-duration: var(--vl-motion-duration-spring);
-  transition-timing-function: var(--vl-motion-ease-spring);
-}
-
-.ant-segmented .ant-segmented-thumb-motion-appear-active {
-  transition:
-    transform max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring),
-    width max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring);
-}
-
-/*
- * 标签页切换内容：新内容淡入并沿弹簧从下方 4px 上移，旧内容（antd 把它绝对定位叠在原处）快速淡出、不接收指针。
- * 时长至少 1ms：状态机收到过渡结束才移除旧内容，「减少动态效果」时为 0 不会触发。
- */
-.ant-tabs .ant-tabs-switch:is(.ant-tabs-switch-enter-start, .ant-tabs-switch-appear-start) {
-  opacity: 0;
-  transform: translateY(var(--vl-space-1));
-}
-
-.ant-tabs .ant-tabs-switch:is(.ant-tabs-switch-enter-active, .ant-tabs-switch-appear-active) {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-standard),
-    transform max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring);
-}
-
-.ant-tabs .ant-tabs-switch.ant-tabs-switch-leave {
-  pointer-events: none;
-}
-
-.ant-tabs .ant-tabs-switch.ant-tabs-switch-leave-active {
-  transition: opacity max(var(--vl-motion-duration-exit-fast), 1ms) var(--vl-motion-ease-exit);
-}
-
-/*
- * 勾选标记与单选圆点：选中时沿回弹的弹簧放大到原样（略微越过再落定），不等方框变色（antd 延迟 fast 才出现）；
- * 取消时按 antd 快速收起。
- */
-.ant-checkbox-checked::after,
-.ant-radio-checked::after {
-  transition:
-    transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce),
-    opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
-}
-
-/*
- * 输入类控件（填充式）：表面上的一道「凹槽」。不描边，上沿有一道极淡的内阴影（shadow-field）；悬停时底色加深；
- * 聚焦时凹槽亮起为表面色，配强调色细边与柔和的光环。错误、警告状态的文字保持正文色（antd 的填充式把文字也染成
- * 状态色，像是一段报错文字而不是用户输入的值），状态只体现在底色与聚焦时的细边上。
- */
-:is(
-  .ant-input-filled,
-  .ant-input-number-filled,
-  .ant-select-filled,
-  .ant-picker-filled,
-  .ant-mentions-filled
-):not([class*="-disabled"]) {
-  box-shadow: var(--vl-shadow-field);
-  transition:
-    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
-}
-
-:is(.ant-input-filled, .ant-input-number-filled, .ant-picker-filled)[class*="-status-"]:not(
-  [class*="-disabled"]
-),
-:is(.ant-input-filled, .ant-input-number-filled, .ant-picker-filled)[class*="-status-"]:not(
-    [class*="-disabled"]
-  )
-  input {
-  color: var(--vl-color-text-primary);
-}
-
-/*
- * 禁用的输入类控件：占位文字与后缀图标（箭头、日历、时钟）也变淡。底色已比可用时浅（theme/antd.ts 的
- * colorBgContainerDisabled），占位文字本来就是浅色，只靠文字色时空的禁用输入框与可用的看不出区别
- */
-:is(
-  .ant-input-disabled,
-  .ant-input-affix-wrapper-disabled input,
-  .ant-input-number-disabled input,
-  .ant-picker-disabled input
-)::placeholder {
-  color: color-mix(in oklch, var(--vl-color-text-tertiary) 55%, transparent);
-}
-
-.ant-select-disabled .ant-select-placeholder,
-:is(.ant-select-disabled .ant-select-suffix, .ant-picker-disabled .ant-picker-suffix) {
-  color: color-mix(in oklch, var(--vl-color-text-tertiary) 55%, transparent);
-}
-
-/* 错误、警告状态聚焦时：状态色细边（antd）配同色的光环，不用强调色 */
-:is(
-  .ant-input-filled:is(:focus, :focus-within),
-  .ant-input-number-filled:focus-within,
-  .ant-select-filled.ant-select-focused,
-  .ant-picker-filled.ant-picker-focused
-)[class*="-status-error"]:not([class*="-disabled"]) {
-  box-shadow: 0 0 0 var(--vl-focus-halo-width)
-    color-mix(in oklch, var(--vl-color-danger) 20%, transparent);
-}
-
-:is(
-  .ant-input-filled:is(:focus, :focus-within),
-  .ant-input-number-filled:focus-within,
-  .ant-select-filled.ant-select-focused,
-  .ant-picker-filled.ant-picker-focused
-)[class*="-status-warning"]:not([class*="-disabled"]) {
-  box-shadow: 0 0 0 var(--vl-focus-halo-width)
-    color-mix(in oklch, var(--vl-color-warning) 22%, transparent);
-}
-
-/*
- * 选择器（Select、TreeSelect、Cascader、AutoComplete）左右的内边距与输入框一致：14 / 12 / 16px（md / sm / lg，
- * 与 theme/antd.ts 的 fieldPadding 相同）。antd 的默认值是 11 / 7 / 11px，表单里上下相邻的输入框与选择器，文字的
- * 起点差 3px（小号差 5px）。这个内边距不是组件令牌，是选择器根元素上的 CSS 变量，后面的清除、箭头图标的位置都取它。
- * 多选时占位文字与搜索输入的起点另由 multi-item-padding-horizontal 决定，按同样的内边距重算。
- */
-.ant-select {
-  --ant-select-padding-horizontal: 14px;
-}
-
-.ant-select-sm {
-  --ant-select-padding-horizontal: 12px;
-}
-
-.ant-select-lg {
-  --ant-select-padding-horizontal: 16px;
-}
-
-.ant-select-multiple {
-  --ant-select-multi-item-padding-horizontal: calc(
-    var(--ant-select-padding-horizontal) -
-    var(--ant-select-multi-padding-vertical) -
-    2 *
-    var(--vl-border-width)
-  );
-}
-
-/* 清除图标悬停时出现在箭头的位置上：antd 把它固定在距右边缘 11px 处（只有小号取内边距），与箭头错开几个像素 */
-.ant-select .ant-select-clear {
-  inset-inline-end: var(--ant-select-padding-horizontal);
-}
-
-/*
- * 浮层与弹出层不参与窗口拖动：桌面客户端（Electron 等）自绘标题栏时，应用的顶栏通常标记为可拖动
- * （app-region: drag），浏览器按标记计算窗口的拖动区域，不看谁画在上面：压在顶栏上的抽屉、对话框、下拉、气泡卡片
- * 如果不声明 no-drag，落在那一片里的点击会变成拖动窗口。普通浏览器忽略这个属性。Tauri 不看 app-region（WebKitGTK
- * 也不支持），只在指针按下的目标元素本身带 data-tauri-drag-region 时拖动，盖在上面的浮层不受影响。
- */
-:where(
-  .ant-drawer,
-  .ant-modal-root,
-  .ant-dropdown,
+  @media (hover: hover) {
+    :where([data-vl-state]):active:where(:has([data-vl-state]:active))::before {
+      opacity: var(--vl-state-hover-opacity);
+    }
+  }
+
+  :where([data-vl-state]):is(:disabled, [aria-disabled="true"])::before {
+    opacity: 0;
+  }
+
+  /*
+   * 以下覆盖放在 vellum 层，优先于 antd 层（ThemeProvider 的 StyleProvider），且让位于使用方不在层里的规则。
+   * 选择器只需写准要改的元素；层内规则之间的先后仍按优先级与书写顺序。
+   */
+
+  /*
+   * 弹层（下拉、选择器、气泡卡片、颜色面板）：实色表面 + 浮起阴影，不描边；深色模式的轮廓已包含在阴影令牌中。
+   * antd 6 的气泡卡片内层是 `-container`（antd 5 是 `-inner`）。消息条是自研组件（message.module.css），不再使用 antd 的 message。
+   */
+  .ant-dropdown .ant-dropdown-menu,
   .ant-select-dropdown,
-  .ant-picker-dropdown,
-  .ant-cascader-dropdown,
-  .ant-popover,
-  .ant-tooltip,
-  .ant-notification
-) {
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
-}
+  .ant-picker-dropdown .ant-picker-panel-container,
+  .ant-popover .ant-popover-container,
+  .ant-cascader-dropdown {
+    background: var(--vl-color-bg-elevated);
+    box-shadow: var(--vl-shadow-float);
+  }
 
-/*
- * 实色按钮（主按钮、危险主按钮）：平的填充色，不做渐变和上亮下暗的浮雕。一圈均匀的极细内缘光加一层很淡的发散
- * 阴影（shadow-raised）；按下时阴影收起，只靠填充色变深反馈。中性填充的次要按钮、文字按钮没有阴影。
- */
-.ant-btn-variant-solid:not(:disabled, .ant-btn-disabled) {
-  box-shadow: var(--vl-shadow-raised);
-}
+  /*
+   * 弹层的嵌套圆角：内圆角 = 外圆角 − 间距。弹层的圆角是 lg（12px），四周留 popup-padding（4px），
+   * 选项与菜单项的圆角取二者之差（8px），选项的圆弧与弹层的圆弧同心（不随 borderRadiusSM 变化）。
+   */
+  .ant-dropdown .ant-dropdown-menu,
+  .ant-select-dropdown,
+  .ant-cascader-dropdown {
+    border-radius: var(--vl-radius-lg);
+  }
 
-.ant-btn-variant-solid:not(:disabled, .ant-btn-disabled):active {
-  box-shadow: var(--vl-shadow-raised-pressed);
-}
+  .ant-dropdown .ant-dropdown-menu,
+  .ant-select-dropdown {
+    padding: var(--vl-popup-padding);
+  }
 
-/*
- * 危险色作为文字的按钮（浅红底的次要按钮、文字按钮、虚线按钮）：文字用 danger-text，即在表面、画布与危险色浅底上
- * 都校验过对比度（≥ 4.5:1）的那一档，与 Pill、LinkButton 的危险色调相同。antd 直接用危险色本身，浅红底上的对比度
- * 在浅色模式是 4.35:1、深色模式只有 3.9:1。悬停、按下时文字颜色不变，反馈在底色上。
- */
-.ant-btn-color-dangerous:is(
-  .ant-btn-variant-filled,
-  .ant-btn-variant-text,
-  .ant-btn-variant-dashed
-):not(:disabled, .ant-btn-disabled) {
-  color: var(--vl-color-danger-text);
-}
+  /*
+   * 级联选择的弹层同时是 ant-select-dropdown，而每一列（ant-cascader-menu）自己已经有 4px 的内边距：两层叠加后选项
+   * 距弹层边缘 8px，与下拉选择、下拉菜单（4px）不一致，选项的圆弧也不再与弹层同心。四周的间距只留列自己的那一层
+   * （写在上一条规则之后，同样的优先级时后写的生效）。
+   */
+  .ant-cascader-dropdown {
+    padding: 0;
+  }
 
-/* 无边框输入框用于嵌入式场景（如搜索弹层、消息输入），光标本身已表明焦点，不再叠加焦点轮廓 */
-.ant-input-borderless:focus,
-.ant-input-borderless:focus-visible {
-  outline: none;
-}
+  /*
+   * 宽度由内容决定的控件：开关、分段控件、按钮式单选、颜色选择的触发块。它们本是行内块，放进纵向的弹性容器（Stack
+   * 默认拉伸子元素）或网格的格子里就会被拉成整行：开关变成一条长条，分段控件的轨道横贯整行而选项挤在左边。给出内容
+   * 宽度后不再被拉伸；要占满整行的分段控件用 `block`。:where 不提高优先级，使用方仍可以自己指定宽度。
+   */
+  :where(
+    .ant-switch,
+    .ant-segmented:not(.ant-segmented-block),
+    .ant-radio-group:not(.ant-radio-group-block),
+    .ant-color-picker-trigger
+  ) {
+    width: fit-content;
+  }
 
-/*
- * 填充式输入聚焦时：强调色细边 + 光环。antd 的 filled 变体聚焦时只把描边换成强调色，主题中的 activeShadow
- * 只用于 outlined 变体，光环从未出现。光环宽度与 theme/antd.ts 的 activeShadow 一致；错误、警告状态保持 antd 的
- * 状态色描边，不叠加强调色光环。
- */
-:is(
-  .ant-input-filled:is(:focus, :focus-within),
-  .ant-input-number-filled:focus-within,
-  .ant-select-filled.ant-select-focused,
-  .ant-picker-filled.ant-picker-focused
-):not([class*="-status-"], [class*="-disabled"]) {
-  box-shadow: 0 0 0 var(--vl-focus-halo-width) var(--vl-color-focus-halo);
-}
+  /*
+   * 开关：手柄用 transform 滑动，由合成线程执行，沿回弹的弹簧落到另一端（越过终点约 0.6px 再回来）。antd 用 inset-inline-start 移动手柄（transition: all），轨道内的文字层
+   * 同时过渡 padding 与 margin，都是每帧重新布局的主线程动画：切换开关时页面往往同时重新渲染（乐观更新、整页状态），
+   * 主线程一忙手柄就停住，看起来掉帧。这里选中时手柄留在起点，再平移「轨道宽度 − 手柄 − 两侧内边距」。本库的
+   * Switch 不在轨道内显示文字，宽度就是最小宽度，空的文字层不做动画；轨道只过渡背景色。
+   * 尺寸取本库的组件令牌 switch-*（与传给 antd 的 Switch 令牌出自同一份取值，见 tokens/component.ts 的 switchGeometry），
+   * 不读 antd 生成的 CSS 变量。
+   */
+  .ant-switch {
+    --vl-switch-travel: calc(
+      var(--vl-switch-track-width) -
+      var(--vl-switch-handle-size) -
+      var(--vl-switch-track-padding) *
+      2
+    );
+    transition: background-color var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
+  }
 
-/*
- * 对话框、抽屉的面板打开时由脚本获得焦点（tabindex=-1），以便 Tab 从面板开始在内部循环。面板本身不可操作，
- * 不显示焦点环（否则键盘打开时整个面板会被框起来，包括 global.css 中给 [tabindex] 元素的焦点环）
- */
-:is(.ant-modal, .ant-drawer-section)[tabindex="-1"]:focus-visible {
-  outline: none;
-}
+  .ant-switch.ant-switch-small {
+    --vl-switch-travel: calc(
+      var(--vl-switch-track-width-sm) -
+      var(--vl-switch-handle-size-sm) -
+      var(--vl-switch-track-padding) *
+      2
+    );
+  }
 
-/* 等宽数字：统计、计数、滑块的取值（DataTable 与 Progress 是自己实现的，在各自的样式中设置） */
-.ant-statistic,
-.ant-badge,
-.ant-slider {
-  font-variant-numeric: tabular-nums;
-}
+  .ant-switch .ant-switch-handle {
+    transition: transform var(--vl-motion-duration-spring-bounce)
+      var(--vl-motion-ease-spring-bounce);
+  }
 
-/* 尊重系统与应用内的「减少动态效果」设置 */
-@media (prefers-reduced-motion: reduce) {
-  :root:root {
+  .ant-switch.ant-switch-checked .ant-switch-handle {
+    inset-inline-start: var(--vl-switch-track-padding);
+    transform: translateX(var(--vl-switch-travel));
+  }
+
+  /* 从右到左的页面中，起点在右侧，手柄向左平移 */
+  .ant-switch.ant-switch-checked:dir(rtl) .ant-switch-handle {
+    transform: translateX(calc(var(--vl-switch-travel) * -1));
+  }
+
+  .ant-switch :is(.ant-switch-inner, .ant-switch-inner-checked, .ant-switch-inner-unchecked) {
+    transition: none;
+  }
+
+  /*
+   * 按下时 antd 把手柄的圆（::before）向终点拉长 30%（inset 过渡，也是主线程布局动画）：按下时圆已经开始向终点走，
+   * 松开后要等点击处理完、滑动开始（两三帧），圆在半路停住再继续，看起来就是中途卡了一下。圆不拉长，只在松开后滑动一次；
+   * 圆自身只过渡颜色与阴影。
+   */
+  .ant-switch .ant-switch-handle::before {
+    transition:
+      background-color var(--vl-motion-duration-base) var(--vl-motion-ease-standard),
+      box-shadow var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
+  }
+
+  .ant-switch:not(.ant-switch-disabled):active .ant-switch-handle::before {
+    inset-inline: 0;
+  }
+
+  .ant-dropdown .ant-dropdown-menu-item,
+  .ant-dropdown .ant-dropdown-menu-submenu-title,
+  .ant-select-dropdown .ant-select-item,
+  .ant-select-dropdown .ant-select-tree-treenode,
+  .ant-cascader-dropdown .ant-cascader-menu-item {
+    border-radius: var(--vl-popup-item-radius);
+  }
+
+  /*
+   * 单选的选择器展开时，antd 把已选的文字淡化到 25%：本意是给搜索输入让位，但不可搜索的选择器里看起来像是
+   * 值被清掉了或者控件被禁用了。不可搜索时保持原样；可搜索时淡化到 50%，仍然看得出当前值。
+   */
+  .ant-select-open:not(.ant-select-show-search) .ant-select-content-has-value {
+    opacity: 1;
+  }
+
+  .ant-select-open.ant-select-show-search .ant-select-content-has-value {
+    opacity: 0.5;
+  }
+
+  /*
+   * 菜单项的图标：antd 给图标加 ant-dropdown-menu-item-icon 类来留出间距，组件库的 Icon 不接受类名，
+   * 这里按结构补上与文字的间距；图标用第三级文字色，选中、危险项跟随文字色（原型 proto.css 的 .mi svg）。
+   */
+  .ant-dropdown .ant-dropdown-menu-item > svg:first-child {
+    flex: none;
+    margin-inline-end: var(--vl-space-2);
+    color: var(--vl-color-text-tertiary);
+  }
+
+  .ant-dropdown
+    :is(.ant-dropdown-menu-item-selected, .ant-dropdown-menu-item-danger)
+    > svg:first-child {
+    color: inherit;
+  }
+
+  .ant-modal .ant-modal-content,
+  .ant-modal .ant-modal-container {
+    box-shadow: var(--vl-shadow-pop);
+  }
+
+  /* 对话框标题与内容之间 16px，与抽屉一致（antd 是 8px，标题紧贴着第一个表单项的标签） */
+  .ant-modal .ant-modal-header {
+    margin-bottom: var(--vl-space-4);
+  }
+
+  .ant-tooltip .ant-tooltip-inner {
+    font-size: var(--vl-font-size-xs);
+  }
+
+  /*
+   * 行内表单：一组「标签 + 控件」之间的距离（32px）明显大于标签与控件之间的距离（约 16px），
+   * 一眼看出哪个标签属于哪个控件（antd 两者都是 16px 左右，标签看起来像是属于前一个控件）。
+   */
+  .ant-form-inline .ant-form-item-inline {
+    margin-inline-end: var(--vl-space-6);
+  }
+
+  .ant-form-inline .ant-form-item-inline:last-child {
+    margin-inline-end: 0;
+  }
+
+  /* 表单项的标签用中等字重，与控件中的值（常规字重）区分 */
+  .ant-form-item .ant-form-item-label > label {
+    font-weight: var(--vl-font-weight-medium);
+  }
+
+  /*
+   * 表单项的提示与错误文字：antd 把它放在占用下边距的区域里（最小高度等于下边距，再用负边距抵消），一行文字
+   * 就占满了下边距，下一个标签贴着它（约 2px）。在这块区域下面留出一档间距。
+   */
+  .ant-form-item-with-help .ant-form-item-additional {
+    box-sizing: border-box;
+    padding-bottom: var(--vl-space-2);
+  }
+
+  /* antd 按钮：状态体现在填充色深浅上（按主题令牌变色）；按下不缩放 */
+  .ant-btn {
+    transition:
+      background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+      border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+      box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+      color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+  }
+
+  /* 按下立即生效，松开后再按 120ms 恢复 */
+  .ant-btn:not(:disabled):active {
+    transition-duration: var(--vl-motion-duration-instant);
+  }
+
+  /* antd 按钮的键盘焦点环与自研组件一致（antd 默认是 3px 浅色、外扩 1px） */
+  .ant-btn:not(:disabled):focus-visible {
+    outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+    outline-offset: var(--vl-focus-ring-offset);
+  }
+
+  /*
+   * 其他 antd 组件的键盘焦点环：线宽与外扩取 focus-ring-width、focus-ring-offset（2px），强调色，只在键盘操作时出现。
+   * 颜色与线宽已由主题映射（theme/antd.ts 的 lineWidthFocus、colorPrimaryBorder）统一，antd 把外扩写死为 1px，
+   * 这里逐个补齐。输入类组件（Input、Select、DatePicker）聚焦时是「强调色细边 + 光环」，不在此列。
+   */
+  :is(
+    .ant-checkbox:has(.ant-checkbox-input:focus-visible),
+    .ant-radio:has(.ant-radio-input:focus-visible),
+    .ant-radio-button-wrapper:has(:focus-visible),
+    .ant-switch:focus-visible,
+    .ant-segmented-item-focused,
+    .ant-pagination-item:focus-visible,
+    .ant-pagination-item > :is(a, button):focus-visible,
+    .ant-pagination-jump-prev:is(:focus-visible, :has(> :focus-visible)),
+    .ant-pagination-jump-next:is(:focus-visible, :has(> :focus-visible)),
+    .ant-pagination-item-link:focus-visible,
+    :is(.ant-pagination-prev, .ant-pagination-next):focus-visible .ant-pagination-item-link,
+    .ant-tabs-tab-btn:focus-visible,
+    .ant-tabs-tab-remove:focus-visible,
+    .ant-steps-item[role="button"]:focus-visible,
+    .ant-breadcrumb a:focus-visible,
+    .ant-slider-handle:focus-visible,
+    .ant-color-picker-trigger:focus-visible
+  ) {
+    outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+    outline-offset: var(--vl-focus-ring-offset);
+  }
+
+  /*
+   * 滑块手柄：antd 用 ::after 画圆形手柄、聚焦时加粗外圈（与悬停相同），键盘焦点环由上面的规则统一画在手柄元素上，
+   * 这里让手柄元素本身是圆形，焦点环随之为圆形。
+   */
+  .ant-slider .ant-slider-handle {
+    border-radius: var(--vl-radius-full);
+  }
+
+  /* 点击打开的气泡卡片在没有可聚焦内容时由脚本聚焦卡片本身（tabindex=-1），卡片不显示焦点环 */
+  .ant-popover [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  /*
+   * 标签页按钮：antd 给它 transition: all（200ms），焦点环也随之慢慢出现（线宽、外扩、颜色都过渡 200ms），
+   * 不符合「焦点环立即出现」。只过渡颜色。键盘聚焦（antd 加 -focus 类）时交给 antd 的焦点样式，它让焦点环立即出现。
+   */
+  .ant-tabs .ant-tabs-tab-btn:not(.ant-tabs-tab-focus .ant-tabs-tab-btn:focus-visible) {
+    transition-property: color, background-color;
+  }
+
+  /*
+   * 颜色选择的触发块：与输入框一致，不描边的凹槽（底色 fill-field、上沿内阴影），悬停时底色加深，打开时为强调色细边
+   * 与光环。antd 给它 transition: all（200ms），焦点环会从文字色的粗线慢慢变过来：只过渡边框、阴影与底色。
+   */
+  .ant-color-picker-trigger {
+    border-color: transparent;
+    background: var(--vl-color-fill-field);
+  }
+
+  .ant-color-picker-trigger:not(.ant-color-picker-trigger-disabled) {
+    box-shadow: var(--vl-shadow-field);
+    transition-property: border-color, box-shadow, background-color;
+    transition-duration: var(--vl-motion-duration-fast);
+  }
+
+  /* 打开时（-active）的样子不随悬停改变：悬停的规则不匹配打开的触发块 */
+  .ant-color-picker-trigger:not(
+    .ant-color-picker-trigger-disabled,
+    .ant-color-picker-trigger-active
+  ):hover {
+    border-color: transparent;
+    background: var(--vl-color-fill-field-hover);
+  }
+
+  .ant-color-picker-trigger.ant-color-picker-trigger-active {
+    border-color: var(--vl-color-accent);
+    background: var(--vl-color-fill-field-active);
+    box-shadow: 0 0 0 var(--vl-focus-halo-width) var(--vl-color-focus-halo);
+  }
+
+  /*
+   * 按钮式单选（Radio.Group variant="button"、Radio.Button）：与 Segmented 相同的外观，中性填充的轨道里，选中项是
+   * 浮起的表面色块，不描边（antd 默认是一排描边按钮、选中项强调色描边，与扁平的控件不是一套语言）。
+   * 轨道四周 2px，选项圆角 sm（8px）= 轨道圆角 md（10px）− 2px，同心。
+   */
+  .ant-radio-group:has(> .ant-radio-button-wrapper) {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--vl-radius-md);
+    background: var(--vl-color-fill);
+  }
+
+  .ant-radio-group > .ant-radio-button-wrapper {
+    height: calc(var(--vl-control-height-md) - 4px);
+    padding-inline: var(--vl-space-3);
+    border: 0;
+    border-radius: var(--vl-radius-sm);
+    background: transparent;
+    color: var(--vl-color-text-secondary);
+    line-height: calc(var(--vl-control-height-md) - 4px);
+    transition:
+      color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+      background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+      box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+  }
+
+  .ant-radio-group-small > .ant-radio-button-wrapper {
+    height: calc(var(--vl-control-height-sm) - 4px);
+    line-height: calc(var(--vl-control-height-sm) - 4px);
+    padding-inline: var(--vl-space-2);
+  }
+
+  .ant-radio-group-large > .ant-radio-button-wrapper {
+    height: calc(var(--vl-control-height-lg) - 4px);
+    line-height: calc(var(--vl-control-height-lg) - 4px);
+  }
+
+  /* 选项之间的分隔竖线（antd 用 ::before 画）不需要：选项靠底色区分 */
+  .ant-radio-group > .ant-radio-button-wrapper::before {
+    display: none;
+  }
+
+  .ant-radio-group > .ant-radio-button-wrapper:not(.ant-radio-button-wrapper-disabled):hover {
+    color: var(--vl-color-text-primary);
+  }
+
+  /* 深色模式没有贴近阴影，选中项用较深的中性填充（与 Segmented 一致）；通过变量支持嵌套明暗切换 */
+  [data-vl-mode="light"] {
+    --vl-radio-thumb-bg: var(--vl-color-bg-surface);
+  }
+
+  [data-vl-mode="dark"] {
+    --vl-radio-thumb-bg: var(--vl-color-fill-strong);
+  }
+
+  .ant-radio-group > .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+    background: var(--vl-radio-thumb-bg, var(--vl-color-bg-surface));
+    color: var(--vl-color-text-primary);
+    box-shadow: var(--vl-shadow-thumb);
+  }
+
+  .ant-radio-group > .ant-radio-button-wrapper-disabled {
+    color: var(--vl-color-text-tertiary);
+    opacity: 0.6;
+  }
+
+  /*
+   * 气泡确认：说明文字最宽 320px 后换行，整个气泡不会因为一句长说明横贯页面、甚至超出窗口（antd 不限制宽度）
+   */
+  .ant-popconfirm .ant-popconfirm-message-text {
+    max-width: 320px;
+  }
+
+  /*
+   * 弹层的进出场（下拉、选择器、日期面板、级联选择、提示气泡、气泡卡片、对话框与它的遮罩）：用过渡（transition）代替
+   * antd 一次性播放的关键帧动画，进出场可以随时打断、从当前状态折返。
+   *
+   * antd 的动画状态机（rc-motion）依次给弹层加 `-enter` / `-appear` / `-leave` 与步骤类名 `-prepare`、`-start`、
+   * `-active`，收到弹层自身的 transitionend / animationend 后结束：
+   * - 进场：prepare 时弹层已在页面上、用于测量对齐（不能缩放，否则量到的尺寸不对），start 时摆好起始状态（rc-motion 在
+   *   这一步用行内的 `transition: none` 让它立即生效），active 时去掉起始状态，弹层沿弹簧过渡到原样；
+   * - 离场：不设起始状态，active 时从「当前的样子」过渡到离场状态。打开到一半就关闭，弹层从半路往回走，不先跳到完全打开。
+   *   离场中的弹层不接收指针。
+   * 弹层从触发它的元素一侧长出：缩放的原点在靠近触发元素的那条边上（按弹层位置的类名），提示气泡与气泡卡片由 antd 设为
+   * 箭头所在的一侧，对话框由 antd 设为点击的位置。透明度与缩放同时结束，状态机在同一帧收尾。
+   * 时长至少 1ms：「减少动态效果」时动效时长为 0，时长为 0 的过渡不触发 transitionend，状态机会一直停在离场中。
+   * 规则之间：起始、prepare、进场、离场依次写，后写的覆盖先写的（同一步骤的类名同时存在时按这个顺序生效）。
+   */
+  :is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade):is(
+    [class*="-enter"],
+    [class*="-appear"],
+    [class*="-leave"]
+  ) {
+    animation-name: none;
+  }
+
+  /* 下拉类弹层：起始时缩小到 0.95、透明，离场缩小到 0.98 并淡出（与起始状态不同，打开后立刻关闭也一定有过渡可结束） */
+  :is(
+    .ant-slide-up-enter,
+    .ant-slide-up-appear,
+    .ant-slide-down-enter,
+    .ant-slide-down-appear,
+    .ant-slide-left-enter,
+    .ant-slide-left-appear,
+    .ant-slide-right-enter,
+    .ant-slide-right-appear,
+    .ant-move-up-enter,
+    .ant-move-up-appear,
+    .ant-move-down-enter,
+    .ant-move-down-appear
+  ) {
+    --vl-popup-from: scale(0.95);
+  }
+
+  :is(
+    .ant-slide-up-leave,
+    .ant-slide-down-leave,
+    .ant-slide-left-leave,
+    .ant-slide-right-leave,
+    .ant-move-up-leave,
+    .ant-move-down-leave
+  ) {
+    --vl-popup-to: scale(0.98);
+  }
+
+  /* 提示气泡、气泡卡片、子菜单（zoom-big）与对话框（zoom）：从 0.94 长出，离场缩小到 0.97 */
+  :is(
+    .ant-zoom-enter,
+    .ant-zoom-appear,
+    .ant-zoom-big-enter,
+    .ant-zoom-big-appear,
+    .ant-zoom-big-fast-enter,
+    .ant-zoom-big-fast-appear
+  ) {
+    --vl-popup-from: scale(0.94);
+  }
+
+  :is(.ant-zoom-leave, .ant-zoom-big-leave, .ant-zoom-big-fast-leave) {
+    --vl-popup-to: scale(0.97);
+  }
+
+  /* 遮罩只淡入淡出 */
+  :is(.ant-fade-enter, .ant-fade-appear) {
+    --vl-popup-from: none;
+  }
+
+  .ant-fade-leave {
+    --vl-popup-to: none;
+  }
+
+  /* 起始状态（prepare 时不缩放：弹层要在这一步测量、对齐） */
+  :is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade):is(
+    [class*="-enter"],
+    [class*="-appear"]
+  ) {
+    opacity: 0;
+    transform: var(--vl-popup-from, none);
+  }
+
+  :is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade):is(
+    [class*="-enter-prepare"],
+    [class*="-appear-prepare"]
+  ) {
+    transform: none;
+  }
+
+  /* 进场：沿弹簧过渡到原样。透明度用同样的时长、标准曲线（前段就基本不透明），与缩放同时结束 */
+  :is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade):is(
+    [class*="-enter-active"],
+    [class*="-appear-active"]
+  ) {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-standard),
+      transform max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring);
+  }
+
+  /* 离场：从当前状态出发（start 时就换上离场的过渡，打断进场时不会先回到完全打开），用离场时长，比进场快 */
+  :is(
+    [class*="ant-slide-"],
+    [class*="ant-move-"],
+    [class*="ant-zoom"],
+    .ant-fade
+  )[class*="-leave"] {
+    pointer-events: none;
+    transition:
+      opacity max(var(--vl-motion-duration-exit-fast), 1ms) var(--vl-motion-ease-exit),
+      transform max(var(--vl-motion-duration-exit-fast), 1ms) var(--vl-motion-ease-exit);
+  }
+
+  :is(
+    [class*="ant-slide-"],
+    [class*="ant-move-"],
+    [class*="ant-zoom"],
+    .ant-fade
+  )[class*="-leave-active"] {
+    opacity: 0;
+    transform: var(--vl-popup-to, none);
+  }
+
+  /*
+   * 缩放的原点：弹层贴着触发元素的那条边（在触发元素下方的弹层是上沿，上方的是下沿），左右按对齐方式取左端、右端或
+   * 中点（从右到左的页面左右对调）；选择器类（Select、TreeSelect、Cascader、AutoComplete）的弹层与触发元素等宽，取中点。
+   * antd 给下拉类动画的原点固定为左上角。
+   */
+  :is(.ant-select-dropdown, .ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottom"] {
+    transform-origin: 50% 0;
+  }
+
+  :is(.ant-select-dropdown, .ant-dropdown, .ant-picker-dropdown)[class*="-placement-top"] {
+    transform-origin: 50% 100%;
+  }
+
+  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomLeft"],
+  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomRight"]:dir(rtl) {
+    transform-origin: 0 0;
+  }
+
+  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomRight"],
+  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomLeft"]:dir(rtl) {
+    transform-origin: 100% 0;
+  }
+
+  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topLeft"],
+  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topRight"]:dir(rtl) {
+    transform-origin: 0 100%;
+  }
+
+  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topRight"],
+  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topLeft"]:dir(rtl) {
+    transform-origin: 100% 100%;
+  }
+
+  /*
+   * 展开、收起（折叠面板、树、内嵌菜单、上传列表）：antd 的折叠动画由脚本量出高度、
+   * 过渡 height 与 opacity，这里换成弹簧（不回弹：高度越过终点会在内容下面露出一条空白）。
+   * 状态机只认 height 的过渡结束，期限是 500ms，弹簧的时长在期限之内。
+   * antd 的这条过渡带 !important，而层里的 !important 高于外层，这里不能直接改写 transition。它的时长与曲线取
+   * antd 的两个全局令牌（CSS 变量 motionDurationMid、motionEaseInOut），只在折叠的元素上改掉这两个变量：同一组件里
+   * 读这两个令牌的其他过渡（树节点的底色、菜单项等）不受影响。时长至少 1ms，原因同上。
+   */
+  .ant-motion-collapse {
+    --vl-ant-motion-duration-mid: max(var(--vl-motion-duration-spring), 1ms);
+    --vl-ant-motion-ease-in-out: var(--vl-motion-ease-spring);
+  }
+
+  /* 可点击的步骤：键盘焦点环带圆角，与其他控件一致 */
+  .ant-steps .ant-steps-item[role="button"] {
+    border-radius: var(--vl-radius-md);
+  }
+
+  /*
+   * 分页：当前页为强调色浅底配强调色文字（主题映射 itemActiveBg / itemActiveColor），去掉 antd 的
+   * 强调色描边；其他页悬停、按下用状态层，过渡与其他组件一样快（120ms）。
+   */
+  .ant-pagination .ant-pagination-item-active,
+  .ant-pagination .ant-pagination-item-active:hover {
+    border-color: transparent;
+  }
+
+  /*
+   * 只过渡颜色：只改时长会把 antd 焦点样式里的 outline 过渡也拉长到 120ms，键盘焦点环就会慢慢出现。键盘聚焦的翻页
+   * 按钮交给 antd 的焦点样式（焦点环立即出现）。
+   */
+  .ant-pagination
+    :is(.ant-pagination-item, .ant-pagination-item-link):not(
+      .ant-pagination:not(.ant-pagination-disabled)
+        :is(.ant-pagination-prev, .ant-pagination-next):focus-visible
+        > .ant-pagination-item-link,
+      .ant-pagination:not(.ant-pagination-disabled)
+        :is(.ant-pagination-prev, .ant-pagination-next)
+        .ant-pagination-item-link:focus-visible
+    ) {
+    transition-property: color, background-color, border-color;
+    transition-duration: var(--vl-motion-duration-fast);
+  }
+
+  /*
+   * 选中指示在选项之间滑动：标签页的下划线、分段控件的滑块沿弹簧移动（不回弹：滑动距离长，越过终点几个像素就显得晃）。
+   * 分段控件的滑块由 antd 的动画状态机在过渡结束后移除，时长至少 1ms（「减少动态效果」时为 0，不触发 transitionend）。
+   */
+  .ant-tabs .ant-tabs-ink-bar.ant-tabs-ink-bar-animated {
+    transition-duration: var(--vl-motion-duration-spring);
+    transition-timing-function: var(--vl-motion-ease-spring);
+  }
+
+  .ant-segmented .ant-segmented-thumb-motion-appear-active {
+    transition:
+      transform max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring),
+      width max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring);
+  }
+
+  /*
+   * 标签页切换内容：新内容淡入并沿弹簧从下方 4px 上移，旧内容（antd 把它绝对定位叠在原处）快速淡出、不接收指针。
+   * 时长至少 1ms：状态机收到过渡结束才移除旧内容，「减少动态效果」时为 0 不会触发。
+   */
+  .ant-tabs .ant-tabs-switch:is(.ant-tabs-switch-enter-start, .ant-tabs-switch-appear-start) {
+    opacity: 0;
+    transform: translateY(var(--vl-space-1));
+  }
+
+  .ant-tabs .ant-tabs-switch:is(.ant-tabs-switch-enter-active, .ant-tabs-switch-appear-active) {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-standard),
+      transform max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring);
+  }
+
+  .ant-tabs .ant-tabs-switch.ant-tabs-switch-leave {
+    pointer-events: none;
+  }
+
+  .ant-tabs .ant-tabs-switch.ant-tabs-switch-leave-active {
+    transition: opacity max(var(--vl-motion-duration-exit-fast), 1ms) var(--vl-motion-ease-exit);
+  }
+
+  /*
+   * 勾选标记与单选圆点：选中时沿回弹的弹簧放大到原样（略微越过再落定），不等方框变色（antd 延迟 fast 才出现）；
+   * 取消时按 antd 快速收起。
+   */
+  .ant-checkbox-checked::after,
+  .ant-radio-checked::after {
+    transition:
+      transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce),
+      opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+  }
+
+  /*
+   * 输入类控件（填充式）：表面上的一道「凹槽」。不描边，上沿有一道极淡的内阴影（shadow-field）；悬停时底色加深；
+   * 聚焦时凹槽亮起为表面色，配强调色细边与柔和的光环。错误、警告状态的文字保持正文色（antd 的填充式把文字也染成
+   * 状态色，像是一段报错文字而不是用户输入的值），状态只体现在底色与聚焦时的细边上。
+   */
+  :is(.ant-input-filled, .ant-input-number-filled, .ant-select-filled, .ant-picker-filled):not(
+    [class*="-disabled"]
+  ) {
+    box-shadow: var(--vl-shadow-field);
+    transition:
+      background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+      border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+      box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+  }
+
+  :is(.ant-input-filled, .ant-input-number-filled, .ant-picker-filled)[class*="-status-"]:not(
+    [class*="-disabled"]
+  ),
+  :is(.ant-input-filled, .ant-input-number-filled, .ant-picker-filled)[class*="-status-"]:not(
+      [class*="-disabled"]
+    )
+    input {
+    color: var(--vl-color-text-primary);
+  }
+
+  /*
+   * 禁用的输入类控件：占位文字与后缀图标（箭头、日历、时钟）也变淡。底色已比可用时浅（theme/antd.ts 的
+   * colorBgContainerDisabled），占位文字本来就是浅色，只靠文字色时空的禁用输入框与可用的看不出区别
+   */
+  :is(
+    .ant-input-disabled,
+    .ant-input-affix-wrapper-disabled input,
+    .ant-input-number-disabled input,
+    .ant-picker-disabled input
+  )::placeholder {
+    color: color-mix(in oklch, var(--vl-color-text-tertiary) 55%, transparent);
+  }
+
+  .ant-select-disabled .ant-select-placeholder,
+  :is(.ant-select-disabled .ant-select-suffix, .ant-picker-disabled .ant-picker-suffix) {
+    color: color-mix(in oklch, var(--vl-color-text-tertiary) 55%, transparent);
+  }
+
+  /* 错误、警告状态聚焦时：状态色细边（antd）配同色的光环，不用强调色 */
+  :is(
+    .ant-input-filled:is(:focus, :focus-within),
+    .ant-input-number-filled:focus-within,
+    .ant-select-filled.ant-select-focused,
+    .ant-picker-filled.ant-picker-focused
+  )[class*="-status-error"]:not([class*="-disabled"]) {
+    box-shadow: 0 0 0 var(--vl-focus-halo-width)
+      color-mix(in oklch, var(--vl-color-danger) 20%, transparent);
+  }
+
+  :is(
+    .ant-input-filled:is(:focus, :focus-within),
+    .ant-input-number-filled:focus-within,
+    .ant-select-filled.ant-select-focused,
+    .ant-picker-filled.ant-picker-focused
+  )[class*="-status-warning"]:not([class*="-disabled"]) {
+    box-shadow: 0 0 0 var(--vl-focus-halo-width)
+      color-mix(in oklch, var(--vl-color-warning) 22%, transparent);
+  }
+
+  /*
+   * 选择器（Select、TreeSelect、Cascader、AutoComplete）左右的内边距与输入框一致：14 / 12 / 16px（md / sm / lg，
+   * 与 theme/antd.ts 的 fieldPadding 相同）。antd 的默认值是 11 / 7 / 11px，表单里上下相邻的输入框与选择器，文字的
+   * 起点差 3px（小号差 5px）。这个内边距不是组件令牌，是选择器根元素上的 CSS 变量，后面的清除、箭头图标的位置都取它。
+   * 多选时占位文字与搜索输入的起点另由 multi-item-padding-horizontal 决定，按同样的内边距重算。
+   */
+  .ant-select {
+    --ant-select-padding-horizontal: 14px;
+  }
+
+  .ant-select-sm {
+    --ant-select-padding-horizontal: 12px;
+  }
+
+  .ant-select-lg {
+    --ant-select-padding-horizontal: 16px;
+  }
+
+  .ant-select-multiple {
+    --ant-select-multi-item-padding-horizontal: calc(
+      var(--ant-select-padding-horizontal) -
+      var(--ant-select-multi-padding-vertical) -
+      2 *
+      var(--vl-border-width)
+    );
+  }
+
+  /* 清除图标悬停时出现在箭头的位置上：antd 把它固定在距右边缘 11px 处（只有小号取内边距），与箭头错开几个像素 */
+  .ant-select .ant-select-clear {
+    inset-inline-end: var(--ant-select-padding-horizontal);
+  }
+
+  /*
+   * 浮层与弹出层不参与窗口拖动：桌面客户端（Electron 等）自绘标题栏时，应用的顶栏通常标记为可拖动
+   * （app-region: drag），浏览器按标记计算窗口的拖动区域，不看谁画在上面：压在顶栏上的抽屉、对话框、下拉、气泡卡片
+   * 如果不声明 no-drag，落在那一片里的点击会变成拖动窗口。普通浏览器忽略这个属性。Tauri 不看 app-region（WebKitGTK
+   * 也不支持），只在指针按下的目标元素本身带 data-tauri-drag-region 时拖动，盖在上面的浮层不受影响。
+   */
+  :where(
+    .ant-drawer,
+    .ant-modal-root,
+    .ant-dropdown,
+    .ant-select-dropdown,
+    .ant-picker-dropdown,
+    .ant-cascader-dropdown,
+    .ant-popover,
+    .ant-tooltip
+  ) {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+
+  /*
+   * 实色按钮（主按钮、危险主按钮）：平的填充色，不做渐变和上亮下暗的浮雕。一圈均匀的极细内缘光加一层很淡的发散
+   * 阴影（shadow-raised）；按下时阴影收起，只靠填充色变深反馈。中性填充的次要按钮、文字按钮没有阴影。
+   */
+  .ant-btn-variant-solid:not(:disabled, .ant-btn-disabled) {
+    box-shadow: var(--vl-shadow-raised);
+  }
+
+  .ant-btn-variant-solid:not(:disabled, .ant-btn-disabled):active {
+    box-shadow: var(--vl-shadow-raised-pressed);
+  }
+
+  /*
+   * 危险色作为文字的按钮（浅红底的次要按钮、文字按钮、虚线按钮）：文字用 danger-text，即在表面、画布与危险色浅底上
+   * 都校验过对比度（≥ 4.5:1）的那一档，与 Pill、LinkButton 的危险色调相同。antd 直接用危险色本身，浅红底上的对比度
+   * 在浅色模式是 4.35:1、深色模式只有 3.9:1。悬停、按下时文字颜色不变，反馈在底色上。
+   */
+  .ant-btn-color-dangerous:is(
+    .ant-btn-variant-filled,
+    .ant-btn-variant-text,
+    .ant-btn-variant-dashed
+  ):not(:disabled, .ant-btn-disabled) {
+    color: var(--vl-color-danger-text);
+  }
+
+  /* 无边框输入框用于嵌入式场景（如搜索弹层、消息输入），光标本身已表明焦点，不再叠加焦点轮廓 */
+  .ant-input-borderless:focus,
+  .ant-input-borderless:focus-visible {
+    outline: none;
+  }
+
+  /*
+   * 填充式输入聚焦时：强调色细边 + 光环。antd 的 filled 变体聚焦时只把描边换成强调色，主题中的 activeShadow
+   * 只用于 outlined 变体，光环从未出现。光环宽度与 theme/antd.ts 的 activeShadow 一致；错误、警告状态保持 antd 的
+   * 状态色描边，不叠加强调色光环。
+   */
+  :is(
+    .ant-input-filled:is(:focus, :focus-within),
+    .ant-input-number-filled:focus-within,
+    .ant-select-filled.ant-select-focused,
+    .ant-picker-filled.ant-picker-focused
+  ):not([class*="-status-"], [class*="-disabled"]) {
+    box-shadow: 0 0 0 var(--vl-focus-halo-width) var(--vl-color-focus-halo);
+  }
+
+  /*
+   * 对话框、抽屉的面板打开时由脚本获得焦点（tabindex=-1），以便 Tab 从面板开始在内部循环。面板本身不可操作，
+   * 不显示焦点环（否则键盘打开时整个面板会被框起来，包括 global.css 中给 [tabindex] 元素的焦点环）
+   */
+  :is(.ant-modal, .ant-drawer-section)[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  /* 等宽数字：滑块的取值（DataTable、Statistic、CountBadge 与 Progress 是自己实现的，在各自的样式中设置） */
+  .ant-slider {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 尊重系统与应用内的「减少动态效果」设置（根主题与嵌套作用域主题均生效） */
+  @media (prefers-reduced-motion: reduce) {
+    :root:root,
+    [data-vl-scope][data-vl-scope] {
+      --vl-motion-duration-fast: 0ms;
+      --vl-motion-duration-base: 0ms;
+      --vl-motion-duration-slow: 0ms;
+      --vl-motion-duration-exit-fast: 0ms;
+      --vl-motion-duration-exit: 0ms;
+      --vl-motion-duration-exit-slow: 0ms;
+      --vl-motion-duration-loop: 0ms;
+      --vl-motion-duration-spring: 0ms;
+      --vl-motion-duration-spring-bounce: 0ms;
+    }
+  }
+
+  [data-vl-reduced-motion="true"] {
     --vl-motion-duration-fast: 0ms;
     --vl-motion-duration-base: 0ms;
     --vl-motion-duration-slow: 0ms;
@@ -895,96 +911,85 @@
     --vl-motion-duration-spring: 0ms;
     --vl-motion-duration-spring-bounce: 0ms;
   }
-}
 
-:root:root[data-vl-reduced-motion="true"] {
-  --vl-motion-duration-fast: 0ms;
-  --vl-motion-duration-base: 0ms;
-  --vl-motion-duration-slow: 0ms;
-  --vl-motion-duration-exit-fast: 0ms;
-  --vl-motion-duration-exit: 0ms;
-  --vl-motion-duration-exit-slow: 0ms;
-  --vl-motion-duration-loop: 0ms;
-  --vl-motion-duration-spring: 0ms;
-  --vl-motion-duration-spring-bounce: 0ms;
-}
+  /*
+   * antd 的加载指示（Loading 的旋转圆点、PageSkeleton 与 Skeleton 的 active 光泽，Button、Switch、Select 的 loading
+   * 图标）：antd 把循环的时长写死为 1.2s、1s、1.4s、1s，「减少动态效果」时也不停。改为由 loop 令牌派生（正常时取值
+   * 不变），令牌归零时随之静止：旋转圆点停在起始的角度、各点为静止时的透明度，骨架是均匀的底色，loading 图标不转。
+   * Skeleton 的光泽时长不是 antd 的组件令牌，不能从主题映射
+   */
+  :is(.ant-btn, .ant-switch, .ant-select) .anticon-spin {
+    animation-duration: var(--vl-motion-duration-loop);
+  }
 
-/*
- * antd 的加载指示（Loading 的旋转圆点、PageSkeleton 与 Skeleton 的 active 光泽，Button、Switch、Select 的 loading
- * 图标）：antd 把循环的时长写死为 1.2s、1s、1.4s、1s，「减少动态效果」时也不停。改为由 loop 令牌派生（正常时取值
- * 不变），令牌归零时随之静止：旋转圆点停在起始的角度、各点为静止时的透明度，骨架是均匀的底色，loading 图标不转。
- * Skeleton 的光泽时长不是 antd 的组件令牌，不能从主题映射
- */
-:is(.ant-btn, .ant-switch, .ant-select) .anticon-spin {
-  animation-duration: var(--vl-motion-duration-loop);
-}
+  .ant-spin-dot-spin {
+    animation-duration: calc(var(--vl-motion-duration-loop) * 1.2);
+  }
 
-.ant-spin-dot-spin {
-  animation-duration: calc(var(--vl-motion-duration-loop) * 1.2);
-}
-
-.ant-spin-dot-item {
-  animation-duration: var(--vl-motion-duration-loop);
-}
-
-/*
- * 「减少动态效果」时静止的旋转圆点：antd 让四个圆点在 30% 与不透明之间交替，动画停下后全部停在 30%，看起来像是
- * 淡掉了或者没有加载指示。这时四个圆点都不透明，组成清楚可见的静止图形。正常动效时不生效（交替的明暗不变）
- */
-@media (prefers-reduced-motion: reduce) {
   .ant-spin-dot-item {
+    animation-duration: var(--vl-motion-duration-loop);
+  }
+
+  /*
+   * 「减少动态效果」时静止的旋转圆点：antd 让四个圆点在 30% 与不透明之间交替，动画停下后全部停在 30%，看起来像是
+   * 淡掉了或者没有加载指示。这时四个圆点都不透明，组成清楚可见的静止图形。正常动效时不生效（交替的明暗不变）
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .ant-spin-dot-item {
+      opacity: 1;
+    }
+  }
+
+  [data-vl-reduced-motion="true"] .ant-spin-dot-item {
     opacity: 1;
   }
-}
 
-:root[data-vl-reduced-motion="true"] .ant-spin-dot-item {
-  opacity: 1;
-}
-
-.ant-skeleton.ant-skeleton-active
-  :is(
-    .ant-skeleton-title,
-    .ant-skeleton-paragraph > li,
-    .ant-skeleton-avatar,
-    .ant-skeleton-button,
-    .ant-skeleton-input,
-    .ant-skeleton-node,
-    .ant-skeleton-image
-  ) {
-  animation-duration: calc(var(--vl-motion-duration-loop) * 1.4);
-}
-
-/*
- * 不支持 linear() 缓动的浏览器（Chrome 113、Safari 17.2、Firefox 112 之前）：弹簧令牌退回到相近的贝塞尔曲线，
- * 否则引用它的过渡整条无效、退回 CSS 默认的 ease。回弹的那一条用略微越过终点的曲线
- */
-@supports not (transition-timing-function: linear(0, 1)) {
-  :root:root {
-    --vl-motion-ease-spring: cubic-bezier(0.25, 0.8, 0.3, 1);
-    --vl-motion-ease-spring-bounce: cubic-bezier(0.3, 1.3, 0.5, 1);
+  .ant-skeleton.ant-skeleton-active
+    :is(
+      .ant-skeleton-title,
+      .ant-skeleton-paragraph > li,
+      .ant-skeleton-avatar,
+      .ant-skeleton-button,
+      .ant-skeleton-input,
+      .ant-skeleton-node,
+      .ant-skeleton-image
+    ) {
+    animation-duration: calc(var(--vl-motion-duration-loop) * 1.4);
   }
-}
 
-/* 树的展开图标（线性箭头，见 display.tsx 的 treeSwitcherIcon）：在展开按钮中居中，用次要文字色 */
-:is(.ant-tree .ant-tree-switcher, .ant-select-tree .ant-select-tree-switcher) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
+  /*
+   * 不支持 linear() 缓动的浏览器（Chrome 113、Safari 17.2、Firefox 112 之前）：弹簧令牌退回到相近的贝塞尔曲线，
+   * 否则引用它的过渡整条无效、退回 CSS 默认的 ease。回弹的那一条用略微越过终点的曲线
+   */
+  @supports not (transition-timing-function: linear(0, 1)) {
+    :root:root,
+    [data-vl-scope][data-vl-scope] {
+      --vl-motion-ease-spring: cubic-bezier(0.25, 0.8, 0.3, 1);
+      --vl-motion-ease-spring-bounce: cubic-bezier(0.3, 1.3, 0.5, 1);
+    }
+  }
 
-:is(
-  .ant-tree .ant-tree-switcher .ant-tree-switcher-icon,
-  .ant-select-tree .ant-select-tree-switcher .ant-select-tree-switcher-icon
-) {
-  display: inline-flex;
-  color: var(--vl-color-text-secondary);
-  font-size: inherit;
-}
+  /* 树的展开图标（线性箭头，见 display.tsx 的 treeSwitcherIcon）：在展开按钮中居中，用次要文字色 */
+  :is(.ant-tree .ant-tree-switcher, .ant-select-tree .ant-select-tree-switcher) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 
-/*
- * 树中的复选框与 Checkbox 一样是 radius-xs（4px）圆角的方块（theme/antd.ts 的 Checkbox 令牌只作用于 Checkbox 本身）：
- * 树取全局的 borderRadiusSM（8px），18px 的方块成了圆形，看起来像单选
- */
-:is(.ant-tree-checkbox, .ant-select-tree-checkbox) {
-  border-radius: var(--vl-radius-xs);
+  :is(
+    .ant-tree .ant-tree-switcher .ant-tree-switcher-icon,
+    .ant-select-tree .ant-select-tree-switcher .ant-select-tree-switcher-icon
+  ) {
+    display: inline-flex;
+    color: var(--vl-color-text-secondary);
+    font-size: inherit;
+  }
+
+  /*
+   * 树中的复选框与 Checkbox 一样是 radius-xs（4px）圆角的方块（theme/antd.ts 的 Checkbox 令牌只作用于 Checkbox 本身）：
+   * 树取全局的 borderRadiusSM（8px），18px 的方块成了圆形，看起来像单选
+   */
+  :is(.ant-tree-checkbox, .ant-select-tree-checkbox) {
+    border-radius: var(--vl-radius-xs);
+  }
 }

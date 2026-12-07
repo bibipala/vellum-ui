@@ -59,10 +59,12 @@ toCssText(vars: CssVars, selector?: string): string
 
 ## ThemeProvider
 
-设计系统的根组件：在应用最外层、App 之外包一次。它把主题编译为 CSS 变量（`--vl-*`），写入文档头部的
-`<style id="vl-theme-vars">` 元素；在 `<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-reduced-motion`；用同一个主题配置封装的 Ant Design 组件；并提供内置文本的语言。明暗模式、看图背景与语言都可以在运行时切换，无需刷新；用 useTheme 读取与切换。组件的样式仍需导入一次（`vellum-ui/styles.css`）。
+设计系统的根组件：在应用最外层、App 之外包一次（嵌套使用时自动将 CSS 变量限定在子树作用域内，不改写
+`<html>`）。根实例把主题编译为 CSS 变量（`--vl-*`），写入文档头部的 `<style id="vl-theme-vars">` 元素；在
+`<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-reduced-motion`；用同一个主题配置封装的 Ant Design
+组件；并提供内置文本的语言。明暗模式、看图背景与语言都可以在运行时切换，无需刷新；用 useTheme 读取与切换。组件的样式仍需导入一次（`vellum-ui/styles.css`）。
 
-Ant Design 在运行时生成的样式放在级联层 `antd` 里：不在层里的样式（组件库的与你自己的）总是优先于它，与选择器的优先级、先后顺序无关；使用自己的级联层时见自定义样式指南。
+样式按三个显式级联层排列（`vellum-defaults`、`antd`、`vellum`）：Ant Design 在运行时生成的样式放在 `antd` 层，组件库的覆盖放在 `vellum` 层，你不在层里的样式总是优先于它们，与选择器的优先级、先后顺序无关；使用自己的级联层时见自定义样式指南。
 
 ```ts
 <ThemeProvider {...props} />
@@ -74,8 +76,8 @@ Ant Design 在运行时生成的样式放在级联层 `antd` 里：不在层里�
 | `colorMode` | `ColorModePreference` | 明暗偏好（受控）：`light`、`dark` 或 `system`。偏好保存在别处（如用户设置）时与 `onColorModeChange` 一起使用；省略时由内部保存，初值为 `defaultColorMode`。 | — | 否 |
 | `defaultColorMode` | `ColorModePreference` | 初始的明暗偏好（非受控）；`system` 跟随操作系统。 | `'light'` | 否 |
 | `defaultViewerStage` | `'mid' \| 'dark' \| 'black'` | FilePreview 与 Lightbox 看图背景的初始档位：`mid`、`dark` 或 `black`。用户可以在它们的工具栏中切换，代码中用 `useTheme().setViewerStage` 切换。 | `'dark'` | 否 |
-| `reducedMotion` | `boolean` | 应用内的「减少动态效果」开关：`true` 时关闭过渡与动画（动效时长变为 0ms）。操作系统的设置同样始终生效。会设置 `<html>` 的 `data-vl-reduced-motion`。 | `false` | 否 |
-| `locale` | `LocaleName \| Messages` | 语言：内置的 `en-US`、`zh-CN`，或自定义语言的文本表（缺少的键用 en-US 补齐）。同时切换内部 antd 组件的语言包与 dayjs 的全局语言（自定义文本表时两者为英文）。 | `'en-US'` | 否 |
+| `reducedMotion` | `boolean` | 应用内的「减少动态效果」开关：`true` 时关闭过渡与动画（动效时长变为 0ms）。操作系统的设置同样始终生效。会设置 `<html>`（嵌套时为局部作用域容器）的 `data-vl-reduced-motion`。 | `false` | 否 |
+| `locale` | `LocaleName \| Messages` | 语言：内置的 `en-US`、`zh-CN`，或自定义语言的文本表（缺少的键用 en-US 补齐）。同时切换内部 antd 组件的语言包（自定义文本表时为英文）。 | `'en-US'` | 否 |
 | `messages` | `Messages` | 在 `locale` 的基础上覆盖或补充个别文本，如 `{ 'empty.description': '还没有项目' }`。 | — | 否 |
 | `onColorModeChange` | `(mode: ColorModePreference) => void` | 调用 `useTheme().setColorMode` 时调用，参数是新的偏好；受控的 `colorMode` 要在这里更新。 | — | 否 |
 | `children` | `ReactNode` | 应用的内容。 | — | 否 |

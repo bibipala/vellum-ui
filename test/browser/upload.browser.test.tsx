@@ -4,9 +4,15 @@
  * 拖放区的拖入样式、拖出、投放；失败重试；移除后焦点移到下一项、列表空了回到触发元素；
  * 触发按钮与拖放区的键盘操作（Enter / 空格打开对话框，焦点留在触发元素上）。
  */
-import { useState } from 'react'
+import { startTransition, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Button, Upload, type UploadFile, type UploadRequestOptions } from '../../src/index.ts'
+import {
+  Button,
+  Form,
+  Upload,
+  type UploadFile,
+  type UploadRequestOptions,
+} from '../../src/index.ts'
 import {
   css,
   expectFocusRing,
@@ -65,6 +71,23 @@ function ControlledUpload(props: {
         <Button>Choose files</Button>
       </Upload>
     </>
+  )
+}
+
+function TransitionUpload(props: {
+  request: (options: UploadRequestOptions) => { abort(): void }
+}) {
+  const [list, setList] = useState<readonly UploadFile[]>([])
+  return (
+    <Upload
+      fileList={list}
+      onChange={({ fileList }) => {
+        startTransition(() => setList(fileList))
+      }}
+      customRequest={props.request}
+    >
+      <Button>Choose files</Button>
+    </Upload>
   )
 }
 
@@ -478,11 +501,102 @@ describe('Upload', () => {
     expect(opened).toHaveBeenCalledTimes(2)
     expect(focused()).toBe(trigger)
   })
+
+  it('受控列表在 startTransition 中更新时不丢失 customRequest', async () => {
+    const { calls, request } = controlled()
+    await render(<TransitionUpload request={request} />)
+    choose(csv('deferred.csv'))
+    await expect.poll(() => calls.length).toBe(1)
+    expect(calls[0]?.file.name).toBe('deferred.csv')
+    calls[0]?.onSuccess({ ok: true })
+    await expect.poll(() => rows()[0]?.dataset.status).toBe('done')
+  })
+
+  it('重试读取最新的 customRequest 属性，不使用首次尝试的过期配置', async () => {
+    const first = controlled()
+    const second = controlled()
+    const { rerender } = await render(
+      <Upload customRequest={first.request}>
+        <Button>Choose files</Button>
+      </Upload>,
+    )
+    await userEvent.upload(fileInput(), csv('report.csv'))
+    await expect.poll(() => first.calls.length).toBe(1)
+    first.calls[0]?.onError(new Error('Expired token'))
+    await expect.poll(() => rows()[0]?.dataset.status).toBe('error')
+
+    await rerender(
+      <Upload customRequest={second.request}>
+        <Button>Choose files</Button>
+      </Upload>,
+    )
+    await userEvent.click(page.getByRole('button', { name: 'Retry' }))
+    await expect.poll(() => second.calls.length).toBe(1)
+    expect(first.calls).toHaveLength(1)
+    expect(second.calls[0]?.file.name).toBe('report.csv')
+    second.calls[0]?.onSuccess({ ok: true })
+    await expect.poll(() => rows()[0]?.dataset.status).toBe('done')
+  })
+
+  it('customRequest 同步抛错时转为失败状态，并允许重试', async () => {
+    let attempt = 0
+    await render(
+      <Upload
+        customRequest={({ onSuccess }) => {
+          attempt++
+          if (attempt === 1) throw new Error('Sync failure')
+          onSuccess({ ok: true })
+          return undefined
+        }}
+      >
+        <Button>Choose files</Button>
+      </Upload>,
+    )
+    await userEvent.upload(fileInput(), csv('sync.csv'))
+    await expect.poll(() => rows()[0]?.dataset.status).toBe('error')
+    expect(rowTexts()[0]).toContain('Upload failed')
+    await userEvent.click(page.getByRole('button', { name: 'Retry' }))
+    await expect.poll(() => rows()[0]?.dataset.status).toBe('done')
+  })
+
+  it('上传中进度条不嵌套在 span 内（保持合法 HTML 结构）', async () => {
+    const { calls, request } = controlled()
+    await render(
+      <Upload customRequest={request}>
+        <Button>Choose files</Button>
+      </Upload>,
+    )
+    await userEvent.upload(fileInput(), csv('orders.csv'))
+    await expect.poll(() => calls.length).toBe(1)
+    const bar = rows()[0]?.querySelector('[role="progressbar"]')
+    expect(bar).not.toBeNull()
+    expect(bar?.closest('span')).toBeNull()
+  })
+
+  it('位于 Form disabled 内时，Upload 与 Upload.Dropzone 均禁用且隐藏移除按钮', async () => {
+    await render(
+      <Form disabled>
+        <Upload defaultFileList={[{ uid: '1', name: 'doc.csv', status: 'done' }]}>
+          <Button>Choose files</Button>
+        </Upload>
+        <Upload.Dropzone defaultFileList={[{ uid: '2', name: 'sheet.csv', status: 'done' }]} />
+      </Form>,
+    )
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="file"]')]
+    expect(inputs).toHaveLength(2)
+    for (const input of inputs) expect(input.disabled).toBe(true)
+    const button = page.getByRole('button', { name: 'Choose files' }).element() as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    const dropzone = document.querySelector<HTMLElement>('[data-vl-state]') as HTMLElement
+    expect(dropzone.getAttribute('aria-disabled')).toBe('true')
+    expect(dropzone.getAttribute('tabindex')).toBe('-1')
+    expect(document.querySelectorAll('button[aria-label="Remove"]')).toHaveLength(0)
+  })
 })
 
 describe('Upload.Dropzone', () => {
   const zone = () => document.querySelector<HTMLElement>('[data-vl-state]') as HTMLElement
-  const target = () => zone().querySelector('.ant-upload-btn') as HTMLElement
+  const target = () => zone()
 
   it('填充底与虚线；文件拖到上面时变为强调色浅底与强调色虚线，经过内部元素不闪烁，拖出后恢复', async () => {
     await render(<Upload.Dropzone hint="CSV, up to 1 MB" />)

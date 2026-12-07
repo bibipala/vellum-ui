@@ -49,9 +49,11 @@ function computed(property: string, value: string): string {
 const px = (value: string) => Number.parseFloat(value)
 
 describe('级联层', () => {
-  it('antd 的运行时样式在 antd 层里；层外的零优先级规则也压过它', async () => {
+  it('antd 与 vellum 分别在对应级联层里；层外的零优先级规则压过两者', async () => {
     await render(<Button>Save</Button>)
     await expect.poll(layerNames).toContain('antd')
+    expect(layerNames()).toContain('vellum')
+    expect(layerNames()).toContain('vellum-defaults')
     const button = page.getByRole('button', { name: 'Save' }).element()
     const before = css(button).paddingInlineStart
     expect(px(before)).toBeGreaterThan(3)

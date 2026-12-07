@@ -21,6 +21,7 @@ import { useContext, useState } from 'react'
 import { useT } from '../i18n/index.ts'
 import type { ControlSize } from './basic.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
+import { useFormDisabled } from './formContext.ts'
 import styles from './inputs.module.css'
 import { normalizeSelectionValue, toAntSize, withInjected } from './internal.ts'
 import type { BaseProps } from './layout.tsx'
@@ -348,9 +349,12 @@ export function ColorPicker({
   'aria-label': ariaLabel,
   onChange,
   size,
+  disabled: disabledProp,
   ...rest
 }: ColorPickerProps) {
   const t = useT()
+  const formDisabled = useFormDisabled()
+  const disabled = disabledProp ?? formDisabled
   const restLoose = rest as Loose
   const restLabelledBy =
     typeof restLoose['aria-labelledby'] === 'string' ? restLoose['aria-labelledby'] : undefined
@@ -361,7 +365,7 @@ export function ColorPicker({
   const [innerOpen, setInnerOpen] = useState(false)
   const open = openProp ?? innerOpen
   const change = (next: boolean) => {
-    if (next && rest.disabled) return
+    if (next && disabled) return
     if (openProp === undefined) setInnerOpen(next)
     onOpenChange?.(next)
   }
@@ -372,7 +376,7 @@ export function ColorPicker({
     rest.children === undefined
       ? {
           role: 'button',
-          tabIndex: rest.disabled ? -1 : 0,
+          tabIndex: disabled ? -1 : 0,
           ...(ariaLabel !== undefined
             ? { 'aria-label': ariaLabel }
             : labelledBy
@@ -381,7 +385,7 @@ export function ColorPicker({
           ...label,
           'aria-haspopup': 'dialog',
           'aria-expanded': open,
-          'aria-disabled': rest.disabled || undefined,
+          'aria-disabled': disabled || undefined,
         }
       : undefined
   const onKeyDown =
@@ -398,6 +402,7 @@ export function ColorPicker({
       {...(triggerProps as Loose)}
       {...restLoose}
       {...(onKeyDown ? { onKeyDown } : {})}
+      disabled={disabledProp ?? (formDisabled || undefined)}
       size={toAntSize(size)}
       onChange={onChange ? (color) => onChange(color.toHexString()) : undefined}
       open={open}

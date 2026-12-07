@@ -1,5 +1,5 @@
 /**
- * ThemeProvider：把主题编译成 CSS 变量注入文档根，同时为 antd 提供映射后的 ConfigProvider。
+ * ThemeProvider：把主题编译成 CSS 变量注入文档根（嵌套时注入局部作用域），同时为 antd 提供映射后的 ConfigProvider。
  * 明暗模式（浅色 / 深色 / 跟随系统）、看图背景档位、语言都可在运行时切换，无需刷新。
  */
 import { StyleProvider } from '@ant-design/cssinjs'
@@ -7,41 +7,38 @@ import { ConfigProvider } from 'antd'
 import type { Locale } from 'antd/es/locale/index.js'
 import * as antdEnUSModule from 'antd/locale/en_US.js'
 import * as antdZhCNModule from 'antd/locale/zh_CN.js'
-import dayjs from 'dayjs'
-// 日期组件按语言格式化时需要 dayjs 的语言数据（en 内置）
-import 'dayjs/locale/zh-cn.js'
+import type { CSSProperties, ReactNode } from 'react'
 import {
-  type ReactNode,
   useContext,
-  useEffect,
+  useId,
   useInsertionEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import '../base.css'
-import { BuiltinEmpty } from '../components/basic.tsx'
-import {
-  builtinMessages,
-  enUS,
-  type LocaleName,
-  type Messages,
-  MessagesContext,
-} from '../i18n/index.ts'
-import { type ColorModePreference, defaultTheme, type ThemeDefinition } from '../themes/index.ts'
+import { BuiltinEmpty } from '../components/BuiltinEmpty.tsx'
+import type { LocaleName, Messages } from '../i18n/index.ts'
+import { builtinMessages, enUS, MessagesContext } from '../i18n/index.ts'
+import type { ColorModePreference, ThemeDefinition } from '../themes/index.ts'
+import { defaultTheme } from '../themes/index.ts'
 import type { ViewerStage } from '../tokens/viewer-stage.ts'
 import { toAntdTheme } from './antd.ts'
-import { compileTheme, type ExtendedThemeDefinition, resolveTheme, toCssText } from './compile.ts'
+import type { ExtendedThemeDefinition } from './compile.ts'
+import { compileThemeWithDerived, resolveTheme, toCssText } from './compile.ts'
+import type { ThemeBase, ViewerStageState } from './context.ts'
 import {
   CssVarsContext,
-  type ThemeBase,
+  ReducedMotionContext,
   ThemeBaseContext,
   ViewerStageContext,
-  type ViewerStageState,
 } from './context.ts'
+import { deriveColors } from './derive.ts'
 
 // 读取用的上下文与 hook 在 context.ts（只依赖 React）；这里保留原来的导出
-export { type ThemeContextValue, useTheme } from './context.ts'
+export type { ThemeContextValue } from './context.ts'
+export { useTheme } from './context.ts'
 
 /**
  * Props of ThemeProvider.
@@ -80,18 +77,18 @@ export interface ThemeProviderProps {
   readonly defaultViewerStage?: ViewerStage
   /**
    * The in-app "reduce motion" switch: `true` turns off transitions and animations (the motion durations become
-   * 0 ms). The setting of the operating system always applies as well. Sets `data-vl-reduced-motion` on `<html>`.
+   * 0 ms). The setting of the operating system always applies as well. Sets `data-vl-reduced-motion` on `<html>`
+   * (or on the scope wrapper when nested).
    * @zh 应用内的「减少动态效果」开关：`true` 时关闭过渡与动画（动效时长变为 0ms）。操作系统的设置同样始终生效。会设置
-   * `<html>` 的 `data-vl-reduced-motion`。
+   * `<html>`（嵌套时为局部作用域容器）的 `data-vl-reduced-motion`。
    * @default false
    */
   readonly reducedMotion?: boolean
   /**
    * Language: the built-in `en-US` or `zh-CN`, or the text table of a custom language (missing keys fall back to
-   * en-US). Also switches the locale of the wrapped Ant Design components and the global locale of dayjs (both are
-   * English for a custom text table).
+   * en-US). Also switches the locale of the wrapped Ant Design components (English for a custom text table).
    * @zh 语言：内置的 `en-US`、`zh-CN`，或自定义语言的文本表（缺少的键用 en-US 补齐）。同时切换内部 antd 组件的语言包
-   * 与 dayjs 的全局语言（自定义文本表时两者为英文）。
+   * （自定义文本表时为英文）。
    * @default 'en-US'
    */
   readonly locale?: LocaleName | Messages
@@ -119,13 +116,16 @@ const interop = (m: unknown): Locale => {
   return x.default ?? x
 }
 
-/** 内置语言 → antd 语言包与 dayjs 语言名。 */
-const PLATFORM_LOCALES: Readonly<Record<LocaleName, { antd: Locale; dayjs: string }>> = {
-  'en-US': { antd: interop(antdEnUSModule), dayjs: 'en' },
-  'zh-CN': { antd: interop(antdZhCNModule), dayjs: 'zh-cn' },
+/** 内置语言 → antd 语言包。 */
+const PLATFORM_LOCALES: Readonly<Record<LocaleName, Locale>> = {
+  'en-US': interop(antdEnUSModule),
+  'zh-CN': interop(antdZhCNModule),
 }
 
 const STYLE_ELEMENT_ID = 'vl-theme-vars'
+const LAYER_ORDER = '@layer vellum-defaults, antd, vellum;'
+const DARK_MODE_QUERY = '(prefers-color-scheme: dark)'
+const SCOPE_WRAPPER_STYLE: CSSProperties = { display: 'contents' }
 
 // antd ConfigProvider 的固定设置。放在模块中而不是每次渲染新建：ConfigProvider 逐项比较这些属性，都没有变化时
 // 不换新它的上下文，只切换看图背景等与 antd 无关的状态时，antd 的组件不重新渲染
@@ -135,19 +135,28 @@ const ANTD_BUTTON = { autoInsertSpace: false } as const
 const ANTD_WAVE = { disabled: true } as const
 const renderEmpty = () => <BuiltinEmpty />
 
-function usePrefersDark(): boolean {
-  const query = '(prefers-color-scheme: dark)'
-  const [dark, setDark] = useState(() =>
-    typeof matchMedia === 'function' ? matchMedia(query).matches : false,
+const noopUnsubscribe = () => {}
+const noopSubscribe = () => noopUnsubscribe
+const getFalseSnapshot = () => false
+
+function subscribePrefersDark(onChange: () => void): () => void {
+  if (typeof matchMedia !== 'function') return noopUnsubscribe
+  const mql = matchMedia(DARK_MODE_QUERY)
+  mql.addEventListener('change', onChange)
+  return () => mql.removeEventListener('change', onChange)
+}
+
+function getPrefersDarkSnapshot(): boolean {
+  return typeof matchMedia === 'function' ? matchMedia(DARK_MODE_QUERY).matches : false
+}
+
+/** 跟随系统明暗：服务端快照固定为 false，避免水合不一致；仅在 colorMode === 'system' 时订阅 matchMedia。 */
+function usePrefersDark(enabled: boolean): boolean {
+  return useSyncExternalStore(
+    enabled ? subscribePrefersDark : noopSubscribe,
+    enabled ? getPrefersDarkSnapshot : getFalseSnapshot,
+    getFalseSnapshot,
   )
-  useEffect(() => {
-    if (typeof matchMedia !== 'function') return
-    const mql = matchMedia(query)
-    const onChange = () => setDark(mql.matches)
-    mql.addEventListener('change', onChange)
-    return () => mql.removeEventListener('change', onChange)
-  }, [])
-  return dark
 }
 
 /** 过滤值为 undefined 的条目，避免合并时抹掉回退文本。 */
@@ -160,22 +169,20 @@ function definedMessages(source: Messages | undefined): Record<string, string> {
   return out
 }
 
-function lookupPlatform(
-  locale: LocaleName | Messages | undefined,
-): (typeof PLATFORM_LOCALES)[LocaleName] {
+function lookupAntdLocale(locale: LocaleName | Messages | undefined): Locale {
   if (typeof locale === 'string' && Object.hasOwn(PLATFORM_LOCALES, locale)) {
     return PLATFORM_LOCALES[locale]
   }
   return PLATFORM_LOCALES['en-US']
 }
 
-/** 语言 → 合并后的文本表（en-US 补齐缺少的键，再叠加 `messages`）与对应的 antd、dayjs 语言。 */
+/** 语言 → 合并后的文本表（en-US 补齐缺少的键，再叠加 `messages`）与对应的 antd 语言包。 */
 function useLocaleMessages(
   locale: LocaleName | Messages | undefined,
   overrides: Messages | undefined,
   base: Messages = enUS,
-): { messages: Messages; platform: (typeof PLATFORM_LOCALES)[LocaleName] } {
-  const platform = lookupPlatform(locale)
+): { messages: Messages; antdLocale: Locale } {
+  const antdLocale = lookupAntdLocale(locale)
   const messages = useMemo<Messages>(
     () => ({
       ...enUS,
@@ -191,55 +198,124 @@ function useLocaleMessages(
     }),
     [base, locale, overrides],
   )
-  return { messages, platform }
+  return { messages, antdLocale }
 }
 
 /**
- * Root component of the design system: wrap the application once, outside App. It compiles the theme into CSS
- * variables (`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`,
- * `data-vl-mode` and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design components from the
- * same theme, and provides the language of the built-in texts. Color mode, viewer background and language can be
- * switched at runtime without reloading; useTheme reads and changes them. The styles of the components still have
- * to be imported once (`vellum-ui/styles.css`).
+ * Root component of the design system: wrap the application once, outside App (nested instances scope their CSS
+ * variables to their subtree without modifying `<html>`). The root instance compiles the theme into CSS variables
+ * (`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`, `data-vl-mode`
+ * and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design components from the same theme, and
+ * provides the language of the built-in texts. Color mode, viewer background and language can be switched at
+ * runtime without reloading; useTheme reads and changes them. The styles of the components still have to be
+ * imported once (`vellum-ui/styles.css`).
  *
- * The CSS that Ant Design generates at runtime goes into the cascade layer `antd`. CSS outside any layer, the
- * library's and yours, therefore takes precedence over it regardless of selector specificity or order; see the
- * custom styles guide for using your own layers.
- * @zh 设计系统的根组件：在应用最外层、App 之外包一次。它把主题编译为 CSS 变量（`--vl-*`），写入文档头部的
- * `<style id="vl-theme-vars">` 元素；在 `<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-reduced-motion`；
- * 用同一个主题配置封装的 Ant Design 组件；并提供内置文本的语言。明暗模式、看图背景与语言都可以在运行时切换，无需
- * 刷新；用 useTheme 读取与切换。组件的样式仍需导入一次（`vellum-ui/styles.css`）。
+ * Styles are ordered in three explicit cascade layers (`vellum-defaults`, `antd`, `vellum`): Ant Design's runtime
+ * CSS goes into `antd`, Vellum's overrides into `vellum`, and your unlayered CSS takes precedence over all of them
+ * regardless of selector specificity or order; see the custom styles guide for using your own layers.
+ * @zh 设计系统的根组件：在应用最外层、App 之外包一次（嵌套使用时自动将 CSS 变量限定在子树作用域内，不改写
+ * `<html>`）。根实例把主题编译为 CSS 变量（`--vl-*`），写入文档头部的 `<style id="vl-theme-vars">` 元素；在
+ * `<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-reduced-motion`；用同一个主题配置封装的 Ant Design
+ * 组件；并提供内置文本的语言。明暗模式、看图背景与语言都可以在运行时切换，无需刷新；用 useTheme 读取与切换。组件的
+ * 样式仍需导入一次（`vellum-ui/styles.css`）。
  *
- * Ant Design 在运行时生成的样式放在级联层 `antd` 里：不在层里的样式（组件库的与你自己的）总是优先于它，与选择器的
- * 优先级、先后顺序无关；使用自己的级联层时见自定义样式指南。
+ * 样式按三个显式级联层排列（`vellum-defaults`、`antd`、`vellum`）：Ant Design 在运行时生成的样式放在 `antd` 层，
+ * 组件库的覆盖放在 `vellum` 层，你不在层里的样式总是优先于它们，与选择器的优先级、先后顺序无关；使用自己的级联层时见
+ * 自定义样式指南。
  * @group Theme
  */
 export function ThemeProvider(props: ThemeProviderProps) {
-  const [innerMode, setInnerMode] = useState<ColorModePreference>(props.defaultColorMode ?? 'light')
-  const [viewerStage, setViewerStage] = useState<ViewerStage>(props.defaultViewerStage ?? 'dark')
-  const prefersDark = usePrefersDark()
-  const colorMode = props.colorMode ?? innerMode
+  const parentBase = useContext(ThemeBaseContext)
+  const parentViewer = useContext(ViewerStageContext)
+  const parentReducedMotion = useContext(ReducedMotionContext)
+  const parentMessages = useContext(MessagesContext)
+  const parentConfig = useContext(ConfigProvider.ConfigContext)
+  const isNested = parentBase !== null
+
+  const [innerMode, setInnerMode] = useState<ColorModePreference | undefined>(
+    props.defaultColorMode,
+  )
+  const [viewerStage, setViewerStage] = useState<ViewerStage>(
+    props.defaultViewerStage ?? parentViewer?.stage ?? 'dark',
+  )
+  const colorMode = props.colorMode ?? innerMode ?? (isNested ? parentBase.colorMode : 'light')
+  const prefersDark = usePrefersDark(colorMode === 'system')
   const definition = props.theme ?? defaultTheme
   const { onColorModeChange } = props
   const mode = colorMode === 'system' ? (prefersDark ? 'dark' : 'light') : colorMode
+  const effectiveReducedMotion = props.reducedMotion ?? parentReducedMotion ?? false
+
+  const rawScopeId = useId()
+  const scopeId = rawScopeId.replace(/[^a-zA-Z0-9_-]/g, '') || 'scope'
 
   const theme = useMemo(() => resolveTheme(definition, mode), [definition, mode])
-  const cssVars = useMemo(() => compileTheme(theme), [theme])
-  const antdConfig = useMemo(() => toAntdTheme(theme), [theme])
+  const derived = useMemo(() => deriveColors(theme.colors, theme.mode), [theme])
+  const cssVars = useMemo(() => compileThemeWithDerived(theme, derived), [theme, derived])
+  const antdConfig = useMemo(() => toAntdTheme(theme, derived), [theme, derived])
+  const scopedCssText = useMemo(
+    () =>
+      `${LAYER_ORDER}@layer vellum-defaults{${toCssText(cssVars, isNested ? `[data-vl-scope="${scopeId}"]` : ':root')}}`,
+    [cssVars, isNested, scopeId],
+  )
 
+  const rootStyleRef = useRef<HTMLStyleElement | null>(null)
+  const scopeStyleRef = useRef<HTMLStyleElement | null>(null)
+
+  // 根实例：挂载时接管或创建 <style id="vl-theme-vars"> 并记录 html 原有属性，卸载时清理并恢复
   useInsertionEffect(() => {
-    let el = document.getElementById(STYLE_ELEMENT_ID)
-    if (!el) {
-      el = document.createElement('style')
+    if (isNested) return
+    const root = document.documentElement
+    const prevTheme = root.dataset.vlTheme
+    const prevMode = root.dataset.vlMode
+    const prevReducedMotion = root.dataset.vlReducedMotion
+    const existing = document.getElementById(STYLE_ELEMENT_ID) as HTMLStyleElement | null
+    const created = existing === null
+    const el = existing ?? document.createElement('style')
+    if (created) {
       el.id = STYLE_ELEMENT_ID
       document.head.appendChild(el)
     }
-    el.textContent = toCssText(cssVars)
+    rootStyleRef.current = el
+    return () => {
+      rootStyleRef.current = null
+      if (created) el.remove()
+      if (prevTheme === undefined) delete root.dataset.vlTheme
+      else root.dataset.vlTheme = prevTheme
+      if (prevMode === undefined) delete root.dataset.vlMode
+      else root.dataset.vlMode = prevMode
+      if (prevReducedMotion === undefined) delete root.dataset.vlReducedMotion
+      else root.dataset.vlReducedMotion = prevReducedMotion
+    }
+  }, [isNested])
+
+  useInsertionEffect(() => {
+    if (isNested) return
+    const el =
+      rootStyleRef.current ?? (document.getElementById(STYLE_ELEMENT_ID) as HTMLStyleElement | null)
+    if (el) el.textContent = scopedCssText
     const root = document.documentElement
     root.dataset.vlTheme = theme.id
     root.dataset.vlMode = theme.mode
-    root.dataset.vlReducedMotion = String(props.reducedMotion ?? false)
-  }, [cssVars, theme.id, theme.mode, props.reducedMotion])
+    root.dataset.vlReducedMotion = String(effectiveReducedMotion)
+  }, [isNested, scopedCssText, theme.id, theme.mode, effectiveReducedMotion])
+
+  // 嵌套实例：使用独立的 <style data-vl-scope> 与局部容器，不修改 document.documentElement
+  useInsertionEffect(() => {
+    if (!isNested) return
+    const el = document.createElement('style')
+    el.dataset.vlScope = scopeId
+    document.head.appendChild(el)
+    scopeStyleRef.current = el
+    return () => {
+      scopeStyleRef.current = null
+      el.remove()
+    }
+  }, [isNested, scopeId])
+
+  useInsertionEffect(() => {
+    if (!isNested) return
+    if (scopeStyleRef.current) scopeStyleRef.current.textContent = scopedCssText
+  }, [isNested, scopedCssText])
 
   // 设置函数在挂载期间身份不变：回调通过 ref 读取最新的一个，使用方每次传入新的回调时不必换新上下文
   const callbacks = useRef({ onColorModeChange })
@@ -263,32 +339,53 @@ export function ThemeProvider(props: ThemeProviderProps) {
     [viewerStage],
   )
 
-  const { messages, platform } = useLocaleMessages(props.locale, props.messages)
-  // dayjs 的语言是全局设置（应用自己格式化日期时也随之切换）。在渲染时同步设置而不是放在副作用中：
-  // 子组件在同一次渲染中就会用到；重复设置同一个值没有副作用
-  if (dayjs.locale() !== platform.dayjs) dayjs.locale(platform.dayjs)
+  const inheritLocale = isNested && props.locale === undefined
+  const { messages, antdLocale: platformAntdLocale } = useLocaleMessages(
+    props.locale,
+    props.messages,
+    inheritLocale ? parentMessages : undefined,
+  )
+  const antdLocale = inheritLocale
+    ? (parentConfig.locale ?? platformAntdLocale)
+    : platformAntdLocale
+
+  const configProvider = (
+    <ConfigProvider
+      theme={antdConfig}
+      locale={antdLocale}
+      // 全局的 variant 为 filled：输入类组件是不描边的「凹槽」（底色与内阴影见 theme/antd.ts 的 field 与 base.css），
+      // antd 的 Steps、Tag、Timeline、Alert、Pagination 等也读取它，同样是填充式外观
+      variant="filled"
+      button={ANTD_BUTTON}
+      wave={ANTD_WAVE}
+      renderEmpty={renderEmpty}
+    >
+      {isNested ? (
+        <div
+          data-vl-scope={scopeId}
+          data-vl-theme={theme.id}
+          data-vl-mode={theme.mode}
+          data-vl-reduced-motion={String(effectiveReducedMotion)}
+          style={SCOPE_WRAPPER_STYLE}
+        >
+          {props.children}
+        </div>
+      ) : (
+        props.children
+      )}
+    </ConfigProvider>
+  )
 
   return (
     <ThemeBaseContext.Provider value={base}>
       <CssVarsContext.Provider value={cssVars}>
         <ViewerStageContext.Provider value={viewer}>
-          <MessagesContext.Provider value={messages}>
-            {/* antd 的运行时样式放进级联层 antd（不在层里的样式总是优先，见 base.css 开头） */}
-            <StyleProvider layer>
-              <ConfigProvider
-                theme={antdConfig}
-                locale={platform.antd}
-                // 全局的 variant 为 filled：输入类组件是不描边的「凹槽」（底色与内阴影见 theme/antd.ts 的 field 与 base.css），
-                // antd 的 Steps、Tag、Timeline、Alert、Pagination 等也读取它，同样是填充式外观
-                variant="filled"
-                button={ANTD_BUTTON}
-                wave={ANTD_WAVE}
-                renderEmpty={renderEmpty}
-              >
-                {props.children}
-              </ConfigProvider>
-            </StyleProvider>
-          </MessagesContext.Provider>
+          <ReducedMotionContext.Provider value={effectiveReducedMotion}>
+            <MessagesContext.Provider value={messages}>
+              {/* 根实例把 antd 运行时样式放进级联层 antd（见 base.css 开头），嵌套实例沿用外层 StyleProvider */}
+              {isNested ? configProvider : <StyleProvider layer>{configProvider}</StyleProvider>}
+            </MessagesContext.Provider>
+          </ReducedMotionContext.Provider>
         </ViewerStageContext.Provider>
       </CssVarsContext.Provider>
     </ThemeBaseContext.Provider>
@@ -321,25 +418,23 @@ export interface LocaleProviderProps {
 
 /**
  * Switches the language of part of the page: the built-in texts of the components inside it and the locale of
- * the wrapped Ant Design components. Theme and color mode stay those of the surrounding ThemeProvider, and the
- * global locale of dayjs is not changed (the date pickers inside still follow `locale`). Use it to preview
- * components in a language other than the application's, for example in documentation; the language of the
+ * the wrapped Ant Design components. Theme and color mode stay those of the surrounding ThemeProvider. Use it to
+ * preview components in a language other than the application's, for example in documentation; the language of the
  * application itself is set on ThemeProvider.
- * @zh 切换页面中一部分的语言：其中组件的内置文本与内部 antd 组件的语言包。主题与明暗沿用外层的 ThemeProvider，
- * 也不改变 dayjs 的全局语言（其中的日期选择器仍按 `locale` 显示）。用于以不同于应用的语言预览组件，如组件文档；
- * 应用本身的语言在 ThemeProvider 上设置。
+ * @zh 切换页面中一部分的语言：其中组件的内置文本与内部 antd 组件的语言包。主题与明暗沿用外层的 ThemeProvider。
+ * 用于以不同于应用的语言预览组件，如组件文档；应用本身的语言在 ThemeProvider 上设置。
  * @group Localization
  */
 export function LocaleProvider(props: LocaleProviderProps) {
   const parentMessages = useContext(MessagesContext)
   const parentConfig = useContext(ConfigProvider.ConfigContext)
   const inherited = props.locale === undefined
-  const { messages, platform } = useLocaleMessages(
+  const { messages, antdLocale: platformAntdLocale } = useLocaleMessages(
     props.locale,
     props.messages,
     inherited ? parentMessages : undefined,
   )
-  const antdLocale = inherited ? (parentConfig.locale ?? platform.antd) : platform.antd
+  const antdLocale = inherited ? (parentConfig.locale ?? platformAntdLocale) : platformAntdLocale
   // 嵌套的 ConfigProvider 只覆盖语言包，主题、variant、renderEmpty 等沿用外层 ThemeProvider 中的设置
   return (
     <MessagesContext.Provider value={messages}>

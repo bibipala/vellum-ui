@@ -3,8 +3,12 @@
  * 对外的值是 ISO 字符串，不暴露 dayjs（ADR 0021 §3）：值可以直接存储、传给接口。内部用 dayjs 与 antd 交换。
  */
 import { DatePicker as AntDatePicker, TimePicker as AntTimePicker } from 'antd'
-import dayjs, { type Dayjs } from 'dayjs'
-import { type JSX, useMemo } from 'react'
+import type { Dayjs } from 'dayjs'
+import dayjs from 'dayjs'
+// 日期组件按语言格式化时需要 dayjs 的语言数据（en 内置）
+import 'dayjs/locale/zh-cn.js'
+import type { JSX } from 'react'
+import { useMemo } from 'react'
 import type { ControlSize } from './basic.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
 import styles from './inputs.module.css'

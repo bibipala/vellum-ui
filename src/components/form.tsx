@@ -4,20 +4,29 @@
  * 字段在失焦时校验，出过错的字段改为随输入校验；提交时滚动并聚焦到第一个错误字段（docs/11 §6.2「表单」）。
  */
 import { Form as AntForm } from 'antd'
+import type { FormHTMLAttributes, JSX, ReactNode, Ref } from 'react'
 import {
   cloneElement,
   createContext,
-  type FormHTMLAttributes,
+  Fragment,
   isValidElement,
-  type JSX,
-  type ReactElement,
-  type ReactNode,
-  type Ref,
   useContext,
-  useEffect,
+  useId,
+  useMemo,
   useState,
 } from 'react'
 import { FieldLabelContext } from './fieldLabel.ts'
+import type { FormErroredStore, FormItemRefFactory } from './formContext.ts'
+import {
+  createFormErroredStore,
+  FormDisabledContext,
+  FormErroredContext,
+  FormItemRefContext,
+  fieldKey,
+  useFieldErrored,
+  useFormDisabled,
+} from './formContext.ts'
+import { useIsoLayoutEffect } from './internal.ts'
 import { useComposedRefs } from './refs.ts'
 
 // antd 的属性类型与本库的声明在结构上兼容，但 antd 的泛型与重载让直接传递很繁琐：内部统一转成宽松的对象再交给 antd
@@ -329,41 +338,31 @@ const SCROLL_TO_FIRST_ERROR = { focus: true, block: 'center' } as const
 
 type AnyProps = Record<string, unknown>
 
-/** 把 Form.Item 注入的属性交给真正的控件：事件处理函数与控件自己的合并（先 Form.Item 的，再控件的），保留控件自己的 id。 */
-function mergeInjected(own: AnyProps, injected: AnyProps, ref: Ref<unknown> | undefined): AnyProps {
-  const out: AnyProps = { ...own, ...injected }
-  if (own.id !== undefined) out.id = own.id
-  for (const [key, fn] of Object.entries(injected)) {
-    const mine = own[key]
-    if (key === 'ref' || typeof fn !== 'function' || typeof mine !== 'function') continue
-    out[key] = (...args: unknown[]) => {
-      ;(fn as (...a: unknown[]) => void)(...args)
-      ;(mine as (...a: unknown[]) => void)(...args)
-    }
-  }
-  if (ref !== undefined) out.ref = ref
-  return out
-}
+type AntFormInstance = ReturnType<typeof AntForm.useForm>[0]
+type AntInternal = { name?: string; itemRef?: FormItemRefFactory }
+type AntFormWithInternal = AntFormInstance & { __INTERNAL__?: AntInternal }
+type AntFieldData = { readonly name: (string | number)[]; readonly errors?: readonly string[] }
 
-/**
- * 夹在 Form.Item 与控件之间：读取该字段当前是否有错误（Form.Item.useStatus），通知 FormItem 切换校验时机；
- * Form.Item 注入的取值、事件与引用原样交给控件。
- */
-function ErrorProbe({
-  onError,
-  control,
-  ...injected
-}: { readonly onError: () => void; readonly control: ReactElement<AnyProps> } & AnyProps) {
-  const { errors } = AntForm.Item.useStatus()
-  const hasError = errors.length > 0
-  useEffect(() => {
-    if (hasError) onError()
-  }, [hasError, onError])
-  const ref = useComposedRefs(
-    injected.ref as Ref<unknown> | undefined,
-    control.props.ref as Ref<unknown> | undefined,
-  )
-  return cloneElement(control, mergeInjected(control.props, injected, ref))
+/** 对外包装后的表单实例 → 底层 antd 表单实例。 */
+const rawAntForms = new WeakMap<object, AntFormInstance>()
+/** 对外表单实例 → 正在挂载的 Form 的出错字段记录；resetFields 时同步清除对应字段的出错标记。 */
+const formTrackers = new WeakMap<object, FormErroredStore>()
+/** 底层 antd 表单的原始 itemRef 工厂：置空 antd 侧的合并后改由 Form.Item 用 useComposedRefs 合并，保留 React 19 ref 清理函数。 */
+const origItemRefs = new WeakMap<AntInternal, FormItemRefFactory>()
+const noopItemRef = (() => undefined) as unknown as FormItemRefFactory
+
+function extractItemRef(antForm: AntFormWithInternal): FormItemRefFactory | undefined {
+  const internal = antForm.__INTERNAL__
+  if (!internal) return undefined
+  const existing = origItemRefs.get(internal)
+  if (existing) return existing
+  const orig = internal.itemRef
+  if (typeof orig === 'function') {
+    origItemRefs.set(internal, orig)
+    internal.itemRef = noopItemRef
+    return orig
+  }
+  return undefined
 }
 
 function toAntRule(rule: FormRule): Loose {
@@ -380,22 +379,68 @@ function toAntRule(rule: FormRule): Loose {
 }
 
 function FormRoot<V extends object = FormValues>({
+  form,
   validateTrigger,
   // antd 默认横排；本库默认竖排（标签在上），与指南一致，在窄的弹窗与抽屉中也不挤
   layout = 'vertical',
   ...rest
 }: FormProps<V>) {
+  const parentDisabled = useFormDisabled()
+  const formDisabled = rest.disabled ?? parentDisabled
+  const [fallbackAntForm] = AntForm.useForm()
+  const antForm =
+    (form ? (rawAntForms.get(form) ?? (form as unknown as AntFormInstance)) : undefined) ??
+    fallbackAntForm
+  const origItemRef = extractItemRef(antForm as AntFormWithInternal)
+  const [tracker] = useState(createFormErroredStore)
+
+  useIsoLayoutEffect(() => {
+    if (!form) return
+    formTrackers.set(form, tracker)
+    return () => {
+      if (formTrackers.get(form) === tracker) formTrackers.delete(form)
+    }
+  }, [form, tracker])
+
+  const origOnFieldsChange = (rest as Loose).onFieldsChange as
+    | ((changed: AntFieldData[], all: AntFieldData[]) => void)
+    | undefined
+  const origOnReset = (rest as Loose).onReset as ((event: unknown) => void) | undefined
+
+  const handleFieldsChange = (changedFields: AntFieldData[], allFields: AntFieldData[]) => {
+    for (const field of changedFields) {
+      if (field.errors && field.errors.length > 0) {
+        tracker.mark(fieldKey(field.name))
+      }
+    }
+    origOnFieldsChange?.(changedFields, allFields)
+  }
+
+  const handleReset = (event: unknown) => {
+    tracker.clear()
+    origOnReset?.(event)
+  }
+
   return (
-    <CustomTriggerContext.Provider value={validateTrigger !== undefined}>
-      <AntForm
-        {...(rest as Loose)}
-        layout={layout}
-        // 标签后不加冒号：横排、行内布局中标签与控件之间靠间距区分（冒号是 antd 中文语言下的默认）
-        colon={false}
-        validateTrigger={validateTrigger as string | string[] | undefined}
-        scrollToFirstError={SCROLL_TO_FIRST_ERROR}
-      />
-    </CustomTriggerContext.Provider>
+    <FormDisabledContext.Provider value={formDisabled}>
+      <FormErroredContext.Provider value={tracker}>
+        <FormItemRefContext.Provider value={origItemRef}>
+          <CustomTriggerContext.Provider value={validateTrigger !== undefined}>
+            <AntForm
+              {...(rest as Loose)}
+              form={antForm}
+              layout={layout}
+              // 标签后不加冒号：横排、行内布局中标签与控件之间靠间距区分（冒号是 antd 中文语言下的默认）
+              colon={false}
+              validateTrigger={validateTrigger as string | string[] | undefined}
+              scrollToFirstError={SCROLL_TO_FIRST_ERROR}
+              onFieldsChange={handleFieldsChange}
+              onReset={handleReset}
+            />
+          </CustomTriggerContext.Provider>
+        </FormItemRefContext.Provider>
+      </FormErroredContext.Provider>
+    </FormDisabledContext.Provider>
   )
 }
 
@@ -404,50 +449,90 @@ function rendersLabel(label: ReactNode): boolean {
   return label !== undefined && label !== null && label !== false && label !== ''
 }
 
-function FormItem(props: FormItemProps) {
-  const item = <FormItemInner {...props} />
-  // 有标签又有 name 的表单项，antd 用 <label for> 把标签关联到控件：控件以表单项的标签为名称，
-  // 清空外层 SettingRow 提供的上下文，不再取设置行的标题。没有 name 时标签不关联控件，保留上下文，免得控件没有名称
-  return rendersLabel(props.label) && props.name !== undefined ? (
-    <FieldLabelContext.Provider value={null}>{item}</FieldLabelContext.Provider>
+function FormItem({
+  children,
+  label,
+  status,
+  rules,
+  validateTrigger,
+  name,
+  ...rest
+}: FormItemProps) {
+  const customTrigger = useContext(CustomTriggerContext)
+  const origItemRef = useContext(FormItemRefContext)
+  const labelId = useId()
+  // 有标签又有 name 的表单项：把标签文本包在带 id 的元素里并通过 FieldLabelContext 提供给控件，
+  // 让 Slider、ColorPicker、Checkbox.Group、Radio.Group、Segmented 等非原生可标注控件也能获得读屏名称，
+  // 同时覆盖外层 SettingRow 的上下文；没有标签或没有 name 时保留外层上下文，免得控件没有名称
+  const hasLabel = rendersLabel(label) && name !== undefined
+  const fieldLabel = useMemo(() => ({ labelledBy: labelId }), [labelId])
+  const key = name !== undefined ? fieldKey(name) : null
+  // 出过错的字段改为随输入校验（改正时错误立即消失）；此前只在失焦时校验，输入过程中不打断
+  const adaptive =
+    !customTrigger && validateTrigger === undefined && key !== null && Boolean(rules?.length)
+  const errored = useFieldErrored(adaptive ? key : null)
+  const fieldItemRef = useMemo(
+    () =>
+      key !== null && origItemRef ? origItemRef(JSON.parse(key) as (string | number)[]) : undefined,
+    [origItemRef, key],
+  )
+  const canAttachRef =
+    key !== null && isValidElement<AnyProps>(children) && children.type !== Fragment
+  const childRef = canAttachRef ? (children.props.ref as Ref<unknown> | undefined) : undefined
+  const composedRef = useComposedRefs(fieldItemRef, childRef)
+  const child =
+    canAttachRef && composedRef !== undefined
+      ? cloneElement(children, { ref: composedRef })
+      : children
+  const antRules = useMemo(() => rules?.map(toAntRule), [rules])
+  const effectiveTrigger = adaptive
+    ? errored
+      ? ['onBlur', 'onChange']
+      : 'onBlur'
+    : (validateTrigger as string | string[] | undefined)
+
+  const item = (
+    <AntForm.Item
+      {...(rest as Loose)}
+      name={name as Loose['name']}
+      label={hasLabel ? <span id={labelId}>{label}</span> : label}
+      messageVariables={hasLabel && typeof label === 'string' ? { label } : undefined}
+      validateStatus={status}
+      rules={antRules}
+      validateTrigger={effectiveTrigger}
+    >
+      {child}
+    </AntForm.Item>
+  )
+  return hasLabel ? (
+    <FieldLabelContext.Provider value={fieldLabel}>{item}</FieldLabelContext.Provider>
   ) : (
     item
   )
 }
 
-function FormItemInner({ children, status, rules, validateTrigger, name, ...rest }: FormItemProps) {
-  const customTrigger = useContext(CustomTriggerContext)
-  // 出过错的字段改为随输入校验（改正时错误立即消失）；此前只在失焦时校验，输入过程中不打断
-  const [errored, setErrored] = useState(false)
-  const [markErrored] = useState(() => () => setErrored(true))
-  const common = {
-    ...rest,
-    name: name as Loose['name'],
-    validateStatus: status,
-    rules: rules?.map(toAntRule),
-  } as Loose
-  const plain =
-    customTrigger ||
-    validateTrigger !== undefined ||
-    name === undefined ||
-    !rules?.length ||
-    !isValidElement<AnyProps>(children)
-  if (plain)
-    return (
-      <AntForm.Item {...common} validateTrigger={validateTrigger as string | string[] | undefined}>
-        {children}
-      </AntForm.Item>
-    )
-  return (
-    <AntForm.Item {...common} validateTrigger={errored ? ['onBlur', 'onChange'] : 'onBlur'}>
-      <ErrorProbe onError={markErrored} control={children} />
-    </AntForm.Item>
-  )
-}
-
 function useForm<V extends object = FormValues>(): [FormInstance<V>] {
-  const [form] = AntForm.useForm()
-  return [form as unknown as FormInstance<V>]
+  const [antForm] = AntForm.useForm()
+  const wrapped = useMemo<FormInstance<V>>(() => {
+    type AntNamePath = Parameters<AntFormInstance['getFieldValue']>[0]
+    const instance: FormInstance<V> = {
+      getFieldsValue: () => antForm.getFieldsValue() as V,
+      getFieldValue: (name) => antForm.getFieldValue(name as AntNamePath),
+      setFieldsValue: (values) => antForm.setFieldsValue(values),
+      setFieldValue: (name, value) => antForm.setFieldValue(name as AntNamePath, value),
+      resetFields: (names) => {
+        formTrackers.get(instance)?.clear(names)
+        antForm.resetFields(names as AntNamePath[] | undefined)
+      },
+      validateFields: (names) =>
+        antForm.validateFields(names as AntNamePath[] | undefined) as Promise<V>,
+      submit: () => antForm.submit(),
+      scrollToField: (name) => antForm.scrollToField(name as AntNamePath),
+    }
+    rawAntForms.set(instance, antForm)
+    return instance
+  }, [antForm])
+  return [wrapped]
 }
 
 /**

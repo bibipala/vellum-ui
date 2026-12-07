@@ -73,16 +73,17 @@ toCssText(vars: CssVars, selector?: string): string
 
 ## ThemeProvider
 
-Root component of the design system: wrap the application once, outside App. It compiles the theme into CSS
-variables (`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`,
-`data-vl-mode` and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design components from the
-same theme, and provides the language of the built-in texts. Color mode, viewer background and language can be
-switched at runtime without reloading; useTheme reads and changes them. The styles of the components still have
-to be imported once (`vellum-ui/styles.css`).
+Root component of the design system: wrap the application once, outside App (nested instances scope their CSS
+variables to their subtree without modifying `<html>`). The root instance compiles the theme into CSS variables
+(`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`, `data-vl-mode`
+and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design components from the same theme, and
+provides the language of the built-in texts. Color mode, viewer background and language can be switched at
+runtime without reloading; useTheme reads and changes them. The styles of the components still have to be
+imported once (`vellum-ui/styles.css`).
 
-The CSS that Ant Design generates at runtime goes into the cascade layer `antd`. CSS outside any layer, the
-library's and yours, therefore takes precedence over it regardless of selector specificity or order; see the
-custom styles guide for using your own layers.
+Styles are ordered in three explicit cascade layers (`vellum-defaults`, `antd`, `vellum`): Ant Design's runtime
+CSS goes into `antd`, Vellum's overrides into `vellum`, and your unlayered CSS takes precedence over all of them
+regardless of selector specificity or order; see the custom styles guide for using your own layers.
 
 ```ts
 <ThemeProvider {...props} />
@@ -94,8 +95,8 @@ custom styles guide for using your own layers.
 | `colorMode` | `ColorModePreference` | Color mode preference (controlled): `light`, `dark` or `system`. Use it with `onColorModeChange` when the preference is stored elsewhere, such as in the user settings; without it, the preference is kept inside and starts at `defaultColorMode`. | — | No |
 | `defaultColorMode` | `ColorModePreference` | Initial color mode preference (uncontrolled); `system` follows the operating system. | `'light'` | No |
 | `defaultViewerStage` | `'mid' \| 'dark' \| 'black'` | Initial viewer background of FilePreview and Lightbox: `mid`, `dark` or `black`. Users can switch it in their toolbar, and code with `useTheme().setViewerStage`. | `'dark'` | No |
-| `reducedMotion` | `boolean` | The in-app "reduce motion" switch: `true` turns off transitions and animations (the motion durations become 0 ms). The setting of the operating system always applies as well. Sets `data-vl-reduced-motion` on `<html>`. | `false` | No |
-| `locale` | `LocaleName \| Messages` | Language: the built-in `en-US` or `zh-CN`, or the text table of a custom language (missing keys fall back to en-US). Also switches the locale of the wrapped Ant Design components and the global locale of dayjs (both are English for a custom text table). | `'en-US'` | No |
+| `reducedMotion` | `boolean` | The in-app "reduce motion" switch: `true` turns off transitions and animations (the motion durations become 0 ms). The setting of the operating system always applies as well. Sets `data-vl-reduced-motion` on `<html>` (or on the scope wrapper when nested). | `false` | No |
+| `locale` | `LocaleName \| Messages` | Language: the built-in `en-US` or `zh-CN`, or the text table of a custom language (missing keys fall back to en-US). Also switches the locale of the wrapped Ant Design components (English for a custom text table). | `'en-US'` | No |
 | `messages` | `Messages` | Overrides or adds individual texts on top of `locale`, such as `{ 'empty.description': 'No projects' }`. | — | No |
 | `onColorModeChange` | `(mode: ColorModePreference) => void` | Called with the new preference when `useTheme().setColorMode` is called; with a controlled `colorMode`, update it here. | — | No |
 | `children` | `ReactNode` | The application. | — | No |

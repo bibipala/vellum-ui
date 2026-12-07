@@ -6,8 +6,8 @@
  *
  * 只引用令牌变量。
  */
-/* 显式声明级联层顺序，防止加载顺序不同导致 antd 与 vellum-defaults 层反转 */
-@layer vellum-defaults, antd;
+/* 显式声明三层级联顺序，防止加载顺序不同导致层序反转 */
+@layer vellum-defaults, antd, vellum;
 
 :root {
   color-scheme: light;
@@ -17,7 +17,11 @@
   font-optical-sizing: auto;
 }
 
-:root[data-vl-mode="dark"] {
+[data-vl-mode="light"] {
+  color-scheme: light;
+}
+
+[data-vl-mode="dark"] {
   color-scheme: dark;
 }
 
@@ -28,9 +32,6 @@ body {
   font-family: var(--vl-font-family-body);
   font-size: var(--vl-font-size-md);
   line-height: var(--vl-line-height-body);
-  transition:
-    background-color var(--vl-motion-duration-base) var(--vl-motion-ease-standard),
-    color var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
 }
 
 h1,

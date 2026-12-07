@@ -5,9 +5,7 @@
 import { Button as AntButton } from 'antd'
 import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode, Ref } from 'react'
 import { useId } from 'react'
-import { useT } from '../i18n/index.ts'
 import styles from './basic.module.css'
-import { EmptyArt } from './EmptyArt.tsx'
 import type { IconComponent } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
 import type { IconName } from './iconNames.ts'
@@ -241,22 +239,6 @@ export function ButtonBase(
         {...BLOCKED_HANDLERS}
       />
     </DisabledReasonTooltip>
-  )
-}
-
-/**
- * 组件库内部的紧凑空状态：antd 组件（下拉选项、表格）没有数据时的占位，由 ThemeProvider 的 renderEmpty 提供。
- * 不从入口导出，对外用 EmptyState。
- */
-export function BuiltinEmpty() {
-  const t = useT()
-  return (
-    <div className={styles.empty}>
-      <div className={styles.emptyArt}>
-        <EmptyArt />
-      </div>
-      <div>{t('empty.description')}</div>
-    </div>
   )
 }
 

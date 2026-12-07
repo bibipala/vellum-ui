@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { toAntdTheme } from '../src/theme/antd.ts'
 import {
   compileTheme,
+  compileThemeWithDerived,
   cssVar,
   extendTheme,
   METER_TONES,
   resolveTheme,
   toCssText,
 } from '../src/theme/compile.ts'
+import { antdCssVarClass } from '../src/theme/context.ts'
 import { deriveColors } from '../src/theme/derive.ts'
 import { builtinThemes, defaultTheme } from '../src/themes/index.ts'
 import { controlGeometry } from '../src/tokens/component.ts'
@@ -317,10 +319,14 @@ describe('antd 主题映射的控件尺寸', () => {
 
 describe('派生颜色只有一份（deriveColors）', () => {
   for (const theme of variants) {
-    it(`${theme.id}-${theme.mode}：CSS 变量与 antd 主题取同一份派生值，偏差处 antd 保持原来的取值`, () => {
+    it(`${theme.id}-${theme.mode}：CSS 变量与 antd 主题取同一份派生值`, () => {
       const d = deriveColors(theme.colors, theme.mode)
       const vars = compileTheme(theme)
-      const { token = {}, components = {} } = toAntdTheme(theme)
+      expect(compileThemeWithDerived(theme, d)).toEqual(vars)
+      const { token = {}, components = {} } = toAntdTheme(theme, d)
+      expect(toAntdTheme(theme)).toEqual({
+        ...toAntdTheme(theme, d),
+      })
       // 遮罩：antd 的 colorBgMask 是同一个值的十六进制（antd 的 Image 对它做颜色运算，不能引用 CSS 变量）
       expect(vars['--vl-color-mask']).toBe(formatOklch(d.mask))
       expect(token.colorBgMask).toBe(toHex(d.mask))
@@ -334,24 +340,127 @@ describe('派生颜色只有一份（deriveColors）', () => {
       expect(vars['--vl-color-focus-halo']).toBe(formatOklch(d.focusHalo))
       expect(token.controlOutline).toBe(toHex(d.focusHalo))
       expect(vars['--vl-state-hover-opacity']).toBe(String(d.stateOpacity.hover))
-      // 组件令牌：引用 CSS 变量
+      // 组件令牌：引用 CSS 变量（含交互态底色、滑块悬停、输入框激活底色与状态光环）
       expect(components.Button?.defaultBg).toBe(cssVar('color-fill-control'))
+      expect(components.Button?.defaultHoverBg).toBe(cssVar('color-fill-control-hover'))
+      expect(components.Button?.defaultActiveBg).toBe(cssVar('color-fill-control-active'))
+      expect(components.Button?.defaultBgDisabled).toBe(cssVar('color-fill-control-disabled'))
+      expect(components.Slider?.railHoverBg).toBe(cssVar('color-slider-rail-hover'))
+      expect(components.Slider?.trackHoverBg).toBe(cssVar('color-slider-track-hover'))
       expect(components.Select?.optionSelectedBg).toBe(cssVar('color-fill-selected'))
       expect(components.Menu?.itemHoverBg).toBe(cssVar('color-fill-hover'))
+      expect(components.Input?.activeBg).toBe(cssVar('color-fill-field-active'))
       expect(components.Input?.activeShadow).toBe(
         `0 0 0 ${cssVar('focus-halo-width')} ${cssVar('color-focus-halo')}`,
       )
-      // antd 自己的取值：主按钮的悬停与按下（本库没有对应的 CSS 变量）、链接（本库的 CSS 变量是自己的取值）
-      expect(token.colorPrimaryHover).toBe(toHex(d.antdPrimaryHover))
-      expect(token.colorPrimaryActive).toBe(toHex(d.antdPrimaryActive))
-      expect(token.colorLinkHover).toBe(toHex(d.antdLinkHover))
-      expect(token.colorLinkActive).toBe(toHex(d.antdLinkActive))
-      expect(vars['--vl-color-accent-text-active']).toBe(formatOklch(d.accentTextActive))
       expect(components.Input?.errorActiveShadow).toBe(
-        `0 0 0 ${cssVar('focus-halo-width')} ${toHex(d.antdStatusHalo.danger)}`,
+        `0 0 0 ${cssVar('focus-halo-width')} ${cssVar('color-status-halo-danger')}`,
       )
+      expect(components.Input?.warningActiveShadow).toBe(
+        `0 0 0 ${cssVar('focus-halo-width')} ${cssVar('color-status-halo-warning')}`,
+      )
+      expect(vars['--vl-color-status-halo-danger']).toBe(formatOklch(d.statusHalo.danger))
+      expect(vars['--vl-color-status-halo-warning']).toBe(formatOklch(d.statusHalo.warning))
+      expect(vars['--vl-color-fill-field-active']).toBe(formatOklch(d.fieldActive))
+      // 主按钮与链接：统一取自 deriveColors
+      expect(token.colorPrimaryHover).toBe(toHex(d.primaryHover))
+      expect(token.colorPrimaryActive).toBe(toHex(d.primaryActive))
+      expect(token.colorLinkHover).toBe(toHex(d.accentTextHover))
+      expect(token.colorLinkActive).toBe(toHex(d.accentTextActive))
+      expect(vars['--vl-color-accent-text-hover']).toBe(formatOklch(d.accentTextHover))
+      expect(vars['--vl-color-accent-text-active']).toBe(formatOklch(d.accentTextActive))
     })
   }
+
+  it('不透明 borderStrong 悬停时按明暗偏移亮度，而非停在原地', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const base = resolveTheme(defaultTheme, mode)
+      const opaque = oklch(0.5, 0.01, 263)
+      const d = deriveColors({ ...base.colors, borderStrong: opaque }, mode)
+      expect(d.borderStrongHover.l).not.toBe(opaque.l)
+      expect(
+        mode === 'light' ? d.borderStrongHover.l < opaque.l : d.borderStrongHover.l > opaque.l,
+      ).toBe(true)
+    }
+  })
+
+  it('量表中灰表面单向达不到 3.75:1 时回退到对比度更高的方向', () => {
+    const midGray = oklch(0.38, 0, 0)
+    const custom = extendTheme(defaultTheme, {
+      light: {
+        bgSurface: midGray,
+        bgCanvas: midGray,
+        accent: oklch(0.38, 0.05, 263),
+      },
+    })
+    const vars = compileTheme(resolveTheme(custom, 'light'))
+    const m = /oklch\(([\d.]+)% ([\d.]+) ([\d.]+|none)/.exec(vars['--vl-color-meter-accent'] ?? '')
+    expect(m).not.toBeNull()
+    const fill = oklch(Number(m?.[1]) / 100, Number(m?.[2]), m?.[3] === 'none' ? 0 : Number(m?.[3]))
+    // 压黑无法达到 3.75:1（中灰 L=0.38 到黑对比度不足），提亮方向对比度更高
+    expect(fill.l).toBeGreaterThan(midGray.l)
+    expect(contrastRatio(fill, midGray)).toBeGreaterThanOrEqual(3.75)
+  })
+
+  it('tokenOverrides 中的像素覆盖同步到 toAntdTheme，非法值回退默认值', () => {
+    const custom = extendTheme(defaultTheme, {
+      tokens: {
+        'radius-sm': '4px',
+        'radius-md': '6px',
+        'radius-lg': '16px',
+        'font-size-sm': '12px',
+        'font-size-md': '15px',
+        'font-size-lg': '18px',
+        'control-height-sm': '28px',
+        'control-height-md': '40px',
+        'control-height-lg': '48px',
+        'focus-ring-width': '3px',
+        'focus-halo-width': '4px',
+      },
+    })
+    const { token = {}, components = {} } = toAntdTheme(resolveTheme(custom, 'light'))
+    expect(token.borderRadiusSM).toBe(4)
+    expect(token.borderRadius).toBe(6)
+    expect(token.borderRadiusOuter).toBe(6)
+    expect(token.borderRadiusLG).toBe(16)
+    expect(token.fontSizeSM).toBe(12)
+    expect(token.fontSize).toBe(15)
+    expect(token.fontSizeLG).toBe(18)
+    expect(token.controlHeightSM).toBe(28)
+    expect(token.controlHeight).toBe(40)
+    expect(token.controlHeightLG).toBe(48)
+    expect(token.lineWidthFocus).toBe(3)
+    expect(token.controlOutlineWidth).toBe(4)
+    expect(components.Menu?.itemBorderRadius).toBe(6)
+    expect(components.Segmented?.borderRadius).toBe(6)
+    expect(components.Segmented?.borderRadiusSM).toBe(4)
+    expect(components.Tabs?.titleFontSize).toBe(15)
+    expect(components.Modal?.titleFontSize).toBe(18)
+
+    const fallback = toAntdTheme(
+      resolveTheme(extendTheme(defaultTheme, { tokens: { 'radius-md': '1rem' } }), 'light'),
+    )
+    expect(fallback.token?.borderRadius).toBe(defaultTheme.scale.radius.md)
+  })
+
+  it('antdCssVarClass：清洗非法字符，并为共用 id 的不同自定义主题生成不同类名', () => {
+    const weird = resolveTheme(extendTheme(defaultTheme, { id: 'brand / v2!' }), 'light')
+    const weirdClass = antdCssVarClass(weird)
+    expect(weirdClass).toMatch(/^vl-brand---v2--light-[0-9a-z]+$/)
+
+    const a = resolveTheme(
+      extendTheme(defaultTheme, { colors: { accent: oklch(0.55, 0.2, 150) } }),
+      'light',
+    )
+    const b = resolveTheme(
+      extendTheme(defaultTheme, { colors: { accent: oklch(0.55, 0.2, 30) } }),
+      'light',
+    )
+    expect(a.id).toBe('default')
+    expect(b.id).toBe('default')
+    expect(antdCssVarClass(a)).not.toBe(antdCssVarClass(b))
+    expect(antdCssVarClass(a)).not.toBe(antdCssVarClass(light))
+  })
 
   it('antd 主题引用的 CSS 变量都由 compileTheme 编译出来', () => {
     for (const theme of variants) {

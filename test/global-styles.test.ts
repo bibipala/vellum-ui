@@ -100,13 +100,20 @@ describe('不引入 global.css 时，自研的可聚焦组件仍有键盘焦点�
 })
 
 describe('global.css：可选的宿主页面样式', () => {
-  it('包含 body、标题、选区、滚动条、页面切换与 color-scheme', () => {
+  it('显式声明三层级联顺序（base.css 与 global.css 一致）', () => {
+    expect(base).toContain('@layer vellum-defaults, antd, vellum;')
+    expect(global).toContain('@layer vellum-defaults, antd, vellum;')
+  })
+
+  it('包含 body、标题、选区、滚动条、页面切换与 color-scheme，且 body 不带色彩过渡', () => {
     expect(global).toMatch(/(^|\n)body\s*\{/)
+    const bodyBlock = /(?:^|\n)body\s*\{([^}]*)\}/.exec(global)?.[1] ?? ''
+    expect(bodyBlock).not.toMatch(/\btransition\b/)
     expect(global).toMatch(/h1,\s*h2,\s*h3,\s*h4\s*\{/)
     expect(global).toMatch(/::selection/)
     expect(global).toMatch(/::-webkit-scrollbar/)
     expect(global).toMatch(/::view-transition-new\(vl-main\)/)
-    expect(global).toMatch(/:root\[data-vl-mode="dark"\]\s*\{\s*color-scheme:\s*dark/)
+    expect(global).toMatch(/\[data-vl-mode="dark"\]\s*\{\s*color-scheme:\s*dark/)
   })
 
   it('由包导出 vellum-ui/global.css；ThemeProvider 自动加载 base.css，但不加载 global.css', () => {

@@ -3,18 +3,15 @@
  */
 import type { ThemeDefinition } from '../themes/index.ts'
 import { componentTokens } from '../tokens/component.ts'
-import { contrastRatio, formatOklch, type Oklch } from '../tokens/oklch.ts'
+import type { Oklch } from '../tokens/oklch.ts'
+import { contrastRatio, formatOklch } from '../tokens/oklch.ts'
 import { primitiveColors } from '../tokens/primitive.ts'
-import {
-  type ColorMode,
-  defaultSpring,
-  defaultSpringBounce,
-  fixedGeometry,
-  type SemanticColors,
-  type SemanticScale,
-} from '../tokens/semantic.ts'
-import { type MotionSpring, springEasing } from '../tokens/spring.ts'
+import type { ColorMode, SemanticColors, SemanticScale } from '../tokens/semantic.ts'
+import { defaultSpring, defaultSpringBounce, fixedGeometry } from '../tokens/semantic.ts'
+import type { MotionSpring } from '../tokens/spring.ts'
+import { springEasing } from '../tokens/spring.ts'
 import { viewerStageTokens } from '../tokens/viewer-stage.ts'
+import type { DerivedColors } from './derive.ts'
 import { deriveColors, STATUS_COLORS, SUBTLE_COLORS } from './derive.ts'
 
 /**
@@ -203,9 +200,12 @@ export function extendTheme(
  * 颜色令牌：语义颜色本身，以及 deriveColors 派生的状态色、状态层、填充、光环、遮罩与链接色（与 antd 主题共用同一份
  * 取值，见 derive.ts），另有头像、图表与量表的颜色。
  */
-function colorTokens(colors: SemanticColors, mode: Theme['mode']): Record<string, string> {
+function colorTokens(
+  colors: SemanticColors,
+  mode: Theme['mode'],
+  d: DerivedColors,
+): Record<string, string> {
   const out: Record<string, string> = {}
-  const d = deriveColors(colors, mode)
   const subtle = new Set<keyof SemanticColors>(SUBTLE_COLORS)
   const status = new Set<keyof SemanticColors>(STATUS_COLORS)
   const { avatar, chart, ...single } = colors
@@ -218,15 +218,24 @@ function colorTokens(colors: SemanticColors, mode: Theme['mode']): Record<string
   }
   // 输入框等描边式控件悬停时的描边：在 borderStrong 的基础上加深（与 antd 输入框的 hoverBorderColor 相同）
   out['color-border-strong-hover'] = formatOklch(d.borderStrongHover)
-  // 次要按钮的半透明中性底色；输入框的凹槽底色与悬停
+  // 次要按钮的半透明中性底色（静止、悬停、按下、禁用）；输入框的凹槽底色（静止、悬停、聚焦）
   out['color-fill-control'] = formatOklch(d.controlFill.rest)
+  out['color-fill-control-hover'] = formatOklch(d.controlFill.hover)
+  out['color-fill-control-active'] = formatOklch(d.controlFill.active)
+  out['color-fill-control-disabled'] = formatOklch(d.controlFill.disabled)
   out['color-fill-field'] = formatOklch(d.fieldFill.rest)
   out['color-fill-field-hover'] = formatOklch(d.fieldFill.hover)
+  out['color-fill-field-active'] = formatOklch(d.fieldActive)
+  // 滑块轨道与选中段悬停时的颜色
+  out['color-slider-rail-hover'] = formatOklch(d.sliderRailHover)
+  out['color-slider-track-hover'] = formatOklch(d.sliderTrackHover)
   out['color-scrollbar'] = formatOklch(d.scrollbar.rest)
   out['color-scrollbar-hover'] = formatOklch(d.scrollbar.hover)
-  // 焦点环用实色强调色；输入框聚焦时外圈的半透明光环
+  // 焦点环用实色强调色；输入框聚焦时外圈的半透明光环（强调、错误、警告）
   out['color-focus-ring'] = formatOklch(d.focusRing)
   out['color-focus-halo'] = formatOklch(d.focusHalo)
+  out['color-status-halo-danger'] = formatOklch(d.statusHalo.danger)
+  out['color-status-halo-warning'] = formatOklch(d.statusHalo.warning)
   // 状态层：悬停、按下统一用「内容色 + 固定透明度」叠加
   out['state-hover-opacity'] = String(d.stateOpacity.hover)
   out['state-press-opacity'] = String(d.stateOpacity.press)
@@ -264,7 +273,7 @@ const METER_TRACK_VISIBLE = 1.25
  * `color-meter-<色调>-track`。
  *
  * - 填充对表面与画布至少 3 × 1.25 = 3.75:1，轨道才能与填充相差 3:1、与表面相差 1.25:1；不够时沿亮度方向加深
- *   （浅色模式）或提亮（深色模式），如浅色模式的警告色；
+ *   （浅色模式）或提亮（深色模式），如浅色模式的警告色；中灰表面单向达不到 3.75:1 时试反方向，取对比度更高的一侧；
  * - 轨道从填充出发向表面调整亮度，彩度随之降低（像色阶中更浅的一级），取第一个与填充达到 3:1 的颜色。
  *   深色模式中「更靠近背景」是更暗：比填充更亮的轨道会比填充还醒目。
  */
@@ -273,13 +282,22 @@ function meterTokens(colors: SemanticColors, mode: Theme['mode']): Record<string
   const backgrounds = [colors.bgSurface, colors.bgCanvas]
   const awayFromSurface = mode === 'light' ? -0.01 : 0.01
   const clampL = (l: number) => Math.min(1, Math.max(0, l))
+  const target = METER_FILL_TRACK_CONTRAST * METER_TRACK_VISIBLE
+  const minContrast = (c: Oklch) => Math.min(...backgrounds.map((b) => contrastRatio(c, b)))
+  const search = (start: Oklch, step: number): Oklch => {
+    let cur = start
+    for (let i = 0; i < 100 && minContrast(cur) < target; i++) {
+      cur = { ...cur, l: clampL(cur.l + step) }
+    }
+    return cur
+  }
   for (const tone of METER_TONES) {
-    let fill = colors[tone]
-    const enough = (c: Oklch) =>
-      Math.min(...backgrounds.map((b) => contrastRatio(c, b))) >=
-      METER_FILL_TRACK_CONTRAST * METER_TRACK_VISIBLE
-    for (let i = 0; i < 100 && !enough(fill); i++)
-      fill = { ...fill, l: clampL(fill.l + awayFromSurface) }
+    const base = colors[tone]
+    let fill = search(base, awayFromSurface)
+    if (minContrast(fill) < target) {
+      const opposite = search(base, -awayFromSurface)
+      if (minContrast(opposite) > minContrast(fill)) fill = opposite
+    }
     let track = fill
     for (let i = 1; i <= 100; i++) {
       const t = i / 100
@@ -414,6 +432,27 @@ function scaleTokens(
   return out
 }
 
+/** 组件库内部：复用预先算好的派生颜色编译主题（ThemeProvider 避免对同一主题重复调用 deriveColors）。不从入口导出。 */
+export function compileThemeWithDerived(theme: Theme, derived: DerivedColors): CssVars {
+  const t = theme
+  const raw: Record<string, string> = {}
+  for (const [palette, steps] of Object.entries(primitiveColors)) {
+    for (const [step, color] of Object.entries(steps))
+      raw[`${palette}-${step}`] = formatOklch(color)
+  }
+  Object.assign(
+    raw,
+    colorTokens(t.colors, t.mode, derived),
+    scaleTokens(t.scale, t.colors.shadow, t.mode),
+    viewerStageTokens,
+    t.tokenOverrides,
+    componentTokens(),
+  )
+  const out: Record<string, string> = {}
+  for (const [k, val] of Object.entries(raw)) out[`${CSS_VAR_PREFIX}${k}`] = val
+  return out
+}
+
 /**
  * Compiles a resolved theme into CSS variables. In order: the primitive tokens (such as `--vl-neutral-50`), the
  * semantic tokens with their derived tokens (`-subtle` backgrounds, readable `-text` variants of the status colors,
@@ -428,23 +467,7 @@ function scaleTokens(
  * @group Theme
  */
 export function compileTheme(theme: Theme): CssVars {
-  const t = theme
-  const raw: Record<string, string> = {}
-  for (const [palette, steps] of Object.entries(primitiveColors)) {
-    for (const [step, color] of Object.entries(steps))
-      raw[`${palette}-${step}`] = formatOklch(color)
-  }
-  Object.assign(
-    raw,
-    colorTokens(t.colors, t.mode),
-    scaleTokens(t.scale, t.colors.shadow, t.mode),
-    viewerStageTokens,
-    t.tokenOverrides,
-    componentTokens(),
-  )
-  const out: Record<string, string> = {}
-  for (const [k, val] of Object.entries(raw)) out[`${CSS_VAR_PREFIX}${k}`] = val
-  return out
+  return compileThemeWithDerived(theme, deriveColors(theme.colors, theme.mode))
 }
 
 /**

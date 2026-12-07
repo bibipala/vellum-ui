@@ -30,20 +30,6 @@
   font-size: var(--button-icon-size);
 }
 
-/* 内置的空状态（下拉选项、选择器没有数据时）：插画在上、说明在下，居中 */
-.empty {
-  margin-inline: var(--vl-space-2);
-  padding-block: var(--vl-space-6);
-  color: var(--vl-color-text-tertiary);
-  font-size: var(--vl-font-size-sm);
-  line-height: var(--vl-line-height-body);
-  text-align: center;
-}
-
-.emptyArt {
-  margin-block-end: var(--vl-space-3);
-}
-
 .heading {
   margin: 0;
   font-family: var(--vl-font-family-heading);

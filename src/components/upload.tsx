@@ -1,18 +1,11 @@
 /**
- * 上传：选择文件（Upload）与拖放区（Upload.Dropzone）。antd 的 Upload 只作为内部实现：选择、拖放、粘贴、
- * beforeUpload、请求的进度与状态由它处理；文件列表由本组件用 ListItem 自己渲染（填充式外观、Lucide 图标、
- * 失败重试、移除后焦点不丢）。
+ * 上传：选择文件（Upload）与拖放区（Upload.Dropzone）。纯原生实现（隐藏的文件输入框、拖放、原生 XHR /
+ * customRequest、独立 AbortController 取消与状态管理），列表采用块级行布局（填充式外观、Lucide 图标、
+ * 失败重试、移除后焦点不丢、合法的 HTML 嵌套）。
  *
  * 安全（ADR 0020「影响」中的安全要求）：组件自己不发请求。没有 `action` 也没有 `customRequest` 时只把文件放进列表（不上传），
- * 由使用方在提交时处理；antd 在这种情况下会向当前页面地址 POST，这里不允许。`accept` 与 `maxSize` 在
- * beforeUpload 之前由本组件校验（点选与拖入都校验；antd 只在拖入时按 accept 过滤，点选时完全不过滤）。
+ * 由使用方在提交时处理。`accept` 与 `maxSize` 在加入列表与发起请求之前由本组件校验（点选与拖入都校验）。
  */
-import {
-  Upload as AntUpload,
-  type UploadFile as AntUploadFile,
-  type UploadProps as AntUploadProps,
-  type UploadRef as AntUploadRef,
-} from 'antd'
 import {
   CircleAlert,
   FileImage,
@@ -22,22 +15,16 @@ import {
   Upload as UploadIcon,
   X,
 } from 'lucide-react'
-import {
-  type DragEvent,
-  type JSX,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import type { ChangeEvent, DragEvent, JSX, KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import { cloneElement, Fragment, isValidElement, useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n/index.ts'
+import { Button } from './basic.tsx'
 import { IconButton } from './Extras.tsx'
+import { useFieldLabel } from './fieldLabel.ts'
 import { fileRejectReason, formatSize } from './fileRules.ts'
+import { useFormDisabled } from './formContext.ts'
 import { Glyph } from './glyph.tsx'
 import { reportError, useIsoLayoutEffect } from './internal.ts'
-import { ListItem } from './items.tsx'
 import loadingCss from './loading.module.css'
 import { Progress } from './Progress.tsx'
 import { Text } from './Text.tsx'
@@ -284,11 +271,6 @@ export interface UploadDropzoneProps extends Omit<UploadProps, 'children'> {
   readonly children?: ReactNode
 }
 
-/** antd 内部的类型：只在本文件与 antd 之间交换。 */
-type AnyFile = AntUploadFile<unknown>
-type AntRequest = NonNullable<AntUploadProps['customRequest']>
-type AntRequestOptions = Parameters<AntRequest>[0]
-
 /** 过滤危险协议（如 javascript:、data:、vbscript:）：只允许 http / https / blob 与相对地址。 */
 const SAFE_FILE_SCHEMES = new Set(['http', 'https', 'blob'])
 
@@ -308,89 +290,299 @@ function safeFileUrl(raw: string | undefined): string | undefined {
   return SAFE_FILE_SCHEMES.has(normalized.slice(0, colon).toLowerCase()) ? href : undefined
 }
 
-/** 触发元素：上传区域中第一个可聚焦的元素（选择文件的 input 隐藏，不可聚焦）。 */
+let nextFileSeq = 0
+function createUid(): string {
+  nextFileSeq += 1
+  return `vl-upload-${Date.now()}-${nextFileSeq}`
+}
+
+/** 按 maxCount 合并列表：maxCount 为 1 时新文件替换旧文件，大于 1 时截断到上限。 */
+function applyMaxCount(
+  current: readonly UploadFile[],
+  added: readonly UploadFile[],
+  maxCount: number | undefined,
+): UploadFile[] {
+  const merged = [...current, ...added]
+  if (maxCount === undefined) return merged
+  if (maxCount <= 0) return []
+  if (maxCount === 1) return merged.slice(-1)
+  return merged.slice(0, maxCount)
+}
+
+/** 触发元素：拖放区本身或上传触发区域中第一个可聚焦的元素（隐藏的 file input 不可聚焦）。 */
 function triggerOf(root: HTMLElement | null): HTMLElement | null {
+  const trigger = root?.querySelector<HTMLElement>('[data-vl-upload-trigger]')
+  if (!trigger) return null
+  if (trigger.matches('[tabindex="0"]:not([aria-disabled="true"])')) return trigger
   return (
-    root?.querySelector<HTMLElement>(
-      '.ant-upload button:not([disabled]), .ant-upload a[href], .ant-upload [tabindex="0"]',
+    trigger.querySelector<HTMLElement>(
+      'button:not([disabled]), a[href], [tabindex="0"]:not([aria-disabled="true"])',
     ) ?? null
   )
 }
 
-/** 一次请求：重试时用同样的参数再发一次（`file` 的 uid 不变，列表中的同一项从失败变回上传中）。 */
-interface RecordedRequest {
-  readonly options: AntRequestOptions
-  readonly info: Parameters<AntRequest>[1]
-  /** 交给使用方 customRequest 的参数：重试时传同一个对象。 */
-  readonly own: UploadRequestOptions
+interface XhrUploadOptions {
+  readonly file: File
+  readonly action: string
+  readonly name?: string
+  readonly data?: Readonly<Record<string, string | Blob>>
+  readonly headers?: Readonly<Record<string, string>>
+  readonly withCredentials?: boolean
+  readonly signal: AbortSignal
+  readonly onProgress: (percent: number) => void
+  readonly onSuccess: (response: unknown) => void
+  readonly onError: (error: Error) => void
 }
 
-/** 请求函数的返回值：可能带 `abort()`（antd 的默认请求），也可能什么都不返回。 */
-type Aborter = { abort?: () => void } | undefined
+/** 原生 XHR 上传：multipart/form-data POST，支持进度、AbortSignal 取消与状态码校验。 */
+function xhrUpload(options: XhrUploadOptions): void {
+  const { file, action, name = 'file', data, headers, withCredentials, signal } = options
+  if (signal.aborted) return
+  const xhr = new XMLHttpRequest()
+  const formData = new FormData()
+  if (data) {
+    for (const [key, value] of Object.entries(data)) formData.append(key, value)
+  }
+  formData.append(name, file)
 
-interface InternalProps extends Omit<UploadDropzoneProps, 'title' | 'hint'> {
-  /** 渲染为拖放区。 */
-  readonly drag?: boolean
+  let settled = false
+  const finish = (fn: () => void) => {
+    if (settled) return
+    settled = true
+    signal.removeEventListener('abort', onAbort)
+    fn()
+  }
+  const onAbort = () => {
+    settled = true
+    xhr.abort()
+  }
+  signal.addEventListener('abort', onAbort, { once: true })
+
+  xhr.upload.addEventListener('progress', (e) => {
+    if (settled || !e.lengthComputable || e.total <= 0) return
+    options.onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100)))
+  })
+  xhr.addEventListener('error', () => {
+    finish(() => options.onError(new Error(`Upload failed for ${file.name}`)))
+  })
+  xhr.addEventListener('load', () => {
+    finish(() => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        let body: unknown = xhr.responseText
+        if (typeof body === 'string' && body) {
+          try {
+            body = JSON.parse(body)
+          } catch {
+            // Non-JSON response stays as raw text.
+          }
+        }
+        options.onSuccess(body)
+      } else {
+        options.onError(new Error(`Upload failed with status ${xhr.status}`))
+      }
+    })
+  })
+
+  xhr.open('POST', action, true)
+  if (withCredentials) xhr.withCredentials = true
+  if (headers) {
+    for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value)
+  }
+  xhr.send(formData)
 }
 
-function useUpload(props: InternalProps) {
+interface ActiveRequest {
+  readonly controller: AbortController
+  customAbort?: () => void
+  settled: boolean
+}
+
+interface TrackedFile {
+  readonly file: File
+  readonly options: UploadRequestOptions
+}
+
+interface ExtraXhrProps {
+  readonly data?: Readonly<Record<string, string | Blob>>
+  readonly headers?: Readonly<Record<string, string>>
+  readonly withCredentials?: boolean
+}
+
+function useUpload(props: UploadProps) {
   const {
     accept,
-    maxSize,
-    onReject,
+    multiple,
     showUploadList = true,
     customRequest,
     action,
     fileList: controlledList,
     defaultFileList,
-    onChange,
-    onRemove,
-    disabled,
-    drag,
-    children,
+    onPreview,
     testId,
-    ...rest
   } = props
   const t = useT()
+  const formDisabled = useFormDisabled()
+  const disabled = props.disabled ?? formDisabled
+  const isControlled = controlledList !== undefined
   const [innerList, setInnerList] = useState<readonly UploadFile[]>(defaultFileList ?? [])
-  const list = controlledList ?? innerList
-  // 请求回调与移除在异步中执行：总是读取最新的列表
-  const latest = useRef(list)
-  latest.current = list
-  const antdRef = useRef<AntUploadRef<unknown> | null>(null)
+  const list = isControlled ? controlledList : innerList
+
+  const propsRef = useRef(props)
+  propsRef.current = props
+  const disabledRef = useRef(disabled)
+  disabledRef.current = disabled
+  // 受控列表每次渲染同步；非受控列表在 emit 时同步，保证同一 tick 内多个并发回调互不覆盖
+  const latest = useRef<readonly UploadFile[]>(list)
+  if (isControlled) latest.current = controlledList
+
+  const inputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
-  const requests = useRef(new Map<string, RecordedRequest>())
-  const retried = useRef(new Map<string, Aborter>())
+  const activeRequests = useRef(new Map<string, ActiveRequest>())
+  const filesByUid = useRef(new Map<string, TrackedFile>())
+  // 刚加入、等待在提交后的 fileList 中确认再发起请求的文件：兼容受控拒绝与 startTransition / 异步受控更新
+  const pendingStarts = useRef(new Map<string, TrackedFile>())
   const removing = useRef(new Set<string>())
   const retained = useRef(new Set(list.map((file) => file.uid)))
   const alive = useRef(true)
-  useIsoLayoutEffect(() => {
-    const current = new Set(list.map((file) => file.uid))
-    for (const uid of retained.current) {
-      if (current.has(uid)) continue
-      antdRef.current?.upload?.abort(
-        uid as unknown as Parameters<NonNullable<AntUploadRef['upload']>['abort']>[0],
-      )
-      retried.current.get(uid)?.abort?.()
-      retried.current.delete(uid)
-      requests.current.delete(uid)
-    }
-    retained.current = current
-  }, [list])
-  useEffect(() => {
-    alive.current = true
-    // 初次请求由 rc-upload 取消；直接发出的重试请求由这里负责，关闭弹窗或切换页面时也要停止上传。
-    const pending = retried.current
-    return () => {
-      alive.current = false
-      for (const request of pending.values()) request?.abort?.()
-      pending.clear()
-    }
-  }, [])
   // 移除后把焦点移到同一位置的下一项（没有就上一项，列表空了就回到触发元素），而不是丢到 body 上
   const focusAfterRemove = useRef<{ readonly index: number; readonly uid: string } | null>(null)
   const hasTransport = Boolean(action) || Boolean(customRequest)
+
+  const abortRequest = (uid: string) => {
+    const req = activeRequests.current.get(uid)
+    if (!req) return
+    activeRequests.current.delete(uid)
+    if (req.settled) return
+    req.settled = true
+    req.controller.abort()
+    req.customAbort?.()
+  }
+
+  const emit = (file: UploadFile, nextList: UploadFile[], isAdd: boolean) => {
+    const controlled = propsRef.current.fileList !== undefined
+    if (!controlled) {
+      latest.current = nextList
+      setInnerList(nextList)
+    } else if (!isAdd) {
+      latest.current = nextList
+    }
+    propsRef.current.onChange?.({ file, fileList: nextList })
+  }
+
+  const patchFile = (uid: string, patch: Partial<UploadFile>): UploadFile | null => {
+    const current = latest.current
+    const index = current.findIndex((f) => f.uid === uid)
+    if (index === -1) return null
+    const updated: UploadFile = { ...current[index], ...patch } as UploadFile
+    const next = current.slice()
+    next[index] = updated
+    emit(updated, next, false)
+    return updated
+  }
+
+  const createEntry = (uid: string, file: File): TrackedFile => {
+    const isCurrent = () => {
+      const req = activeRequests.current.get(uid)
+      return req !== undefined && !req.settled && !req.controller.signal.aborted && alive.current
+    }
+    const settle = (): ActiveRequest | null => {
+      const req = activeRequests.current.get(uid)
+      if (!req || req.settled || req.controller.signal.aborted || !alive.current) return null
+      req.settled = true
+      activeRequests.current.delete(uid)
+      return req
+    }
+    const options: UploadRequestOptions = {
+      file,
+      onProgress: (percent) => {
+        if (!isCurrent()) return
+        patchFile(uid, { status: 'uploading', percent })
+      },
+      onSuccess: (response) => {
+        if (!settle()) return
+        patchFile(uid, { status: 'done', percent: 100, response, error: undefined })
+      },
+      onError: (error) => {
+        if (!settle()) return
+        patchFile(uid, { status: 'error', error })
+      },
+    }
+    return { file, options }
+  }
+
+  const startRequest = (uid: string, entry: TrackedFile) => {
+    const currentProps = propsRef.current
+    const req: ActiveRequest = { controller: new AbortController(), settled: false }
+    activeRequests.current.set(uid, req)
+    if (currentProps.customRequest) {
+      try {
+        const handle = currentProps.customRequest(entry.options)
+        // customRequest 可以同步报告成功/失败；这时回调已经清掉记录，不再存下已经结束的取消句柄
+        if (!req.settled && !req.controller.signal.aborted) {
+          req.customAbort = handle?.abort
+        }
+      } catch (error) {
+        entry.options.onError(error instanceof Error ? error : new Error(String(error)))
+      }
+      return
+    }
+    if (currentProps.action) {
+      const extra = currentProps as UploadProps & ExtraXhrProps
+      xhrUpload({
+        file: entry.file,
+        action: currentProps.action,
+        name: currentProps.name,
+        data: extra.data,
+        headers: extra.headers,
+        withCredentials: extra.withCredentials,
+        signal: req.controller.signal,
+        onProgress: entry.options.onProgress,
+        onSuccess: entry.options.onSuccess,
+        onError: entry.options.onError,
+      })
+    }
+  }
+
+  const startRequestRef = useRef(startRequest)
+  startRequestRef.current = startRequest
+  const abortRequestRef = useRef(abortRequest)
+  abortRequestRef.current = abortRequest
+
+  useIsoLayoutEffect(() => {
+    const current = new Set(list.map((file) => file.uid))
+    // 被移除或被 maxCount 替换的文件：立即取消进行中的请求并清理记录
+    for (const uid of retained.current) {
+      if (current.has(uid)) continue
+      abortRequestRef.current(uid)
+      pendingStarts.current.delete(uid)
+      filesByUid.current.delete(uid)
+    }
+    // 已确认进入列表的待上传文件：在提交后发起请求（受控拒绝时不会进入 list；startTransition 提交时可靠启动）
+    for (const [uid, entry] of [...pendingStarts.current]) {
+      if (!current.has(uid)) continue
+      pendingStarts.current.delete(uid)
+      startRequestRef.current(uid, entry)
+    }
+    retained.current = current
+  }, [list])
+
+  useEffect(() => {
+    alive.current = true
+    const active = activeRequests.current
+    const pending = pendingStarts.current
+    return () => {
+      alive.current = false
+      for (const req of active.values()) {
+        if (req.settled) continue
+        req.settled = true
+        req.controller.abort()
+        req.customAbort?.()
+      }
+      active.clear()
+      pending.clear()
+    }
+  }, [])
 
   useEffect(() => {
     const pending = focusAfterRemove.current
@@ -403,87 +595,96 @@ function useUpload(props: InternalProps) {
     ;(button ?? triggerOf(rootRef.current))?.focus()
   }, [list])
 
-  const emit = (info: UploadChangeInfo) => {
-    if (controlledList === undefined) setInnerList(info.fileList)
-    onChange?.(info)
-  }
-
-  const mergedBeforeUpload: AntUploadProps['beforeUpload'] = (file) => {
-    const reason: UploadRejectReason | null = fileRejectReason(file, { accept, maxSize })
-    if (reason) {
-      onReject?.(file, reason)
-      return AntUpload.LIST_IGNORE
+  const addFiles = (rawFiles: readonly File[]) => {
+    const currentProps = propsRef.current
+    if (disabledRef.current || rawFiles.length === 0) return
+    const incoming = currentProps.multiple ? rawFiles : rawFiles.slice(0, 1)
+    const accepted: File[] = []
+    for (const file of incoming) {
+      const reason = fileRejectReason(file, {
+        accept: currentProps.accept,
+        maxSize: currentProps.maxSize,
+      })
+      if (reason) {
+        currentProps.onReject?.(file, reason)
+        continue
+      }
+      accepted.push(file)
     }
-    // 没有指定上传方式：只加入列表，不发请求（antd 默认会向当前页面地址 POST）
-    return hasTransport
-  }
+    if (accepted.length === 0) return
+    const transport = Boolean(currentProps.action) || Boolean(currentProps.customRequest)
+    const addedItems: UploadFile[] = accepted.map((file) => {
+      const uid = createUid()
+      return transport
+        ? {
+            uid,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            status: 'uploading',
+            percent: 0,
+            originFileObj: file,
+          }
+        : {
+            uid,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            originFileObj: file,
+          }
+    })
+    const nextList = applyMaxCount(latest.current, addedItems, currentProps.maxCount)
+    const nextUids = new Set(nextList.map((f) => f.uid))
+    const keptAdded = addedItems.filter((item) => nextUids.has(item.uid))
+    if (keptAdded.length === 0) return
 
-  // 使用方的 customRequest 收到本库的参数（进度是数字，不是 antd 的 { percent } 对象）
-  const ownOptions = (options: AntRequestOptions): UploadRequestOptions => ({
-    file: options.file as File,
-    onProgress: (percent) => options.onProgress?.({ percent }),
-    onSuccess: (response) => options.onSuccess?.(response),
-    onError: (error) => options.onError?.(error),
-  })
-  const send = (recorded: RecordedRequest): Aborter => {
-    try {
-      return customRequest
-        ? (customRequest(recorded.own) ?? undefined)
-        : (recorded.info.defaultRequest(recorded.options) as Aborter)
-    } catch (error) {
-      recorded.options.onError?.(error instanceof Error ? error : new Error(String(error)))
-      return undefined
+    if (transport) {
+      for (const item of keptAdded) {
+        if (!item.originFileObj) continue
+        const entry = createEntry(item.uid, item.originFileObj)
+        filesByUid.current.set(item.uid, entry)
+        pendingStarts.current.set(item.uid, entry)
+      }
     }
-  }
 
-  // 请求总是经过这里：记下参数以便失败后重试；实际的请求是使用方的 customRequest，或 antd 向 action 发出的默认请求
-  const request: AntRequest = (options, info) => {
-    const uid = (options.file as { uid?: string }).uid
-    // onBatchStart 先按 maxCount 裁剪列表，rc-upload 随后仍会尝试发送批次中每个文件。
-    // 受控列表也可能拒绝本次变更；只有实际保留在列表中的文件才能发请求。
-    if (!uid || !latest.current.some((file) => file.uid === uid)) return undefined
-    const trackedOptions: AntRequestOptions = {
-      ...options,
-      onSuccess: (...args) => {
-        if (uid) retried.current.delete(uid)
-        options.onSuccess?.(...args)
-      },
-      onError: (...args) => {
-        if (uid) retried.current.delete(uid)
-        options.onError?.(...args)
-      },
+    if (propsRef.current.fileList === undefined) {
+      latest.current = nextList
+      setInnerList(nextList)
     }
-    const recorded = { options: trackedOptions, info, own: ownOptions(trackedOptions) }
-    if (uid) requests.current.set(uid, recorded)
-    return send(recorded) as ReturnType<AntRequest>
+    for (const item of keptAdded) {
+      propsRef.current.onChange?.({ file: item, fileList: nextList })
+    }
   }
 
   const retry = (file: UploadFile) => {
-    const recorded = requests.current.get(file.uid)
-    if (!recorded) return
-    // 先把这一项改回「上传中」（antd 按 uid 更新列表），再用同样的参数重新请求
-    recorded.options.onProgress?.({ percent: 0 })
-    retried.current.set(file.uid, undefined)
-    const request = send(recorded)
-    // customRequest 可以同步报告成功/失败；这时回调已经清掉记录，不再存下已经结束的请求。
-    if (retried.current.has(file.uid)) retried.current.set(file.uid, request)
+    const currentProps = propsRef.current
+    if (disabledRef.current) return
+    const entry = filesByUid.current.get(file.uid)
+    if (!entry) return
+    if (!currentProps.customRequest && !currentProps.action) return
+    abortRequest(file.uid)
+    const patched = patchFile(file.uid, {
+      status: 'uploading',
+      percent: 0,
+      error: undefined,
+    })
+    if (!patched) return
+    startRequest(file.uid, entry)
   }
 
   const remove = async (file: UploadFile, index: number) => {
-    if (removing.current.has(file.uid)) return
+    if (disabledRef.current || removing.current.has(file.uid)) return
     removing.current.add(file.uid)
     try {
-      const result = await onRemove?.(file)
-      if (!alive.current || result === false) return
-      antdRef.current?.upload?.abort(
-        file as unknown as Parameters<NonNullable<AntUploadRef['upload']>['abort']>[0],
-      )
-      retried.current.get(file.uid)?.abort?.()
-      retried.current.delete(file.uid)
-      requests.current.delete(file.uid)
+      const result = await propsRef.current.onRemove?.(file)
+      if (!alive.current || result === false || !latest.current.some((f) => f.uid === file.uid))
+        return
+      abortRequest(file.uid)
+      pendingStarts.current.delete(file.uid)
+      filesByUid.current.delete(file.uid)
       focusAfterRemove.current = { index, uid: file.uid }
       const next = latest.current.filter((f) => f.uid !== file.uid)
-      emit({ file: { ...file, status: 'removed' }, fileList: next })
+      emit({ ...file, status: 'removed' }, next, false)
     } catch (error) {
       reportError(error)
     } finally {
@@ -491,49 +692,31 @@ function useUpload(props: InternalProps) {
     }
   }
 
-  // rc-upload 按下按钮打开对话框时会让按钮失焦（焦点落到 body 上）；对话框关闭后焦点应回到按钮上
-  const onClick = (e: MouseEvent<HTMLDivElement>) => {
-    const button = (e.target as Element).closest?.('.ant-upload button')
-    if (button instanceof HTMLElement && document.activeElement !== button) button.focus()
+  const openDialog = () => {
+    if (disabledRef.current) return
+    inputRef.current?.click()
   }
 
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement
-    if (!target.closest('.ant-upload')) return
-    // 拖放区是 role="button" 的元素，rc-upload 只响应 Enter：空格也要能打开对话框
-    if (e.key === ' ' && target.getAttribute('role') === 'button') {
-      e.preventDefault()
-      target.click()
-    }
-    // 在触发按钮上按 Enter：rc-upload 在 keydown 中直接打开对话框并让按钮失焦，浏览器随后不再产生 click。
-    // 把焦点还给按钮，并阻止默认行为（否则按钮重新获得焦点后，同一次按键又会点击它、再打开一次对话框）
-    if (e.key === 'Enter' && target.tagName === 'BUTTON' && document.activeElement !== target) {
-      e.preventDefault()
-      target.focus()
-    }
+  const onInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? [...e.target.files] : []
+    e.target.value = ''
+    if (files.length > 0) addFiles(files)
   }
 
-  const upload = (
-    <AntUpload
-      {...(rest as Record<string, unknown>)}
-      // antd 把 data-* 放在隐藏的文件输入框上
+  const input = (
+    <input
+      ref={inputRef}
+      type="file"
+      className={styles.input}
       data-testid={testId}
-      ref={antdRef}
-      type={drag ? 'drag' : 'select'}
-      // 拖放区本身是可聚焦的按钮元素（与 antd 的 Upload.Dragger 相同）；选择文件时由其中的按钮获得焦点
-      hasControlInside={!drag}
+      accept={accept}
+      multiple={multiple}
       disabled={disabled}
-      // 由 beforeUpload 校验类型：antd 只在拖入时过滤且不通知，点选时不过滤；input 仍带 accept 供对话框筛选
-      accept={accept ? { format: accept, filter: 'native' } : undefined}
-      action={action}
-      fileList={list as AnyFile[]}
-      beforeUpload={mergedBeforeUpload}
-      customRequest={hasTransport ? request : undefined}
-      onChange={(info) => emit(info as unknown as UploadChangeInfo)}
-      showUploadList={false}
-    >
-      {children}
-    </AntUpload>
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={(e) => e.stopPropagation()}
+      onChange={onInputChange}
+    />
   )
 
   const fileList =
@@ -543,9 +726,14 @@ function useUpload(props: InternalProps) {
           <li key={file.uid} data-status={file.status ?? 'selected'}>
             <FileRow
               file={file}
-              canRetry={file.status === 'error' && requests.current.has(file.uid)}
+              canRetry={
+                !disabled &&
+                hasTransport &&
+                file.status === 'error' &&
+                filesByUid.current.has(file.uid)
+              }
               canRemove={!disabled}
-              onPreview={rest.onPreview}
+              onPreview={onPreview}
               onRetry={() => retry(file)}
               onRemove={() => remove(file, index)}
             />
@@ -554,7 +742,7 @@ function useUpload(props: InternalProps) {
       </ul>
     ) : null
 
-  return { upload, fileList, rootRef, onClick, onKeyDown }
+  return { input, fileList, rootRef, openDialog, addFiles, disabled }
 }
 
 function FileRow(props: {
@@ -604,60 +792,131 @@ function FileRow(props: {
   ) : (
     <span title={file.name}>{file.name}</span>
   )
-  const description =
-    status === 'uploading' ? (
-      <span className={styles.progress}>
-        <Progress percent={percent} size="sm" showValue={false} aria-label={file.name} />
-      </span>
-    ) : status === 'error' ? (
-      <Text tone="danger" size="sm">
-        {t('upload.failed')}
-      </Text>
-    ) : file.size !== undefined ? (
-      <Text tone="tertiary" size="sm" numeric>
-        {formatSize(file.size)}
-      </Text>
-    ) : undefined
+
   return (
-    <ListItem
-      density="compact"
-      leading={leading}
-      title={name}
-      description={description}
-      meta={status === 'uploading' ? `${percent}%` : undefined}
-      actions={
-        props.canRetry || props.canRemove ? (
-          <>
-            {props.canRetry && (
-              <IconButton
-                icon={RefreshCw}
-                size="sm"
-                label={t('upload.retry')}
-                onClick={props.onRetry}
-              />
-            )}
-            {props.canRemove && (
-              <IconButton
-                icon={X}
-                size="sm"
-                label={t('upload.remove')}
-                data-vl-upload-remove=""
-                onClick={props.onRemove}
-              />
-            )}
-          </>
-        ) : undefined
-      }
-    />
+    <div className={styles.row}>
+      <span className={styles.leading}>{leading}</span>
+      <div className={styles.main}>
+        <div className={styles.titleRow}>
+          <div className={styles.title}>{name}</div>
+          {status === 'uploading' && <span className={styles.meta}>{`${percent}%`}</span>}
+        </div>
+        {status === 'uploading' ? (
+          <div className={styles.progress}>
+            <Progress percent={percent} size="sm" showValue={false} aria-label={file.name} />
+          </div>
+        ) : status === 'error' ? (
+          <div className={styles.description}>
+            <Text tone="danger" size="sm">
+              {t('upload.failed')}
+            </Text>
+          </div>
+        ) : file.size !== undefined ? (
+          <div className={styles.description}>
+            <Text tone="tertiary" size="sm" numeric>
+              {formatSize(file.size)}
+            </Text>
+          </div>
+        ) : null}
+      </div>
+      {(props.canRetry || props.canRemove) && (
+        <div className={styles.actions}>
+          {props.canRetry && (
+            <IconButton
+              icon={RefreshCw}
+              size="sm"
+              label={t('upload.retry')}
+              onClick={props.onRetry}
+            />
+          )}
+          {props.canRemove && (
+            <IconButton
+              icon={X}
+              size="sm"
+              label={t('upload.remove')}
+              data-vl-upload-remove=""
+              onClick={props.onRemove}
+            />
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 
+interface TriggerElementProps {
+  readonly disabled?: boolean
+  readonly onClick?: (e: MouseEvent) => void
+  readonly 'aria-describedby'?: string
+}
+
+const DISABLEABLE_TAGS = new Set(['button', 'input', 'fieldset', 'select', 'textarea'])
+
 function UploadRoot(props: UploadProps) {
-  const { upload, fileList, rootRef, onClick, onKeyDown } = useUpload(props)
+  const { input, fileList, rootRef, openDialog, disabled } = useUpload(props)
+  const trigger = props.children
+  const isElement = isValidElement<TriggerElementProps>(trigger) && trigger.type !== Fragment
+  const injectedDescribedBy = (props as Record<string, unknown>)['aria-describedby']
+  const ownDescribedBy =
+    (isElement ? trigger.props['aria-describedby'] : undefined) ??
+    (typeof injectedDescribedBy === 'string' ? injectedDescribedBy : undefined)
+  // 触发按钮保留自身文字为读屏名称，同时继承 SettingRow / Form.Item 的 aria-describedby
+  const fieldLabel = useFieldLabel({ 'aria-describedby': ownDescribedBy }, true)
+
+  let triggerNode: ReactNode = null
+  if (isElement) {
+    const canDisable = typeof trigger.type !== 'string' || DISABLEABLE_TAGS.has(trigger.type)
+    const extra: Record<string, unknown> = {
+      onClick: (e: MouseEvent) => {
+        trigger.props.onClick?.(e)
+        if (!e.defaultPrevented && !disabled) openDialog()
+      },
+    }
+    if (
+      canDisable &&
+      trigger.props.disabled === undefined &&
+      (disabled || props.disabled === false)
+    ) {
+      extra.disabled = disabled
+    }
+    if (fieldLabel['aria-describedby']) {
+      extra['aria-describedby'] = fieldLabel['aria-describedby']
+    }
+    triggerNode = cloneElement(trigger, extra)
+  } else if (typeof trigger === 'string' || typeof trigger === 'number') {
+    triggerNode = (
+      <Button
+        disabled={disabled || undefined}
+        aria-describedby={fieldLabel['aria-describedby']}
+        onClick={openDialog}
+      >
+        {trigger}
+      </Button>
+    )
+  } else if (trigger !== undefined && trigger !== null && typeof trigger !== 'boolean') {
+    triggerNode = (
+      // biome-ignore lint/a11y/noStaticElementInteractions: 自定义非单元素触发内容的兜底包裹
+      // biome-ignore lint/a11y/useKeyWithClickEvents: 键盘交互由内部交互元素处理
+      <span
+        className={styles.trigger}
+        data-disabled={disabled || undefined}
+        onClick={() => {
+          if (!disabled) openDialog()
+        }}
+      >
+        {trigger}
+      </span>
+    )
+  }
+
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: 只是为了修正内部按钮的焦点与空格键，交互元素是其中的按钮
-    <div ref={rootRef} className={styles.root} onClick={onClick} onKeyDown={onKeyDown}>
-      {upload}
+    <div ref={rootRef} className={styles.root}>
+      {input}
+      {triggerNode !== null && (
+        <div className={styles.select} data-vl-upload-trigger="">
+          {triggerNode}
+        </div>
+      )}
       {fileList}
     </div>
   )
@@ -669,7 +928,17 @@ const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('
 function UploadDropzone({ title, hint, children, ...rest }: UploadDropzoneProps) {
   const t = useT()
   const [over, setOver] = useState(false)
-  const disabled = Boolean(rest.disabled)
+  const { input, fileList, rootRef, openDialog, addFiles, disabled } = useUpload(rest)
+  const injectedAria = rest as Record<string, unknown>
+  const fieldLabel = useFieldLabel(
+    {
+      'aria-describedby':
+        typeof injectedAria['aria-describedby'] === 'string'
+          ? injectedAria['aria-describedby']
+          : undefined,
+    },
+    true,
+  )
   // dragenter / dragleave 在经过子元素时成对触发：按层数计数，离开最外层才算拖出（不闪烁）
   const depth = useRef(0)
   useEffect(() => {
@@ -679,51 +948,73 @@ function UploadDropzone({ title, hint, children, ...rest }: UploadDropzoneProps)
     }
   }, [disabled])
   const isOver = over && !disabled
-  const { upload, fileList, rootRef, onClick, onKeyDown } = useUpload({
-    ...rest,
-    drag: true,
-    children: children ?? (
-      <span className={styles.dropContent}>
-        <span className={styles.dropIcon}>
-          <Glyph icon={UploadIcon} size={24} />
-        </span>
-        <Text weight="medium">
-          {isOver ? t('upload.dropzone.drop') : (title ?? t('upload.dropzone.title'))}
-        </Text>
-        {hint && (
-          <Text size="sm" tone="tertiary">
-            {hint}
-          </Text>
-        )}
-      </span>
-    ),
-  })
-  const reset = () => {
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled || e.target !== e.currentTarget) return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      openDialog()
+    }
+  }
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
     depth.current = 0
     setOver(false)
+    if (disabled) return
+    const files = e.dataTransfer?.files ? [...e.dataTransfer.files] : []
+    if (files.length > 0) addFiles(files)
   }
+
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: 只是为了修正内部按钮的焦点与空格键，交互元素是其中的按钮
-    <div ref={rootRef} className={styles.root} onClick={onClick} onKeyDown={onKeyDown}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: 只监听拖放以切换外观，投放与点击由其中 antd 的按钮元素处理 */}
+    <div ref={rootRef} className={styles.root}>
+      {input}
+      {/* biome-ignore lint/a11y/useSemanticElements: 拖放区可放任意块级子内容，不能用只允许短语内容的 button */}
       <div
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled || undefined}
+        aria-describedby={fieldLabel['aria-describedby']}
         className={styles.dropzone}
         data-vl-state=""
+        data-vl-upload-trigger=""
         data-drag-over={isOver || undefined}
         data-disabled={disabled || undefined}
+        onClick={openDialog}
+        onKeyDown={handleKeyDown}
         onDragEnter={(e) => {
           if (disabled || !hasFiles(e)) return
+          e.preventDefault()
           depth.current++
           setOver(true)
+        }}
+        onDragOver={(e) => {
+          if (disabled || !hasFiles(e)) return
+          e.preventDefault()
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
         }}
         onDragLeave={() => {
           if (depth.current === 0) return
           depth.current--
           if (depth.current === 0) setOver(false)
         }}
-        onDrop={reset}
+        onDrop={handleDrop}
       >
-        {upload}
+        {children ?? (
+          <span className={styles.dropContent}>
+            <span className={styles.dropIcon}>
+              <Glyph icon={UploadIcon} size={24} />
+            </span>
+            <Text weight="medium">
+              {isOver ? t('upload.dropzone.drop') : (title ?? t('upload.dropzone.title'))}
+            </Text>
+            {hint && (
+              <Text size="sm" tone="tertiary">
+                {hint}
+              </Text>
+            )}
+          </span>
+        )}
       </div>
       {fileList}
     </div>

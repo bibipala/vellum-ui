@@ -4,7 +4,7 @@
  */
 import { createRef, type Ref } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Button, Form, Input } from '../../src/index.ts'
+import { Button, ColorPicker, Form, Input, Segmented, Slider, Upload } from '../../src/index.ts'
 import { focused, page, render, userEvent } from './render.tsx'
 
 const errorsOf = (name: string) =>
@@ -35,6 +35,22 @@ function Demo(props: { onFinish?: (v: unknown) => void }) {
       <Button type="submit" variant="primary">
         Create
       </Button>
+    </Form>
+  )
+}
+
+function Resettable() {
+  const [form] = Form.useForm<{ code: string }>()
+  return (
+    <Form form={form}>
+      <Form.Item
+        label="Code"
+        name="code"
+        rules={[{ pattern: /^[a-z]+$/, message: 'Lowercase letters only' }]}
+      >
+        <Input />
+      </Form.Item>
+      <Button onClick={() => form.resetFields()}>Reset</Button>
     </Form>
   )
 }
@@ -137,6 +153,124 @@ describe('Form', () => {
     await userEvent.keyboard('Lin{Enter}')
     await expect.poll(() => onFinish.mock.calls.length).toBe(1)
     expect(onFinish.mock.calls[0]?.[0]).toMatchObject({ name: 'Atlas', owner: 'Lin' })
+  })
+
+  it('输入与校验状态变化期间不重建子控件 ref，且保留子控件自定义 id', async () => {
+    const attach = vi.fn()
+    const detach = vi.fn()
+    const ref = (el: HTMLInputElement | null) => {
+      if (el) {
+        attach(el)
+        return detach
+      }
+    }
+    await render(
+      <Form>
+        <Form.Item
+          label="Code"
+          name="code"
+          rules={[{ pattern: /^[a-z]+$/, message: 'Lowercase letters only' }]}
+        >
+          <input id="custom-code" ref={ref} />
+        </Form.Item>
+      </Form>,
+    )
+    const input = document.getElementById('custom-code') as HTMLInputElement
+    expect(input).not.toBeNull()
+    expect(attach).toHaveBeenCalledTimes(1)
+    expect(detach).not.toHaveBeenCalled()
+    const fieldErrors = () =>
+      [
+        ...(input.closest('.ant-form-item')?.querySelectorAll('.ant-form-item-explain-error') ??
+          []),
+      ].map((e) => e.textContent)
+
+    await userEvent.click(input)
+    await userEvent.keyboard('AB')
+    await userEvent.tab()
+    await expect.poll(fieldErrors).toEqual(['Lowercase letters only'])
+    await userEvent.click(input)
+    await userEvent.clear(input)
+    await userEvent.keyboard('ok')
+    await expect.poll(fieldErrors).toEqual([])
+
+    expect(attach).toHaveBeenCalledTimes(1)
+    expect(detach).not.toHaveBeenCalled()
+    expect(input.id).toBe('custom-code')
+  })
+
+  it('resetFields 重置已出错字段的校验时机，恢复为先失焦再校验', async () => {
+    await render(<Resettable />)
+    const code = page.getByLabelText('Code')
+    await userEvent.click(code)
+    await userEvent.keyboard('AB')
+    await userEvent.tab()
+    await expect.poll(() => errorsOf('Code')).toEqual(['Lowercase letters only'])
+
+    await userEvent.click(page.getByRole('button', { name: 'Reset' }))
+    await expect.poll(() => errorsOf('Code')).toEqual([])
+
+    await userEvent.click(code)
+    await userEvent.keyboard('CD')
+    await new Promise((r) => setTimeout(r, 150))
+    expect(errorsOf('Code')).toEqual([])
+    await userEvent.tab()
+    await expect.poll(() => errorsOf('Code')).toEqual(['Lowercase letters only'])
+  })
+
+  it('Form disabled 同时禁用 Upload、Segmented 与 ColorPicker', async () => {
+    const onColorOpenChange = vi.fn()
+    await render(
+      <Form disabled>
+        <Form.Item label="View" name="view">
+          <Segmented options={['List', 'Grid']} />
+        </Form.Item>
+        <Form.Item label="Accent" name="accent">
+          <ColorPicker defaultValue="#2d6bf3" onOpenChange={onColorOpenChange} />
+        </Form.Item>
+        <Form.Item label="Attachment" name="file">
+          <Upload defaultFileList={[{ uid: '1', name: 'saved.csv', status: 'done' }]}>
+            <Button>Choose files</Button>
+          </Upload>
+        </Form.Item>
+      </Form>,
+    )
+    const radios = page.getByRole('radio').elements() as HTMLInputElement[]
+    expect(radios).toHaveLength(2)
+    for (const radio of radios) expect(radio.disabled).toBe(true)
+
+    const colorTrigger = page.getByRole('button', { name: 'Accent' }).element() as HTMLElement
+    expect(colorTrigger.getAttribute('aria-disabled')).toBe('true')
+    expect(colorTrigger.getAttribute('tabindex')).toBe('-1')
+    colorTrigger.click()
+    expect(onColorOpenChange).not.toHaveBeenCalled()
+
+    const uploadButton = page
+      .getByRole('button', { name: 'Choose files' })
+      .element() as HTMLButtonElement
+    expect(uploadButton.disabled).toBe(true)
+    const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]')
+    expect(fileInput?.disabled).toBe(true)
+    expect(document.querySelector('button[aria-label="Remove"]')).toBeNull()
+  })
+
+  it('Form.Item 通过 FieldLabelContext 为 Slider、ColorPicker、Segmented 提供读屏名称', async () => {
+    await render(
+      <Form>
+        <Form.Item label="Opacity" name="opacity">
+          <Slider />
+        </Form.Item>
+        <Form.Item label="Brand color" name="brand">
+          <ColorPicker defaultValue="#2d6bf3" />
+        </Form.Item>
+        <Form.Item label="Layout" name="layout">
+          <Segmented options={['List', 'Grid']} />
+        </Form.Item>
+      </Form>,
+    )
+    await expect.element(page.getByRole('slider', { name: 'Opacity' })).toBeInTheDocument()
+    await expect.element(page.getByRole('button', { name: 'Brand color' })).toBeInTheDocument()
+    await expect.element(page.getByRole('radiogroup', { name: 'Layout' })).toBeInTheDocument()
   })
 })
 

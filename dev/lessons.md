@@ -35,6 +35,7 @@
 - `useDelayedPending` 的浏览器假时钟只假 `Date` 不假 `performance`，计时用 `Date.now()` 并对时间倒退下限钳 0。
 - `ImageView` 在飞入/飞回阶段锁定 `box` 尺寸（测量结果落定后再收紧），避免变换 `scale` 与缩小后的框叠加造成画面骤缩。
 - `import type { ... }` 与值导入拆开写，不要混进 `import { type X, fn }`，否则 api-extractor 会把类型导入输出成值导入。
+- React 19 的 `<style href precedence>` 是不可变、只追加的提升资源，不能用于运行时切换主题变量；动态 `<style>` 仍在 `useInsertionEffect` 中更新并在卸载时清理。
 
 ## WebKitGTK
 

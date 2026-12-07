@@ -10,7 +10,7 @@ import type { ChangeEvent } from 'react';
 import type { ComponentType } from 'react';
 import { DragEvent as DragEvent_2 } from 'react';
 import type { FocusEvent as FocusEvent_2 } from 'react';
-import { FormHTMLAttributes } from 'react';
+import type { FormHTMLAttributes } from 'react';
 import { ForwardRefExoticComponent } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { InputHTMLAttributes } from 'react';

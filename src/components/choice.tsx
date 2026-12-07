@@ -20,6 +20,7 @@ import type {
 import { useMemo } from 'react'
 import type { ControlSize } from './basic.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
+import { useFormDisabled } from './formContext.ts'
 import type { IconComponent } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
 import type { IconName } from './iconNames.ts'
@@ -555,8 +556,10 @@ function antOption<V>(option: V | SegmentedOption<V>) {
 export function Segmented<V extends string | number = string>({
   size,
   options,
+  disabled,
   ...rest
 }: SegmentedProps<V>) {
+  const formDisabled = useFormDisabled()
   const label = useFieldLabel(rest)
   const antOptions = useMemo(() => options.map(antOption) as V[], [options])
   // antd 的根元素 tabIndex=0，但方向键只在内部的单选框上生效：键盘用户要按两次 Tab 才能操作。
@@ -566,6 +569,7 @@ export function Segmented<V extends string | number = string>({
       tabIndex={-1}
       {...(rest as Loose)}
       {...label}
+      disabled={disabled ?? (formDisabled || undefined)}
       options={antOptions}
       size={toAntSize(size)}
     />
