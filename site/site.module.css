@@ -1,31 +1,104 @@
 /*
- * The frame of the site: the only CSS of its own (the rest is built from the components). Values come from tokens;
- * pixel literals are limited to 0 and 1px (see the custom styles guide).
+ * The frame of the documentation site, in the editorial style of the DocsArticle recipe: one bright reading surface,
+ * a quiet full-width top bar with a scroll-driven progress hairline, and a centered three-column layout (navigation,
+ * reading column, "On this page").
+ *
+ * Every value is a design token (var(--vl-...)), a relative unit or 0 / 1px, so the entire site follows the color
+ * mode and the active accent preset. Interactive custom elements use the shared state layer (data-vl-state),
+ * leaving ::before to the library.
  */
 
-/*
- * The live recipe: a complete page with a height of its own, since recipes that fill the window (`Page fill`, a
- * split view) take the height of their container.
- */
-.stage {
-  display: flex;
-  flex-direction: column;
-  height: 80dvh;
-  min-height: 0;
-  padding: var(--vl-space-5);
-  overflow: auto;
-  border: var(--vl-border-width) solid var(--vl-color-border);
-  border-radius: var(--vl-radius-xl);
-  background: var(--vl-color-bg-canvas);
+/* —— Outer frame: full-viewport reading surface —— */
+
+.docs {
+  position: relative;
+  container: docs / inline-size;
+  timeline-scope: --docs-scroll;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--vl-color-bg-surface);
+  color: var(--vl-color-text-primary);
+  font-size: var(--vl-font-size-md);
+
+  --docs-nav-width: calc(var(--vl-grid-column-md) - var(--vl-space-4));
+  --docs-toc-width: calc(var(--vl-grid-column-sm) + var(--vl-space-6));
+  --docs-max-width: calc(var(--vl-page-width-default) + var(--vl-space-8) * 3);
 }
 
-/* —— Top bar —— */
+/* Skip link: hidden visually until focused by keyboard */
+.skip {
+  position: absolute;
+  inset-block-start: var(--vl-space-2);
+  inset-inline-start: var(--vl-space-2);
+  z-index: calc(var(--vl-z-overlay) + 1);
+  padding: var(--vl-space-2) var(--vl-space-3);
+  border-radius: var(--vl-radius-md);
+  background: var(--vl-color-bg-elevated);
+  box-shadow: var(--vl-shadow-float);
+  color: var(--vl-color-accent-text);
+  font-size: var(--vl-font-size-sm);
+  font-weight: var(--vl-font-weight-medium);
+  text-decoration: none;
+}
+
+.skip:not(:focus) {
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip:focus-visible {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* —— Top bar: slim, quiet, aligned with the centered reading grid —— */
+
+.topbar {
+  position: relative;
+  border-bottom: var(--vl-border-width) solid var(--vl-color-border);
+  background: var(--vl-color-bg-surface);
+}
+
+.topbarInner {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--vl-space-2);
+  max-width: var(--docs-max-width);
+  margin-inline: auto;
+  padding: var(--vl-space-2) var(--vl-space-5);
+}
+
+.menuButton {
+  display: none;
+}
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: var(--vl-space-2);
   padding: var(--vl-space-1) var(--vl-space-2);
+  margin-inline-start: calc(var(--vl-space-2) * -1);
   border-radius: var(--vl-radius-md);
   color: var(--vl-color-text-primary);
   font-weight: var(--vl-font-weight-semibold);
@@ -33,18 +106,7 @@
   white-space: nowrap;
 }
 
-.version,
-.repo,
-.searchKey {
-  display: inline-flex;
-  align-items: center;
-}
-
-.repoLabel {
-  display: inline;
-}
-
-/* The mark: the accent, solid, with a slight turn towards the violet of the chart palette */
+/* The mark: solid accent with a slight turn towards the violet of the chart palette */
 .mark {
   display: grid;
   place-items: center;
@@ -64,16 +126,32 @@
   font-weight: var(--vl-font-weight-regular);
 }
 
-/* A quiet field look-alike that opens the search */
+.version {
+  display: inline-flex;
+  align-items: center;
+  height: var(--vl-control-height-sm);
+  padding-inline: var(--vl-space-2);
+  border-radius: var(--vl-radius-md);
+  color: var(--vl-color-text-tertiary);
+  font-family: var(--vl-font-family-mono);
+  font-size: var(--vl-font-size-xs);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* Compact search capsule matching DocsArticle (sm control height) */
 .search {
   display: inline-flex;
   align-items: center;
   gap: var(--vl-space-2);
-  /* Shrinks before the other controls of the top bar wrap */
-  flex: 0 1 calc(var(--vl-grid-column-md) + var(--vl-space-5));
+  flex: 0 1 calc(var(--vl-grid-column-md) + var(--vl-space-4));
   min-width: 0;
-  height: var(--vl-control-height-md);
-  padding-inline: var(--vl-space-3) var(--vl-space-2);
+  height: var(--vl-control-height-sm);
+  padding-inline: var(--vl-space-3) var(--vl-space-1);
   border: 0;
   border-radius: var(--vl-radius-full);
   background: var(--vl-color-fill-field);
@@ -93,33 +171,111 @@
   white-space: nowrap;
 }
 
-/* —— The page: one reading surface on the canvas —— */
-
-.surface {
-  container: doc-surface / inline-size;
-  min-height: 100%;
-  border-radius: var(--vl-radius-xl);
-  background: var(--vl-color-bg-surface);
-  box-shadow: var(--vl-shadow-near);
+.searchKey,
+.repo {
+  display: inline-flex;
+  align-items: center;
 }
 
-/* The article and, beside it, "On this page" */
-.doc {
-  --toc-width: calc(var(--vl-grid-column-sm) + var(--vl-space-5));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--vl-space-6);
-  padding: var(--vl-space-7) var(--vl-space-6) var(--vl-space-8);
-}
-
-.doc[data-toc] {
-  grid-template-columns: minmax(0, 1fr) var(--toc-width);
+.langTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vl-space-1);
+  height: var(--vl-control-height-sm);
+  padding-inline: var(--vl-space-2);
+  border: 0;
+  border-radius: var(--vl-radius-md);
+  background: transparent;
+  color: var(--vl-color-text-secondary);
+  font: inherit;
+  font-size: var(--vl-font-size-xs);
+  font-weight: var(--vl-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 /*
- * The column. `prose`: about 72 characters of a body one step larger than the interface (lg), set in ch of that
- * size; `reference`: wide enough for tables of props; `wide`: all the room, for live recipes.
+ * Reading progress hairline: an accent rule along the bottom edge of the top bar, driven by CSS scroll-timeline on
+ * supporting engines; silently stays at scaleX(0) where unsupported (such as older WebKitGTK).
  */
+.progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--vl-border-width) * -1);
+  height: calc(var(--vl-border-width) * 2);
+  background: var(--vl-color-accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .progress {
+    animation: docs-progress linear both;
+    animation-timeline: --docs-scroll;
+  }
+}
+
+@keyframes docs-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* —— Scrolling area and centered three-column layout —— */
+
+.body {
+  container: docs-body / size;
+  scroll-timeline: --docs-scroll block;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.layout {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--docs-nav-width) minmax(0, 1fr) var(--docs-toc-width);
+  gap: var(--vl-space-6);
+  max-width: var(--docs-max-width);
+  margin-inline: auto;
+  padding-inline: var(--vl-space-5);
+}
+
+.layout[data-wide] {
+  grid-template-columns: var(--docs-nav-width) minmax(0, 1fr);
+}
+
+.sidebar,
+.toc {
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  /* Fallback height before cqb for engines without container query block units */
+  max-height: calc(
+    100dvh -
+    var(--vl-control-height-sm) -
+    var(--vl-space-2) *
+    2 -
+    var(--vl-border-width)
+  );
+  overflow: auto;
+  padding-block: var(--vl-space-5) var(--vl-space-7);
+}
+
+@supports (height: 100cqb) {
+  .sidebar,
+  .toc {
+    max-height: 100cqb;
+  }
+}
+
+.main {
+  min-width: 0;
+}
+
+/* —— The reading column —— */
+
 .article {
   display: flex;
   flex-direction: column;
@@ -127,16 +283,18 @@
   width: 100%;
   min-width: 0;
   margin-inline: auto;
+  padding-block: var(--vl-space-7) var(--vl-space-8);
 }
 
+/* Guides: 66ch comfortable reading measure at lg body size, matching DocsArticle */
 .article[data-width="prose"] {
-  /* The sizes of the column, resolved here so the body below can remap the steps without referring to itself */
   --doc-body: var(--vl-font-size-lg);
   --doc-heading: var(--vl-font-size-2xl);
-  max-width: 72ch;
+  max-width: 66ch;
   font-size: var(--vl-font-size-lg);
 }
 
+/* Overview, component, API and tokens pages: wide enough for props & overview tables */
 .article[data-width="reference"] {
   max-width: calc(var(--vl-page-width-narrow) + var(--vl-space-8) * 3);
 }
@@ -145,44 +303,24 @@
   min-width: 0;
 }
 
-/*
- * Markdown sets its text in --vl-font-size-md and its section headings in --vl-font-size-lg: in a prose column the
- * text takes the body size of the column (lg) and the headings grow to match (2xl)
- */
+/* In prose columns, Markdown body text steps up to lg and h2 headings step up to 2xl */
 .article[data-width="prose"] .articleBody {
   --vl-font-size-md: var(--doc-body);
   --vl-font-size-lg: var(--doc-heading);
 }
 
 .articleHeader {
-  /* Resolved here for the lede below (see .lede) */
   --doc-lede: var(--vl-font-size-xl);
   --doc-lede-code: calc(var(--vl-font-size-xl) * 0.85);
   display: flex;
   flex-direction: column;
-  gap: var(--vl-space-3);
+  gap: var(--vl-space-4);
   padding-bottom: var(--vl-space-6);
   border-bottom: var(--vl-border-width) solid var(--vl-color-border);
   font-size: var(--vl-font-size-md);
 }
 
-/* The group of the page, like the running head of a printed book */
-.eyebrow {
-  margin: 0;
-  color: var(--vl-color-accent-text);
-  font-size: var(--vl-font-size-sm);
-  font-weight: var(--vl-font-weight-semibold);
-}
-
-.titleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--vl-space-3);
-}
-
-/* A title larger than Heading offers, made of the heading tokens */
+/* A title larger than Heading offers, built from the heading tokens */
 .title {
   margin: 0;
   font-family: var(--vl-font-family-heading);
@@ -193,30 +331,265 @@
   text-wrap: balance;
 }
 
-/* The title takes the focus after navigating (for screen readers), without a ring */
+/* The title takes focus after client-side navigation (for screen readers), without a ring */
 .title:focus {
   outline: none;
 }
 
-.titleActions {
-  display: flex;
-  align-items: center;
-  gap: var(--vl-space-2);
-  padding-top: var(--vl-space-2);
-}
-
 /* The lede: larger and quieter than the body */
 .lede {
-  /* Text set in md becomes the size of the lede, inline code (sm) a little smaller */
   --vl-font-size-md: var(--doc-lede);
   --vl-font-size-sm: var(--doc-lede-code);
   --vl-color-text-primary: var(--vl-color-text-secondary);
-  /* A reading measure of its own, also in the wide column of the recipes */
   max-width: 60ch;
   color: var(--vl-color-text-secondary);
   font-size: var(--vl-font-size-xl);
   line-height: var(--vl-line-height-body);
   text-wrap: pretty;
+}
+
+/* —— Home editorial hero —— */
+
+.hero {
+  --doc-lede: var(--vl-font-size-xl);
+  --doc-lede-code: calc(var(--vl-font-size-xl) * 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: var(--vl-space-4);
+  padding-bottom: var(--vl-space-7);
+  border-bottom: var(--vl-border-width) solid var(--vl-color-border);
+  font-size: var(--vl-font-size-md);
+}
+
+.heroKicker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vl-space-2);
+  color: var(--vl-color-text-tertiary);
+  font-family: var(--vl-font-family-mono);
+  font-size: var(--vl-font-size-xs);
+}
+
+.heroVersion {
+  color: var(--vl-color-accent-text);
+  font-weight: var(--vl-font-weight-medium);
+}
+
+.dot {
+  width: calc(var(--vl-border-width) * 3);
+  aspect-ratio: 1;
+  border-radius: var(--vl-radius-full);
+  background: var(--vl-color-text-tertiary);
+}
+
+.heroTagline {
+  margin: 0;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vl-space-3);
+  margin-top: var(--vl-space-1);
+}
+
+/* Recessed install pill matching the search capsule aesthetic */
+.installCmd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vl-space-2);
+  height: var(--vl-control-height-md);
+  padding-inline: var(--vl-space-4) var(--vl-space-1);
+  border-radius: var(--vl-radius-full);
+  background: var(--vl-color-fill-field);
+  box-shadow: var(--vl-shadow-field);
+  font-family: var(--vl-font-family-mono);
+  font-size: var(--vl-font-size-sm);
+}
+
+.installPrompt {
+  color: var(--vl-color-text-tertiary);
+  user-select: none;
+}
+
+.installText {
+  color: var(--vl-color-text-primary);
+  font: inherit;
+}
+
+/* Three borderless editorial entry cards in the quiet field fill */
+.heroCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--vl-space-3);
+  margin-top: var(--vl-space-3);
+}
+
+.heroCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vl-space-1);
+  padding: var(--vl-space-4);
+  border-radius: var(--vl-radius-xl);
+  background: var(--vl-color-fill-field);
+  color: var(--vl-color-text-primary);
+  text-decoration: none;
+}
+
+.heroCardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--vl-space-2);
+}
+
+.heroCardTitle {
+  font-weight: var(--vl-font-weight-semibold);
+}
+
+.heroCardArrow {
+  display: inline-flex;
+  margin-inline-start: auto;
+  color: var(--vl-color-text-tertiary);
+  transition:
+    transform var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.heroCard:hover .heroCardArrow {
+  color: var(--vl-color-accent-text);
+  transform: translateX(var(--vl-space-1));
+}
+
+.heroCardDesc {
+  color: var(--vl-color-text-secondary);
+  font-size: var(--vl-font-size-sm);
+  line-height: var(--vl-line-height-body);
+}
+
+/* —— Section headings: folio numbers on guides and hover anchor links —— */
+
+.articleBody :where(h2[data-vl-heading]) {
+  scroll-margin-top: var(--vl-space-5);
+}
+
+.article[data-width="prose"] .articleBody :where(h2[data-vl-heading]:not(:first-child)) {
+  margin-top: var(--vl-space-7);
+}
+
+/* Monospace accent folio numbers on guides; empty alt text keeps accessible heading names clean */
+.article[data-numbered] .articleBody :where(h2[data-section-number])::before {
+  content: attr(data-section-number);
+  display: inline-block;
+  margin-inline-end: var(--vl-space-3);
+  color: var(--vl-color-accent-text);
+  font-family: var(--vl-font-family-mono);
+  font-size: var(--vl-font-size-sm);
+  font-weight: var(--vl-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+@supports (content: "" / "") {
+  .article[data-numbered] .articleBody :where(h2[data-section-number])::before {
+    content: attr(data-section-number) / "";
+  }
+}
+
+.headingAnchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: var(--vl-space-2);
+  padding: var(--vl-space-1);
+  border-radius: var(--vl-radius-sm);
+  color: var(--vl-color-text-tertiary);
+  vertical-align: middle;
+  opacity: 0;
+  transition:
+    opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.articleBody :where(h2[data-vl-heading]):hover .headingAnchor,
+.headingAnchor:focus-visible {
+  opacity: 1;
+}
+
+.headingAnchor:hover {
+  color: var(--vl-color-accent-text);
+}
+
+.headingAnchor:focus-visible {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+}
+
+/* —— Component page intro notes and unified example showcase —— */
+
+.componentNotes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vl-space-3);
+}
+
+.exampleBox {
+  overflow: hidden;
+  border: var(--vl-border-width) solid var(--vl-color-border);
+  border-radius: var(--vl-radius-xl);
+  background: var(--vl-color-bg-surface);
+}
+
+.examplePreview {
+  padding: var(--vl-space-6) var(--vl-space-5);
+  background: var(--vl-color-bg-canvas);
+}
+
+.exampleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vl-space-2);
+  padding: var(--vl-space-1) var(--vl-space-2) var(--vl-space-1) var(--vl-space-4);
+  border-top: var(--vl-border-width) solid var(--vl-color-border);
+  background: var(--vl-color-bg-surface);
+}
+
+.exampleLang {
+  color: var(--vl-color-text-tertiary);
+  font-family: var(--vl-font-family-mono);
+  font-size: var(--vl-font-size-xs);
+  user-select: none;
+}
+
+.exampleBarActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vl-space-1);
+}
+
+.exampleCopy {
+  display: inline-flex;
+  align-items: center;
+}
+
+.exampleCode {
+  border-top: var(--vl-border-width) solid var(--vl-color-border);
+  background: var(--vl-color-fill-field);
+}
+
+/* —— Live recipe stage —— */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  height: 80dvh;
+  min-height: 0;
+  padding: var(--vl-space-5);
+  overflow: auto;
+  border: var(--vl-border-width) solid var(--vl-color-border);
+  border-radius: var(--vl-radius-xl);
+  background: var(--vl-color-bg-canvas);
 }
 
 .inlineLink {
@@ -237,15 +610,35 @@
   outline-offset: var(--vl-focus-ring-offset);
 }
 
-/* —— Previous and next: two borderless link cards in the field fill —— */
+/* —— Article footer: fallback meta links (when TOC is hidden) and previous/next cards —— */
+
+.articleFooter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vl-space-5);
+  margin-top: var(--vl-space-4);
+  padding-top: var(--vl-space-6);
+  border-top: var(--vl-border-width) solid var(--vl-color-border);
+  font-size: var(--vl-font-size-md);
+}
+
+.articleMetaLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vl-space-4);
+  font-size: var(--vl-font-size-sm);
+}
+
+/* Hidden while the right-hand TOC rail shows the same links; revealed below 80em */
+.articleMetaLinks[data-has-toc] {
+  display: none;
+}
 
 .pager {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--vl-space-4);
-  padding-top: var(--vl-space-6);
-  border-top: var(--vl-border-width) solid var(--vl-color-border);
-  font-size: var(--vl-font-size-md);
 }
 
 .pagerLink {
@@ -279,33 +672,13 @@
   font-weight: var(--vl-font-weight-semibold);
 }
 
-/* —— On this page: a rail with the section in view marked in the accent —— */
+/* —— On this page: sticky rail with active highlight and footer actions —— */
 
 .toc {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--vl-space-3);
-  /* Account for the AppShell top bar and main padding so long TOCs never clip at the bottom */
-  max-height: calc(
-    100dvh -
-    var(--vl-control-height-md) -
-    var(--vl-space-2) *
-    2 -
-    var(--vl-space-6)
-  );
-  overflow: auto;
-  padding-block: var(--vl-space-2) var(--vl-space-5);
-}
-
-.tocTitle {
-  margin: 0;
-  color: var(--vl-color-text-secondary);
-  font-size: var(--vl-font-size-xs);
-  font-weight: var(--vl-font-weight-semibold);
+  padding-top: var(--vl-space-7);
 }
 
 .tocList {
@@ -342,7 +715,7 @@
 
 .tocLink:focus-visible {
   border-radius: var(--vl-radius-sm);
-  outline: calc(var(--vl-border-width) * 2) solid var(--vl-color-focus-ring);
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
 }
 
 .tocLink[aria-current="location"] {
@@ -351,26 +724,93 @@
   font-weight: var(--vl-font-weight-medium);
 }
 
-/* —— Narrower pages —— */
+.tocActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--vl-space-2);
+  padding-top: var(--vl-space-3);
+  border-top: var(--vl-border-width) solid var(--vl-color-border);
+  font-size: var(--vl-font-size-sm);
+}
 
-/* No room beside the column: "On this page" goes (the search still finds every section) */
-@container doc-surface (width < 64em) {
-  .doc[data-toc] {
-    grid-template-columns: minmax(0, 1fr);
+/* —— Narrower viewports —— */
+
+/* Below 80em (1120px at 14px): hide TOC rail (CommandPalette still searches sections) and show footer links */
+@container docs (width < 80em) {
+  .layout {
+    grid-template-columns: var(--docs-nav-width) minmax(0, 1fr);
+    gap: var(--vl-space-6);
   }
 
   .toc {
     display: none;
   }
+
+  .articleMetaLinks[data-has-toc] {
+    display: flex;
+  }
 }
 
-@container doc-surface (width < 40em) {
-  .doc {
-    padding: var(--vl-space-5) var(--vl-space-4) var(--vl-space-7);
+/* Below 58em (812px at 14px): single column, navigation moves into the left Drawer */
+@container docs (width < 58em) {
+  .topbarInner {
+    padding-inline: var(--vl-space-4);
+  }
+
+  .brand {
+    margin-inline-start: 0;
+  }
+
+  .layout,
+  .layout[data-wide] {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--vl-space-4);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .menuButton {
+    display: contents;
+  }
+
+  .article {
+    padding-top: var(--vl-space-5);
+  }
+
+  .brandDocs,
+  .version {
+    display: none;
+  }
+
+  .heroCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Below 36em (504px at 14px): phone layout */
+@container docs (width < 36em) {
+  .searchLabel,
+  .searchKey,
+  .repo {
+    display: none;
+  }
+
+  .search {
+    flex: 0 0 auto;
+    justify-content: center;
+    width: var(--vl-control-height-sm);
+    padding-inline: 0;
   }
 
   .title {
     font-size: var(--vl-font-size-3xl);
+  }
+
+  .examplePreview {
+    padding: var(--vl-space-4);
   }
 
   .pager {
@@ -379,36 +819,5 @@
 
   .pagerLink[data-direction="next"] {
     grid-column: 1;
-  }
-}
-
-/* Narrow windows: hide secondary top-bar text so the header stays on one row without overflowing */
-@media (width < 64em) {
-  .brandDocs,
-  .version,
-  .searchLabel,
-  .repoLabel {
-    display: none;
-  }
-
-  .search {
-    flex-basis: auto;
-  }
-}
-
-@media (width < 40em) {
-  .brand {
-    padding-inline: var(--vl-space-1);
-  }
-
-  .searchKey,
-  .repo {
-    display: none;
-  }
-
-  .search {
-    justify-content: center;
-    width: var(--vl-control-height-md);
-    padding-inline: 0;
   }
 }

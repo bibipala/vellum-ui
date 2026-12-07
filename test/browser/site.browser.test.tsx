@@ -1,14 +1,15 @@
 /**
- * The documentation site (site/) in a real browser: the root component at a few routes (the overview, a component
- * page with a live example, an API page, the tokens page), links of the Markdown rewritten to routes, the language
- * switch, the focus after navigating, search with `Mod+K`, and the color mode saved on this device.
+ * The documentation site (site/) in a real browser: the root component at a few routes (the overview with its
+ * editorial hero, a component page with unified live examples and split summary, an API page, the tokens page, a
+ * numbered guide), links of the Markdown rewritten to routes, the language dropdown, focus after navigating, search
+ * with `Mod+K`, and color mode + accent presets saved on this device.
  *
  * The site has its own ThemeProvider and App, so it is mounted here directly rather than through render(). Nothing
  * may log an error or a warning.
  */
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
-import { pageHeadings } from '../../site/article.tsx'
+import { pageHeadings, SCROLLER_ID } from '../../site/article.tsx'
 import { SiteRoot } from '../../site/Site.tsx'
 import { focused, inAct, page, userEvent, visibleTooltips } from './render.tsx'
 
@@ -64,17 +65,27 @@ afterEach(async () => {
 
 const pageTitle = (name: string) => page.getByRole('heading', { level: 1, name })
 
+async function switchLanguage(target: 'English' | '简体中文') {
+  await userEvent.click(page.getByRole('button', { name: /^(?:Language|语言):/ }))
+  await userEvent.click(page.getByRole('menuitem', { name: target }))
+}
+
 describe('documentation site', () => {
-  it('home: the overview with links to the component pages, and the landmarks of the frame', async () => {
+  it('home: editorial hero, overview links to component pages, and landmarks of the frame', async () => {
     await openSite('#/en')
-    await expect.element(pageTitle('Components')).toBeVisible()
+    await expect.element(pageTitle('vellum-ui')).toBeVisible()
     expect(document.title).toBe('vellum-ui')
     expect(document.documentElement.lang).toBe('en')
     await expect.element(page.getByRole('banner')).toBeVisible()
     await expect.element(page.getByRole('navigation', { name: 'Documentation' })).toBeVisible()
     await expect.element(page.getByRole('main')).toBeVisible()
-    // `components/Box.md` in the Markdown → the route of the page; `../../README.md` → the published file
     const main = page.getByRole('main')
+    // Editorial hero: install command and primary entry point
+    await expect.element(main.getByText('pnpm add vellum-ui')).toBeVisible()
+    await expect
+      .element(main.getByRole('link', { name: 'Get started' }))
+      .toHaveAttribute('href', '#/en/guides/building-pages')
+    // `components/Box.md` in the Markdown → the route of the page; `../../README.md` → the published file
     await expect
       .element(main.getByRole('link', { name: 'Box', exact: true }), WAIT)
       .toHaveAttribute('href', '#/en/components/Box')
@@ -83,16 +94,25 @@ describe('documentation site', () => {
       .toHaveAttribute('href', 'README.md')
   })
 
-  it('a component page: live examples, their code, props, collapsed long unions and Markdown source link', async () => {
+  it('a component page: breadcrumb, split summary, unified examples, props, collapsed long unions and TOC source links', async () => {
     await openSite('#/en/components/Button')
     await expect.element(pageTitle('Button')).toBeVisible()
     expect(document.title).toBe('Button · vellum-ui')
-    const markdownLink = page.getByRole('main').getByRole('link', { name: 'Markdown' })
-    await expect.element(markdownLink).toHaveAttribute('href', 'docs/en-US/components/Button.md')
-    await expect.element(markdownLink).toHaveAttribute('target', '_blank')
-    await expect.element(markdownLink).toHaveAttribute('rel', 'noopener noreferrer')
+    // Breadcrumb above the title
+    const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+    await expect.element(breadcrumb.getByRole('link', { name: 'Components' })).toBeVisible()
+    await expect
+      .element(breadcrumb.getByRole('link', { name: 'Basic' }))
+      .toHaveAttribute('href', '#/en#basic')
+    // Multi-paragraph summary is split: Interaction details live in the body, not inside the header lede
+    const header = page.getByRole('main').element().querySelector('header')
+    expect(header?.textContent).toContain('Buttons trigger an action.')
+    expect(header?.textContent).not.toContain('Interaction:')
+    await expect.element(page.getByText('Interaction', { exact: true }), WAIT).toBeVisible()
+    // Unified example showcase: live component, copy button and expandable code
     const basic = page.getByTestId('example-Basic')
     await expect.element(basic.getByRole('button', { name: 'Save' }), WAIT).toBeVisible()
+    await expect.element(basic.getByRole('button', { name: 'Copy code' })).toBeVisible()
     await userEvent.click(basic.getByRole('button', { name: 'Show code' }))
     await expect.element(basic.getByText('export function Basic()', { exact: false })).toBeVisible()
     await expect.element(page.getByRole('table', { name: 'Props' })).toBeVisible()
@@ -100,6 +120,18 @@ describe('documentation site', () => {
     await expect
       .element(page.getByText('Does not accept style or className', { exact: false }))
       .toBeVisible()
+    // TOC footer provides Markdown source and GitHub links (title row stays clean)
+    const outline = page.getByRole('complementary', { name: 'On this page' })
+    const markdownLink = outline.getByRole('link', { name: 'View Markdown' })
+    await expect.element(markdownLink).toHaveAttribute('href', 'docs/en-US/components/Button.md')
+    await expect.element(markdownLink).toHaveAttribute('target', '_blank')
+    await expect.element(markdownLink).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect
+      .element(outline.getByRole('link', { name: 'View on GitHub' }))
+      .toHaveAttribute(
+        'href',
+        'https://github.com/bibipala/vellum-ui/blob/main/docs/en-US/components/Button.md',
+      )
     // Long union types (> 20 values) collapse into a link to their owning component page
     const iconName = page.getByTestId('type-IconName')
     await expect
@@ -140,8 +172,7 @@ describe('documentation site', () => {
   it('switching the language shows the same page in the other language and keeps the choice', async () => {
     await openSite('#/en/tokens')
     await expect.element(pageTitle('Design tokens')).toBeVisible()
-    // The radio buttons of Segmented are hidden; their labels are clicked
-    await userEvent.click(page.getByRole('radiogroup', { name: 'Language' }).getByText('简体中文'))
+    await switchLanguage('简体中文')
     await expect.element(pageTitle('设计令牌')).toBeVisible()
     expect(location.hash).toBe('#/zh/tokens')
     expect(document.documentElement.lang).toBe('zh-CN')
@@ -154,7 +185,7 @@ describe('documentation site', () => {
     await openSite('#/en/guides/building-pages#principles')
     await expect.element(pageTitle('Building pages')).toBeVisible()
     await expect.poll(() => (focused() as HTMLElement | null)?.textContent, WAIT).toBe('Principles')
-    await userEvent.click(page.getByRole('radiogroup', { name: 'Language' }).getByText('简体中文'))
+    await switchLanguage('简体中文')
     await expect.element(pageTitle('搭建页面')).toBeVisible()
     expect(location.hash).toBe('#/zh/guides/building-pages')
   })
@@ -179,7 +210,7 @@ describe('documentation site', () => {
 
   it('navigating with the sidebar (links) moves the focus to the page title; arrow keys move within the sidebar', async () => {
     await openSite('#/en')
-    await expect.element(pageTitle('Components')).toBeVisible()
+    await expect.element(pageTitle('vellum-ui')).toBeVisible()
     const nav = page.getByRole('navigation', { name: 'Documentation' })
     // Entries are links to their routes (they open in a new tab too); a plain click navigates in place
     await expect
@@ -200,7 +231,7 @@ describe('documentation site', () => {
 
   it('Mod+K opens the search; an export of the API reference opens its page', async () => {
     await openSite('#/en')
-    await expect.element(pageTitle('Components')).toBeVisible()
+    await expect.element(pageTitle('vellum-ui')).toBeVisible()
     await pressMod('k')
     const search = page.getByRole('combobox', { name: 'Search' })
     await expect.element(search).toBeVisible()
@@ -213,9 +244,9 @@ describe('documentation site', () => {
       .toBe('extendTheme')
   })
 
-  it('the color mode is chosen in the unified appearance menu and saved on this device', async () => {
+  it('color mode and accent presets are chosen in the unified appearance menu and saved on this device', async () => {
     await openSite('#/en')
-    await expect.element(pageTitle('Components')).toBeVisible()
+    await expect.element(pageTitle('vellum-ui')).toBeVisible()
     // Only a single color-mode control in the top bar (no duplicate toggle button)
     await expect
       .element(page.getByRole('banner').getByRole('button', { name: /Switch to/ }))
@@ -235,15 +266,35 @@ describe('documentation site', () => {
     await userEvent.click(page.getByRole('menuitem', { name: 'Light' }))
     await expect.poll(() => document.documentElement.dataset.vlMode).toBe('light')
     expect(localStorage.getItem('vellum-ui-docs:color-mode')).toBe('light')
+    // Accent presets live in the same menu and update the compiled runtime theme
+    await userEvent.click(page.getByRole('button', { name: 'Appearance: Light' }))
+    await userEvent.click(page.getByRole('menuitem', { name: 'Emerald' }))
+    await expect.poll(() => document.documentElement.dataset.vlTheme).toBe('emerald')
+    expect(localStorage.getItem('vellum-ui-docs:accent')).toBe('emerald')
+    await userEvent.click(page.getByRole('button', { name: 'Appearance: Light' }))
+    await userEvent.click(page.getByRole('menuitem', { name: 'Blue' }))
+    await expect.poll(() => document.documentElement.dataset.vlTheme).toBe('default')
+    expect(localStorage.getItem('vellum-ui-docs:accent')).toBe('blue')
   })
 
-  it('a guide: its group above the title, "On this page" with links to its sections, and the next page', async () => {
+  it('a guide: breadcrumb above the title, numbered headings with hover anchors, "On this page" rail and pager', async () => {
     await openSite('#/en/guides/building-pages')
     await expect.element(pageTitle('Building pages')).toBeVisible()
+    const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+    await expect
+      .element(breadcrumb.getByRole('link', { name: 'Guides' }))
+      .toHaveAttribute('href', '#/en#guides')
     const outline = page.getByRole('complementary', { name: 'On this page' })
     await expect
       .element(outline.getByRole('link', { name: 'Principles' }), WAIT)
       .toHaveAttribute('href', '#/en/guides/building-pages#principles')
+    // Numbered folio attribute and hover anchor link on guide h2s, without polluting heading textContent
+    const principles = page.getByRole('main').element().querySelector<HTMLElement>('#principles')
+    expect(principles?.dataset.sectionNumber).toBe('01')
+    expect(principles?.textContent).toBe('Principles')
+    const anchor = principles?.querySelector<HTMLAnchorElement>('a[data-vl-anchor]')
+    expect(anchor?.getAttribute('href')).toBe('#/en/guides/building-pages#principles')
+    await expect.element(outline.getByRole('button', { name: 'Back to top' })).toBeVisible()
     const pager = page.getByRole('navigation', { name: 'Previous and next pages' })
     await expect
       .element(pager.getByRole('link', { name: /Overview/ }))
@@ -281,13 +332,13 @@ describe('documentation site', () => {
     await expect
       .poll(() => outline.element().querySelectorAll('[aria-current="location"]').length)
       .toBe(1)
-    const mainEl = page.getByRole('main').element() as HTMLElement
-    expect(mainEl.scrollTop).toBeGreaterThan(0)
+    const scroller = document.getElementById(SCROLLER_ID) as HTMLElement
+    expect(scroller.scrollTop).toBeGreaterThan(0)
     // Scroll back to the top and click the same TOC link again while the hash is unchanged
-    mainEl.scrollTop = 0
+    scroller.scrollTop = 0
     ;(document.activeElement as HTMLElement | null)?.blur()
     await userEvent.click(typeLink)
-    await expect.poll(() => mainEl.scrollTop).toBeGreaterThan(0)
+    await expect.poll(() => scroller.scrollTop).toBeGreaterThan(0)
     await expect.poll(() => (focused() as HTMLElement | null)?.textContent).toBe('Oklch')
   })
 
@@ -336,7 +387,8 @@ describe('documentation site', () => {
       await userEvent.keyboard('{Enter}')
     }
     await openSite('#/zh')
-    await expect.element(pageTitle('组件总览')).toBeVisible()
+    await expect.element(pageTitle('vellum-ui')).toBeVisible()
+    await expect.element(page.getByRole('navigation', { name: '文档' })).toBeVisible()
     // A phrase of the common uses of Divider (only its data, not its page, is known before it opens)
     await search('日期分隔')
     await expect.element(pageTitle('Divider')).toBeVisible()
@@ -344,7 +396,7 @@ describe('documentation site', () => {
     await expect
       .element(page.getByRole('heading', { level: 2, name: '基本用法' }), WAIT)
       .toBeVisible()
-    await userEvent.click(page.getByRole('radiogroup', { name: '语言' }).getByText('English'))
+    await switchLanguage('English')
     await expect.element(pageTitle('Divider')).toBeVisible()
     // A heading of a guide that has not been opened
     await search('Tuning the springs')

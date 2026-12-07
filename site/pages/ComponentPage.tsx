@@ -1,14 +1,15 @@
 /**
- * The page of a component or hook: summary, common uses, import, live examples with their code, props (by mode where
- * they differ), static members and the types they use. Hooks show their signature and options instead of props.
+ * The page of a component or hook: concise lede, interaction/usage details, import, unified live example showcases
+ * with lazy copy & expandable source, props (by mode where they differ), static members and the types they use.
+ * Hooks show their signature and options instead of props.
  *
  * The title and summary come from the manifest and show at once; the rest of the page is the data of the component in
  * the language of the page (`site/generated/components/<lang>/<Name>.json`), downloaded with the examples module when
- * the page opens. The code of the examples is downloaded when "Show code" is used.
+ * the page opens. The code of the examples is downloaded only when "Show code" or "Copy code" is used.
  */
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import {
-  Box,
+  type BreadcrumbItem,
   Button,
   CodeBlock,
   type ComponentModeDoc,
@@ -20,7 +21,7 @@ import {
   ErrorState,
   Heading,
   HotkeysProvider,
-  Inline,
+  IconButton,
   LocaleProvider,
   Section,
   Stack,
@@ -36,13 +37,26 @@ import {
 } from '../content.ts'
 import type { Localized, SiteComponentDoc, SiteComponentInfo } from '../manifest.ts'
 import { download, ExampleBoundary, inline, Prose, WithModule } from '../parts.tsx'
-import { docFileOf, hrefOf, languageOf, slugify } from '../routes.ts'
+import { hrefOf, languageOf, slugify } from '../routes.ts'
 import styles from '../site.module.css'
 import { TEXT, typeImports } from '../text.ts'
 
 type Lang = { readonly lang: DocLanguage }
 type ExampleDoc = SiteComponentDoc['examples'][number]
 type PropDoc = Localized<ComponentPropDoc>
+
+/**
+ * Splits a component summary into its concise opening paragraph (for the large editorial lede) and any remaining
+ * paragraphs (such as Interaction / Motion notes, shown at body size at the top of the page body).
+ */
+export function splitSummary(text: string): readonly [string, string | null] {
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+  const [first = '', ...rest] = paragraphs
+  return [first, rest.length > 0 ? rest.join('\n\n') : null]
+}
 
 /** The sections of the examples, in order (each title is one section). */
 function sectionsOf(examples: readonly ExampleDoc[]) {
@@ -61,10 +75,78 @@ function ExampleCode(props: Lang & { readonly component: string; readonly exampl
       failedTitle={t.loadFailed}
       failedMessage={t.loadFailedHint}
     >
-      {(code) => (
-        <CodeBlock copyable language="tsx" code={code[props.example] ?? ''} maxHeight="lg" />
-      )}
+      {(code) => <CodeBlock code={code[props.example] ?? ''} maxHeight="lg" />}
     </WithModule>
+  )
+}
+
+type CopyStatus = 'idle' | 'copied' | 'failed'
+
+/** Lazy copy button for an example showcase: fetches the example's source on demand rather than on page load. */
+function ExampleCopyButton(
+  props: Lang & {
+    readonly component: string
+    readonly example: string
+    readonly onPrefetch: () => void
+  },
+) {
+  const t = TEXT[props.lang]
+  const [status, setStatus] = useState<CopyStatus>('idle')
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const alive = useRef(true)
+  const seq = useRef(0)
+
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+      clearTimeout(timer.current)
+    }
+  }, [])
+
+  const show = (next: CopyStatus) => {
+    clearTimeout(timer.current)
+    setStatus(next)
+    timer.current = setTimeout(() => setStatus('idle'), next === 'failed' ? 4000 : 2000)
+  }
+
+  const copy = () => {
+    const loader = codeLoaders.get(props.component)
+    const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard
+    if (!loader || typeof clipboard?.writeText !== 'function') {
+      show('failed')
+      return
+    }
+    const id = ++seq.current
+    void download(`code/${props.component}`, loader)
+      .then((code) => clipboard.writeText(code[props.example] ?? ''))
+      .then(
+        () => {
+          if (seq.current === id && alive.current) show('copied')
+        },
+        () => {
+          if (seq.current === id && alive.current) show('failed')
+        },
+      )
+  }
+
+  const icon = status === 'copied' ? 'check' : status === 'failed' ? 'alert' : 'copy'
+  const statusText = status === 'copied' ? t.copied : status === 'failed' ? t.copyFailed : ''
+  return (
+    <span className={styles.exampleCopy} data-status={status}>
+      <IconButton
+        size="sm"
+        icon={icon}
+        label={statusText || t.copyCode}
+        aria-label={t.copyCode}
+        onPointerEnter={props.onPrefetch}
+        onFocus={props.onPrefetch}
+        onClick={copy}
+      />
+      <span className={styles.srOnly} role="status">
+        {statusText}
+      </span>
+    </span>
   )
 }
 
@@ -81,11 +163,12 @@ function ExampleView(
   const { example, lang } = props
   const [showCode, setShowCode] = useState(false)
   const Demo = props.module[example.name]
-  // Pointing at or focusing "Show code" starts the download, so the code is usually there by the click
+  // Pointing at or focusing the code controls starts the download, so the code is usually ready by the click
   const prefetch = () => {
     const loader = codeLoaders.get(props.component)
     if (loader) void download(`code/${props.component}`, loader).catch(() => {})
   }
+  const hasCode = codeLoaders.has(props.component)
   return (
     <Stack gap={3} testId={`example-${example.name}`}>
       {(props.showTitle || example.description) && (
@@ -94,38 +177,55 @@ function ExampleView(
           {example.description && <Prose text={example.description} tone="secondary" size="sm" />}
         </Stack>
       )}
-      {/* The canvas color behind the example, as on a real page */}
-      <Box surface="canvas" radius="lg" padding={5}>
-        <ExampleBoundary title={t.exampleFailed} message={t.exampleFailedHint}>
-          {Demo ? (
-            // The built-in texts of the example follow the language of the page; its hotkeys stay inside it. The
-            // headings of the example are not part of the outline of the page
-            <LocaleProvider locale={languageOf(lang).locale}>
-              <HotkeysProvider>
-                <div data-toc-skip="">
-                  <Demo />
-                </div>
-              </HotkeysProvider>
-            </LocaleProvider>
-          ) : (
-            <ErrorState size="sm" message={t.exampleMissing} />
-          )}
-        </ExampleBoundary>
-      </Box>
-      <Inline>
-        <Button
-          variant="text"
-          size="sm"
-          icon="code"
-          aria-expanded={showCode}
-          onPointerEnter={prefetch}
-          onFocus={prefetch}
-          onClick={() => setShowCode((v) => !v)}
-        >
-          {showCode ? t.hideCode : t.showCode}
-        </Button>
-      </Inline>
-      {showCode && <ExampleCode component={props.component} example={example.name} lang={lang} />}
+      <div className={styles.exampleBox}>
+        {/* The canvas color behind the live example, as on a real page */}
+        <div className={styles.examplePreview}>
+          <ExampleBoundary title={t.exampleFailed} message={t.exampleFailedHint}>
+            {Demo ? (
+              // The built-in texts of the example follow the language of the page; its hotkeys stay inside it. The
+              // headings of the example are not part of the outline of the page
+              <LocaleProvider locale={languageOf(lang).locale}>
+                <HotkeysProvider>
+                  <div data-toc-skip="">
+                    <Demo />
+                  </div>
+                </HotkeysProvider>
+              </LocaleProvider>
+            ) : (
+              <ErrorState size="sm" message={t.exampleMissing} />
+            )}
+          </ExampleBoundary>
+        </div>
+        <div className={styles.exampleBar}>
+          <span className={styles.exampleLang}>tsx</span>
+          <div className={styles.exampleBarActions}>
+            {hasCode && (
+              <ExampleCopyButton
+                component={props.component}
+                example={example.name}
+                lang={lang}
+                onPrefetch={prefetch}
+              />
+            )}
+            <Button
+              variant="text"
+              size="sm"
+              icon="code"
+              aria-expanded={showCode}
+              onPointerEnter={prefetch}
+              onFocus={prefetch}
+              onClick={() => setShowCode((v) => !v)}
+            >
+              {showCode ? t.hideCode : t.showCode}
+            </Button>
+          </div>
+        </div>
+        {showCode && (
+          <div className={styles.exampleCode}>
+            <ExampleCode component={props.component} example={example.name} lang={lang} />
+          </div>
+        )}
+      </div>
     </Stack>
   )
 }
@@ -367,21 +467,28 @@ function Types(
   )
 }
 
-/** The body of a component page, from its data. */
-function ComponentBody(props: Lang & { readonly doc: SiteComponentDoc }) {
+/** The body of a component page, from its data and any extra summary paragraphs (interaction / motion notes). */
+function ComponentBody(
+  props: Lang & { readonly doc: SiteComponentDoc; readonly details: string | null },
+) {
   const t = TEXT[props.lang]
-  const { doc, lang } = props
+  const { doc, lang, details } = props
   const hook = doc.signature !== null
   return (
     <Stack gap={7}>
-      {doc.usage && (
-        <Text as="p" tone="secondary">
-          <Text weight="semibold" tone="secondary">
-            {t.commonUses}
-          </Text>
-          {lang === 'en' ? ' ' : ''}
-          {inline(doc.usage)}
-        </Text>
+      {(details || doc.usage) && (
+        <div className={styles.componentNotes}>
+          {details && <Prose text={details} tone="secondary" />}
+          {doc.usage && (
+            <Text as="p" tone="secondary">
+              <Text weight="semibold" tone="secondary">
+                {t.commonUses}
+              </Text>
+              {lang === 'en' ? ' ' : ''}
+              {inline(doc.usage)}
+            </Text>
+          )}
+        </div>
       )}
       <Block title={t.import}>
         <CodeBlock
@@ -442,12 +549,17 @@ const missing = (name: string) => () =>
   Promise.reject(new Error(`No documentation data for ${name}`))
 
 export function ComponentPage(
-  props: Lang & { readonly info: SiteComponentInfo; readonly context: PageContext },
+  props: Lang & {
+    readonly info: SiteComponentInfo
+    readonly context: PageContext
+    readonly scrollerRef: RefObject<HTMLElement | null>
+    readonly breadcrumbs: readonly BreadcrumbItem[]
+  },
 ) {
   const t = TEXT[props.lang]
   const { info, lang } = props
   const page = { kind: 'component', name: info.name } as const
-  const markdown = docFileOf(lang, page)
+  const [lead, details] = splitSummary(info.summary[lang])
   // The examples module downloads together with the data of the page, not after it
   const examples = exampleLoaders.get(info.name)
   if (examples) void download(`examples/${info.name}`, examples).catch(() => {})
@@ -456,22 +568,10 @@ export function ComponentPage(
       lang={lang}
       page={page}
       context={props.context}
+      scrollerRef={props.scrollerRef}
+      breadcrumbs={props.breadcrumbs}
       title={info.name}
-      lede={<Prose text={info.summary[lang]} />}
-      actions={
-        markdown && (
-          <Button
-            variant="text"
-            size="sm"
-            icon="file-text"
-            href={markdown}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t.markdownSource}
-          </Button>
-        )
-      }
+      lede={<Prose text={lead} />}
       width="reference"
     >
       <WithModule
@@ -480,7 +580,7 @@ export function ComponentPage(
         failedTitle={t.loadFailed}
         failedMessage={t.loadFailedHint}
       >
-        {(doc) => <ComponentBody doc={doc} lang={lang} />}
+        {(doc) => <ComponentBody doc={doc} details={details} lang={lang} />}
       </WithModule>
     </Article>
   )
