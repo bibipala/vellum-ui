@@ -11,6 +11,7 @@
   `strict=False`（提交信息里有控制字符）。
 - 结束后台进程按 PID，不要用 `pkill -f`：模式会匹配到执行命令的 shell 自己。
 - 网络重试循环要判断命令自身的退出码，不要用管道之后或 `ls-remote` 的结果代替。
+- 修改 `package.json` 后 pnpm 12 会触发一次联网的供应链锁文件校验，在无外网的 `unshare -rn` 里会挂起；改完 `package.json` 先在命名空间外跑一次 `pnpm lint` 更新缓存再进 `unshare -rn`。
 
 ## 测试
 

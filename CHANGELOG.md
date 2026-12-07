@@ -7,7 +7,7 @@ package entries, recorded in `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.m
 usually come in a new major version, but a minor version can contain them too: every release lists them under
 "Breaking changes", and [MIGRATION.md](MIGRATION.md) explains how to upgrade. Read them before upgrading.
 
-## [Unreleased]
+## [3.0.0] - 2026-12-07
 
 ### Security
 
