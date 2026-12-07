@@ -127,79 +127,9 @@
     padding: 0;
   }
 
-  /*
-   * 宽度由内容决定的控件：开关、分段控件、按钮式单选、颜色选择的触发块。它们本是行内块，放进纵向的弹性容器（Stack
-   * 默认拉伸子元素）或网格的格子里就会被拉成整行：开关变成一条长条，分段控件的轨道横贯整行而选项挤在左边。给出内容
-   * 宽度后不再被拉伸；要占满整行的分段控件用 `block`。:where 不提高优先级，使用方仍可以自己指定宽度。
-   */
-  :where(
-    .ant-switch,
-    .ant-segmented:not(.ant-segmented-block),
-    .ant-radio-group:not(.ant-radio-group-block),
-    .ant-color-picker-trigger
-  ) {
+  /* 宽度由内容决定的 antd 控件：放进纵向弹性容器或网格里不被拉成整行 */
+  :where(.ant-color-picker-trigger) {
     width: fit-content;
-  }
-
-  /*
-   * 开关：手柄用 transform 滑动，由合成线程执行，沿回弹的弹簧落到另一端（越过终点约 0.6px 再回来）。antd 用 inset-inline-start 移动手柄（transition: all），轨道内的文字层
-   * 同时过渡 padding 与 margin，都是每帧重新布局的主线程动画：切换开关时页面往往同时重新渲染（乐观更新、整页状态），
-   * 主线程一忙手柄就停住，看起来掉帧。这里选中时手柄留在起点，再平移「轨道宽度 − 手柄 − 两侧内边距」。本库的
-   * Switch 不在轨道内显示文字，宽度就是最小宽度，空的文字层不做动画；轨道只过渡背景色。
-   * 尺寸取本库的组件令牌 switch-*（与传给 antd 的 Switch 令牌出自同一份取值，见 tokens/component.ts 的 switchGeometry），
-   * 不读 antd 生成的 CSS 变量。
-   */
-  .ant-switch {
-    --vl-switch-travel: calc(
-      var(--vl-switch-track-width) -
-      var(--vl-switch-handle-size) -
-      var(--vl-switch-track-padding) *
-      2
-    );
-    transition: background-color var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
-  }
-
-  .ant-switch.ant-switch-small {
-    --vl-switch-travel: calc(
-      var(--vl-switch-track-width-sm) -
-      var(--vl-switch-handle-size-sm) -
-      var(--vl-switch-track-padding) *
-      2
-    );
-  }
-
-  .ant-switch .ant-switch-handle {
-    transition: transform var(--vl-motion-duration-spring-bounce)
-      var(--vl-motion-ease-spring-bounce);
-  }
-
-  .ant-switch.ant-switch-checked .ant-switch-handle {
-    inset-inline-start: var(--vl-switch-track-padding);
-    transform: translateX(var(--vl-switch-travel));
-  }
-
-  /* 从右到左的页面中，起点在右侧，手柄向左平移 */
-  .ant-switch.ant-switch-checked:dir(rtl) .ant-switch-handle {
-    transform: translateX(calc(var(--vl-switch-travel) * -1));
-  }
-
-  .ant-switch :is(.ant-switch-inner, .ant-switch-inner-checked, .ant-switch-inner-unchecked) {
-    transition: none;
-  }
-
-  /*
-   * 按下时 antd 把手柄的圆（::before）向终点拉长 30%（inset 过渡，也是主线程布局动画）：按下时圆已经开始向终点走，
-   * 松开后要等点击处理完、滑动开始（两三帧），圆在半路停住再继续，看起来就是中途卡了一下。圆不拉长，只在松开后滑动一次；
-   * 圆自身只过渡颜色与阴影。
-   */
-  .ant-switch .ant-switch-handle::before {
-    transition:
-      background-color var(--vl-motion-duration-base) var(--vl-motion-ease-standard),
-      box-shadow var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
-  }
-
-  .ant-switch:not(.ant-switch-disabled):active .ant-switch-handle::before {
-    inset-inline: 0;
   }
 
   .ant-select-dropdown .ant-select-item,
@@ -278,20 +208,12 @@
    */
   :is(
     .ant-checkbox:has(.ant-checkbox-input:focus-visible),
-    .ant-radio:has(.ant-radio-input:focus-visible),
-    .ant-radio-button-wrapper:has(:focus-visible),
-    .ant-switch:focus-visible,
-    .ant-segmented-item-focused,
     .ant-pagination-item:focus-visible,
     .ant-pagination-item > :is(a, button):focus-visible,
     .ant-pagination-jump-prev:is(:focus-visible, :has(> :focus-visible)),
     .ant-pagination-jump-next:is(:focus-visible, :has(> :focus-visible)),
     .ant-pagination-item-link:focus-visible,
     :is(.ant-pagination-prev, .ant-pagination-next):focus-visible .ant-pagination-item-link,
-    .ant-tabs-tab-btn:focus-visible,
-    .ant-tabs-tab-remove:focus-visible,
-    .ant-steps-item[role="button"]:focus-visible,
-    .ant-breadcrumb a:focus-visible,
     .ant-slider-handle:focus-visible,
     .ant-color-picker-trigger:focus-visible
   ) {
@@ -305,19 +227,6 @@
    */
   .ant-slider .ant-slider-handle {
     border-radius: var(--vl-radius-full);
-  }
-
-  /* 点击打开的气泡卡片在没有可聚焦内容时由脚本聚焦卡片本身（tabindex=-1），卡片不显示焦点环 */
-  .ant-popover [tabindex="-1"]:focus-visible {
-    outline: none;
-  }
-
-  /*
-   * 标签页按钮：antd 给它 transition: all（200ms），焦点环也随之慢慢出现（线宽、外扩、颜色都过渡 200ms），
-   * 不符合「焦点环立即出现」。只过渡颜色。键盘聚焦（antd 加 -focus 类）时交给 antd 的焦点样式，它让焦点环立即出现。
-   */
-  .ant-tabs .ant-tabs-tab-btn:not(.ant-tabs-tab-focus .ant-tabs-tab-btn:focus-visible) {
-    transition-property: color, background-color;
   }
 
   /*
@@ -348,73 +257,6 @@
     border-color: var(--vl-color-accent);
     background: var(--vl-color-fill-field-active);
     box-shadow: 0 0 0 var(--vl-focus-halo-width) var(--vl-color-focus-halo);
-  }
-
-  /*
-   * 按钮式单选（Radio.Group variant="button"、Radio.Button）：与 Segmented 相同的外观，中性填充的轨道里，选中项是
-   * 浮起的表面色块，不描边（antd 默认是一排描边按钮、选中项强调色描边，与扁平的控件不是一套语言）。
-   * 轨道四周 2px，选项圆角 sm（8px）= 轨道圆角 md（10px）− 2px，同心。
-   */
-  .ant-radio-group:has(> .ant-radio-button-wrapper) {
-    display: inline-flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: var(--vl-radius-md);
-    background: var(--vl-color-fill);
-  }
-
-  .ant-radio-group > .ant-radio-button-wrapper {
-    height: calc(var(--vl-control-height-md) - 4px);
-    padding-inline: var(--vl-space-3);
-    border: 0;
-    border-radius: var(--vl-radius-sm);
-    background: transparent;
-    color: var(--vl-color-text-secondary);
-    line-height: calc(var(--vl-control-height-md) - 4px);
-    transition:
-      color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-      background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-      box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
-  }
-
-  .ant-radio-group-small > .ant-radio-button-wrapper {
-    height: calc(var(--vl-control-height-sm) - 4px);
-    line-height: calc(var(--vl-control-height-sm) - 4px);
-    padding-inline: var(--vl-space-2);
-  }
-
-  .ant-radio-group-large > .ant-radio-button-wrapper {
-    height: calc(var(--vl-control-height-lg) - 4px);
-    line-height: calc(var(--vl-control-height-lg) - 4px);
-  }
-
-  /* 选项之间的分隔竖线（antd 用 ::before 画）不需要：选项靠底色区分 */
-  .ant-radio-group > .ant-radio-button-wrapper::before {
-    display: none;
-  }
-
-  .ant-radio-group > .ant-radio-button-wrapper:not(.ant-radio-button-wrapper-disabled):hover {
-    color: var(--vl-color-text-primary);
-  }
-
-  /* 深色模式没有贴近阴影，选中项用较深的中性填充（与 Segmented 一致）；通过变量支持嵌套明暗切换 */
-  [data-vl-mode="light"] {
-    --vl-radio-thumb-bg: var(--vl-color-bg-surface);
-  }
-
-  [data-vl-mode="dark"] {
-    --vl-radio-thumb-bg: var(--vl-color-fill-strong);
-  }
-
-  .ant-radio-group > .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
-    background: var(--vl-radio-thumb-bg, var(--vl-color-bg-surface));
-    color: var(--vl-color-text-primary);
-    box-shadow: var(--vl-shadow-thumb);
-  }
-
-  .ant-radio-group > .ant-radio-button-wrapper-disabled {
-    color: var(--vl-color-text-tertiary);
-    opacity: 0.6;
   }
 
   /*
@@ -591,11 +433,6 @@
     --vl-ant-motion-ease-in-out: var(--vl-motion-ease-spring);
   }
 
-  /* 可点击的步骤：键盘焦点环带圆角，与其他控件一致 */
-  .ant-steps .ant-steps-item[role="button"] {
-    border-radius: var(--vl-radius-md);
-  }
-
   /*
    * 分页：当前页为强调色浅底配强调色文字（主题映射 itemActiveBg / itemActiveColor），去掉 antd 的
    * 强调色描边；其他页悬停、按下用状态层，过渡与其他组件一样快（120ms）。
@@ -622,52 +459,8 @@
     transition-duration: var(--vl-motion-duration-fast);
   }
 
-  /*
-   * 选中指示在选项之间滑动：标签页的下划线、分段控件的滑块沿弹簧移动（不回弹：滑动距离长，越过终点几个像素就显得晃）。
-   * 分段控件的滑块由 antd 的动画状态机在过渡结束后移除，时长至少 1ms（「减少动态效果」时为 0，不触发 transitionend）。
-   */
-  .ant-tabs .ant-tabs-ink-bar.ant-tabs-ink-bar-animated {
-    transition-duration: var(--vl-motion-duration-spring);
-    transition-timing-function: var(--vl-motion-ease-spring);
-  }
-
-  .ant-segmented .ant-segmented-thumb-motion-appear-active {
-    transition:
-      transform max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring),
-      width max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring);
-  }
-
-  /*
-   * 标签页切换内容：新内容淡入并沿弹簧从下方 4px 上移，旧内容（antd 把它绝对定位叠在原处）快速淡出、不接收指针。
-   * 时长至少 1ms：状态机收到过渡结束才移除旧内容，「减少动态效果」时为 0 不会触发。
-   */
-  .ant-tabs .ant-tabs-switch:is(.ant-tabs-switch-enter-start, .ant-tabs-switch-appear-start) {
-    opacity: 0;
-    transform: translateY(var(--vl-space-1));
-  }
-
-  .ant-tabs .ant-tabs-switch:is(.ant-tabs-switch-enter-active, .ant-tabs-switch-appear-active) {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-standard),
-      transform max(var(--vl-motion-duration-spring), 1ms) var(--vl-motion-ease-spring);
-  }
-
-  .ant-tabs .ant-tabs-switch.ant-tabs-switch-leave {
-    pointer-events: none;
-  }
-
-  .ant-tabs .ant-tabs-switch.ant-tabs-switch-leave-active {
-    transition: opacity max(var(--vl-motion-duration-exit-fast), 1ms) var(--vl-motion-ease-exit);
-  }
-
-  /*
-   * 勾选标记与单选圆点：选中时沿回弹的弹簧放大到原样（略微越过再落定），不等方框变色（antd 延迟 fast 才出现）；
-   * 取消时按 antd 快速收起。
-   */
-  .ant-checkbox-checked::after,
-  .ant-radio-checked::after {
+  /* 树与树选择内置复选框的勾选标记：选中时沿回弹的弹簧放大到原样 */
+  .ant-checkbox-checked::after {
     transition:
       transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce),
       opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
@@ -866,49 +659,9 @@
     --vl-motion-duration-spring-bounce: 0ms;
   }
 
-  /*
-   * antd 的加载指示（Loading 的旋转圆点、PageSkeleton 与 Skeleton 的 active 光泽，Button、Switch、Select 的 loading
-   * 图标）：antd 把循环的时长写死为 1.2s、1s、1.4s、1s，「减少动态效果」时也不停。改为由 loop 令牌派生（正常时取值
-   * 不变），令牌归零时随之静止：旋转圆点停在起始的角度、各点为静止时的透明度，骨架是均匀的底色，loading 图标不转。
-   * Skeleton 的光泽时长不是 antd 的组件令牌，不能从主题映射
-   */
-  :is(.ant-btn, .ant-switch, .ant-select) .anticon-spin {
+  /* antd 选择器的 loading 图标：由 loop 令牌派生，「减少动态效果」时静止 */
+  .ant-select .anticon-spin {
     animation-duration: var(--vl-motion-duration-loop);
-  }
-
-  .ant-spin-dot-spin {
-    animation-duration: calc(var(--vl-motion-duration-loop) * 1.2);
-  }
-
-  .ant-spin-dot-item {
-    animation-duration: var(--vl-motion-duration-loop);
-  }
-
-  /*
-   * 「减少动态效果」时静止的旋转圆点：antd 让四个圆点在 30% 与不透明之间交替，动画停下后全部停在 30%，看起来像是
-   * 淡掉了或者没有加载指示。这时四个圆点都不透明，组成清楚可见的静止图形。正常动效时不生效（交替的明暗不变）
-   */
-  @media (prefers-reduced-motion: reduce) {
-    .ant-spin-dot-item {
-      opacity: 1;
-    }
-  }
-
-  [data-vl-reduced-motion="true"] .ant-spin-dot-item {
-    opacity: 1;
-  }
-
-  .ant-skeleton.ant-skeleton-active
-    :is(
-      .ant-skeleton-title,
-      .ant-skeleton-paragraph > li,
-      .ant-skeleton-avatar,
-      .ant-skeleton-button,
-      .ant-skeleton-input,
-      .ant-skeleton-node,
-      .ant-skeleton-image
-    ) {
-    animation-duration: calc(var(--vl-motion-duration-loop) * 1.4);
   }
 
   /*

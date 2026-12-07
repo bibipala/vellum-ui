@@ -92,11 +92,9 @@ describe('自研组件样式只引用令牌', () => {
     const [, selectors = '', body = ''] = rule ?? []
     for (const s of [
       '.ant-checkbox:has(.ant-checkbox-input:focus-visible)',
-      '.ant-radio:has(.ant-radio-input:focus-visible)',
-      '.ant-switch:focus-visible',
-      '.ant-segmented-item-focused',
       '.ant-pagination-item:focus-visible',
-      '.ant-tabs-tab-btn:focus-visible',
+      '.ant-slider-handle:focus-visible',
+      '.ant-color-picker-trigger:focus-visible',
     ])
       expect(selectors).toContain(s)
     expect(body).toMatch(

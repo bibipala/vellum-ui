@@ -110,10 +110,10 @@ describe('Tabs', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('选中下划线在标签之间沿弹簧滑动：left / width 取弹簧的时长与曲线', async () => {
+  it('选中下划线在标签之间沿弹簧滑动：transform / width 取弹簧的时长与曲线', async () => {
     await render(<Tabs items={items} />)
-    const ink = document.querySelector('.ant-tabs-ink-bar') as HTMLElement
-    for (const prop of ['left', 'width']) expect(transitionOf(ink, prop), prop).toBe(spring())
+    const ink = document.querySelector('[data-vl-tabs-indicator]') as HTMLElement
+    for (const prop of ['transform', 'width']) expect(transitionOf(ink, prop), prop).toBe(spring())
     expect(sameEasing(css(ink).transitionTimingFunction, token('motion-ease-spring'))).toBe(true)
     const before = ink.getBoundingClientRect().left
     await userEvent.click(page.getByRole('tab', { name: /Settings/ }))
@@ -160,7 +160,7 @@ describe('Segmented', () => {
     await userEvent.tab()
     const list = page.getByRole('radio', { name: 'List' }).element()
     expect(focused()).toBe(list)
-    expectFocusRing(list.closest('.ant-segmented-item') as Element, 2)
+    expectFocusRing(list.closest('[data-vl-segmented-item]') as Element, 2)
     await userEvent.keyboard('{ArrowRight}')
     expect(onChange).toHaveBeenLastCalledWith('Grid')
     expect(focused()).toBe(page.getByRole('radio', { name: 'Grid' }).element())
@@ -173,21 +173,29 @@ describe('Segmented', () => {
   it('选中滑块在选项之间沿弹簧滑动（transform 与 width），选项宽度不变', async () => {
     await render(<Segmented options={['List', 'Grid', 'Board']} />)
     const items = () =>
-      [...document.querySelectorAll('.ant-segmented-item')].map((el) =>
+      [...document.querySelectorAll('[data-vl-segmented-item]')].map((el) =>
         Math.round(el.getBoundingClientRect().width * 10),
       )
     const widths = items()
-    await userEvent.click(page.getByText('Board'))
-    // antd 在滑动期间显示滑块（准备阶段之后进入 -active 阶段，开始过渡），滑动结束后移除
-    const thumb = await vi.waitUntil(
-      () => document.querySelector<HTMLElement>('.ant-segmented-thumb[class*="-active"]'),
-      { timeout: 1000, interval: 5 },
-    )
+    const thumb = document.querySelector<HTMLElement>('[data-vl-segmented-thumb]') as HTMLElement
     expect(transitionOf(thumb, 'transform')).toBe(spring())
     expect(transitionOf(thumb, 'width')).toBe(spring())
     expect(css(thumb).transitionTimingFunction).toContain('linear(')
-    await expect.poll(() => document.querySelector('.ant-segmented-thumb')).toBeNull()
-    expect(document.querySelector('.ant-segmented-item-selected')?.textContent).toBe('Board')
+    await userEvent.click(page.getByText('Board'))
+    const selected = document.querySelector<HTMLElement>(
+      '[data-vl-segmented-item][data-selected]',
+    ) as HTMLElement
+    expect(selected.textContent).toBe('Board')
+    await expect
+      .poll(() =>
+        Math.abs(thumb.getBoundingClientRect().left - selected.getBoundingClientRect().left),
+      )
+      .toBeLessThan(1)
+    await expect
+      .poll(() =>
+        Math.abs(thumb.getBoundingClientRect().width - selected.getBoundingClientRect().width),
+      )
+      .toBeLessThan(1)
     expect(items()).toEqual(widths)
   })
 })
@@ -209,7 +217,7 @@ describe('Radio', () => {
     await userEvent.tab()
     const write = page.getByRole('radio', { name: 'Write' }).element()
     expect(focused()).toBe(write)
-    expectFocusRing(write.closest('.ant-radio') as Element, 2)
+    expectFocusRing(write.closest('[data-vl-radio]') as Element, 2)
     await userEvent.keyboard('{ArrowDown}')
     expect(onChange).toHaveBeenLastCalledWith('admin')
     await userEvent.keyboard('{ArrowUp}{ArrowLeft}')
@@ -222,9 +230,8 @@ describe('Radio', () => {
     const write = page.getByRole('radio', { name: 'Write' })
     await userEvent.click(page.getByText('Write'))
     await expect.element(write).toBeChecked()
-    expectNoFocusRing(write.element().closest('.ant-radio') as Element)
-    // antd 6 的单选圆点画在 .ant-radio::after 上
-    const radio = write.element().closest('.ant-radio') as Element
+    expectNoFocusRing(write.element().closest('[data-vl-radio]') as Element)
+    const radio = write.element().closest('[data-vl-radio]') as Element
     expect(ms(css(radio).transitionDuration)).toBeGreaterThan(0)
     expect(ms(pseudo(radio, '::after').transitionDuration)).toBeGreaterThan(0)
   })
@@ -237,22 +244,21 @@ describe('Checkbox', () => {
     await userEvent.tab()
     const box = page.getByRole('checkbox', { name: 'Notify me' }).element()
     expect(focused()).toBe(box)
-    expectFocusRing(box.closest('.ant-checkbox') as Element, 2)
+    expectFocusRing(box.closest('[data-vl-checkbox]') as Element, 2)
     await userEvent.keyboard(' ')
     expect(onChange).toHaveBeenLastCalledWith(true)
     await userEvent.keyboard(' ')
     expect(onChange).toHaveBeenLastCalledWith(false)
-    // antd 6 的勾选标记画在 .ant-checkbox::after 上：勾选时有过渡，不是瞬间出现
-    const mark = box.closest('.ant-checkbox') as Element
+    // 勾选标记画在 [data-vl-checkbox-mark] 上：勾选时沿回弹的弹簧放大，不等方框变色（没有延迟）
+    const mark = box
+      .closest('[data-vl-checkbox]')
+      ?.querySelector('[data-vl-checkbox-mark]') as Element
     await userEvent.keyboard(' ')
-    expect(pseudo(mark, '::after').transitionProperty).toMatch(/all|transform/)
-    expect(ms(pseudo(mark, '::after').transitionDuration)).toBeGreaterThan(0)
-    // 勾选时沿回弹的弹簧放大，不等方框变色（没有延迟）
-    const [markEase] = pseudo(mark, '::after').transitionTimingFunction.split(
-      /,\s*(?=linear|cubic|ease)/,
-    )
+    expect(css(mark).transitionProperty).toMatch(/all|transform/)
+    expect(ms(css(mark).transitionDuration)).toBeGreaterThan(0)
+    const [markEase] = css(mark).transitionTimingFunction.split(/,\s*(?=linear|cubic|ease)/)
     expect(sameEasing(markEase ?? '', token('motion-ease-spring-bounce'))).toBe(true)
-    expect(ms(pseudo(mark, '::after').transitionDelay)).toBe(0)
+    expect(ms(css(mark).transitionDelay)).toBe(0)
   })
 
   it('Checkbox.Group：Tab 逐项聚焦，空格切换', async () => {
@@ -286,12 +292,12 @@ describe('Switch', () => {
     expect(onChange).toHaveBeenLastCalledWith(true)
     await userEvent.keyboard('{Enter}')
     expect(onChange).toHaveBeenLastCalledWith(false)
-    const handle = sw.querySelector('.ant-switch-handle') as Element
+    const handle = sw.querySelector('[data-vl-switch-handle]') as Element
     expect(ms(css(handle).transitionDuration)).toBeGreaterThan(0)
     await expect.element(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('手柄用 transform 滑动（合成线程），不过渡 inset 等布局属性；停在与 antd 相同的位置', async () => {
+  it('手柄用 transform 滑动（合成线程），不过渡 inset 等布局属性；停在两端 2px 内边距处', async () => {
     await render(
       <>
         <Switch aria-label="Off" />
@@ -301,7 +307,7 @@ describe('Switch', () => {
     )
     const offsetOf = (name: string) => {
       const sw = page.getByRole('switch', { name }).element()
-      const handle = sw.querySelector('.ant-switch-handle') as HTMLElement
+      const handle = sw.querySelector('[data-vl-switch-handle]') as HTMLElement
       // 只看静止位置：等过渡结束后再量
       return {
         sw,
@@ -318,16 +324,8 @@ describe('Switch', () => {
     ).toBe(true)
     expect(transitionOf(off.handle, 'transform')).toBe(ms(token('motion-duration-spring-bounce')))
     expect(css(off.sw).transitionProperty).toBe('background-color')
-    for (const inner of off.sw.querySelectorAll('[class^="ant-switch-inner"]'))
-      expect(ms(css(inner).transitionDuration)).toBe(0)
-    // 手柄的圆按下时不拉长：不过渡 inset，按下时也贴满手柄
-    expect(pseudo(off.handle, '::before').transitionProperty).toBe('background-color, box-shadow')
-    const sheet = [...document.styleSheets].flatMap((s) => [...s.cssRules].map((r) => r.cssText))
-    expect(
-      sheet.some(
-        (r) => r.includes(':active .ant-switch-handle::before') && /inset-inline[^;]*:\s*0/.test(r),
-      ),
-    ).toBe(true)
+    const handleBox = off.handle.getBoundingClientRect()
+    expect(handleBox.width).toBeCloseTo(handleBox.height, 1)
     // 关：手柄贴起点（2px 内边距）；开：贴终点，两种尺寸都一样
     expect(off.start).toBeCloseTo(2, 0)
     await expect.poll(() => offsetOf('On').end).toBeCloseTo(2, 0)

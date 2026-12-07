@@ -8,11 +8,7 @@ v3.0 全面优化与重构（按四阶段依次验收并提交，每阶段通过
 
 - [x] **阶段 1：高危 Bug、安全修复与 WebKitGTK 专项**（已完成并验收通过）
 - [x] **阶段 2：文档、文档站、构建产物与测试体系升级**（已完成并验收通过）
-- [ ] **阶段 3：底层架构重构（核心引擎去摩擦）**
-  - 主题引擎：嵌套/作用域 `ThemeProvider` + React 19 `<style href precedence>` SSR + 三层 `@layer vellum-defaults, antd, vellum` + 单次 `deriveColors` 与统一派生色 + Context 版 `useReducedMotion` + 拆出 `BuiltinEmpty` 解耦依赖图 + 清除渲染期 `dayjs.locale()` 副作用
-  - `Form` 去 `ErrorProbe` 化（`onFieldsChange` + 包装 `FormInstance` + `FormDisabledContext` + `FieldLabelContext` 桥接）
-  - `Upload` 纯原生重写；原生 `DialogLayer` + `FloatingLayer` 替换全部 antd 弹层并移除 `appModal.ts`
-  - 轻量基础/选择/展示控件原生化（`Button` 家族、`Switch`、`Checkbox`、`Radio`、`Segmented`、`Alert`、`Skeleton`、`Breadcrumb`、`Steps`、`Tabs`、`Loading`），`PromptInput` 去 antd `TextArea` 并懒加载 `FilePreview`
+- [x] **阶段 3：底层架构重构（核心引擎去摩擦）**（已完成并验收通过）
 - [ ] **阶段 4：v3.0 公开 API 统一、能力补齐与迁移文档**
   - 统一 React 19 `ref`（去 `forwardRef`、消 `*Inner` 泄漏、`FocusOptions` 重命名、补选择器 `ref`）
   - 统一 `BaseProps`/`testId`/`aria-label`、弹层 `open`/`defaultOpen`/`onOpenChange`、表单字段与选项（`InputNumber.variant`、`TreeSelectOption.label`、`Select`/`Cascader` 搜索与筛选、`Form.useWatch`/`Form.List`/`setFields` 等）

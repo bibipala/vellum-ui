@@ -1,18 +1,31 @@
 /**
- * 基础与数据组件：在 Ant Design 6 之上的封装。使用方从本包取用这些组件，不直接导入 antd。
- * 外观由 ThemeProvider 注入的令牌控制；这里补充 i18n 默认文本、按钮交互与标题层级。
+ * 基础组件：原生实现的 Button 与 Heading。
+ * 外观与动效由 ThemeProvider 注入的令牌控制；支持 `disabledReason`、加载保持宽度与表单整表禁用。
  */
-import { Button as AntButton } from 'antd'
-import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode, Ref } from 'react'
+import { LoaderCircle } from 'lucide-react'
+import type {
+  AnchorHTMLAttributes,
+  ButtonHTMLAttributes,
+  CSSProperties,
+  MouseEvent,
+  ReactElement,
+  ReactNode,
+  Ref,
+} from 'react'
 import { useId } from 'react'
 import styles from './basic.module.css'
+import { useFormDisabled } from './formContext.ts'
 import type { IconComponent } from './glyph.tsx'
+import { Glyph } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
 import type { IconName } from './iconNames.ts'
-import { type NativeProps, toAntSize, withInjected } from './internal.ts'
+import type { NativeProps } from './internal.ts'
+import { withInjected } from './internal.ts'
+import loadingCss from './loading.module.css'
 import { DisabledReasonTooltip } from './tooltip.tsx'
 
 const cx = (...names: (string | undefined | false)[]) => names.filter(Boolean).join(' ')
+const joinIds = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(' ') || undefined
 
 /**
  * Size of a control: `sm` inside table rows and toolbars, `md` by default, `lg` for prominent forms such as the
@@ -183,63 +196,159 @@ export function ButtonBase(
   const {
     variant = 'default',
     tone,
-    size,
+    size = 'md',
     type = 'button',
     loading,
+    block,
+    href,
+    target,
     download,
     rel,
+    disabled,
     disabledReason,
+    icon,
     iconSize,
+    children,
+    ref,
+    tabIndex,
+    onClick,
+    'aria-describedby': ariaDescribedBy,
     ...rest
   } = props
+  const formDisabled = useFormDisabled()
   const reasonId = useId()
-  // 有图标的按钮加载时，antd 把图标换成加载指示，指示的大小取按钮字号（1em，14px），比图标窄，按钮随之变窄：
-  // 让加载指示与图标一样大；同时保留 Dropdown / Tooltip 等运行时注入的 style
+  const isDisabled = disabled ?? (formDisabled || undefined)
+  const blocked = Boolean(isDisabled && disabledReason)
+  const hasIcon = icon !== undefined && icon !== null && icon !== false
+  const hasChildren = children !== undefined && children !== null && children !== false
+  const spinnerSize = iconSize ?? buttonIconSize(size)
   const injectedStyle = (rest as { style?: CSSProperties }).style
-  const style =
-    iconSize === undefined
-      ? injectedStyle
-      : ({ ...injectedStyle, '--button-icon-size': `${iconSize}px` } as CSSProperties)
-  // 没有图标的按钮加载时，antd 会在文字前插入加载指示、按钮变宽；改为文字透明占位、指示居中
-  const className = withInjected(
-    rest.icon ? (iconSize === undefined ? undefined : styles.iconSized) : styles.textButton,
-    rest,
+  const className = withInjected(styles.button, rest)
+
+  const content = (
+    <>
+      {hasIcon &&
+        (loading ? (
+          <span className={styles.icon} data-vl-loading-icon="" aria-hidden="true">
+            <span className={loadingCss.spin} data-vl-spin="">
+              <Glyph icon={LoaderCircle} size={spinnerSize} />
+            </span>
+          </span>
+        ) : (
+          <span className={styles.icon}>{icon}</span>
+        ))}
+      {hasChildren && <span className={styles.label}>{children}</span>}
+      {loading && !hasIcon && (
+        <span className={styles.loadingOverlay} data-vl-loading-icon="" aria-hidden="true">
+          <span className={loadingCss.spin} data-vl-spin="">
+            <Glyph icon={LoaderCircle} size={spinnerSize} />
+          </span>
+        </span>
+      )}
+      {blocked && (
+        <span id={reasonId} hidden>
+          {disabledReason}
+        </span>
+      )}
+    </>
   )
-  const blocked = Boolean(rest.disabled && disabledReason)
-  const common = {
-    ...rest,
-    // 危险的次要按钮：浅红底配红字、不描边，与中性填充的次要按钮同一种形态（antd 默认是红色描边）
-    ...(tone === 'danger' && variant === 'default'
-      ? { color: 'danger' as const, variant: 'filled' as const }
-      : { type: variant, danger: tone === 'danger' }),
-    size: toAntSize(size),
-    htmlType: type,
-    loading,
-    // antd 的类型没有 download，它把多余的属性原样交给 <a>
-    ...(download === undefined || !rest.href || blocked ? {} : ({ download } as object)),
-    rel:
-      rest.href && !blocked
-        ? (rel ?? (rest.target === '_blank' ? 'noopener noreferrer' : undefined))
-        : undefined,
+
+  const dataAttrs = {
+    'data-variant': variant,
+    'data-tone': tone,
+    'data-size': size,
+    'data-block': block ? '' : undefined,
+    'data-loading': loading ? '' : undefined,
+    'data-text-only': !hasIcon ? '' : undefined,
   }
-  if (!blocked) return <AntButton {...common} className={className} style={style} />
-  // 原生 disabled 的按钮不能聚焦、也收不到鼠标事件，原因无从显示：改用 aria-disabled，外观沿用 antd 的禁用样式，
-  // 并拦截点击。preventDefault 同时阻止表单提交（含输入框里按回车的隐式提交）与链接跳转
-  return (
-    <DisabledReasonTooltip id={reasonId} reason={disabledReason ?? ''}>
-      <AntButton
-        {...common}
-        disabled={false}
-        href={undefined}
-        target={undefined}
-        aria-disabled
-        aria-describedby={cx(rest['aria-describedby'], reasonId)}
-        className={cx(className, 'ant-btn-disabled')}
-        style={style}
+
+  let element: ReactElement
+  if (href !== undefined) {
+    const anchorRest = rest as AnchorHTMLAttributes<HTMLAnchorElement>
+    const resolvedRel = rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)
+    if (isDisabled) {
+      element = (
+        <a
+          {...anchorRest}
+          ref={ref as Ref<HTMLAnchorElement>}
+          role="link"
+          tabIndex={blocked ? (tabIndex ?? 0) : undefined}
+          aria-disabled="true"
+          aria-describedby={blocked ? joinIds(ariaDescribedBy, reasonId) : ariaDescribedBy}
+          {...BLOCKED_HANDLERS}
+          {...dataAttrs}
+          className={className}
+          style={injectedStyle}
+        >
+          {content}
+        </a>
+      )
+    } else {
+      element = (
+        <a
+          {...anchorRest}
+          ref={ref as Ref<HTMLAnchorElement>}
+          href={href}
+          target={target}
+          download={download}
+          rel={resolvedRel}
+          tabIndex={tabIndex}
+          aria-busy={loading || undefined}
+          aria-describedby={ariaDescribedBy}
+          onClick={
+            loading ? preventClick : (onClick as AnchorHTMLAttributes<HTMLAnchorElement>['onClick'])
+          }
+          {...dataAttrs}
+          className={className}
+          style={injectedStyle}
+        >
+          {content}
+        </a>
+      )
+    }
+  } else if (blocked) {
+    // 原生 disabled 的按钮不能聚焦、也收不到鼠标事件，原因无从显示：改用 aria-disabled 并拦截点击。
+    // preventDefault 同时阻止表单提交（含输入框里按回车的隐式提交）
+    element = (
+      <button
+        {...rest}
+        ref={ref as Ref<HTMLButtonElement>}
+        type={type}
+        disabled={undefined}
+        tabIndex={tabIndex}
+        aria-disabled="true"
+        aria-busy={loading || undefined}
+        aria-describedby={joinIds(ariaDescribedBy, reasonId)}
         {...BLOCKED_HANDLERS}
-      />
-    </DisabledReasonTooltip>
-  )
+        {...dataAttrs}
+        className={className}
+        style={injectedStyle}
+      >
+        {content}
+      </button>
+    )
+  } else {
+    element = (
+      <button
+        {...rest}
+        ref={ref as Ref<HTMLButtonElement>}
+        type={type}
+        disabled={isDisabled}
+        tabIndex={tabIndex}
+        aria-busy={loading || undefined}
+        aria-describedby={ariaDescribedBy}
+        onClick={loading ? preventClick : onClick}
+        {...dataAttrs}
+        className={className}
+        style={injectedStyle}
+      >
+        {content}
+      </button>
+    )
+  }
+
+  if (!blocked) return element
+  return <DisabledReasonTooltip reason={disabledReason ?? ''}>{element}</DisabledReasonTooltip>
 }
 
 /**

@@ -1,9 +1,22 @@
 /**
- * 原生实现的展示组件（Divider、Timeline、Descriptions、内置空状态）：读屏语义与几何尺寸。
+ * 原生实现的展示组件（Alert、Skeleton、Tabs、Divider、Timeline、Descriptions、内置空状态）：读屏语义、交互与几何尺寸。
  */
-import { describe, expect, it } from 'vitest'
-import { Descriptions, Divider, Select, Timeline } from '../../src/index.ts'
-import { css, page, pseudo, render, sameColor, token, userEvent } from './render.tsx'
+import { describe, expect, it, vi } from 'vitest'
+import { Alert, Descriptions, Divider, Select, Skeleton, Tabs, Timeline } from '../../src/index.ts'
+import {
+  css,
+  expectFocusRing,
+  focused,
+  ms,
+  page,
+  pseudo,
+  render,
+  sameColor,
+  sameEasing,
+  token,
+  transitionOf,
+  userEvent,
+} from './render.tsx'
 
 const rect = (el: Element) => el.getBoundingClientRect()
 
@@ -154,5 +167,106 @@ describe('内置空状态（renderEmpty）', () => {
     expect(empty.querySelector('.ant-empty')).toBeNull()
     expect(empty.classList.contains('ant-empty')).toBe(false)
     await userEvent.keyboard('{Escape}')
+  })
+})
+
+describe('Alert', () => {
+  it('按语义选择 role（danger / warning 为 alert，info / success 为 status）与浅底色，零 antd 元素', async () => {
+    await render(
+      <>
+        <Alert tone="danger" title="Connection failed" description="Check your network." showIcon />
+        <Alert tone="info" title="Syncing files" showIcon />
+      </>,
+    )
+    const danger = page.getByRole('alert').element()
+    const info = page.getByRole('status').element()
+    expect(sameColor(css(danger).backgroundColor, token('color-danger-subtle'))).toBe(true)
+    expect(sameColor(css(info).backgroundColor, token('color-info-subtle'))).toBe(true)
+    expect(danger.querySelector('svg.lucide-circle-alert')).not.toBeNull()
+    expect(info.querySelector('svg.lucide-info')).not.toBeNull()
+    expect(document.querySelector('.ant-alert')).toBeNull()
+  })
+
+  it('可关闭时关闭按钮可 Tab 聚焦并显示焦点环，Enter 触发 onClose 并在离场后移除', async () => {
+    const onClose = vi.fn()
+    await render(<Alert tone="warning" title="Storage almost full" closable onClose={onClose} />)
+    await userEvent.tab()
+    const close = focused() as HTMLElement
+    expect(close.tagName).toBe('BUTTON')
+    expectFocusRing(close, 2)
+    await userEvent.keyboard('{Enter}')
+    expect(onClose).toHaveBeenCalledOnce()
+    await expect.poll(() => document.querySelector('[data-vl-alert]')).toBeNull()
+  })
+})
+
+describe('Skeleton', () => {
+  it('原生骨架：active 光泽使用 loop 令牌（1400ms），减少动态效果时归零，loading={false} 直接渲染内容', async () => {
+    const { unmount } = await render(
+      <>
+        <Skeleton active avatar title={{ width: '40%' }} paragraph={{ rows: 2 }} immediate />
+        <Skeleton loading={false}>
+          <p data-testid="loaded-body">Loaded</p>
+        </Skeleton>
+      </>,
+    )
+    const root = document.querySelector('[data-vl-skeleton]') as HTMLElement
+    expect(root).not.toBeNull()
+    expect(document.querySelector('.ant-skeleton')).toBeNull()
+    expect(root.querySelector('[data-vl-skeleton-avatar]')).not.toBeNull()
+    const title = root.querySelector('[data-vl-skeleton-title]') as HTMLElement
+    expect(ms(css(title).animationDuration)).toBe(1400)
+    expect(page.getByTestId('loaded-body').element().textContent).toBe('Loaded')
+    await unmount()
+
+    await render(<Skeleton active immediate />, { reducedMotion: true })
+    const reducedTitle = document.querySelector('[data-vl-skeleton-title]') as HTMLElement
+    expect(ms(css(reducedTitle).animationDuration)).toBe(0)
+  })
+})
+
+describe('Tabs', () => {
+  const items = [
+    { key: 'overview', label: 'Overview', children: 'Overview panel' },
+    { key: 'members', label: 'Members', children: 'Members panel' },
+    { key: 'settings', label: 'Settings', children: 'Settings panel' },
+  ]
+
+  it('原生标签页：无 antd 元素，选中下划线沿弹簧滑动（transform 与 width），RTL 下方向键翻转', async () => {
+    const onChange = vi.fn()
+    const { unmount } = await render(<Tabs items={items} onChange={onChange} />)
+    expect(document.querySelector('.ant-tabs')).toBeNull()
+    const indicator = document.querySelector('[data-vl-tabs-indicator]') as HTMLElement
+    const spring = ms(token('motion-duration-spring'))
+    expect(transitionOf(indicator, 'transform')).toBe(spring)
+    expect(transitionOf(indicator, 'width')).toBe(spring)
+    expect(sameEasing(css(indicator).transitionTimingFunction, token('motion-ease-spring'))).toBe(
+      true,
+    )
+    const before = indicator.getBoundingClientRect().left
+    await userEvent.click(page.getByRole('tab', { name: 'Settings' }))
+    expect(onChange).toHaveBeenLastCalledWith('settings')
+    await expect.poll(() => indicator.getBoundingClientRect().left).toBeGreaterThan(before + 50)
+    const settings = page.getByRole('tab', { name: 'Settings' }).element()
+    await expect
+      .poll(() =>
+        Math.abs(indicator.getBoundingClientRect().width - settings.getBoundingClientRect().width),
+      )
+      .toBeLessThan(1)
+    await unmount()
+
+    await render(
+      <div dir="rtl">
+        <Tabs items={items} />
+      </div>,
+    )
+    await userEvent.tab()
+    expect(focused()).toBe(page.getByRole('tab', { name: 'Overview' }).element())
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(focused()).toBe(page.getByRole('tab', { name: 'Members' }).element())
+    await userEvent.keyboard('{End}')
+    expect(focused()).toBe(page.getByRole('tab', { name: 'Settings' }).element())
+    await userEvent.keyboard('{Home}')
+    expect(focused()).toBe(page.getByRole('tab', { name: 'Overview' }).element())
   })
 })

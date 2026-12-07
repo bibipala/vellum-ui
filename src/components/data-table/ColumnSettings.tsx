@@ -5,11 +5,11 @@
  * - 「固定到开头」「固定到结尾」两个切换按钮（aria-pressed），再按一次取消固定；
  * - 「恢复默认」：顺序、显示、固定与列宽都回到列定义的默认值。
  */
-import { Checkbox } from 'antd'
 import { ArrowDown, ArrowLeftToLine, ArrowRightToLine, ArrowUp, Columns3 } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n/index.ts'
 import { Button } from '../basic.tsx'
+import { Checkbox } from '../choice.tsx'
 import { IconButton } from '../Extras.tsx'
 import { Popover } from '../overlays.tsx'
 import styles from './data-table.module.css'
@@ -98,7 +98,7 @@ function SettingsPanel<C extends ModelColumn>(props: ColumnSettingsProps<C>) {
                 checked={shown}
                 disabled={locked || last}
                 aria-describedby={locked || last ? hintId : undefined}
-                onChange={(e) => setHidden(c, !e.target.checked)}
+                onChange={(checked) => setHidden(c, !checked)}
               >
                 <span className={styles.settingsLabel}>{label}</span>
               </Checkbox>

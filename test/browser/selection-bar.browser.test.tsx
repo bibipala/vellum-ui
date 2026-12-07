@@ -117,7 +117,7 @@ const layer = (name: 'bar' | 'toolbar') =>
   root().querySelector(`[data-layer="${name}"]`) as HTMLElement
 const live = () => root().querySelector('[role="status"]')?.textContent ?? null
 const checkbox = (index: number) =>
-  document.querySelectorAll<HTMLInputElement>('tbody .ant-checkbox-input')[
+  document.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')[
     index
   ] as HTMLInputElement
 const clearButton = () => page.getByRole('button', { name: 'Clear selection' }).element()

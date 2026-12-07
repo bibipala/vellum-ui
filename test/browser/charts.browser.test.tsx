@@ -514,7 +514,7 @@ describe('状态：高度很小时', () => {
     expect(r.bottom).toBeLessThanOrEqual(b.bottom)
     expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight)
     const tableOption = page.getByText('Table', { exact: true }).element()
-    expect(tableOption.closest('.ant-segmented-item-disabled')).not.toBeNull()
+    expect(tableOption.closest('[data-vl-segmented-item][data-disabled]')).not.toBeNull()
   })
 })
 

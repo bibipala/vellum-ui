@@ -1,38 +1,41 @@
 /**
- * 输入框（AI 对话）：自动增高的文本框（antd 的 TextArea 与它的 autoSize）、附件、拖放、粘贴文件、发送与停止都由本组件实现。
+ * 输入框（AI 对话）：原生自动增高文本框（零 antd 依赖）、按需加载附件预览（FilePreview）、附件、拖放、
+ * 粘贴文件、发送与停止都由本组件实现。
  *
  * - 发送：`Enter` 发送、`Shift+Enter` 换行；输入法组字时 `Enter` 只是确认文字；内容为空（只有空白且没有附件）时不能发送。
  * - 生成中：发送按钮原位变为「停止」（同一个按钮，宽度不变），`Esc` 也能停止。
  * - 附件（ADR 0020「影响」中的安全要求）：组件自己不上传、不读取文件内容，只看名称、类型与大小；`onSubmit` 把文字与附件交给使用方。
  *   粘贴只在粘贴事件中取文件（粘贴的内容有文字时按文字处理），不读取剪贴板。
  */
-import { Input as AntInput, type GetRef } from 'antd'
 import { FileImage, FileText, Paperclip, Upload as UploadIcon, X } from 'lucide-react'
+import type {
+  ChangeEvent,
+  ClipboardEvent,
+  DragEvent,
+  KeyboardEvent,
+  MouseEvent,
+  ReactNode,
+  Ref,
+} from 'react'
 import {
-  type ChangeEvent,
-  type ClipboardEvent,
-  type DragEvent,
   forwardRef,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-  type Ref,
+  useCallback,
   useEffect,
   useId,
   useImperativeHandle,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
 import { useT } from '../../i18n/index.ts'
 import { IconButton } from '../Extras.tsx'
-import { FilePreview, type FilePreviewItem } from '../file-preview/FilePreview.tsx'
+import type { FilePreviewItem, FilePreviewProps } from '../file-preview/FilePreview.tsx'
 import { fileRejectReason, formatSize } from '../fileRules.ts'
 import { Glyph } from '../glyph.tsx'
+import { useIsoLayoutEffect } from '../internal.ts'
 import type { BaseProps } from '../layout.tsx'
+import { lazy, useLazy } from '../lazy.ts'
 import { DisabledReasonTooltip } from '../overlays.tsx'
-import { Markdown } from './Markdown.tsx'
 import styles from './prompt-input.module.css'
 
 /**
@@ -232,6 +235,29 @@ function keyOf(file: File): string {
   return key
 }
 
+/** 文件预览组件：只在第一次点击附件卡片预览时按需加载，不增加对话页首屏体积。 */
+const lazyFilePreview = lazy(() =>
+  import('../file-preview/FilePreview.tsx').then((m) => m.FilePreview),
+)
+
+/** Markdown 渲染组件：只在预览 Markdown 附件时按需加载。 */
+const lazyMarkdown = lazy(() => import('./Markdown.tsx').then((m) => m.Markdown))
+
+function LazyMarkdown(props: { readonly content: string }) {
+  const { value: LoadedMarkdown } = useLazy(lazyMarkdown, 'the Markdown component')
+  if (!LoadedMarkdown) return <div>{props.content}</div>
+  return <LoadedMarkdown content={props.content} />
+}
+
+/** 附件中的 Markdown 文件在预览中按需渲染（FilePreview 在核心入口，自己不引用 Markdown）。 */
+const renderMarkdown = (text: string) => <LazyMarkdown content={text} />
+
+function LazyFilePreviewHost(props: FilePreviewProps) {
+  const { value: LoadedFilePreview } = useLazy(lazyFilePreview, 'the file preview')
+  if (!LoadedFilePreview) return null
+  return <LoadedFilePreview {...props} />
+}
+
 function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) {
   const t = useT()
   const { generating = false, maxRows = 8 } = props
@@ -242,7 +268,7 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
   // 拖放、粘贴可能在一次渲染之间连续加入文件：总是在最新的列表上追加
   const latestFiles = useRef(files)
   latestFiles.current = files
-  const inputRef = useRef<GetRef<typeof AntInput.TextArea>>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const actionRef = useRef<HTMLButtonElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const filesRef = useRef<HTMLUListElement>(null)
@@ -252,7 +278,9 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
   const depth = useRef(0)
   const focusAfterRemove = useRef<number | null>(null)
   const reasonId = useId()
-  // 点击附件卡片在 FilePreview 中打开：记录当前预览文件的稳定键，避免移除/提交后残留序号导致再次添加文件时自发弹出
+  // 点击附件卡片在 FilePreview 中打开：记录当前预览文件的稳定键，避免移除/提交后残留序号导致再次添加文件时自发弹出；
+  // 仅在首次打开预览后挂载懒加载宿主，之后保持挂载以完整播放关闭动画
+  const [previewRequested, setPreviewRequested] = useState(false)
   const [previewKey, setPreviewKey] = useState<string | null>(null)
   const previewItems = useMemo(
     () =>
@@ -276,17 +304,65 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
   const blocked = disabled && Boolean(props.disabledReason)
   const canSubmit = !disabled && !generating && (text.trim() !== '' || files.length > 0)
   const actionDisabled = generating ? !props.onStop || disabled : !canSubmit
-  const autoSize = useMemo(() => ({ minRows: 1, maxRows }), [maxRows])
 
-  const focusInput = () => inputRef.current?.focus()
+  const focusInput = () => textareaRef.current?.focus()
   useImperativeHandle(
     ref,
     () => ({
-      focus: () => inputRef.current?.focus(),
-      blur: () => inputRef.current?.blur(),
+      focus: () => textareaRef.current?.focus(),
+      blur: () => textareaRef.current?.blur(),
     }),
     [],
   )
+
+  const resize = useCallback(() => {
+    const el = textareaRef.current
+    if (!el) return
+    const computed = getComputedStyle(el)
+    const lineHeight = Number.parseFloat(computed.lineHeight)
+    const fontSize = Number.parseFloat(computed.fontSize)
+    const singleLine = Number.isFinite(lineHeight)
+      ? lineHeight
+      : Number.isFinite(fontSize)
+        ? fontSize * 1.55
+        : 24
+    const padY =
+      (Number.parseFloat(computed.paddingTop) || 0) +
+      (Number.parseFloat(computed.paddingBottom) || 0)
+    const borderY =
+      (Number.parseFloat(computed.borderTopWidth) || 0) +
+      (Number.parseFloat(computed.borderBottomWidth) || 0)
+    const rowsLimit = Math.max(1, Math.floor(maxRows))
+    const minHeight = Math.ceil(singleLine + padY + borderY)
+    const maxHeight = Math.ceil(singleLine * rowsLimit + padY + borderY)
+    const prevScrollTop = el.scrollTop
+    el.style.height = 'auto'
+    const contentHeight = el.scrollHeight + borderY
+    const nextHeight = Math.max(minHeight, Math.min(contentHeight, maxHeight))
+    el.style.height = `${nextHeight}px`
+    const overflows = contentHeight > maxHeight + 1
+    el.style.overflowY = overflows ? 'auto' : 'hidden'
+    if (overflows && prevScrollTop > 0) el.scrollTop = prevScrollTop
+  }, [maxRows])
+
+  useIsoLayoutEffect(() => {
+    void text
+    resize()
+  }, [resize, text])
+
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el || typeof ResizeObserver !== 'function') return
+    let width = el.offsetWidth
+    const observer = new ResizeObserver(() => {
+      const next = el.offsetWidth
+      if (next === width) return
+      width = next
+      resize()
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [resize])
 
   const setText = (value: string) => {
     if (props.value === undefined) setInnerValue(value)
@@ -321,21 +397,21 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
   }
 
   // 移除附件后焦点移到同一位置的下一张卡片（没有就上一张，都没有了就回到文本框），不丢到 body 上
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在附件列表变化后恢复焦点
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
+    void files
     const index = focusAfterRemove.current
     if (index === null) return
     focusAfterRemove.current = null
     const buttons = filesRef.current?.querySelectorAll<HTMLElement>('[data-vl-remove]') ?? []
     const target = buttons[Math.min(index, buttons.length - 1)]
     if (target) target.focus()
-    else inputRef.current?.focus()
+    else textareaRef.current?.focus()
   }, [files])
 
   // 停止按钮变回发送按钮时可能是禁用的（文字已清空）：焦点不能留在禁用的按钮上，回到文本框
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const button = actionRef.current
-    if (actionDisabled && button && document.activeElement === button) inputRef.current?.focus()
+    if (actionDisabled && button && document.activeElement === button) textareaRef.current?.focus()
   }, [actionDisabled])
 
   useEffect(() => {
@@ -398,7 +474,7 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
 
   // 按下文本框四周的内边距时聚焦文本框（不让焦点留在别处或离开文本框）
   const onContentMouseDown = (e: MouseEvent<HTMLDivElement>) => {
-    if (e.target === inputRef.current?.resizableTextArea?.textArea) return
+    if (e.target === textareaRef.current) return
     e.preventDefault()
     focusInput()
   }
@@ -448,7 +524,10 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
               data-vl-preview-id={keyOf(file)}
               disabled={disabled}
               onClick={() => {
-                if (!disabled) setPreviewKey(keyOf(file))
+                if (!disabled) {
+                  setPreviewRequested(true)
+                  setPreviewKey(keyOf(file))
+                }
               }}
             >
               <Glyph icon={file.type.startsWith('image/') ? FileImage : FileText} tone="tertiary" />
@@ -547,25 +626,24 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
         {header}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: 只把按下内边距转为聚焦其中的文本框，键盘直接聚焦文本框 */}
         <div className={styles.content} onMouseDown={onContentMouseDown}>
-          <AntInput.TextArea
-            ref={inputRef}
+          <textarea
+            ref={textareaRef}
+            rows={1}
             className={styles.input}
-            variant="borderless"
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={props.placeholder ?? t('promptInput.placeholder')}
             disabled={disabled && !blocked}
+            aria-label={props['aria-label'] ?? t('promptInput.label')}
+            aria-disabled={blocked || undefined}
+            aria-describedby={blocked ? reasonId : undefined}
             readOnly={blocked}
-            autoSize={autoSize}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
             onBlur={() => {
               composing.current = false
               compositionEndAt.current = 0
             }}
-            aria-label={props['aria-label'] ?? t('promptInput.label')}
-            aria-disabled={blocked || undefined}
-            aria-describedby={blocked ? reasonId : undefined}
           />
         </div>
         <div className={styles.footer}>{footer}</div>
@@ -576,14 +654,16 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
           {t('promptInput.drop')}
         </div>
       )}
-      <FilePreview
-        open={previewIndex >= 0}
-        items={previewItems}
-        index={Math.max(previewIndex, 0)}
-        onIndexChange={(nextIndex) => setPreviewKey(previewItems[nextIndex]?.id ?? null)}
-        onClose={() => setPreviewKey(null)}
-        renderMarkdown={renderMarkdown}
-      />
+      {previewRequested && (
+        <LazyFilePreviewHost
+          open={previewIndex >= 0}
+          items={previewItems}
+          index={Math.max(previewIndex, 0)}
+          onIndexChange={(nextIndex) => setPreviewKey(previewItems[nextIndex]?.id ?? null)}
+          onClose={() => setPreviewKey(null)}
+          renderMarkdown={renderMarkdown}
+        />
+      )}
     </div>
   )
 
@@ -620,6 +700,3 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
  * @usageZh AI 对话的输入框、带附件的提示输入、按 Enter 发送的输入框
  */
 export const PromptInput = forwardRef(PromptInputInner)
-
-/** 附件中的 Markdown 文件在预览中渲染（FilePreview 在核心入口，自己不引用 Markdown）。 */
-const renderMarkdown = (text: string) => <Markdown content={text} />

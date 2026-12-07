@@ -11,6 +11,7 @@ import {
   App,
   Button,
   ErrorState,
+  Input,
   Loading,
   type MessageApi,
   PageSkeleton,
@@ -224,7 +225,7 @@ describe('App', () => {
   it('根元素带 antd 的 CSS 变量作用域：应用中不属于 antd 组件的链接仍取到 antd 的链接样式（与原来的 antd App 相同）', async () => {
     const { container } = await render(
       <>
-        <Button>Save</Button>
+        <Input aria-label="Search" />
         <a href="#docs">Docs</a>
       </>,
     )
@@ -271,22 +272,15 @@ describe('App', () => {
 })
 
 describe('加载指示跟随「减少动态效果」', () => {
-  /** Loading 里 antd 的旋转圆点：外层旋转，四个圆点交替明暗；外层容器的显隐过渡取 antd 的动效令牌 */
-  const spin = (root: Element) => ({
-    holder: root.querySelector('.ant-spin-dot-holder') as Element,
-    dot: root.querySelector('.ant-spin-dot-spin') as Element,
-    items: [...root.querySelectorAll('.ant-spin-dot-item')],
-  })
-  const shimmer = (root: Element) =>
-    root.querySelector('.ant-skeleton-active .ant-skeleton-title') as Element
+  const spinner = (root: Element) => root.querySelector('[data-vl-spin]') as Element
+  const shimmer = (root: Element) => root.querySelector('[data-vl-skeleton-bar]') as Element
   /** 有实际时长的动画：时长为 0 的动画（哪怕还在 animation-delay 中）不会改变外观 */
   const running = (el: Element) =>
     el.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().activeDuration) > 0)
 
-  /** Button 的 loading 图标（antd 的 anticon-spin） */
-  const loadingIcon = () => document.querySelector('[data-testid="busy"] .anticon-spin') as Element
+  const loadingIcon = () => document.querySelector('[data-testid="busy"] [data-vl-spin]') as Element
 
-  it('正常时与 antd 原来的节奏相同：旋转 1.2s、圆点 1s、骨架光泽 1.4s、loading 图标 1s，antd 的过渡取动效令牌', async () => {
+  it('正常时旋转 1s、骨架光泽 1.4s、loading 图标 1s', async () => {
     await render(
       <>
         <Loading testId="loading" immediate />
@@ -298,24 +292,15 @@ describe('加载指示跟随「减少动态效果」', () => {
     )
     expect(ms(css(loadingIcon()).animationDuration)).toBe(1000)
     expect(running(loadingIcon())).toHaveLength(1)
-    const { holder, dot, items } = spin(page.getByTestId('loading').element())
-    expect(ms(css(dot).animationDuration)).toBe(1200)
-    expect(running(dot)).toHaveLength(1)
-    expect(items).toHaveLength(4)
-    for (const item of items) {
-      expect(ms(css(item).animationDuration)).toBe(1000)
-      expect(running(item)).toHaveLength(1)
-      // 去掉动画后是 antd 静止时的 30%：「减少动态效果」时不透明的规则不影响正常动效
-      for (const animation of item.getAnimations()) animation.cancel()
-      expect(Number(css(item).opacity)).toBeCloseTo(0.3)
-    }
+    const ring = spinner(page.getByTestId('loading').element())
+    expect(ms(css(ring).animationDuration)).toBe(1000)
+    expect(running(ring)).toHaveLength(1)
     const bar = shimmer(page.getByTestId('skeleton').element())
     expect(ms(css(bar).animationDuration)).toBe(1400)
     expect(running(bar)).toHaveLength(1)
-    expect(transitionOf(holder, 'transform')).toBe(ms(token('motion-duration-slow')))
   })
 
-  it('「减少动态效果」时旋转圆点与 loading 图标不转、骨架不闪动光泽，静止的圆点不透明；antd 的过渡也归零（至少 1ms，状态机照常收尾）', async () => {
+  it('「减少动态效果」时旋转环与 loading 图标不转、骨架不闪动光泽，静止的指示仍清楚可见', async () => {
     await render(
       <>
         <Loading testId="loading" immediate />
@@ -328,20 +313,13 @@ describe('加载指示跟随「减少动态效果」', () => {
     )
     expect(ms(css(loadingIcon()).animationDuration)).toBe(0)
     expect(running(loadingIcon())).toEqual([])
-    const { holder, dot, items } = spin(page.getByTestId('loading').element())
-    expect(ms(css(dot).animationDuration)).toBe(0)
-    expect(running(dot)).toEqual([])
-    expect(items).toHaveLength(4)
-    for (const item of items) {
-      expect(ms(css(item).animationDuration)).toBe(0)
-      expect(running(item)).toEqual([])
-      // 静止的圆点清楚可见，而不是 antd 动画停下后的 30% 淡色
-      expect(Number(css(item).opacity)).toBeGreaterThanOrEqual(0.9)
-    }
+    const ring = spinner(page.getByTestId('loading').element())
+    expect(ms(css(ring).animationDuration)).toBe(0)
+    expect(running(ring)).toEqual([])
+    expect(Number(css(ring).opacity)).toBeGreaterThanOrEqual(0.9)
     const bar = shimmer(page.getByTestId('skeleton').element())
     expect(ms(css(bar).animationDuration)).toBe(0)
     expect(running(bar)).toEqual([])
-    expect(transitionOf(holder, 'transform')).toBeLessThanOrEqual(1)
   })
 })
 
@@ -424,7 +402,10 @@ describe('Loading 与 PageSkeleton', () => {
       </>,
     )
     const delay = ms(token('motion-delay-loading'))
-    const delayed = page.getByTestId('delayed').element().querySelector('.ant-skeleton') as Element
+    const delayed = page
+      .getByTestId('delayed')
+      .element()
+      .querySelector('[data-vl-skeleton]') as Element
     const anim = pendingAnimation(delayed)
     expect(ms(css(delayed).animationDelay)).toBe(delay)
     anim.currentTime = delay - 10
@@ -435,7 +416,7 @@ describe('Loading 与 PageSkeleton', () => {
     const immediate = page
       .getByTestId('immediate')
       .element()
-      .querySelector('.ant-skeleton') as Element
+      .querySelector('[data-vl-skeleton]') as Element
     const anim2 = pendingAnimation(immediate)
     expect(ms(css(immediate).animationDelay)).toBe(0)
     anim2.currentTime = ms(token('motion-duration-fast')) / 2
@@ -510,6 +491,6 @@ describe('ErrorState 与 Alert', () => {
     expect(close.tagName).toBe('BUTTON')
     await userEvent.keyboard('{Enter}')
     expect(onClose).toHaveBeenCalledOnce()
-    await expect.poll(() => document.querySelector('.ant-alert')).toBeNull()
+    await expect.poll(() => document.querySelector('[data-vl-alert]')).toBeNull()
   })
 })

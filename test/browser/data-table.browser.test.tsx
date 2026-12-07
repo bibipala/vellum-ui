@@ -210,7 +210,7 @@ describe('DataTable：多选', () => {
     while (focused() !== checkbox('Select Cedar')) await userEvent.tab()
     await userEvent.keyboard(' ')
     expect(output()).toBe('a')
-    const wrapper = checkbox('Select Cedar').closest('.ant-checkbox') as HTMLElement
+    const wrapper = checkbox('Select Cedar').closest('[data-vl-checkbox]') as HTMLElement
     expectFocusRing(wrapper, 2)
     const tr = checkbox('Select Cedar').closest('tr') as HTMLTableRowElement
     expect(tr.hasAttribute('data-selected')).toBe(true)

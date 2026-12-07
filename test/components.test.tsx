@@ -168,7 +168,7 @@ describe('IconButton disabledReason', () => {
 })
 
 describe('Button disabledReason 与加载', () => {
-  it('禁用并给出原因：aria-disabled（仍可聚焦）、沿用 antd 禁用外观，原因通过 aria-describedby 读出', () => {
+  it('禁用并给出原因：aria-disabled（仍可聚焦）、原生禁用外观，原因通过 aria-describedby 读出', () => {
     const html = renderToStaticMarkup(
       <Button type="submit" disabled disabledReason="没有删除权限">
         删除
@@ -176,7 +176,6 @@ describe('Button disabledReason 与加载', () => {
     )
     expect(html).toMatch(/<button[^>]*aria-disabled="true"/)
     expect(html).not.toMatch(/<button[^>]* disabled=""/)
-    expect(html).toMatch(/class="[^"]*ant-btn-disabled/)
     expect(html).toContain('type="submit"')
     expect(describedText(html)).toBe('没有删除权限')
   })
@@ -188,17 +187,19 @@ describe('Button disabledReason 与加载', () => {
     expect(enabled).not.toContain('没有删除权限')
   })
 
-  it('没有图标的按钮带「加载时宽度不变」的样式类，有图标的按钮沿用 antd（图标位换成加载指示）', () => {
-    expect(renderToStaticMarkup(<Button loading>保存</Button>)).toMatch(
-      /class="[^"]*textButton[^"]*ant-btn-loading|class="[^"]*ant-btn-loading[^"]*textButton/,
-    )
+  it('没有图标的按钮带「加载时宽度不变」标记，有图标的按钮把图标位换成加载指示', () => {
+    const textOnly = renderToStaticMarkup(<Button loading>保存</Button>)
+    expect(textOnly).toContain('data-loading=""')
+    expect(textOnly).toContain('data-text-only=""')
+    expect(textOnly).toContain('data-vl-loading-icon=""')
     const withIcon = renderToStaticMarkup(
       <Button loading icon="download">
         导出
       </Button>,
     )
-    expect(withIcon).toContain('ant-btn-loading')
-    expect(withIcon).not.toContain('textButton')
+    expect(withIcon).toContain('data-loading=""')
+    expect(withIcon).toContain('data-vl-loading-icon=""')
+    expect(withIcon).not.toContain('data-text-only=""')
   })
 })
 

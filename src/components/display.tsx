@@ -1,30 +1,26 @@
 /**
- * 展示与导航组件：
- * 提示条、描述列表、标签页、树、分页、分隔线、时间线、骨架。
- * 描述列表、分隔线、时间线是原生标记；其余以 antd 作为内部实现。对外的属性与数据类型由本库声明（ADR 0021），
- * 外观由令牌统一定义。
+ * 展示组件：
+ * 提示条、描述列表、标签页、分隔线、时间线、骨架。
+ * 全部为原生标记与 CSS Modules（零 antd 依赖），外观与动效由令牌统一定义。
+ * 树（Tree）与分页（Pagination）在 treePagination.tsx。
  */
-import {
-  Alert as AntAlert,
-  Pagination as AntPagination,
-  Skeleton as AntSkeleton,
-  Tabs as AntTabs,
-  Tree as AntTree,
-  type TreeDataNode as AntTreeDataNode,
-} from 'antd'
-import { ChevronDown } from 'lucide-react'
-import { type CSSProperties, type JSX, type ReactNode, useId, useMemo } from 'react'
+import { ChevronDown, CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
+import type { CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useT } from '../i18n/index.ts'
 import type { ControlSize } from './basic.tsx'
 import styles from './display.module.css'
+import type { IconComponent } from './glyph.tsx'
 import { Glyph } from './glyph.tsx'
-import { toAntSize } from './internal.ts'
+import { useIsoLayoutEffect } from './internal.ts'
 import loadingCss from './loading.module.css'
+import { useExitTransition } from './useExitTransition.ts'
 
 /**
  * 组件库内部：树（Tree、TreeSelect）的展开图标。与其他地方一样的线性箭头（antd 默认是实心小三角），收起时由 antd
  * 转 -90° 指向右侧。外面套一层 span：antd 给图标加类名，本库的 Icon 不接受类名。不从入口导出。
  */
-export const treeSwitcherIcon: JSX.Element = (
+export const treeSwitcherIcon = (
   <span>
     <Glyph icon={ChevronDown} size={14} />
   </span>
@@ -74,6 +70,13 @@ interface AlertOwnProps {
  */
 export interface AlertProps extends AlertOwnProps {}
 
+const ALERT_ICON: Record<NonNullable<AlertOwnProps['tone']>, IconComponent> = {
+  info: Info,
+  success: CircleCheck,
+  warning: TriangleAlert,
+  danger: CircleAlert,
+}
+
 /**
  * An alert for persistent information on a page or in an area that needs the user's attention (warnings,
  * limits, next steps); `tone` sets the meaning. For brief feedback on the result of an action, use useMessage
@@ -86,14 +89,59 @@ export interface AlertProps extends AlertOwnProps {}
  */
 export function Alert(props: AlertProps) {
   const { tone = 'info', title, description, showIcon, closable, onClose } = props
+  const t = useT()
+  const ref = useRef<HTMLDivElement>(null)
+  const [phase, setPhase] = useState<'open' | 'leaving' | 'closed'>('open')
+  const leaving = phase === 'leaving'
+  useExitTransition(ref, leaving, () => setPhase('closed'))
+
+  const hasDescription =
+    description !== undefined && description !== null && description !== false && description !== ''
+  const role = tone === 'danger' || tone === 'warning' ? 'alert' : 'status'
+
+  const handleClose = () => {
+    if (phase !== 'open') return
+    onClose?.()
+    setPhase('leaving')
+  }
+
   return (
-    <AntAlert
-      type={tone === 'danger' ? 'error' : tone}
-      title={title}
-      description={description}
-      showIcon={showIcon}
-      closable={closable ? { onClose: onClose && (() => onClose()) } : undefined}
-    />
+    <>
+      {phase !== 'closed' && (
+        <div
+          ref={ref}
+          role={role}
+          className={styles.alert}
+          data-vl-alert=""
+          data-tone={tone}
+          data-has-description={hasDescription ? '' : undefined}
+          data-leaving={leaving ? '' : undefined}
+          inert={leaving || undefined}
+        >
+          {showIcon && (
+            <span className={styles.alertIcon}>
+              <Glyph icon={ALERT_ICON[tone]} size={hasDescription ? 18 : 16} />
+            </span>
+          )}
+          <div className={styles.alertBody}>
+            <div className={styles.alertTitle}>{title}</div>
+            {hasDescription && <div className={styles.alertDescription}>{description}</div>}
+          </div>
+          {closable && (
+            <button
+              type="button"
+              className={styles.alertClose}
+              data-vl-state=""
+              aria-label={t('filePreview.close')}
+              disabled={leaving}
+              onClick={handleClose}
+            >
+              <Glyph icon={X} size={14} />
+            </button>
+          )}
+        </div>
+      )}
+    </>
   )
 }
 
@@ -251,6 +299,105 @@ interface TabsOwnProps {
  */
 export interface TabsProps extends TabsOwnProps {}
 
+interface TabPanelEntry {
+  readonly key: string
+  readonly leaving: boolean
+  readonly animateIn: boolean
+}
+
+function TabPanelView(props: {
+  readonly id: string
+  readonly labelledBy: string
+  readonly leaving: boolean
+  readonly animateIn: boolean
+  readonly children: ReactNode
+  readonly onExited: () => void
+}) {
+  const { id, labelledBy, leaving, animateIn, children, onExited } = props
+  const panelRef = useRef<HTMLDivElement>(null)
+  useExitTransition(panelRef, leaving, onExited)
+  const hasContent = children !== undefined && children !== null && children !== false
+  return (
+    <div
+      ref={panelRef}
+      id={id}
+      role="tabpanel"
+      aria-labelledby={labelledBy}
+      aria-hidden={leaving || undefined}
+      inert={leaving || undefined}
+      className={styles.tabPanel}
+      data-entering={animateIn && !leaving ? '' : undefined}
+      data-leaving={leaving ? '' : undefined}
+      data-empty={hasContent ? undefined : ''}
+    >
+      {children}
+    </div>
+  )
+}
+
+/**
+ * 标签页选中下划线：量出当前标签相对标签栏的位置与宽度，写入滑块。切换时沿弹簧滑动；首次就位与容器尺寸或标签结构变化时
+ * 立即跟上（不过渡），避免页面缩放时拖影。
+ */
+function useTabsIndicator(
+  listRef: RefObject<HTMLDivElement | null>,
+  indicatorRef: RefObject<HTMLSpanElement | null>,
+  selectedKey: string,
+  items: readonly TabsItem[],
+) {
+  const place = useCallback(
+    (animate: boolean) => {
+      const list = listRef.current
+      const el = indicatorRef.current
+      if (!list || !el) return
+      const current = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      if (!current) {
+        delete list.dataset.indicator
+        return
+      }
+      const box = current.getBoundingClientRect()
+      const area = list.getBoundingClientRect()
+      const x = box.left - area.left + list.scrollLeft
+      const instant = !animate || list.dataset.indicator === undefined
+      if (instant) el.style.transition = 'none'
+      el.style.transform = `translateX(${x}px)`
+      el.style.width = `${box.width}px`
+      if (instant) {
+        // 让「不过渡」的位置先生效，再恢复过渡
+        void el.offsetWidth
+        el.style.transition = ''
+      }
+      list.dataset.indicator = ''
+    },
+    [listRef, indicatorRef],
+  )
+
+  useIsoLayoutEffect(() => {
+    void selectedKey
+    place(true)
+  }, [place, selectedKey])
+
+  const structure = items.map((item) => item.key).join('\0')
+  useIsoLayoutEffect(() => {
+    void structure
+    place(false)
+  }, [place, structure])
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list || typeof ResizeObserver !== 'function') return
+    let width = list.offsetWidth
+    const observer = new ResizeObserver(() => {
+      const next = list.offsetWidth
+      if (next === width) return
+      width = next
+      place(false)
+    })
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [listRef, place])
+}
+
 /**
  * Tabs switch between several groups of sibling content in the same area, with the selection underline sliding
  * between tabs. Provide the tabs with `items`. The selected tab is uncontrolled (`defaultActiveKey`) or controlled
@@ -270,314 +417,126 @@ export interface TabsProps extends TabsOwnProps {}
  * @usageZh 详情页的分组（基本信息 / 关联记录）、设置页的分类
  */
 export function Tabs({ items, activeKey, defaultActiveKey, onChange }: TabsProps) {
-  return (
-    <AntTabs
-      items={items.map(({ key, label, children }) => ({ key, label, children }))}
-      activeKey={activeKey}
-      defaultActiveKey={defaultActiveKey}
-      onChange={onChange}
-      // 切换时新内容淡入并轻微上移、旧内容淡出（过渡见 base.css）
-      animated={{ inkBar: true, tabPane: true }}
-    />
+  const baseId = useId()
+  const listRef = useRef<HTMLDivElement>(null)
+  const indicatorRef = useRef<HTMLSpanElement>(null)
+  const [innerKey, setInnerKey] = useState(() => defaultActiveKey ?? items[0]?.key ?? '')
+
+  const selectedKey =
+    activeKey !== undefined
+      ? activeKey
+      : items.some((item) => item.key === innerKey)
+        ? innerKey
+        : (items[0]?.key ?? '')
+
+  const hasSelectedTab = items.some((item) => item.key === selectedKey)
+
+  const [panels, setPanels] = useState<readonly TabPanelEntry[]>(() =>
+    selectedKey ? [{ key: selectedKey, leaving: false, animateIn: false }] : [],
   )
-}
 
-// —— Tree ——
-
-/**
- * A node of a Tree.
- * @zh 树节点。
- */
-export interface TreeDataNode {
-  /**
-   * Unique key of the node in the whole tree.
-   * @zh 节点在整棵树中的唯一键。
-   */
-  readonly key: string
-  /**
-   * Content of the node.
-   * @zh 节点的内容。
-   */
-  readonly title: ReactNode
-  /**
-   * Child nodes.
-   * @zh 子节点。
-   */
-  readonly children?: readonly TreeDataNode[]
-  /**
-   * Disabled: shown but cannot be selected, checked or dragged.
-   * @zh 禁用：显示但不能选择、勾选或拖动。
-   */
-  readonly disabled?: boolean
-}
-
-/**
- * What happened when a node was dropped onto another node in a draggable Tree.
- * @zh 可拖动的 Tree 中，一个节点被放到另一个节点上时的情况。
- */
-export interface TreeDropInfo<T extends TreeDataNode = TreeDataNode> {
-  /**
-   * The dragged node.
-   * @zh 被拖动的节点。
-   */
-  readonly node: T
-  /**
-   * The node it was dropped on.
-   * @zh 放到的目标节点。
-   */
-  readonly target: T
-  /**
-   * Where it was dropped: `inside` the target (as a child), or in the gap `before` / `after` it (as a sibling).
-   * @zh 放到的位置：`inside` 目标之内（成为子节点），或者目标之前 `before`、之后 `after` 的缝隙中（成为同级）。
-   */
-  readonly position: 'before' | 'inside' | 'after'
-}
-
-/** Tree 自有的属性。 */
-interface TreeOwnProps<T extends TreeDataNode> {
-  /**
-   * The nodes: `key`, `title`, `children` and `disabled`. Nodes may carry other fields; callbacks such as `onDrop`
-   * receive the original objects.
-   * @zh 节点：`key`、`title`、`children` 与 `disabled`。节点上可以带其他字段，`onDrop` 等回调收到的是原来的对象。
-   */
-  readonly options: readonly T[]
-  /**
-   * Expands all nodes at first.
-   * @zh 最初展开全部节点。
-   */
-  readonly defaultExpandAll?: boolean
-  /**
-   * Keys of the expanded nodes (controlled).
-   * @zh 展开的节点的 key（受控）。
-   */
-  readonly expandedKeys?: readonly string[]
-  /**
-   * Called with the keys of the expanded nodes when a node is expanded or collapsed.
-   * @zh 展开或收起节点时调用，参数是展开的节点的 key。
-   */
-  readonly onExpand?: (keys: string[]) => void
-  /**
-   * Keys of the selected nodes (controlled).
-   * @zh 选中的节点的 key（受控）。
-   */
-  readonly selectedKeys?: readonly string[]
-  /**
-   * Keys of the nodes selected at first (uncontrolled).
-   * @zh 最初选中的节点的 key（非受控）。
-   */
-  readonly defaultSelectedKeys?: readonly string[]
-  /**
-   * Called with the keys of the selected nodes when a node is selected or unselected.
-   * @zh 选择或取消选择节点时调用，参数是选中的节点的 key。
-   */
-  readonly onSelect?: (keys: string[]) => void
-  /**
-   * Shows a checkbox before each node, for checking several nodes (such as a permission tree).
-   * @zh 每个节点前显示复选框，用于勾选多个节点（如权限树）。
-   */
-  readonly checkable?: boolean
-  /**
-   * Keys of the checked nodes (controlled); only with `checkable`.
-   * @zh 勾选的节点的 key（受控）；只在 `checkable` 时有效。
-   */
-  readonly checkedKeys?: readonly string[]
-  /**
-   * Keys of the nodes checked at first (uncontrolled); only with `checkable`.
-   * @zh 最初勾选的节点的 key（非受控）；只在 `checkable` 时有效。
-   */
-  readonly defaultCheckedKeys?: readonly string[]
-  /**
-   * Called with the keys of the checked nodes when a checkbox changes.
-   * @zh 勾选变化时调用，参数是勾选的节点的 key。
-   */
-  readonly onCheck?: (keys: string[]) => void
-  /**
-   * Nodes fill the width of the tree, so the whole row can be clicked.
-   * @zh 节点占满树的宽度，整行都可以点击。
-   */
-  readonly blockNode?: boolean
-  /**
-   * Nodes can be dragged to another place in the tree; handle the result in `onDrop`.
-   * @zh 节点可以拖到树中的其他位置，在 `onDrop` 中处理结果。
-   */
-  readonly draggable?: boolean
-  /**
-   * Called when a dragged node is dropped. The tree does not move the node itself: update `options`.
-   * @zh 拖动的节点放下时调用。树不会自己移动节点：请更新 `options`。
-   */
-  readonly onDrop?: (info: TreeDropInfo<T>) => void
-  /**
-   * Test hook, rendered as `data-testid` on the tree.
-   * @zh 测试定位，输出为树的 `data-testid`。
-   */
-  readonly testId?: string
-}
-
-/**
- * Props of Tree.
- * @zh Tree 属性。
- */
-export interface TreeProps<T extends TreeDataNode = TreeDataNode> extends TreeOwnProps<T> {}
-
-/** 本库的节点换成 antd 的节点（只带列出的字段），同时按 key 记下原来的节点，回调中还给调用方。 */
-function toAntNodes<T extends TreeDataNode>(nodes: readonly T[], byKey: Map<string, T>) {
-  const walk = (list: readonly TreeDataNode[]): AntTreeDataNode[] =>
-    list.map((n) => {
-      byKey.set(n.key, n as T)
-      return {
-        key: n.key,
-        title: n.title,
-        disabled: n.disabled,
-        children: n.children ? walk(n.children) : undefined,
+  const activePanel = panels.find((panel) => !panel.leaving)
+  if ((activePanel?.key ?? '') !== selectedKey) {
+    const next: TabPanelEntry[] = []
+    let reused = false
+    for (const panel of panels) {
+      if (panel.key === selectedKey) {
+        next.push({ key: panel.key, leaving: false, animateIn: true })
+        reused = true
+      } else {
+        next.push({ key: panel.key, leaving: true, animateIn: panel.animateIn })
       }
-    })
-  return walk(nodes)
-}
+    }
+    if (!reused && selectedKey) {
+      next.push({ key: selectedKey, leaving: false, animateIn: true })
+    }
+    setPanels(next)
+  }
 
-const keyList = (keys: readonly (string | number | bigint)[]) => keys.map(String)
+  useTabsIndicator(listRef, indicatorRef, selectedKey, items)
 
-/**
- * 给出了的 key 列表（复制为 antd 要的可变数组）。没给出的不能以 undefined 传下去：rc-tree 按「属性是否存在」判断
- * 受控，`expandedKeys={undefined}` 会让树再也展开不了。
- */
-function keyProps(props: Readonly<Record<string, readonly string[] | undefined>>) {
-  const out: Record<string, string[]> = {}
-  for (const [name, keys] of Object.entries(props)) if (keys) out[name] = [...keys]
-  return out
-}
+  const select = (key: string) => {
+    if (key === selectedKey) return
+    if (activeKey === undefined) setInnerKey(key)
+    onChange?.(key)
+  }
 
-/**
- * A tree that shows hierarchical data, with expanding, selecting, checking and drag-to-reorder. Arrow keys move
- * between nodes (WAI-ARIA).
- * @zh 树：展示层级数据，支持展开、选择、勾选与拖动排序。方向键在节点间移动（WAI-ARIA）。
- * @category Data
- * @usage Team hierarchies, folder trees, permission trees
- * @usageZh 团队层级、文件夹树、权限树
- */
-export function Tree<T extends TreeDataNode = TreeDataNode>(props: TreeProps<T>) {
-  const { options, onExpand, onSelect, onCheck, onDrop, draggable, testId } = props
-  const [antData, byKey] = useMemo(() => {
-    const map = new Map<string, T>()
-    return [toAntNodes(options, map), map] as const
-  }, [options])
+  const onTabListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const list = listRef.current
+    if (!list) return
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+    if (tabs.length === 0) return
+    const at = tabs.indexOf(document.activeElement as HTMLButtonElement)
+    if (at < 0) return
+    const rtl = getComputedStyle(list).direction === 'rtl'
+    let next = at
+    if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = tabs.length - 1
+    else {
+      const forward = event.key === 'ArrowRight' ? (rtl ? -1 : 1) : rtl ? 1 : -1
+      next = (at + forward + tabs.length) % tabs.length
+    }
+    event.preventDefault()
+    tabs[next]?.focus()
+  }
+
+  const removeLeaving = useCallback((key: string) => {
+    setPanels((prev) => prev.filter((panel) => !(panel.key === key && panel.leaving)))
+  }, [])
+
+  const itemByKey = new Map(items.map((item, index) => [item.key, { item, index }]))
+
   return (
-    <AntTree
-      treeData={antData}
-      {...keyProps({
-        expandedKeys: props.expandedKeys,
-        selectedKeys: props.selectedKeys,
-        defaultSelectedKeys: props.defaultSelectedKeys,
-        checkedKeys: props.checkedKeys,
-        defaultCheckedKeys: props.defaultCheckedKeys,
-      })}
-      defaultExpandAll={props.defaultExpandAll}
-      switcherIcon={treeSwitcherIcon}
-      checkable={props.checkable}
-      blockNode={props.blockNode}
-      // 不显示 antd 的拖动手柄图标（不是本库的图标），整个节点都可以拖动
-      draggable={draggable ? { icon: false } : false}
-      onExpand={onExpand && ((keys) => onExpand(keyList(keys)))}
-      onSelect={onSelect && ((keys) => onSelect(keyList(keys)))}
-      onCheck={
-        onCheck &&
-        ((checked) => onCheck(keyList(Array.isArray(checked) ? checked : checked.checked)))
-      }
-      onDrop={
-        onDrop &&
-        ((info) => {
-          const node = byKey.get(String(info.dragNode.key))
-          const target = byKey.get(String(info.node.key))
-          if (!node || !target) return
-          // antd 的 dropPosition 是放下位置在同级中的序号，减去目标自己的序号得到 -1（之前）、0、1（之后）
-          const offset = info.dropPosition - Number(info.node.pos.split('-').at(-1))
-          const position = !info.dropToGap ? 'inside' : offset < 0 ? 'before' : 'after'
-          onDrop({ node, target, position })
-        })
-      }
-      {...(testId === undefined ? {} : { 'data-testid': testId })}
-    />
-  )
-}
-
-// —— Pagination ——
-
-/** Pagination 自有的属性。 */
-interface PaginationOwnProps {
-  /**
-   * Total number of items.
-   * @zh 数据的总条数。
-   */
-  readonly total: number
-  /**
-   * Current page, starting at 1 (controlled).
-   * @zh 当前页，从 1 开始（受控）。
-   */
-  readonly current?: number
-  /**
-   * Page shown at first (uncontrolled).
-   * @zh 最初显示的页（非受控）。
-   * @default 1
-   */
-  readonly defaultCurrent?: number
-  /**
-   * Number of items per page.
-   * @zh 每页的条数。
-   * @default 10
-   */
-  readonly pageSize?: number
-  /**
-   * Called with the new page and page size when the page or the page size changes.
-   * @zh 翻页或改变每页条数时调用，参数是新的页码与每页条数。
-   */
-  readonly onChange?: (page: number, pageSize: number) => void
-  /**
-   * Shows the page size selector. By default it is shown when `total` is more than 50.
-   * @zh 显示每页条数的选择器。默认在 `total` 超过 50 时显示。
-   */
-  readonly showSizeChanger?: boolean
-  /**
-   * Text before the page numbers, built from the total number of items, such as "128 items".
-   * @zh 页码前的文字，由总条数生成，如「共 128 条」。
-   */
-  readonly showTotal?: (total: number) => ReactNode
-  /**
-   * Size: `sm` under tables and in panels.
-   * @zh 尺寸：`sm` 用于表格下方与面板中。
-   * @default 'md'
-   */
-  readonly size?: ControlSize
-}
-
-/**
- * Props of Pagination.
- * @zh Pagination 属性。
- */
-export interface PaginationProps extends PaginationOwnProps {}
-
-/**
- * Pagination moves between pages of data. Under a DataTable, put it in the `footer` of the table. When changing
- * pages, keep the old data until the new data arrives so that the content does not flicker.
- *
- * **Interaction**: the current page has a subtle accent background with accent text and no border; other pages
- * add the state layer on hover and press; `Tab` focuses the page numbers one by one and shows the focus ring, and
- * `Enter` goes to the focused page.
- * @zh 分页：在多页数据之间跳转。用在 DataTable 下方时放进表格的 `footer`。
- * 翻页时保留旧数据直到新数据到达，避免内容闪烁。
- *
- * **交互**：当前页为强调色浅底配强调色文字、不描边；其他页悬停、按下叠加状态层；`Tab` 逐个聚焦页码并显示焦点环，
- * `Enter` 翻页。
- * @category Data
- * @usage Pagination of lists that are not tables, such as card lists and search results
- * @usageZh 卡片列表、搜索结果等非表格列表的分页
- */
-export function Pagination(props: PaginationProps) {
-  const { showTotal, size, ...rest } = props
-  return (
-    <AntPagination
-      {...rest}
-      size={toAntSize(size)}
-      showTotal={showTotal && ((total) => showTotal(total))}
-    />
+    <div className={styles.tabs} data-vl-tabs="">
+      <div ref={listRef} role="tablist" className={styles.tabList} onKeyDown={onTabListKeyDown}>
+        {items.map((item, index) => {
+          const selected = item.key === selectedKey
+          const tabbable = selected || (!hasSelectedTab && index === 0)
+          return (
+            <button
+              key={item.key}
+              id={`${baseId}-tab-${index}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`${baseId}-panel-${index}`}
+              tabIndex={tabbable ? 0 : -1}
+              className={styles.tab}
+              data-vl-tabs-tab=""
+              onClick={() => select(item.key)}
+            >
+              {item.label}
+            </button>
+          )
+        })}
+        <span
+          ref={indicatorRef}
+          className={styles.tabsIndicator}
+          data-vl-tabs-indicator=""
+          aria-hidden="true"
+        />
+      </div>
+      <div className={styles.tabPanels}>
+        {panels.map((entry) => {
+          const found = itemByKey.get(entry.key)
+          if (!found) return null
+          return (
+            <TabPanelView
+              key={entry.key}
+              id={`${baseId}-panel-${found.index}`}
+              labelledBy={`${baseId}-tab-${found.index}`}
+              leaving={entry.leaving}
+              animateIn={entry.animateIn}
+              onExited={() => removeLeaving(entry.key)}
+            >
+              {found.item.children}
+            </TabPanelView>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -759,6 +718,13 @@ interface SkeletonOwnProps {
  */
 export interface SkeletonProps extends SkeletonOwnProps {}
 
+const toCssLength = (value: number | string | undefined): string | undefined =>
+  typeof value === 'number' ? `${value}px` : value
+
+const isWidthList = (
+  value: number | string | readonly (number | string)[] | undefined,
+): value is readonly (number | string)[] => Array.isArray(value)
+
 /**
  * A skeleton: a placeholder shaped like the final content while part of the page loads. For the first load of a
  * whole page, use PageSkeleton.
@@ -779,32 +745,88 @@ export interface SkeletonProps extends SkeletonOwnProps {}
 export function Skeleton({
   active,
   avatar,
-  title,
-  paragraph,
-  loading,
+  title = true,
+  paragraph = true,
+  loading = true,
   immediate,
   children,
 }: SkeletonProps) {
+  if (!loading) return <>{children}</>
+
+  const showTitle = title !== false
+  const titleWidth =
+    typeof title === 'object' && title.width !== undefined
+      ? toCssLength(title.width)
+      : avatar
+        ? '50%'
+        : '38%'
+
+  const showParagraph = paragraph !== false
+  const rowCount =
+    typeof paragraph === 'object' && paragraph.rows !== undefined
+      ? Math.max(0, Math.floor(paragraph.rows))
+      : !avatar && showTitle
+        ? 3
+        : 2
+  const widthSpec = typeof paragraph === 'object' ? paragraph.width : undefined
+
+  const rowWidth = (index: number): string | undefined => {
+    if (isWidthList(widthSpec)) return toCssLength(widthSpec[index])
+    if (widthSpec !== undefined) {
+      return index === rowCount - 1 ? toCssLength(widthSpec) : undefined
+    }
+    return rowCount > 1 && index === rowCount - 1 ? '61%' : undefined
+  }
+
+  const barClass = (own: string | undefined) => (active ? `${own} ${loadingCss.shimmer}` : own)
+
   return (
-    <AntSkeleton
-      // 占位与 Loading、PageSkeleton 一样延迟出现（antd 的 Skeleton 不转发 data 属性，用类名）；加载完成后 antd 直接
-      // 渲染 children，不受影响
-      className={immediate ? `${loadingCss.pending} ${loadingCss.immediate}` : loadingCss.pending}
-      active={active}
-      avatar={avatar}
-      title={title}
-      paragraph={
-        typeof paragraph === 'object'
-          ? {
-              rows: paragraph.rows,
-              width: typeof paragraph.width === 'object' ? [...paragraph.width] : paragraph.width,
-            }
-          : paragraph
+    <div
+      className={
+        immediate
+          ? `${styles.skeleton} ${loadingCss.pending} ${loadingCss.immediate}`
+          : `${styles.skeleton} ${loadingCss.pending}`
       }
-      // antd 只在没有传 loading 这个键时默认显示占位；这里总是传键，省略时要显式给出默认值 true
-      loading={loading ?? true}
+      data-vl-skeleton=""
+      data-active={active || undefined}
+      data-immediate={immediate || undefined}
+      aria-hidden="true"
     >
-      {children}
-    </AntSkeleton>
+      {avatar && (
+        <div
+          className={barClass(styles.skeletonAvatar)}
+          data-vl-skeleton-avatar=""
+          data-vl-skeleton-bar=""
+        />
+      )}
+      {(showTitle || (showParagraph && rowCount > 0)) && (
+        <div className={styles.skeletonContent}>
+          {showTitle && (
+            <div
+              className={barClass(styles.skeletonTitle)}
+              data-vl-skeleton-title=""
+              data-vl-skeleton-bar=""
+              style={{ width: titleWidth }}
+            />
+          )}
+          {showParagraph && rowCount > 0 && (
+            <ul className={styles.skeletonParagraph}>
+              {Array.from({ length: rowCount }, (_, index) => {
+                const width = rowWidth(index)
+                return (
+                  <li
+                    // biome-ignore lint/suspicious/noArrayIndexKey: 纯占位条没有业务标识，按行序稳定渲染
+                    key={index}
+                    className={barClass(styles.skeletonRow)}
+                    data-vl-skeleton-bar=""
+                    style={width ? { width } : undefined}
+                  />
+                )
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
   )
 }

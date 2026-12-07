@@ -1,0 +1,590 @@
+/* 选择类控件（Checkbox、Radio、Switch、Segmented）：纯原生实现，只引用令牌 */
+
+/* 隐藏的原生表单控件：铺满指示器/选项区域，点击与键盘焦点直接落到原生控件上 */
+.nativeInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* —— Checkbox 与 Radio 共用的标签与组布局 —— */
+
+.choiceLabel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vl-space-2);
+  color: var(--vl-color-text-primary);
+  font-family: var(--vl-font-family-body);
+  font-size: var(--vl-font-size-md);
+  line-height: var(--vl-line-height-body);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.choiceLabel[data-disabled] {
+  color: var(--vl-color-text-tertiary);
+  cursor: not-allowed;
+}
+
+.choiceText {
+  min-width: 0;
+}
+
+.choiceGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--vl-space-4);
+  row-gap: var(--vl-space-2);
+  width: fit-content;
+}
+
+/* —— Checkbox —— */
+
+.checkboxBox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: var(--vl-border-width) solid var(--vl-color-fill-strong);
+  border-radius: var(--vl-radius-xs);
+  background-color: var(--vl-color-bg-surface);
+  color: var(--vl-color-text-on-accent);
+  transition:
+    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.checkboxBox:has(> .nativeInput:focus-visible) {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+}
+
+@media (hover: hover) {
+  .choiceLabel:not([data-disabled]):hover .checkboxBox {
+    border-color: var(--vl-color-accent);
+  }
+}
+
+.choiceLabel:is([data-checked], [data-indeterminate]) .checkboxBox {
+  border-color: var(--vl-color-accent-fill);
+  background-color: var(--vl-color-accent-fill);
+}
+
+@media (hover: hover) {
+  .choiceLabel:is([data-checked], [data-indeterminate]):not([data-disabled]):hover .checkboxBox {
+    border-color: color-mix(in oklch, var(--vl-color-accent-fill), var(--vl-color-bg-surface) 12%);
+    background-color: color-mix(
+      in oklch,
+      var(--vl-color-accent-fill),
+      var(--vl-color-bg-surface) 12%
+    );
+  }
+}
+
+.choiceLabel[data-disabled] .checkboxBox {
+  border-color: var(--vl-color-border);
+  background-color: var(--vl-color-fill-control-disabled);
+  color: var(--vl-color-text-tertiary);
+}
+
+.choiceLabel[data-disabled]:is([data-checked], [data-indeterminate]) .checkboxBox {
+  border-color: transparent;
+  background-color: var(--vl-color-fill-control-disabled);
+}
+
+/* 勾选与半选标记：选中时沿回弹弹簧放大，取消时快速收起 */
+.checkboxMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+  transition:
+    transform var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit),
+    opacity var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit);
+}
+
+.choiceLabel:is([data-checked], [data-indeterminate]) .checkboxMark {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce),
+    opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.checkboxIcon {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+/* —— Radio —— */
+
+.radioCircle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: var(--vl-border-width) solid var(--vl-color-fill-strong);
+  border-radius: var(--vl-radius-full);
+  background-color: var(--vl-color-bg-surface);
+  transition:
+    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.radioCircle:has(> .nativeInput:focus-visible) {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+}
+
+@media (hover: hover) {
+  .choiceLabel:not([data-disabled]):hover .radioCircle {
+    border-color: var(--vl-color-accent);
+  }
+}
+
+.choiceLabel[data-checked] .radioCircle {
+  border-color: var(--vl-color-accent-fill);
+  background-color: var(--vl-color-accent-fill);
+}
+
+@media (hover: hover) {
+  .choiceLabel[data-checked]:not([data-disabled]):hover .radioCircle {
+    border-color: color-mix(in oklch, var(--vl-color-accent-fill), var(--vl-color-bg-surface) 12%);
+    background-color: color-mix(
+      in oklch,
+      var(--vl-color-accent-fill),
+      var(--vl-color-bg-surface) 12%
+    );
+  }
+}
+
+.choiceLabel[data-disabled] .radioCircle {
+  border-color: var(--vl-color-border);
+  background-color: var(--vl-color-fill-control-disabled);
+}
+
+.choiceLabel[data-disabled][data-checked] .radioCircle {
+  border-color: transparent;
+}
+
+/* 单选圆点画在 ::after 上，选中时沿回弹弹簧放大 */
+.radioCircle::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--vl-radius-full);
+  background-color: var(--vl-color-text-on-accent);
+  opacity: 0;
+  transform: scale(0);
+  pointer-events: none;
+  transition:
+    transform var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit),
+    opacity var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit);
+}
+
+.choiceLabel[data-checked] .radioCircle::after {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce),
+    opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.choiceLabel[data-disabled][data-checked] .radioCircle::after {
+  background-color: var(--vl-color-text-tertiary);
+}
+
+/* —— Radio.Button 与按钮式 Radio.Group —— */
+/* 与 Segmented 相同的轨道与选中项语言：中性填充轨道 + 表面色块 + 贴近阴影（不描边） */
+
+.radioGroup[data-variant="button"],
+.radioGroup:has(> [data-vl-radio-button]) {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: fit-content;
+  padding: 2px;
+  border-radius: var(--vl-radius-md);
+  background-color: var(--vl-color-fill);
+}
+
+.radioGroup[data-size="sm"]:is([data-variant="button"], :has(> [data-vl-radio-button])) {
+  border-radius: var(--vl-radius-sm);
+}
+
+.radioButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: calc(var(--vl-control-height-md) - 4px);
+  padding-inline: var(--vl-space-3);
+  border: 0;
+  border-radius: var(--vl-radius-sm);
+  background-color: transparent;
+  color: var(--vl-color-text-secondary);
+  font-family: var(--vl-font-family-body);
+  font-size: var(--vl-font-size-md);
+  font-weight: var(--vl-font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.radioButton[data-size="sm"] {
+  height: calc(var(--vl-control-height-sm) - 4px);
+  padding-inline: var(--vl-space-2);
+  border-radius: calc(var(--vl-radius-sm) - 2px);
+}
+
+.radioButton[data-size="lg"] {
+  height: calc(var(--vl-control-height-lg) - 4px);
+  padding-inline: var(--vl-space-4);
+  font-size: var(--vl-font-size-lg);
+}
+
+.radioButton:has(> .nativeInput:focus-visible) {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .radioButton:not([data-disabled]):hover {
+    color: var(--vl-color-text-primary);
+  }
+}
+
+.radioButton[data-checked]:not([data-disabled]) {
+  background-color: var(--vl-color-bg-surface);
+  color: var(--vl-color-text-primary);
+  box-shadow: var(--vl-shadow-thumb);
+}
+
+/* 深色模式无贴近阴影，选中项用较深的中性填充；优先看自身 data-mode 以支持嵌套明暗切换 */
+.radioButton[data-checked][data-mode="dark"]:not([data-disabled]),
+:global([data-vl-mode="dark"])
+  .radioButton[data-checked]:not([data-mode="light"], [data-disabled]) {
+  background-color: var(--vl-color-fill-strong);
+}
+
+.radioButton[data-disabled] {
+  color: var(--vl-color-text-tertiary);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.radioButton[data-checked][data-disabled] {
+  background-color: var(--vl-color-fill-control-disabled);
+  box-shadow: none;
+}
+
+/* —— Switch —— */
+/* 手柄完全用合成线程的 transform 沿回弹弹簧滑动，几何尺寸严格取组件令牌 switch-* */
+
+.switch {
+  --switch-handle: var(--vl-switch-handle-size);
+  --switch-travel: calc(
+    var(--vl-switch-track-width) -
+    var(--vl-switch-handle-size) -
+    var(--vl-switch-track-padding) *
+    2
+  );
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--vl-switch-track-width);
+  height: calc(var(--vl-switch-handle-size) + var(--vl-switch-track-padding) * 2);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--vl-radius-full);
+  background-color: var(--vl-color-fill-strong);
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
+}
+
+.switch[data-size="sm"] {
+  --switch-handle: var(--vl-switch-handle-size-sm);
+  --switch-travel: calc(
+    var(--vl-switch-track-width-sm) -
+    var(--vl-switch-handle-size-sm) -
+    var(--vl-switch-track-padding) *
+    2
+  );
+  width: var(--vl-switch-track-width-sm);
+  height: calc(var(--vl-switch-handle-size-sm) + var(--vl-switch-track-padding) * 2);
+}
+
+.switch:focus-visible {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+}
+
+@media (hover: hover) {
+  .switch:not(:disabled):hover {
+    background-color: color-mix(
+      in oklch,
+      var(--vl-color-fill-strong),
+      var(--vl-color-text-primary) 8%
+    );
+  }
+}
+
+.switch[aria-checked="true"] {
+  background-color: var(--vl-color-accent-fill);
+}
+
+@media (hover: hover) {
+  .switch[aria-checked="true"]:not(:disabled):hover {
+    background-color: color-mix(
+      in oklch,
+      var(--vl-color-accent-fill),
+      var(--vl-color-bg-surface) 12%
+    );
+  }
+}
+
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.switch[data-loading] {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.switchHandle {
+  position: absolute;
+  top: var(--vl-switch-track-padding);
+  inset-inline-start: var(--vl-switch-track-padding);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--switch-handle);
+  height: var(--switch-handle);
+  border-radius: var(--vl-radius-full);
+  background-color: var(--vl-color-text-on-accent);
+  box-shadow: var(--vl-shadow-thumb);
+  pointer-events: none;
+  transition: transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce);
+}
+
+.switch[aria-checked="true"] > .switchHandle {
+  transform: translateX(var(--switch-travel));
+}
+
+.switch[aria-checked="true"]:dir(rtl) > .switchHandle {
+  transform: translateX(calc(var(--switch-travel) * -1));
+}
+
+.switchSpin {
+  color: var(--vl-color-text-tertiary);
+}
+
+.switch[aria-checked="true"] .switchSpin {
+  color: var(--vl-color-accent-fill);
+}
+
+/* —— Segmented —— */
+
+.segmented {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: fit-content;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--vl-radius-md);
+  background-color: var(--vl-color-fill);
+  color: var(--vl-color-text-secondary);
+  font-family: var(--vl-font-family-body);
+  font-size: var(--vl-font-size-md);
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.segmented[data-size="sm"] {
+  border-radius: var(--vl-radius-sm);
+}
+
+.segmented[data-block] {
+  display: flex;
+  width: 100%;
+}
+
+/* 滑动选中块：测量就位前保持隐藏（由当前项自己的底色兜底），就位后沿无回弹弹簧平滑滑动 */
+.segmentedThumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--vl-radius-sm);
+  background-color: var(--vl-color-bg-surface);
+  box-shadow: var(--vl-shadow-thumb);
+  pointer-events: none;
+  opacity: 0;
+  transition-property: transform, width;
+  transition-duration: var(--vl-motion-duration-spring);
+  transition-timing-function: var(--vl-motion-ease-spring);
+}
+
+.segmented[data-size="sm"] > .segmentedThumb {
+  border-radius: calc(var(--vl-radius-sm) - 2px);
+}
+
+.segmented[data-thumb] > .segmentedThumb {
+  opacity: 1;
+}
+
+.segmented[data-disabled] > .segmentedThumb {
+  opacity: 0.7;
+  box-shadow: none;
+}
+
+.segmentedItem > .nativeInput,
+.radioButton > .nativeInput {
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.segmentedItem {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: calc(var(--vl-control-height-md) - 4px);
+  padding-inline: var(--vl-space-3);
+  border-radius: var(--vl-radius-sm);
+  color: var(--vl-color-text-secondary);
+  font-weight: var(--vl-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.segmentedItem[data-icon-only] {
+  padding-inline: var(--vl-space-2);
+}
+
+.segmented[data-size="sm"] > .segmentedItem {
+  height: calc(var(--vl-control-height-sm) - 4px);
+  padding-inline: var(--vl-space-2);
+  border-radius: calc(var(--vl-radius-sm) - 2px);
+}
+
+.segmented[data-size="lg"] > .segmentedItem {
+  height: calc(var(--vl-control-height-lg) - 4px);
+  padding-inline: var(--vl-space-4);
+  font-size: var(--vl-font-size-lg);
+}
+
+.segmented[data-block] > .segmentedItem {
+  flex: 1 1 0;
+}
+
+.segmentedItem:has(> .nativeInput:focus-visible) {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+  z-index: 2;
+}
+
+@media (hover: hover) {
+  .segmentedItem:not([data-selected], [data-disabled]):hover {
+    color: var(--vl-color-text-primary);
+    background-color: var(--vl-color-fill-hover);
+  }
+}
+
+.segmentedItem[data-selected] {
+  background-color: var(--vl-color-bg-surface);
+  color: var(--vl-color-text-primary);
+  box-shadow: var(--vl-shadow-thumb);
+}
+
+/* 深色模式：轨道中的选中项使用较深的中性填充 */
+.segmented[data-mode="dark"] > .segmentedThumb,
+.segmented[data-mode="dark"] > .segmentedItem[data-selected]:not([data-disabled]),
+:global([data-vl-mode="dark"]) .segmented:not([data-mode="light"]) > .segmentedThumb,
+:global([data-vl-mode="dark"])
+  .segmented:not([data-mode="light"])
+  > .segmentedItem[data-selected]:not([data-disabled]) {
+  background-color: var(--vl-color-fill-strong);
+}
+
+/* 滑块就位后由滑块负责底色与阴影，选中项自身保持透明 */
+.segmented[data-thumb] > .segmentedItem[data-selected] {
+  background-color: transparent;
+  box-shadow: none;
+  transition-property: color;
+}
+
+.segmentedItem[data-disabled] {
+  color: var(--vl-color-text-tertiary);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.segmentedContent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vl-space-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segmentedIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.segmentedLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

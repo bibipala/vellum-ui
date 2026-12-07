@@ -12,7 +12,7 @@
 import { type ReactNode, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { PromptInput, Reasoning, ToolCalls } from '../../src/ai.ts'
-import { Button, ColorPicker, Input, Select, Slider, Stack, Switch, Tree } from '../../src/index.ts'
+import { ColorPicker, Input, Select, Slider, Stack, Switch, Tree } from '../../src/index.ts'
 import { css, ms, page, render, sameColor, sameEasing, token, userEvent } from './render.tsx'
 
 /** 文档中所有级联层的名字（只看顶层的 @layer 块）。 */
@@ -39,24 +39,24 @@ const px = (value: string) => Number.parseFloat(value)
 
 describe('级联层', () => {
   it('antd 与 vellum 分别在对应级联层里；层外的零优先级规则压过两者', async () => {
-    await render(<Button>Save</Button>)
+    await render(<Input aria-label="Name" />)
     await expect.poll(layerNames).toContain('antd')
     expect(layerNames()).toContain('vellum')
     expect(layerNames()).toContain('vellum-defaults')
-    const button = page.getByRole('button', { name: 'Save' }).element()
-    const before = css(button).paddingInlineStart
+    const input = page.getByRole('textbox', { name: 'Name' }).element()
+    const before = css(input).paddingInlineStart
     expect(px(before)).toBeGreaterThan(3)
     const style = document.createElement('style')
-    style.textContent = ':where(.ant-btn) { padding-inline: 3px }'
+    style.textContent = ':where(.ant-input) { padding-inline: 3px }'
     document.head.appendChild(style)
     try {
-      expect(css(button).paddingInlineStart).toBe('3px')
+      expect(css(input).paddingInlineStart).toBe('3px')
     } finally {
       style.remove()
     }
   })
 
-  it('AI 组件是本库自己的实现：没有 Ant Design X 的元素，也没有它的样式层 antdx', async () => {
+  it('AI 组件是本库自己的实现：没有 antd 或 Ant Design X 的元素，也没有 antdx 样式层', async () => {
     await render(
       <>
         <Reasoning thinking>Thoughts</Reasoning>
@@ -64,11 +64,10 @@ describe('级联层', () => {
         <PromptInput />
       </>,
     )
-    await expect.poll(layerNames).toContain('antd')
     expect(layerNames()).not.toContain('antdx')
     expect(
       document.querySelector(
-        '[class*="ant-think"], [class*="ant-thought-chain"], [class*="ant-sender"]',
+        '[class*="ant-think"], [class*="ant-thought-chain"], [class*="ant-sender"], .ant-input',
       ),
     ).toBeNull()
   })
@@ -81,10 +80,10 @@ describe('开关', () => {
     padding: px(token('switch-track-padding')),
   })
 
-  /** 选中的开关：antd 画出的尺寸与本库的令牌一致，手柄平移「轨道宽度 − 手柄 − 两侧内边距」，落在另一端。 */
+  /** 选中的开关：原生开关画出的尺寸与本库的令牌一致，手柄平移「轨道宽度 − 手柄 − 两侧内边距」，落在另一端。 */
   async function expectOnSide(name: string, suffix: '' | '-sm', direction: 1 | -1 = 1) {
     const sw = page.getByRole('switch', { name }).element() as HTMLElement
-    const handle = sw.querySelector('.ant-switch-handle') as HTMLElement
+    const handle = sw.querySelector('[data-vl-switch-handle]') as HTMLElement
     const g = geometry(suffix)
     expect(sw.getBoundingClientRect().width).toBeCloseTo(g.width, 1)
     expect(handle.getBoundingClientRect().width).toBeCloseTo(g.handle, 1)

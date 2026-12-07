@@ -1,34 +1,348 @@
-/* antd 封装组件的补充样式：只引用令牌变量 */
+/* 原生 Button 与 Heading 样式：只引用令牌变量 */
 
-/*
- * 没有图标的按钮加载时宽度不变：antd 默认在文字前插入加载指示、按钮随之变宽。
- * 这里让文字保持占位但透明，加载指示绝对定位居中叠在按钮上。
- */
-.textButton {
+.button {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vl-space-2);
+  box-sizing: border-box;
+  height: var(--vl-control-height-md);
+  padding-inline: 18px;
+  padding-block: 0;
+  margin: 0;
+  border: var(--vl-border-width) solid transparent;
+  border-radius: var(--vl-radius-md);
+  font-family: var(--vl-font-family-body);
+  font-size: var(--vl-font-size-md);
+  font-weight: var(--vl-font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
 }
 
-.textButton:global(.ant-btn-loading) > :not(:global(.ant-btn-loading-icon)) {
+/* 按下立即生效，松开后按 fast 时长恢复；不缩放、不位移 */
+.button:not(:disabled, [aria-disabled="true"], [data-loading]):active {
+  transition-duration: var(--vl-motion-duration-instant);
+}
+
+.button:not(:disabled):focus-visible {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+}
+
+/* —— 尺寸 —— */
+
+.button[data-size="sm"] {
+  height: var(--vl-control-height-sm);
+  padding-inline: 14px;
+  border-radius: var(--vl-radius-sm);
+}
+
+.button[data-size="lg"] {
+  height: var(--vl-control-height-lg);
+  padding-inline: var(--vl-space-5);
+  border-radius: var(--vl-radius-lg);
+  font-size: var(--vl-font-size-lg);
+}
+
+.button[data-block] {
+  display: flex;
+  width: 100%;
+}
+
+/* —— 次要按钮（默认：中性填充、不描边） —— */
+
+.button[data-variant="default"] {
+  background-color: var(--vl-color-fill-control);
+  color: var(--vl-color-text-primary);
+}
+
+@media (hover: hover) {
+  .button[data-variant="default"]:not(:disabled, [aria-disabled="true"], [data-loading]):hover {
+    background-color: var(--vl-color-fill-control-hover);
+  }
+}
+
+.button[data-variant="default"]:not(:disabled, [aria-disabled="true"], [data-loading]):is(
+  [data-vl-popup-open],
+  :global(.ant-popover-open)
+) {
+  background-color: var(--vl-color-fill-control-hover);
+}
+
+.button[data-variant="default"]:not(:disabled, [aria-disabled="true"], [data-loading]):active {
+  background-color: var(--vl-color-fill-control-active);
+}
+
+.button[data-variant="default"][data-tone="danger"] {
+  background-color: var(--vl-color-danger-subtle);
+  color: var(--vl-color-danger-text);
+}
+
+@media (hover: hover) {
+  .button[data-variant="default"][data-tone="danger"]:not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-loading]
+  ):hover {
+    background-color: color-mix(
+      in oklch,
+      var(--vl-color-danger-subtle),
+      var(--vl-color-danger) 10%
+    );
+  }
+}
+
+.button[data-variant="default"][data-tone="danger"]:not(
+  :disabled,
+  [aria-disabled="true"],
+  [data-loading]
+):is([data-vl-popup-open], :global(.ant-popover-open)) {
+  background-color: color-mix(in oklch, var(--vl-color-danger-subtle), var(--vl-color-danger) 10%);
+}
+
+.button[data-variant="default"][data-tone="danger"]:not(
+  :disabled,
+  [aria-disabled="true"],
+  [data-loading]
+):active {
+  background-color: color-mix(in oklch, var(--vl-color-danger-subtle), var(--vl-color-danger) 18%);
+}
+
+/* —— 主按钮（强调色实心、轻微凸起阴影） —— */
+
+.button[data-variant="primary"] {
+  background-color: var(--vl-color-accent-fill);
+  color: var(--vl-color-text-on-accent);
+  box-shadow: var(--vl-shadow-raised);
+}
+
+@media (hover: hover) {
+  .button[data-variant="primary"]:not(:disabled, [aria-disabled="true"], [data-loading]):hover {
+    background-color: color-mix(
+      in oklch,
+      var(--vl-color-accent-fill),
+      var(--vl-color-bg-surface) 12%
+    );
+  }
+}
+
+.button[data-variant="primary"]:not(:disabled, [aria-disabled="true"], [data-loading]):active {
+  background-color: color-mix(
+    in oklch,
+    var(--vl-color-accent-fill),
+    var(--vl-color-text-primary) 18%
+  );
+  box-shadow: var(--vl-shadow-raised-pressed);
+}
+
+.button[data-variant="primary"][data-tone="danger"] {
+  background-color: var(--vl-color-danger);
+  color: var(--vl-color-text-on-accent);
+  box-shadow: var(--vl-shadow-raised);
+}
+
+@media (hover: hover) {
+  .button[data-variant="primary"][data-tone="danger"]:not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-loading]
+  ):hover {
+    background-color: color-mix(in oklch, var(--vl-color-danger), var(--vl-color-bg-surface) 12%);
+  }
+}
+
+.button[data-variant="primary"][data-tone="danger"]:not(
+  :disabled,
+  [aria-disabled="true"],
+  [data-loading]
+):active {
+  background-color: color-mix(in oklch, var(--vl-color-danger), var(--vl-color-text-primary) 18%);
+  box-shadow: var(--vl-shadow-raised-pressed);
+}
+
+/* —— 虚线按钮 —— */
+
+.button[data-variant="dashed"] {
+  background-color: transparent;
+  border-style: dashed;
+  border-color: var(--vl-color-border-strong);
+  color: var(--vl-color-text-primary);
+}
+
+@media (hover: hover) {
+  .button[data-variant="dashed"]:not(:disabled, [aria-disabled="true"], [data-loading]):hover {
+    border-color: var(--vl-color-border-strong-hover);
+    background-color: var(--vl-color-fill-hover);
+  }
+}
+
+.button[data-variant="dashed"]:not(:disabled, [aria-disabled="true"], [data-loading]):is(
+  [data-vl-popup-open],
+  :global(.ant-popover-open)
+) {
+  border-color: var(--vl-color-border-strong-hover);
+  background-color: var(--vl-color-fill-hover);
+}
+
+.button[data-variant="dashed"]:not(:disabled, [aria-disabled="true"], [data-loading]):active {
+  border-color: var(--vl-color-border-strong-hover);
+  background-color: var(--vl-color-fill-active);
+}
+
+.button[data-variant="dashed"][data-tone="danger"] {
+  border-color: var(--vl-color-danger);
+  color: var(--vl-color-danger-text);
+}
+
+@media (hover: hover) {
+  .button[data-variant="dashed"][data-tone="danger"]:not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-loading]
+  ):hover {
+    background-color: var(--vl-color-danger-subtle);
+  }
+}
+
+.button[data-variant="dashed"][data-tone="danger"]:not(
+  :disabled,
+  [aria-disabled="true"],
+  [data-loading]
+):is([data-vl-popup-open], :global(.ant-popover-open)) {
+  background-color: var(--vl-color-danger-subtle);
+}
+
+.button[data-variant="dashed"][data-tone="danger"]:not(
+  :disabled,
+  [aria-disabled="true"],
+  [data-loading]
+):active {
+  background-color: color-mix(in oklch, var(--vl-color-danger-subtle), var(--vl-color-danger) 14%);
+}
+
+/* —— 文字按钮 —— */
+
+.button[data-variant="text"] {
+  background-color: transparent;
+  color: var(--vl-color-text-primary);
+}
+
+@media (hover: hover) {
+  .button[data-variant="text"]:not(:disabled, [aria-disabled="true"], [data-loading]):hover {
+    background-color: var(--vl-color-fill-hover);
+  }
+}
+
+.button[data-variant="text"]:not(:disabled, [aria-disabled="true"], [data-loading]):is(
+  [data-vl-popup-open],
+  :global(.ant-popover-open)
+) {
+  background-color: var(--vl-color-fill-hover);
+}
+
+.button[data-variant="text"]:not(:disabled, [aria-disabled="true"], [data-loading]):active {
+  background-color: var(--vl-color-fill-active);
+}
+
+.button[data-variant="text"][data-tone="danger"] {
+  color: var(--vl-color-danger-text);
+}
+
+@media (hover: hover) {
+  .button[data-variant="text"][data-tone="danger"]:not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-loading]
+  ):hover {
+    background-color: var(--vl-color-danger-subtle);
+  }
+}
+
+.button[data-variant="text"][data-tone="danger"]:not(
+  :disabled,
+  [aria-disabled="true"],
+  [data-loading]
+):is([data-vl-popup-open], :global(.ant-popover-open)) {
+  background-color: var(--vl-color-danger-subtle);
+}
+
+.button[data-variant="text"][data-tone="danger"]:not(
+  :disabled,
+  [aria-disabled="true"],
+  [data-loading]
+):active {
+  background-color: color-mix(in oklch, var(--vl-color-danger-subtle), var(--vl-color-danger) 14%);
+}
+
+/* —— 禁用状态（置于变体规则之后，确保覆盖全部变体与色调） —— */
+
+.button[data-variant]:is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+  box-shadow: none;
+  color: var(--vl-color-text-tertiary);
+}
+
+.button[data-variant="default"]:is(:disabled, [aria-disabled="true"]),
+.button[data-variant="primary"]:is(:disabled, [aria-disabled="true"]) {
+  background-color: var(--vl-color-fill-control-disabled);
+  border-color: transparent;
+}
+
+.button[data-variant="dashed"]:is(:disabled, [aria-disabled="true"]) {
+  background-color: transparent;
+  border-color: var(--vl-color-border);
+}
+
+.button[data-variant="text"]:is(:disabled, [aria-disabled="true"]) {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+/* —— 内部结构与加载态 —— */
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+}
+
+.button[data-loading] {
+  cursor: default;
+  opacity: 0.72;
+}
+
+/* 没有图标的按钮加载时宽度不变：文字透明占位，加载指示居中叠在按钮上 */
+.button[data-loading][data-text-only] > .label {
   opacity: 0;
 }
 
-.textButton:global(.ant-btn-loading) > :global(.ant-btn-loading-icon) {
+.loadingOverlay {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  /* antd 的展开动画用行内样式把宽度从 0 拉开；min-width 让指示始终占满按钮、保持居中 */
-  min-width: 100%;
+  pointer-events: none;
 }
 
-/*
- * 图标是本库 Icon 的按钮加载时，加载指示与图标一样大（宽度不变）：antd 的指示是 1em，取按钮字号（14px），
- * 比 16px 的图标窄。图标尺寸由组件写入 --button-icon-size。
- */
-.iconSized:global(.ant-btn-loading) > :global(.ant-btn-loading-icon) {
-  font-size: var(--button-icon-size);
-}
+/* —— Heading —— */
 
 .heading {
   margin: 0;

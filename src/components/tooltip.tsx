@@ -3,7 +3,7 @@
  * （DataTable 截断提示复用，不依赖 antd）。
  * 拆成独立模块避免与 basic.tsx 形成循环依赖，由 overlays.tsx 统一导出公开 API。
  */
-import type { FocusEvent, JSX, MouseEvent, ReactElement, ReactNode, Ref, RefObject } from 'react'
+import type { FocusEvent, MouseEvent, ReactElement, ReactNode, Ref, RefObject } from 'react'
 import {
   cloneElement,
   createContext,
@@ -217,7 +217,7 @@ export function FloatingTooltip(props: {
  * @usage Explaining why something is disabled, the meaning of icons or abbreviations, the full text of truncated labels
  * @usageZh 解释禁用原因、补充图标或缩写的含义、显示被截断的完整文字
  */
-export function Tooltip(input: TooltipProps): JSX.Element {
+export function Tooltip(input: TooltipProps) {
   const { title, placement = 'top', mouseEnterDelay = 0.5, trigger = 'hover', children } = input
   const suppressed = useContext(TooltipSuppressedContext)
   const suppressedRef = useRef(suppressed)
@@ -452,8 +452,11 @@ export function Tooltip(input: TooltipProps): JSX.Element {
  * 读屏随时能读到；气泡里的文字对读屏隐藏，避免气泡打开时读两遍。
  */
 export function DisabledReasonTooltip(props: {
-  /** 隐藏说明元素的 id，与按钮的 `aria-describedby` 一致。 */
-  readonly id: string
+  /**
+   * 隐藏说明元素的 id，与按钮的 `aria-describedby` 一致。
+   * 省略时由调用方自己把隐藏说明渲染在触发元素内部，避免向父容器多出一个兄弟节点。
+   */
+  readonly id?: string
   /** 禁用原因。 */
   readonly reason: string
   /** 气泡中显示的文字，默认就是原因。 */
@@ -461,14 +464,18 @@ export function DisabledReasonTooltip(props: {
   /** 按钮（必须能接收鼠标与焦点事件，即不能是原生 disabled）。 */
   readonly children: ReactElement
 }) {
+  const tooltip = (
+    <Tooltip
+      title={<span aria-hidden="true">{props.tip ?? props.reason}</span>}
+      trigger={['hover', 'focus']}
+    >
+      {props.children}
+    </Tooltip>
+  )
+  if (props.id === undefined) return tooltip
   return (
     <>
-      <Tooltip
-        title={<span aria-hidden="true">{props.tip ?? props.reason}</span>}
-        trigger={['hover', 'focus']}
-      >
-        {props.children}
-      </Tooltip>
+      {tooltip}
       <span id={props.id} hidden>
         {props.reason}
       </span>

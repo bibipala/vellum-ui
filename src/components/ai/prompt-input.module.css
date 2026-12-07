@@ -47,7 +47,7 @@
   cursor: not-allowed;
 }
 
-/* 文本框所在的一行：文本框随文字增高（antd 的 autoSize），增高后与底边对齐 */
+/* 文本框所在的一行：原生文本框随文字增高，增高后与底边对齐 */
 .root .content {
   display: flex;
   align-items: flex-end;
@@ -56,20 +56,44 @@
   padding: var(--vl-space-3) var(--vl-space-4) var(--vl-space-1);
 }
 
-/* 无边框的文本框（antd 的 borderless 变体，聚焦时不画轮廓，见 base.css），光标用强调色 */
+/* 无边框的原生文本框：聚焦时外层卡片画强调色细边与光环，文本框自身不叠焦点轮廓；光标用强调色 */
 .root .input {
-  flex: auto;
+  flex: 1 1 auto;
   align-self: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
   padding: 0;
+  border: 0;
   border-radius: 0;
+  background: transparent;
+  color: var(--vl-color-text-primary);
+  font-family: inherit;
   font-size: var(--vl-font-size-md);
   line-height: var(--vl-line-height-body);
   caret-color: var(--vl-color-accent);
+  resize: none;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+.root .input::placeholder {
+  color: var(--vl-color-text-tertiary);
+}
+
+.root .input:focus,
+.root .input:focus-visible {
+  outline: none;
 }
 
 .root[data-disabled] .input {
   color: var(--vl-color-text-tertiary);
   cursor: not-allowed;
+}
+
+.root[data-disabled] .input::placeholder {
+  opacity: 0.55;
 }
 
 .root .footer {

@@ -66,10 +66,52 @@
   padding: var(--vl-space-5);
 }
 
+.spinner {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.spinnerTrack {
+  stroke: var(--vl-color-fill-strong);
+  opacity: 0.45;
+}
+
+.spinnerArc {
+  stroke: var(--vl-color-accent);
+}
+
 .skeleton {
   display: flex;
   flex-direction: column;
   gap: var(--vl-space-5);
+}
+
+.skeletonBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vl-space-3);
+}
+
+.skeletonBar {
+  display: block;
+  width: 100%;
+  height: 14px;
+  border-radius: var(--vl-radius-sm);
+}
+
+.skeletonTitle {
+  width: 30%;
+  height: 18px;
+}
+
+.skeletonSubtitle {
+  width: 50%;
+}
+
+.skeletonLast {
+  width: 62%;
 }
 
 .skeletonSplit {

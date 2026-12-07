@@ -1,13 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-// 展示组件的属性由本库声明（ADR 0021），在内部换成 antd 的属性。服务端渲染测不到交互，
-// 这里替换 antd 的 Tree、Alert、Steps，只检查换算的结果；交互见 test/browser 中的测试。
-// Divider、Timeline、Descriptions 是原生标记，这里检查服务端渲染的结构与语义。
+// 展示与导航组件：Divider、Timeline、Descriptions、Alert、Skeleton、Tabs、Steps、Breadcrumb 均为原生标记，
+// 这里检查服务端渲染的结构与语义；Tree 仍以 antd 为内部实现，替换 AntTree 检查属性换算。交互见 test/browser。
 const received = vi.hoisted(() => ({
   tree: [] as unknown[],
-  alert: [] as unknown[],
-  steps: [] as unknown[],
 }))
 vi.mock('antd', async (importOriginal) => {
   const actual = await importOriginal<typeof import('antd')>()
@@ -18,12 +15,11 @@ vi.mock('antd', async (importOriginal) => {
   return {
     ...actual,
     Tree: record(received.tree),
-    Alert: record(received.alert),
-    Steps: record(received.steps),
   }
 })
 
-const { Alert, Descriptions, Divider, Steps, Timeline, Tree } = await import('../src/index.ts')
+const { Alert, Breadcrumb, Descriptions, Divider, Skeleton, Steps, Tabs, Timeline, Tree } =
+  await import('../src/index.ts')
 
 type AntDropInfo = {
   dragNode: { key: string }
@@ -107,20 +103,73 @@ describe('Tree', () => {
 })
 
 describe('Alert', () => {
-  it('tone 换成 antd 的 type（danger → error）；closable 与 onClose 合成 antd 的 closable', () => {
-    received.alert.length = 0
-    const onClose = vi.fn()
-    renderToStaticMarkup(<Alert tone="danger" title="Failed" closable onClose={onClose} />)
-    renderToStaticMarkup(<Alert title="Note" />)
-    const [danger, plain] = received.alert as {
-      type?: string
-      closable?: { onClose?: () => void }
-    }[]
-    expect(danger?.type).toBe('error')
-    danger?.closable?.onClose?.()
-    expect(onClose).toHaveBeenCalledOnce()
-    expect(plain?.type).toBe('info')
-    expect(plain?.closable).toBeUndefined()
+  it('原生标记：danger / warning 用 role="alert"，info / success 用 role="status"，可关闭带按钮', () => {
+    const danger = renderToStaticMarkup(
+      <Alert tone="danger" title="Failed" description="Try again" showIcon closable />,
+    )
+    expect(danger).toContain('role="alert"')
+    expect(danger).toContain('data-tone="danger"')
+    expect(danger).toContain('lucide-circle-alert')
+    expect(danger).toContain('Try again')
+    expect(danger).toMatch(/<button type="button"[^>]*aria-label="Close"/)
+    expect(danger).not.toContain('ant-')
+
+    const warning = renderToStaticMarkup(<Alert tone="warning" title="Quota low" showIcon />)
+    expect(warning).toContain('role="alert"')
+    expect(warning).toContain('lucide-triangle-alert')
+
+    const info = renderToStaticMarkup(<Alert title="Note" />)
+    expect(info).toContain('role="status"')
+    expect(info).toContain('data-tone="info"')
+    expect(info).not.toContain('<button')
+    expect(info).not.toContain('ant-')
+
+    const success = renderToStaticMarkup(<Alert tone="success" title="Saved" showIcon />)
+    expect(success).toContain('role="status"')
+    expect(success).toContain('lucide-circle-check')
+  })
+})
+
+describe('Skeleton', () => {
+  it('原生骨架占位：支持 avatar、title、paragraph 宽度与 loading={false} 直接渲染内容', () => {
+    const html = renderToStaticMarkup(
+      <Skeleton active avatar title={{ width: '40%' }} paragraph={{ rows: 3, width: '70%' }} />,
+    )
+    expect(html).toContain('data-vl-skeleton=""')
+    expect(html).toContain('data-active="true"')
+    expect(html).toContain('data-vl-skeleton-avatar=""')
+    expect(html).toContain('style="width:40%"')
+    expect(html.match(/<li /g)).toHaveLength(3)
+    expect(html).toContain('style="width:70%"')
+    expect(html).not.toContain('ant-')
+
+    const loaded = renderToStaticMarkup(
+      <Skeleton loading={false}>
+        <p>Ready</p>
+      </Skeleton>,
+    )
+    expect(loaded).toBe('<p>Ready</p>')
+  })
+})
+
+describe('Tabs', () => {
+  it('原生 WAI-ARIA 标签页：tablist、tab 与 tabpanel 互相引用，默认选中第一项', () => {
+    const html = renderToStaticMarkup(
+      <Tabs
+        items={[
+          { key: 'a', label: 'Overview', children: 'Overview panel' },
+          { key: 'b', label: 'Members', children: 'Members panel' },
+        ]}
+      />,
+    )
+    expect(html).toContain('role="tablist"')
+    expect(html).toContain('role="tab"')
+    expect(html).toContain('aria-selected="true"')
+    expect(html).toContain('aria-selected="false"')
+    expect(html).toContain('role="tabpanel"')
+    expect(html).toContain('Overview panel')
+    expect(html).not.toContain('Members panel')
+    expect(html).not.toContain('ant-')
   })
 })
 
@@ -202,13 +251,34 @@ describe('Descriptions', () => {
 })
 
 describe('Steps', () => {
-  it('当前步骤带 aria-current，size="sm" 换成 antd 的 small', () => {
-    received.steps.length = 0
-    renderToStaticMarkup(
+  it('原生有序列表：当前步骤带 aria-current="step"，已完成显示勾，size="sm" 写入 data-size', () => {
+    const html = renderToStaticMarkup(
       <Steps current={1} size="sm" items={[{ title: 'A' }, { title: 'B' }, { title: 'C' }]} />,
     )
-    const props = received.steps.at(-1) as { size?: string; items: Record<string, unknown>[] }
-    expect(props.size).toBe('small')
-    expect(props.items.map((i) => i['aria-current'])).toEqual([undefined, 'step', undefined])
+    expect(html).toMatch(
+      /^<ol class="[^"]+" data-vl-steps="" data-orientation="horizontal" data-size="sm">/,
+    )
+    expect(html).not.toContain('ant-')
+    expect([...html.matchAll(/<li [^>]*data-status="(\w+)"/g)].map((m) => m[1])).toEqual([
+      'finish',
+      'process',
+      'wait',
+    ])
+    expect(html.match(/aria-current="step"/g)).toHaveLength(1)
+    expect(html).toContain('lucide-check')
+  })
+})
+
+describe('Breadcrumb', () => {
+  it('原生 nav + ol：最后一项带 aria-current="page"，零 antd 类名', () => {
+    const html = renderToStaticMarkup(
+      <Breadcrumb items={[{ title: 'Projects', href: '#projects' }, { title: 'Mockups' }]} />,
+    )
+    expect(html).toMatch(/^<nav class="[^"]+" aria-label="Breadcrumb" data-vl-breadcrumb="">/)
+    expect(html).toContain('<ol ')
+    expect(html).toContain('href="#projects"')
+    expect(html).toContain('aria-current="page"')
+    expect(html).toContain('lucide-chevron-right')
+    expect(html).not.toContain('ant-')
   })
 })

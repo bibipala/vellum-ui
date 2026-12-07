@@ -78,8 +78,6 @@ export {
   type DescriptionsProps,
   Divider,
   type DividerProps,
-  Pagination,
-  type PaginationProps,
   Skeleton,
   type SkeletonProps,
   Tabs,
@@ -88,10 +86,6 @@ export {
   Timeline,
   type TimelineItem,
   type TimelineProps,
-  Tree,
-  type TreeDataNode,
-  type TreeDropInfo,
-  type TreeProps,
 } from './components/display.tsx'
 export {
   Avatar,
@@ -292,6 +286,14 @@ export {
   type TreeSelectProps,
 } from './components/select.tsx'
 export { Text, type TextProps } from './components/Text.tsx'
+export {
+  Pagination,
+  type PaginationProps,
+  Tree,
+  type TreeDataNode,
+  type TreeDropInfo,
+  type TreeProps,
+} from './components/treePagination.tsx'
 export {
   Upload,
   type UploadChangeInfo,

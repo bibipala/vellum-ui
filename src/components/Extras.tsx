@@ -147,12 +147,16 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       data-vl-state=""
     >
       <AnyIcon icon={icon} size={size === 'lg' ? 18 : size === 'sm' ? 14 : 16} />
+      {blocked && (
+        <span id={reasonId} hidden>
+          {disabledReason}
+        </span>
+      )}
     </button>
   )
   if (blocked)
     return (
       <DisabledReasonTooltip
-        id={reasonId}
         reason={disabledReason ?? ''}
         tip={t('iconButton.disabledTooltip', { label, reason: disabledReason ?? '' })}
       >
@@ -245,14 +249,15 @@ export const LinkButton = forwardRef<HTMLButtonElement, LinkButtonProps>(functio
     >
       {icon && <AnyIcon icon={icon} size={14} />}
       {children}
+      {blocked && (
+        <span id={reasonId} hidden>
+          {disabledReason}
+        </span>
+      )}
     </button>
   )
   if (!blocked) return button
-  return (
-    <DisabledReasonTooltip id={reasonId} reason={disabledReason ?? ''}>
-      {button}
-    </DisabledReasonTooltip>
-  )
+  return <DisabledReasonTooltip reason={disabledReason ?? ''}>{button}</DisabledReasonTooltip>
 })
 
 /** 状态胶囊的色调。 */

@@ -104,16 +104,15 @@ describe('Button', () => {
         </Button>
       </>,
     )
-    expect(text.querySelector('.ant-btn-loading-icon')).not.toBeNull()
-    expect(withIcon.querySelector('.ant-btn-loading-icon')).not.toBeNull()
-    // antd 的加载指示有展开动画：等动画结束后再量
+    expect(text.querySelector('[data-vl-loading-icon]')).not.toBeNull()
+    expect(withIcon.querySelector('[data-vl-loading-icon]')).not.toBeNull()
     await expect
       .poll(() => Math.abs(text.getBoundingClientRect().width - textWidth))
       .toBeLessThan(0.5)
     await expect
       .poll(() => Math.abs(withIcon.getBoundingClientRect().width - iconWidth))
       .toBeLessThan(0.5)
-    const label = [...text.children].find((c) => !c.classList.contains('ant-btn-loading-icon'))
+    const label = [...text.children].find((c) => !c.hasAttribute('data-vl-loading-icon'))
     expect(label && css(label).opacity).toBe('0')
   })
 

@@ -419,7 +419,7 @@ describe('派生颜色只有一份（deriveColors）', () => {
         'focus-halo-width': '4px',
       },
     })
-    const { token = {}, components = {} } = toAntdTheme(resolveTheme(custom, 'light'))
+    const { token = {} } = toAntdTheme(resolveTheme(custom, 'light'))
     expect(token.borderRadiusSM).toBe(4)
     expect(token.borderRadius).toBe(6)
     expect(token.borderRadiusOuter).toBe(6)
@@ -432,9 +432,6 @@ describe('派生颜色只有一份（deriveColors）', () => {
     expect(token.controlHeightLG).toBe(48)
     expect(token.lineWidthFocus).toBe(3)
     expect(token.controlOutlineWidth).toBe(4)
-    expect(components.Segmented?.borderRadius).toBe(6)
-    expect(components.Segmented?.borderRadiusSM).toBe(4)
-    expect(components.Tabs?.titleFontSize).toBe(15)
 
     const fallback = toAntdTheme(
       resolveTheme(extendTheme(defaultTheme, { tokens: { 'radius-md': '1rem' } }), 'light'),

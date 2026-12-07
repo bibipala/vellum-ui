@@ -2,7 +2,6 @@
  * DataTable 的视图部分：表头（Head）与表体的一行（Row）。两者都是 memo 组件，属性只有值与身份不变的函数：
  * 虚拟滚动引起的渲染只重新渲染新出现的行，表头不重新渲染。
  */
-import { Checkbox } from 'antd'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import {
   type CSSProperties,
@@ -11,8 +10,10 @@ import {
   memo,
   type ReactNode,
   type RefObject,
+  useRef,
 } from 'react'
 import { useT } from '../../i18n/index.ts'
+import { Checkbox } from '../choice.tsx'
 import { Glyph } from '../glyph.tsx'
 import type { DataTableColumn } from './DataTable.tsx'
 import styles from './data-table.module.css'
@@ -98,7 +99,7 @@ function HeadInner<T>(p: HeadProps<T>) {
               checked={p.allSelected}
               indeterminate={p.someSelected}
               disabled={p.selectAllDisabled}
-              onChange={(e) => p.onToggleAll(e.target.checked)}
+              onChange={(checked) => p.onToggleAll(checked)}
             />
           </th>
         )}
@@ -224,6 +225,7 @@ export interface RowProps<T> {
 }
 
 function RowInner<T>(p: RowProps<T>) {
+  const shiftRef = useRef(false)
   const firstEndIndex = p.midFiller ? p.columns.findIndex((c) => c.pin === 'end') : -1
   return (
     <tr
@@ -246,9 +248,14 @@ function RowInner<T>(p: RowProps<T>) {
             disabled={!p.canSelect}
             aria-label={p.selectLabel}
             aria-labelledby={p.selectLabel ? undefined : p.labelledBy}
-            onChange={(e) =>
-              p.onToggle(p.index, e.target.checked, Boolean(e.nativeEvent?.shiftKey))
-            }
+            onClick={(e) => {
+              shiftRef.current = e.shiftKey
+            }}
+            onChange={(checked) => {
+              const range = shiftRef.current
+              shiftRef.current = false
+              p.onToggle(p.index, checked, range)
+            }}
           />
         </td>
       )}

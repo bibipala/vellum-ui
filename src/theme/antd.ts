@@ -8,7 +8,7 @@
  */
 import type { ThemeConfig } from 'antd'
 import { theme as antdTheme } from 'antd'
-import { controlGeometry, switchGeometry } from '../tokens/component.ts'
+import { controlGeometry } from '../tokens/component.ts'
 import { toHex } from '../tokens/oklch.ts'
 import { fixedGeometry } from '../tokens/semantic.ts'
 import type { Theme } from './compile.ts'
@@ -225,33 +225,15 @@ export function toAntdTheme(theme: Theme, derived?: DerivedColors): ThemeConfig 
         optionSelectedFontWeight: s.fontWeight.medium,
       },
       DatePicker: { ...field, ...fieldPadding },
-      // 复选框 16px，圆角 radius-xs（4px；控件的 sm 圆角放在 16px 的小方块上过圆，像圆点）
+      // 复选框 16px（用于 antd Tree / TreeSelect），圆角 radius-xs（4px）
       Checkbox: { colorBorder: toHex(c.fillStrong), borderRadiusSM: radiusXs },
-      Radio: { colorBorder: toHex(c.fillStrong) },
       // 表单：标签不加冒号（Form 默认 colon=false），标签与控件之间 12px；行内布局换行后，两行之间留 16px
       Form: {
         labelColonMarginInlineStart: 0,
         labelColonMarginInlineEnd: 12,
         inlineItemMarginBottom: 16,
       },
-      // 选中指示（下划线、滑块）在选项之间滑动 200ms；antd 用 motionDurationSlow 做这段动画
-      Tabs: {
-        inkBarColor: cssVar('color-accent'),
-        itemSelectedColor: cssVar('color-text-primary'),
-        itemHoverColor: cssVar('color-text-primary'),
-        itemColor: cssVar('color-text-secondary'),
-        titleFontSize: fontSizeMd,
-        motionDurationSlow: motionDuration('motion-duration-base'),
-      },
-      Segmented: {
-        trackBg: cssVar('color-fill'),
-        itemSelectedBg: cssVar(dark ? 'color-fill-strong' : 'color-bg-surface'),
-        itemHoverBg: cssVar('color-fill-hover'),
-        borderRadius: radiusMd,
-        borderRadiusSM: radiusSm,
-        motionDurationSlow: motionDuration('motion-duration-base'),
-      },
-      // 提示气泡在两种模式下都是深底浅字，和页面内容明显区分
+      // 提示气泡（用于 antd Slider 内置值提示）：深底浅字
       Tooltip: {
         colorBgSpotlight: toHex(d.tooltipBg),
         colorTextLightSolid: '#ffffff',
@@ -262,18 +244,6 @@ export function toAntdTheme(theme: Theme, derived?: DerivedColors): ThemeConfig 
         nodeHoverBg: cssVar('color-fill-hover'),
         nodeSelectedBg: cssVar('color-fill-selected'),
         directoryNodeSelectedBg: cssVar('color-fill-selected'),
-      },
-      // 开关的尺寸与本库的组件令牌 switch-* 同一份取值（base.css 由它们算出手柄的平移距离）
-      Switch: {
-        trackHeight: switchGeometry.trackHeight,
-        trackMinWidth: switchGeometry.trackWidth,
-        handleSize: switchGeometry.handleSize,
-        trackPadding: switchGeometry.trackPadding,
-        trackHeightSM: switchGeometry.trackHeightSm,
-        trackMinWidthSM: switchGeometry.trackWidthSm,
-        handleSizeSM: switchGeometry.handleSizeSm,
-        colorTextQuaternary: toHex(c.fillStrong),
-        colorTextTertiary: toHex(d.switchTrackHover),
       },
       // 当前页：强调色浅底配强调色文字，不描边（描边由 base.css 去掉）；其他页悬停、按下用状态层
       // （antd 取 colorBgTextHover / colorBgTextActive，即上面的 fillHover / fillActive）
@@ -298,14 +268,6 @@ export function toAntdTheme(theme: Theme, derived?: DerivedColors): ThemeConfig 
         dotBorderColor: cssVar('color-fill-strong'),
         dotActiveBorderColor: cssVar('color-accent'),
         trackBgDisabled: cssVar('color-fill-strong'),
-      },
-      // 面包屑：路径为次要文字，悬停变为正文色；当前页为正文色；分隔符为第三级文字色
-      Breadcrumb: {
-        itemColor: cssVar('color-text-secondary'),
-        linkColor: cssVar('color-text-secondary'),
-        linkHoverColor: cssVar('color-text-primary'),
-        lastItemColor: cssVar('color-text-primary'),
-        separatorColor: cssVar('color-text-tertiary'),
       },
     },
   }

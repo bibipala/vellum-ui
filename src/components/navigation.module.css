@@ -1,32 +1,261 @@
-/* 导航组件（步骤条、面包屑）的补充样式：只引用令牌 */
+/* 导航组件（Steps、Breadcrumb）：原生标记，只引用令牌。 */
 
-.stepIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* —— Steps —— */
+
+.steps {
+  --step-icon-size: 28px;
+  --step-gap: var(--vl-space-3);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--step-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--vl-color-text-primary);
+  font-size: var(--vl-font-size-md);
+  line-height: var(--vl-line-height-body);
+}
+
+.steps[data-size="sm"] {
+  --step-icon-size: 24px;
+  --step-gap: var(--vl-space-2);
+  font-size: var(--vl-font-size-sm);
+}
+
+.steps[data-orientation="vertical"] {
+  flex-direction: column;
+  gap: 0;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  align-items: flex-start;
+  gap: var(--step-gap);
+  min-width: 0;
+}
+
+.step:last-child {
+  flex: none;
+}
+
+.steps[data-orientation="vertical"] > .step {
+  flex: none;
   width: 100%;
-  height: 100%;
+  padding-block-end: var(--vl-space-5);
 }
 
-.separator {
-  display: inline-flex;
-  color: var(--vl-color-text-tertiary);
-  vertical-align: middle;
+.steps[data-orientation="vertical"][data-size="sm"] > .step {
+  padding-block-end: var(--vl-space-4);
 }
 
-/* 只有点击事件或带菜单的面包屑项：与链接一样是次要文字，悬停叠加状态层（data-vl-state） */
-.crumbButton {
+.steps[data-orientation="vertical"] > .step:last-child {
+  padding-block-end: 0;
+}
+
+.stepBody,
+.stepTrigger {
   display: inline-flex;
-  align-items: center;
-  gap: var(--vl-space-1);
-  margin: 0 calc(var(--vl-space-1) * -1);
-  padding: 0 var(--vl-space-1);
+  flex: none;
+  align-items: flex-start;
+  gap: var(--step-gap);
+  max-width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+
+.stepTrigger {
+  margin: calc(var(--vl-space-1) * -1);
+  padding: var(--vl-space-1);
   border: 0;
-  border-radius: var(--vl-radius-sm);
+  border-radius: var(--vl-radius-md);
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+.stepTrigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stepIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--step-icon-size);
+  height: var(--step-icon-size);
+  border-radius: var(--vl-radius-full);
+  background: var(--vl-color-fill-control);
+  color: var(--vl-color-text-secondary);
+  font-size: var(--vl-font-size-sm);
+  font-weight: var(--vl-font-weight-medium);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.steps[data-size="sm"] .stepIcon {
+  font-size: var(--vl-font-size-xs);
+}
+
+.step[data-status="process"] .stepIcon {
+  background: var(--vl-color-accent-fill);
+  color: var(--vl-color-text-on-accent);
+}
+
+.step[data-status="finish"] .stepIcon {
+  background: var(--vl-color-fill-selected);
+  color: var(--vl-color-accent-text);
+}
+
+.step[data-status="error"] .stepIcon {
+  background: var(--vl-color-danger);
+  color: var(--vl-color-text-on-accent);
+}
+
+.stepText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin-block-start: calc((var(--step-icon-size) - 1em * var(--vl-line-height-body)) / 2);
+}
+
+.stepTitle {
+  color: var(--vl-color-text-primary);
+  font-weight: var(--vl-font-weight-medium);
+  transition: color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.step[data-status="wait"] .stepTitle {
+  color: var(--vl-color-text-secondary);
+  font-weight: var(--vl-font-weight-regular);
+}
+
+.step[data-status="error"] .stepTitle {
+  color: var(--vl-color-danger-text);
+}
+
+.stepDescription {
+  color: var(--vl-color-text-secondary);
+  font-size: var(--vl-font-size-sm);
+  line-height: var(--vl-line-height-body);
+}
+
+.steps[data-size="sm"] .stepDescription {
+  font-size: var(--vl-font-size-xs);
+}
+
+.step[data-status="wait"] .stepDescription {
+  color: var(--vl-color-text-tertiary);
+}
+
+.step[data-status="error"] .stepDescription {
+  color: var(--vl-color-danger-text);
+}
+
+.stepConnector {
+  flex: 1 1 0%;
+  min-width: var(--vl-space-4);
+  height: var(--vl-border-width);
+  margin-block-start: calc(var(--step-icon-size) / 2);
+  border-radius: var(--vl-radius-full);
+  background: var(--vl-color-border);
+  transition: background-color var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
+}
+
+.step[data-status="finish"] > .stepConnector {
+  background: var(--vl-color-accent);
+}
+
+.steps[data-orientation="vertical"] > .step > .stepConnector {
+  position: absolute;
+  inset-inline-start: calc(var(--step-icon-size) / 2);
+  inset-block-start: calc(var(--step-icon-size) + var(--vl-space-1));
+  inset-block-end: var(--vl-space-1);
+  width: var(--vl-border-width);
+  height: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* —— Breadcrumb —— */
+
+.breadcrumb {
+  color: var(--vl-color-text-secondary);
+  font-size: var(--vl-font-size-md);
+  line-height: var(--vl-line-height-body);
+}
+
+.breadcrumbList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vl-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumbItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vl-space-1);
+  min-width: 0;
+}
+
+.crumbLink,
+.crumbButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vl-space-1);
+  padding: 2px var(--vl-space-1);
+  border: 0;
+  border-radius: var(--vl-radius-sm);
+  background: none;
+  color: var(--vl-color-text-secondary);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+@media (hover: hover) {
+  .crumbLink:hover,
+  .crumbButton:hover {
+    color: var(--vl-color-text-primary);
+  }
+}
+
+.crumbButton[data-current] {
+  color: var(--vl-color-text-primary);
+}
+
+.crumbCurrent {
+  padding: 2px var(--vl-space-1);
+  color: var(--vl-color-text-primary);
+}
+
+.crumbText {
+  padding: 2px var(--vl-space-1);
+  color: var(--vl-color-text-secondary);
+}
+
+.separator {
+  display: inline-flex;
+  align-items: center;
+  color: var(--vl-color-text-tertiary);
+}
+
+.separator:dir(rtl) {
+  transform: scaleX(-1);
 }
 
 .menuIcon {

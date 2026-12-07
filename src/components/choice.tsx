@@ -1,35 +1,84 @@
 /**
  * 选择类控件：Checkbox、Radio、Switch、Segmented。
- * antd 只作为内部实现，对外的属性由本库声明（ADR 0021）：值类控件的 `onChange` 直接收到新值。
+ * 纯原生 React 19 + CSS Modules 实现，对外的属性由本库声明（ADR 0021）：值类控件的 `onChange` 直接收到新值。
  */
-import {
-  Checkbox as AntCheckbox,
-  Radio as AntRadio,
-  Segmented as AntSegmented,
-  Switch as AntSwitch,
-} from 'antd'
+import { LoaderCircle } from 'lucide-react'
 import type {
   ButtonHTMLAttributes,
+  ChangeEvent,
+  CSSProperties,
   HTMLAttributes,
   InputHTMLAttributes,
   JSX,
   MouseEvent,
   ReactNode,
   Ref,
+  RefObject,
 } from 'react'
-import { useMemo } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { ThemeBaseContext } from '../theme/context.ts'
 import type { ControlSize } from './basic.tsx'
+import styles from './choice.module.css'
 import { useFieldLabel } from './fieldLabel.ts'
 import { useFormDisabled } from './formContext.ts'
 import type { IconComponent } from './glyph.tsx'
+import { Glyph } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
 import type { IconName } from './iconNames.ts'
-import { type NativeProps, toAntSize } from './internal.ts'
-import { useInputRef } from './refs.ts'
+import type { NativeProps } from './internal.ts'
+import { useIsoLayoutEffect, withInjected } from './internal.ts'
+import loadingCss from './loading.module.css'
+import { useComposedRefs } from './refs.ts'
 import hidden from './visually-hidden.module.css'
 
-// antd 的属性类型与本库的声明在结构上兼容，但 antd 的泛型与重载让直接传递很繁琐：内部统一转成宽松的对象再交给 antd
-type Loose = Record<string, unknown>
+const EMPTY_VALUES: readonly never[] = Object.freeze([])
+
+/** 受控 / 非受控统一状态：当外部受控值从有值变回 undefined（如 Form.Item resetFields）时同步回到默认态。 */
+function useControllableState<T>(
+  controlled: T | undefined,
+  fallback: T,
+): readonly [T, (next: T) => void] {
+  const isControlled = controlled !== undefined
+  const [wasControlled, setWasControlled] = useState(isControlled)
+  const [inner, setInner] = useState<T>(fallback)
+  if (wasControlled !== isControlled) {
+    setWasControlled(isControlled)
+    if (wasControlled && !isControlled && !Object.is(inner, fallback)) {
+      setInner(fallback)
+    }
+  }
+  const value = isControlled ? controlled : inner
+  const setValue = useCallback(
+    (next: T) => {
+      if (!isControlled) setInner(next)
+    },
+    [isControlled],
+  )
+  return [value, setValue] as const
+}
+
+function optionKey(value: unknown, index: number): string {
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return `${typeof value}:${String(value)}`
+  }
+  return `idx:${index}`
+}
+
+function normalizeChoiceOption<V>(option: V | ChoiceOption<V>): ChoiceOption<V> {
+  if (typeof option === 'object' && option !== null && 'value' in option) {
+    return option as ChoiceOption<V>
+  }
+  return { value: option as V, label: String(option) }
+}
 
 /**
  * An option of Checkbox.Group, Radio.Group or Segmented.
@@ -54,6 +103,15 @@ export interface ChoiceOption<V> {
 }
 
 // —— Checkbox ——
+
+interface CheckboxGroupContextValue {
+  readonly value: readonly unknown[]
+  readonly disabled: boolean
+  readonly name?: string
+  readonly toggle: (optionValue: unknown, checked: boolean) => void
+}
+
+const CheckboxGroupContext = createContext<CheckboxGroupContextValue | null>(null)
 
 /** Checkbox 自有的属性。 */
 interface CheckboxOwnProps {
@@ -143,30 +201,175 @@ export interface CheckboxGroupProps<V = string>
       'defaultChecked' | 'color'
     > {}
 
-function CheckboxRoot({ onChange, ref, ...rest }: CheckboxProps) {
-  const inputRef = useInputRef(ref)
+function CheckboxRoot({
+  checked,
+  defaultChecked,
+  indeterminate,
+  onChange,
+  children,
+  disabled,
+  name,
+  ref,
+  ...rest
+}: CheckboxProps) {
+  const group = useContext(CheckboxGroupContext)
+  const formDisabled = useFormDisabled()
+  const innerRef = useRef<HTMLInputElement | null>(null)
+  const composedRef = useComposedRefs(innerRef, ref)
   // 带文字的复选框以文字为名称，SettingRow 不覆盖
-  const label = useFieldLabel(rest, rest.children !== undefined)
+  const label = useFieldLabel(rest, children !== undefined)
+
+  const inGroup = group !== null && checked === undefined && rest.value !== undefined
+  const groupChecked = inGroup ? group.value.includes(rest.value) : undefined
+  const [standaloneChecked, setStandaloneChecked] = useControllableState(
+    checked,
+    Boolean(defaultChecked),
+  )
+  const isChecked = inGroup ? Boolean(groupChecked) : standaloneChecked
+  const isDisabled = Boolean(disabled ?? (group?.disabled || formDisabled))
+  const effectiveName = name ?? group?.name
+
+  useIsoLayoutEffect(() => {
+    if (innerRef.current) innerRef.current.indeterminate = Boolean(indeterminate)
+  }, [indeterminate, ref])
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (isDisabled) return
+    const next = e.target.checked
+    if (inGroup) {
+      group.toggle(rest.value, next)
+    } else {
+      setStandaloneChecked(next)
+    }
+    onChange?.(next)
+  }
+
+  const injectedStyle = (rest as { style?: CSSProperties }).style
+
   return (
-    <AntCheckbox
-      {...(rest as Loose)}
-      {...label}
-      ref={inputRef}
-      onChange={onChange ? (e) => onChange(e.target.checked) : undefined}
-    />
+    <label
+      className={withInjected(styles.choiceLabel, rest)}
+      style={injectedStyle}
+      data-checked={isChecked ? '' : undefined}
+      data-indeterminate={indeterminate ? '' : undefined}
+      data-disabled={isDisabled ? '' : undefined}
+    >
+      <span className={styles.checkboxBox} data-vl-checkbox="">
+        <input
+          {...rest}
+          {...label}
+          ref={composedRef}
+          type="checkbox"
+          className={styles.nativeInput}
+          style={undefined}
+          checked={isChecked}
+          disabled={isDisabled}
+          name={effectiveName}
+          onChange={handleChange}
+        />
+        <span className={styles.checkboxMark} data-vl-checkbox-mark="" aria-hidden="true">
+          {indeterminate ? (
+            <svg className={styles.checkboxIcon} viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 6H9.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg className={styles.checkboxIcon} viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path
+                d="M2.5 6.2L5 8.7L9.5 3.5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
+        </span>
+      </span>
+      {children !== undefined && <span className={styles.choiceText}>{children}</span>}
+    </label>
   )
 }
 
-function CheckboxGroup<V = string>({ options, onChange, ...rest }: CheckboxGroupProps<V>) {
+function CheckboxGroup<V = string>({
+  options,
+  value,
+  defaultValue,
+  onChange,
+  disabled,
+  name,
+  children,
+  ...rest
+}: CheckboxGroupProps<V>) {
+  const formDisabled = useFormDisabled()
   const label = useFieldLabel(rest)
+  const isGroupDisabled = Boolean(disabled ?? formDisabled)
+  const normalizedOptions = useMemo(() => options.map(normalizeChoiceOption), [options])
+  const [selected, setSelected] = useControllableState<readonly V[]>(
+    value,
+    defaultValue ?? (EMPTY_VALUES as readonly V[]),
+  )
+
+  const toggle = useCallback(
+    (optionValue: unknown, nextChecked: boolean) => {
+      if (isGroupDisabled) return
+      const set = new Set<unknown>(selected)
+      if (nextChecked) set.add(optionValue)
+      else set.delete(optionValue)
+      const next: V[] = []
+      const seen = new Set<unknown>()
+      for (const opt of normalizedOptions) {
+        if (set.has(opt.value) && !seen.has(opt.value)) {
+          next.push(opt.value)
+          seen.add(opt.value)
+        }
+      }
+      // 保留不在 options 中的已选值（如子元素组合用法）
+      for (const v of set) {
+        if (!seen.has(v)) {
+          next.push(v as V)
+          seen.add(v)
+        }
+      }
+      setSelected(next)
+      onChange?.(next)
+    },
+    [isGroupDisabled, selected, normalizedOptions, setSelected, onChange],
+  )
+
+  const ctx = useMemo<CheckboxGroupContextValue>(
+    () => ({ value: selected, disabled: isGroupDisabled, name, toggle }),
+    [selected, isGroupDisabled, name, toggle],
+  )
+
+  const injectedStyle = (rest as { style?: CSSProperties }).style
+
   return (
-    <AntCheckbox.Group<V>
-      role="group"
-      {...(rest as Loose)}
-      {...label}
-      options={options as ChoiceOption<V>[]}
-      onChange={onChange ? (values) => onChange(values) : undefined}
-    />
+    <CheckboxGroupContext.Provider value={ctx}>
+      {/* biome-ignore lint/a11y/useSemanticElements: CheckboxGroupProps 继承 HTMLAttributes<HTMLDivElement>，保持 div + role="group" */}
+      <div
+        role="group"
+        {...rest}
+        {...label}
+        className={withInjected(styles.choiceGroup, rest)}
+        style={injectedStyle}
+      >
+        {normalizedOptions.map((opt, index) => (
+          <CheckboxRoot
+            key={optionKey(opt.value, index)}
+            checked={selected.includes(opt.value)}
+            disabled={isGroupDisabled || Boolean(opt.disabled)}
+            name={name}
+            value={
+              typeof opt.value === 'string' || typeof opt.value === 'number' ? opt.value : undefined
+            }
+            onChange={(nextChecked) => toggle(opt.value, nextChecked)}
+          >
+            {opt.label}
+          </CheckboxRoot>
+        ))}
+        {children}
+      </div>
+    </CheckboxGroupContext.Provider>
   )
 }
 
@@ -205,6 +408,18 @@ export const Checkbox: CheckboxComponent = /* @__PURE__ */ Object.assign(Checkbo
 })
 
 // —— Radio ——
+
+interface RadioGroupContextValue {
+  readonly value: unknown
+  readonly hasValue: boolean
+  readonly disabled: boolean
+  readonly name: string
+  readonly variant: 'default' | 'button'
+  readonly size: ControlSize
+  readonly select: (optionValue: unknown) => void
+}
+
+const RadioGroupContext = createContext<RadioGroupContextValue | null>(null)
 
 /** Radio 自有的属性。 */
 interface RadioOwnProps<V> {
@@ -304,27 +519,193 @@ export interface RadioGroupProps<V = string>
       'defaultChecked' | 'color'
     > {}
 
-function RadioRoot<V = string>({ ref, ...rest }: RadioProps<V>) {
-  const inputRef = useInputRef(ref)
-  return <AntRadio {...(rest as Loose)} ref={inputRef} />
-}
+function RadioRoot<V = string>({
+  value,
+  checked,
+  children,
+  disabled,
+  name,
+  ref,
+  ...rest
+}: RadioProps<V>) {
+  const group = useContext(RadioGroupContext)
+  const formDisabled = useFormDisabled()
+  const label = useFieldLabel(rest, children !== undefined)
+  const inGroup = group !== null && checked === undefined
+  const isChecked = inGroup ? group.hasValue && Object.is(group.value, value) : Boolean(checked)
+  const isDisabled = Boolean(disabled ?? (group?.disabled || formDisabled))
+  const effectiveName = name ?? group?.name
+  const domValue = typeof value === 'string' || typeof value === 'number' ? value : undefined
 
-function RadioButton<V = string>({ ref, ...rest }: RadioProps<V>) {
-  const inputRef = useInputRef(ref)
-  return <AntRadio.Button {...(rest as Loose)} ref={inputRef} />
-}
+  const handleChange = () => {
+    if (isDisabled) return
+    if (group) group.select(value)
+  }
 
-function RadioGroup<V = string>({ onChange, variant, size, ...rest }: RadioGroupProps<V>) {
-  const label = useFieldLabel(rest)
+  const injectedStyle = (rest as { style?: CSSProperties }).style
+
   return (
-    <AntRadio.Group
-      role="radiogroup"
-      {...(rest as Loose)}
-      {...label}
-      optionType={variant === 'button' ? 'button' : undefined}
-      size={toAntSize(size)}
-      onChange={onChange ? (e) => onChange(e.target.value as V) : undefined}
-    />
+    <label
+      className={withInjected(styles.choiceLabel, rest)}
+      style={injectedStyle}
+      data-checked={isChecked ? '' : undefined}
+      data-disabled={isDisabled ? '' : undefined}
+    >
+      <span className={styles.radioCircle} data-vl-radio="">
+        <input
+          {...rest}
+          {...label}
+          ref={ref}
+          type="radio"
+          className={styles.nativeInput}
+          style={undefined}
+          name={effectiveName}
+          value={domValue}
+          checked={isChecked}
+          disabled={isDisabled}
+          onChange={handleChange}
+        />
+      </span>
+      {children !== undefined && <span className={styles.choiceText}>{children}</span>}
+    </label>
+  )
+}
+
+function RadioButton<V = string>({
+  value,
+  checked,
+  children,
+  disabled,
+  name,
+  ref,
+  ...rest
+}: RadioProps<V>) {
+  const group = useContext(RadioGroupContext)
+  const formDisabled = useFormDisabled()
+  const mode = useContext(ThemeBaseContext)?.theme.mode
+  const inGroup = group !== null && checked === undefined
+  const isChecked = inGroup ? group.hasValue && Object.is(group.value, value) : Boolean(checked)
+  const isDisabled = Boolean(disabled ?? (group?.disabled || formDisabled))
+  const effectiveName = name ?? group?.name
+  const size = group?.size ?? 'md'
+  const domValue = typeof value === 'string' || typeof value === 'number' ? value : undefined
+
+  const handleChange = () => {
+    if (isDisabled) return
+    if (group) group.select(value)
+  }
+
+  const injectedStyle = (rest as { style?: CSSProperties }).style
+
+  return (
+    <label
+      className={withInjected(styles.radioButton, rest)}
+      style={injectedStyle}
+      data-vl-radio-button=""
+      data-size={size}
+      data-mode={mode}
+      data-checked={isChecked ? '' : undefined}
+      data-disabled={isDisabled ? '' : undefined}
+    >
+      <input
+        {...rest}
+        ref={ref}
+        type="radio"
+        className={styles.nativeInput}
+        style={undefined}
+        name={effectiveName}
+        value={domValue}
+        checked={isChecked}
+        disabled={isDisabled}
+        onChange={handleChange}
+      />
+      <span>{children}</span>
+    </label>
+  )
+}
+
+function RadioGroup<V = string>({
+  options,
+  value,
+  defaultValue,
+  onChange,
+  disabled,
+  variant = 'default',
+  size = 'md',
+  name,
+  children,
+  ...rest
+}: RadioGroupProps<V>) {
+  const formDisabled = useFormDisabled()
+  const label = useFieldLabel(rest)
+  const generatedName = useId()
+  const groupName = name ?? generatedName
+  const isGroupDisabled = Boolean(disabled ?? formDisabled)
+  const [currentValue, setCurrentValue] = useControllableState<V | undefined>(value, defaultValue)
+
+  const select = useCallback(
+    (optionValue: unknown) => {
+      if (isGroupDisabled) return
+      const next = optionValue as V
+      setCurrentValue(next)
+      onChange?.(next)
+    },
+    [isGroupDisabled, setCurrentValue, onChange],
+  )
+
+  const ctx = useMemo<RadioGroupContextValue>(
+    () => ({
+      value: currentValue,
+      hasValue: currentValue !== undefined,
+      disabled: isGroupDisabled,
+      name: groupName,
+      variant,
+      size,
+      select,
+    }),
+    [currentValue, isGroupDisabled, groupName, variant, size, select],
+  )
+
+  const normalizedOptions = useMemo(
+    () => (options ? options.map(normalizeChoiceOption) : undefined),
+    [options],
+  )
+  const injectedStyle = (rest as { style?: CSSProperties }).style
+
+  return (
+    <RadioGroupContext.Provider value={ctx}>
+      <div
+        role="radiogroup"
+        {...rest}
+        {...label}
+        className={withInjected(`${styles.choiceGroup} ${styles.radioGroup}`, rest)}
+        style={injectedStyle}
+        data-variant={variant}
+        data-size={size}
+      >
+        {normalizedOptions
+          ? normalizedOptions.map((opt, index) =>
+              variant === 'button' ? (
+                <RadioButton<V>
+                  key={optionKey(opt.value, index)}
+                  value={opt.value}
+                  disabled={isGroupDisabled || Boolean(opt.disabled)}
+                >
+                  {opt.label}
+                </RadioButton>
+              ) : (
+                <RadioRoot<V>
+                  key={optionKey(opt.value, index)}
+                  value={opt.value}
+                  disabled={isGroupDisabled || Boolean(opt.disabled)}
+                >
+                  {opt.label}
+                </RadioRoot>
+              ),
+            )
+          : children}
+      </div>
+    </RadioGroupContext.Provider>
   )
 }
 
@@ -424,17 +805,56 @@ export interface SwitchProps
  * @usage Toggles in setting rows, enabling and disabling, showing disabled records
  * @usageZh 设置行的开关、启用与停用、显示已停用的记录
  */
-export function Switch({ size, onChange, onClick, ...rest }: SwitchProps) {
+export function Switch({
+  checked,
+  defaultChecked,
+  onChange,
+  loading,
+  size = 'md',
+  disabled,
+  onClick,
+  ref,
+  ...rest
+}: SwitchProps) {
+  const formDisabled = useFormDisabled()
   const label = useFieldLabel(rest)
+  const [isChecked, setChecked] = useControllableState(checked, Boolean(defaultChecked))
+  const isDisabled = Boolean(disabled ?? formDisabled)
+  const effectiveDisabled = isDisabled || Boolean(loading)
+  const injectedStyle = (rest as { style?: CSSProperties }).style
+
+  const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
+    onClick?.(e)
+    if (effectiveDisabled || e.defaultPrevented) return
+    const next = !isChecked
+    setChecked(next)
+    onChange?.(next)
+  }
+
   return (
-    <AntSwitch
-      {...(rest as Loose)}
+    <button
+      {...rest}
       {...label}
-      size={size === 'sm' ? 'small' : undefined}
-      onChange={onChange ? (checked) => onChange(checked) : undefined}
-      // rc-switch 以 (checked, event) 调用 onClick；原生属性的 onClick 只收到事件
-      onClick={onClick ? (_checked, e) => onClick(e as MouseEvent<HTMLButtonElement>) : undefined}
-    />
+      ref={ref}
+      type="button"
+      role="switch"
+      aria-checked={isChecked}
+      aria-busy={loading || undefined}
+      disabled={effectiveDisabled}
+      className={withInjected(styles.switch, rest)}
+      style={injectedStyle}
+      data-size={size}
+      data-loading={loading ? '' : undefined}
+      onClick={handleClick}
+    >
+      <span className={styles.switchHandle} data-vl-switch-handle="" aria-hidden="true">
+        {loading && (
+          <span className={`${styles.switchSpin} ${loadingCss.spin}`} data-vl-spin="">
+            <Glyph icon={LoaderCircle} size={size === 'sm' ? 10 : 12} />
+          </span>
+        )}
+      </span>
+    </button>
   )
 }
 
@@ -518,26 +938,82 @@ export interface SegmentedProps<V extends string | number = string>
       'defaultChecked' | 'color'
     > {}
 
-/**
- * 交给 antd 的选项：图标（名称或组件）换成图标元素。只有图标的选项，antd 把 `title` 放在内部的 div 上、图标对读屏隐藏，
- * 单选框没有名称：在图标后面加一段只给读屏的 `title` 文字（单选框在 label 中，以 label 的文字为名称）。
- */
-function antOption<V>(option: V | SegmentedOption<V>) {
-  if (typeof option !== 'object' || option === null) return option
-  const o = option as SegmentedOption<V>
-  if (!o.icon) return option
-  const icon = <AnyIcon icon={o.icon} />
-  const hasLabel = o.label !== undefined && o.label !== null && o.label !== false && o.label !== ''
-  if (hasLabel || !o.title) return { ...o, icon }
-  return {
-    ...o,
-    icon: (
-      <>
-        {icon}
-        <span className={hidden.hidden}>{o.title}</span>
-      </>
-    ),
+function normalizeSegmentedOption<V extends string | number>(
+  option: V | SegmentedOption<V>,
+): SegmentedOption<V> {
+  if (typeof option === 'object' && option !== null && 'value' in option) {
+    return option
   }
+  return { value: option, label: String(option) }
+}
+
+function hasVisibleLabel(label: ReactNode): boolean {
+  return label !== undefined && label !== null && label !== false && label !== ''
+}
+
+const segmentedIconSize = (size: ControlSize) => (size === 'sm' ? 14 : size === 'lg' ? 18 : 16)
+
+/**
+ * 选中滑块的位置与尺寸：当前项变化时沿弹簧滑动，布局或尺寸变化时立即跟上。
+ * 量好之前（服务端渲染、第一帧）由当前项自己的底色显示选中，滑块就位后在根节点加 `data-thumb`。
+ */
+function useSegmentedThumb(
+  rootRef: RefObject<HTMLDivElement | null>,
+  thumbRef: RefObject<HTMLSpanElement | null>,
+  value: unknown,
+  size: ControlSize,
+  block: boolean | undefined,
+  structure: string,
+) {
+  const place = useCallback(
+    (animate: boolean) => {
+      const root = rootRef.current
+      const thumb = thumbRef.current
+      if (!root || !thumb) return
+      const selected = root.querySelector<HTMLElement>('[data-vl-segmented-item][data-selected]')
+      if (!selected) {
+        delete root.dataset.thumb
+        return
+      }
+      const box = selected.getBoundingClientRect()
+      const area = root.getBoundingClientRect()
+      // 弹层进场缩放（如 Modal / Popover）期间按缩放比还原局部坐标，避免滑块被量小
+      const scaleX = root.offsetWidth > 0 ? area.width / root.offsetWidth : 1
+      const scaleY = root.offsetHeight > 0 ? area.height / root.offsetHeight : 1
+      const x = (box.left - area.left) / (scaleX || 1)
+      const y = (box.top - area.top) / (scaleY || 1)
+      const w = box.width / (scaleX || 1)
+      const h = box.height / (scaleY || 1)
+      const instant = !animate || root.dataset.thumb === undefined
+      if (instant) thumb.style.transition = 'none'
+      thumb.style.transform = `translate(${x}px, ${y}px)`
+      thumb.style.width = `${w}px`
+      thumb.style.height = `${h}px`
+      if (instant) {
+        void thumb.offsetWidth
+        thumb.style.transition = ''
+      }
+      root.dataset.thumb = ''
+    },
+    [rootRef, thumbRef],
+  )
+
+  useIsoLayoutEffect(() => place(true), [place, value])
+  useIsoLayoutEffect(() => place(false), [place, size, block, structure])
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root || typeof ResizeObserver !== 'function') return
+    let prevSize = `${root.offsetWidth}x${root.offsetHeight}`
+    const observer = new ResizeObserver(() => {
+      const nextSize = `${root.offsetWidth}x${root.offsetHeight}`
+      if (nextSize === prevSize) return
+      prevSize = nextSize
+      place(false)
+    })
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [rootRef, place])
 }
 
 /**
@@ -554,24 +1030,105 @@ function antOption<V>(option: V | SegmentedOption<V>) {
  * @usageZh 视图切换（列表 / 网格）、时间范围（今天 / 本周 / 本月）
  */
 export function Segmented<V extends string | number = string>({
-  size,
   options,
+  value,
+  defaultValue,
+  onChange,
   disabled,
+  size = 'md',
+  block,
+  ref,
   ...rest
 }: SegmentedProps<V>) {
   const formDisabled = useFormDisabled()
+  const mode = useContext(ThemeBaseContext)?.theme.mode
   const label = useFieldLabel(rest)
-  const antOptions = useMemo(() => options.map(antOption) as V[], [options])
-  // antd 的根元素 tabIndex=0，但方向键只在内部的单选框上生效：键盘用户要按两次 Tab 才能操作。
-  // 根元素移出 Tab 顺序，Tab 直接落到当前选项上
+  const groupName = useId()
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const thumbRef = useRef<HTMLSpanElement | null>(null)
+  const composedRef = useComposedRefs(rootRef, ref)
+
+  const normalizedOptions = useMemo(() => options.map(normalizeSegmentedOption), [options])
+  const fallbackValue = defaultValue !== undefined ? defaultValue : normalizedOptions[0]?.value
+  const [rawValue, setRawValue] = useControllableState<V | undefined>(value, fallbackValue)
+  const currentValue = rawValue !== undefined ? rawValue : normalizedOptions[0]?.value
+  const isGroupDisabled = Boolean(disabled ?? formDisabled)
+
+  const structure = normalizedOptions
+    .map(
+      (o) =>
+        `${typeof o.value}:${String(o.value)}:${o.disabled ? 1 : 0}:${o.icon ? 1 : 0}:${
+          typeof o.label === 'string' || typeof o.label === 'number' ? o.label : ''
+        }`,
+    )
+    .join('|')
+
+  useSegmentedThumb(rootRef, thumbRef, currentValue, size, block, structure)
+
+  const selectOption = (next: V, itemDisabled: boolean) => {
+    if (itemDisabled) return
+    setRawValue(next)
+    onChange?.(next)
+  }
+
+  const iconSize = segmentedIconSize(size)
+  const injectedStyle = (rest as { style?: CSSProperties }).style
+
   return (
-    <AntSegmented<V>
-      tabIndex={-1}
-      {...(rest as Loose)}
+    <div
+      role="radiogroup"
+      {...rest}
       {...label}
-      disabled={disabled ?? (formDisabled || undefined)}
-      options={antOptions}
-      size={toAntSize(size)}
-    />
+      ref={composedRef}
+      className={withInjected(styles.segmented, rest)}
+      style={injectedStyle}
+      data-size={size}
+      data-mode={mode}
+      data-block={block ? '' : undefined}
+      data-disabled={isGroupDisabled ? '' : undefined}
+    >
+      <span
+        ref={thumbRef}
+        className={styles.segmentedThumb}
+        data-vl-segmented-thumb=""
+        aria-hidden="true"
+      />
+      {normalizedOptions.map((opt, index) => {
+        const selected = currentValue !== undefined && Object.is(currentValue, opt.value)
+        const itemDisabled = isGroupDisabled || Boolean(opt.disabled)
+        const showLabel = hasVisibleLabel(opt.label)
+        const iconOnly = Boolean(opt.icon && !showLabel)
+        return (
+          <label
+            key={optionKey(opt.value, index)}
+            className={styles.segmentedItem}
+            title={opt.title}
+            data-vl-segmented-item=""
+            data-selected={selected ? '' : undefined}
+            data-disabled={itemDisabled ? '' : undefined}
+            data-icon-only={iconOnly ? '' : undefined}
+          >
+            <input
+              type="radio"
+              className={styles.nativeInput}
+              name={groupName}
+              value={String(opt.value)}
+              checked={selected}
+              disabled={itemDisabled}
+              onChange={() => selectOption(opt.value, itemDisabled)}
+            />
+            <span className={styles.segmentedContent}>
+              {opt.icon && (
+                <span className={styles.segmentedIcon} aria-hidden="true">
+                  <AnyIcon icon={opt.icon} size={iconSize} />
+                </span>
+              )}
+              {iconOnly && opt.title && <span className={hidden.hidden}>{opt.title}</span>}
+              {showLabel && <span className={styles.segmentedLabel}>{opt.label}</span>}
+            </span>
+          </label>
+        )
+      })}
+    </div>
   )
 }

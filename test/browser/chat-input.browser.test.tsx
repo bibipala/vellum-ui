@@ -34,7 +34,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// antd 的自动增高在 body 中保留一个隐藏的测量用 textarea：只取渲染容器中的文本框
 const textarea = () => document.querySelector('[data-test-root] textarea') as HTMLTextAreaElement
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 /** 输入框的卡片（附件、文本框与底栏所在的表面）：根元素的第一个子元素，拖放的目标。 */
@@ -251,6 +250,7 @@ describe('PromptInput', () => {
     ).toBe(true)
     expect(textarea().getAttribute('aria-label')).toBe('Message')
     expect(textarea().placeholder).toBe('Type a message')
+    expect(document.querySelector('.ant-input')).toBeNull()
   })
 
   it('读屏与键盘：文本框是带名称的多行文本框；Tab 依次到文本框与底栏的按钮；按下文本框四周的内边距也聚焦文本框', async () => {

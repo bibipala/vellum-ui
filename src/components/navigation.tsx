@@ -1,19 +1,15 @@
 /**
- * 导航组件：步骤条、面包屑。antd 只作为内部实现；对外的属性与每一项的数据由本库声明（ADR 0021），
- * 外观由令牌统一定义：步骤条的当前步骤用强调色，已完成的步骤显示 Lucide 的勾；面包屑的分隔符是 Lucide 的
- * 右箭头，最后一项是当前页（`aria-current="page"`）。
+ * 导航组件：步骤条、面包屑。
+ * 全部为原生标记与 CSS Modules（零 antd 依赖），外观由令牌统一定义：步骤条的当前步骤用强调色，
+ * 已完成的步骤显示 Lucide 的勾，出错显示叉；面包屑的分隔符是 Lucide 的右箭头，最后一项是当前页（`aria-current="page"`）。
  */
-import {
-  Breadcrumb as AntBreadcrumb,
-  type BreadcrumbProps as AntBreadcrumbProps,
-  Steps as AntSteps,
-} from 'antd'
 import { Check, ChevronDown, ChevronRight, X } from 'lucide-react'
-import type { AriaAttributes, MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import { useT } from '../i18n/index.ts'
 import { Glyph } from './glyph.tsx'
 import styles from './navigation.module.css'
-import { Dropdown, type DropdownMenu } from './overlays.tsx'
+import type { DropdownMenu } from './overlays.tsx'
+import { Dropdown } from './overlays.tsx'
 
 // —— Steps ——
 
@@ -108,39 +104,76 @@ const STEP_ICON_SIZE = 14
  * @usageZh 分步表单与向导、审批进度、新手引导
  */
 export function Steps(props: StepsProps) {
-  const { items, current = 0, status, onChange, orientation, size } = props
+  const {
+    items,
+    current = 0,
+    status = 'process',
+    onChange,
+    orientation = 'horizontal',
+    size = 'md',
+  } = props
+  const last = items.length - 1
+
   return (
-    <AntSteps
-      current={current}
-      status={status}
-      onChange={onChange}
-      orientation={orientation}
-      size={size === 'sm' ? 'small' : undefined}
+    <ol
+      className={styles.steps}
+      data-vl-steps=""
+      data-orientation={orientation}
+      data-size={size}
       aria-label={props['aria-label']}
-      items={items.map(
-        ({ title, content, disabled }, index) =>
-          // 其余字段由 rc-steps 原样放到步骤元素上：当前步骤带 aria-current
-          ({
-            title,
-            content,
-            disabled,
-            ...(index === current ? { 'aria-current': 'step' } : {}),
-          }) as { title: ReactNode } & AriaAttributes,
-      )}
-      iconRender={(node, info) => {
-        // 已完成、出错的步骤用 Lucide 的勾与叉，替换 antd 的图标
-        const itemStatus = info.item.status
-        return itemStatus === 'finish' || itemStatus === 'error' ? (
-          <info.components.Icon>
-            <span className={styles.stepIcon}>
-              <Glyph icon={itemStatus === 'finish' ? Check : X} size={STEP_ICON_SIZE} />
+    >
+      {items.map((item, index) => {
+        const isCurrent = index === current
+        const stepStatus = index < current ? 'finish' : isCurrent ? status : 'wait'
+        const hasContent =
+          item.content !== undefined && item.content !== null && item.content !== false
+
+        const inner = (
+          <>
+            <span className={styles.stepIcon} data-vl-step-icon="">
+              {stepStatus === 'finish' ? (
+                <Glyph icon={Check} size={STEP_ICON_SIZE} />
+              ) : stepStatus === 'error' ? (
+                <Glyph icon={X} size={STEP_ICON_SIZE} />
+              ) : (
+                index + 1
+              )}
             </span>
-          </info.components.Icon>
-        ) : (
-          node
+            <span className={styles.stepText}>
+              <span className={styles.stepTitle}>{item.title}</span>
+              {hasContent && <span className={styles.stepDescription}>{item.content}</span>}
+            </span>
+          </>
         )
-      }}
-    />
+
+        return (
+          <li
+            // biome-ignore lint/suspicious/noArrayIndexKey: 步骤按位置编号，StepsItem 没有 key 字段
+            key={index}
+            className={styles.step}
+            data-vl-step=""
+            data-status={stepStatus}
+            data-disabled={item.disabled ? '' : undefined}
+            aria-current={isCurrent ? 'step' : undefined}
+          >
+            {onChange ? (
+              <button
+                type="button"
+                className={styles.stepTrigger}
+                data-vl-state=""
+                disabled={item.disabled}
+                onClick={() => onChange(index)}
+              >
+                {inner}
+              </button>
+            ) : (
+              <div className={styles.stepBody}>{inner}</div>
+            )}
+            {index < last && <span className={styles.stepConnector} aria-hidden="true" />}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -196,8 +229,6 @@ interface BreadcrumbOwnProps {
  */
 export interface BreadcrumbProps extends BreadcrumbOwnProps {}
 
-type AntBreadcrumbItem = NonNullable<AntBreadcrumbProps['items']>[number]
-
 /**
  * Breadcrumb shows where the current page is in the hierarchy and links to its parent pages. Use it on detail
  * pages several levels deep; the page title stays in the page header.
@@ -219,40 +250,48 @@ export function Breadcrumb({ items, 'aria-label': ariaLabel }: BreadcrumbProps) 
   const t = useT()
   const last = items.length - 1
   return (
-    <AntBreadcrumb
+    <nav
+      className={styles.breadcrumb}
       aria-label={ariaLabel ?? t('breadcrumb.label')}
-      separator={
-        <span className={styles.separator}>
-          <Glyph icon={ChevronRight} size={14} />
-        </span>
-      }
-      items={items.map(({ title, href, onClick, menu }, index): AntBreadcrumbItem => {
-        const current = index === last ? ('page' as const) : undefined
-        // 带菜单的项：antd 的触发元素是不可聚焦的 span、悬停打开，改为按钮 + Dropdown（点击打开，焦点进出与 Dropdown 一致）
-        if (menu)
-          return {
-            title: (
+      data-vl-breadcrumb=""
+    >
+      <ol className={styles.breadcrumbList}>
+        {items.map(({ title, href, onClick, menu }, index) => {
+          const isLast = index === last
+          const current = isLast ? ('page' as const) : undefined
+          let itemNode: ReactElement
+          if (menu) {
+            itemNode = (
               <Dropdown trigger={['click']} menu={menu}>
                 <button
                   type="button"
                   className={styles.crumbButton}
                   data-vl-state=""
+                  data-current={isLast ? '' : undefined}
                   aria-current={current}
                   onClick={onClick}
                 >
                   {title}
-                  <span className={styles.menuIcon}>
+                  <span className={styles.menuIcon} aria-hidden="true">
                     <Glyph icon={ChevronDown} size={12} />
                   </span>
                 </button>
               </Dropdown>
-            ),
-          }
-        if (current) return { title, 'aria-current': current } as AntBreadcrumbItem
-        // 只有点击事件、没有链接的项：antd 渲染为不可聚焦的 span，改为真正的按钮，键盘才能操作
-        if (onClick && href === undefined)
-          return {
-            title: (
+            )
+          } else if (isLast) {
+            itemNode = (
+              <span className={styles.crumbCurrent} aria-current="page">
+                {title}
+              </span>
+            )
+          } else if (href !== undefined) {
+            itemNode = (
+              <a href={href} className={styles.crumbLink} data-vl-state="" onClick={onClick}>
+                {title}
+              </a>
+            )
+          } else if (onClick) {
+            itemNode = (
               <button
                 type="button"
                 className={styles.crumbButton}
@@ -261,10 +300,28 @@ export function Breadcrumb({ items, 'aria-label': ariaLabel }: BreadcrumbProps) 
               >
                 {title}
               </button>
-            ),
+            )
+          } else {
+            itemNode = <span className={styles.crumbText}>{title}</span>
           }
-        return { title, href, onClick }
-      })}
-    />
+
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 面包屑按路径层级排列，BreadcrumbItem 没有 key 字段
+            <li key={index} className={styles.breadcrumbItem}>
+              {itemNode}
+              {!isLast && (
+                <span
+                  className={styles.separator}
+                  aria-hidden="true"
+                  data-vl-breadcrumb-separator=""
+                >
+                  <Glyph icon={ChevronRight} size={14} />
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
   )
 }

@@ -2,7 +2,6 @@
  * 反馈组件：空状态、错误状态、加载、页面骨架、危险操作确认。
  * 请求失败不应显示成空表；这些组件让每种状态都有统一的样子。
  */
-import { Skeleton, Spin } from 'antd'
 import { CircleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useCallback, useContext } from 'react'
@@ -211,7 +210,45 @@ export function Loading(props: LoadingProps) {
       data-fill={props.fill || undefined}
       data-immediate={props.immediate || undefined}
     >
-      <Spin aria-hidden="true" />
+      <svg
+        className={`${styles.spinner} ${loadingCss.spin}`}
+        data-vl-spin=""
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle className={styles.spinnerTrack} cx="12" cy="12" r="9.5" strokeWidth="2.5" />
+        <circle
+          className={styles.spinnerArc}
+          cx="12"
+          cy="12"
+          r="9.5"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          pathLength="100"
+          strokeDasharray="28 72"
+        />
+      </svg>
+    </div>
+  )
+}
+
+/** 骨架段落：固定行数的圆角占位条，最后一行较短以贴近真实排版。 */
+function SkeletonLines(props: { readonly rows: number }) {
+  const rows = Array.from({ length: props.rows }, (_, i) => i)
+  return (
+    <div className={styles.skeletonBlock} aria-hidden="true">
+      {rows.map((row) => (
+        <span
+          key={row}
+          data-vl-skeleton-bar=""
+          className={
+            rows.length > 1 && row === rows.length - 1
+              ? `${styles.skeletonBar} ${styles.skeletonLast} ${loadingCss.shimmer}`
+              : `${styles.skeletonBar} ${loadingCss.shimmer}`
+          }
+        />
+      ))}
     </div>
   )
 }
@@ -261,14 +298,23 @@ export function PageSkeleton(props: PageSkeletonProps) {
       data-variant={variant}
       data-immediate={props.immediate || undefined}
     >
-      <Skeleton active title={{ width: '30%' }} paragraph={{ rows: 1, width: '50%' }} />
+      <div className={styles.skeletonBlock} aria-hidden="true">
+        <span
+          data-vl-skeleton-bar=""
+          className={`${styles.skeletonBar} ${styles.skeletonTitle} ${loadingCss.shimmer}`}
+        />
+        <span
+          data-vl-skeleton-bar=""
+          className={`${styles.skeletonBar} ${styles.skeletonSubtitle} ${loadingCss.shimmer}`}
+        />
+      </div>
       {variant === 'split' ? (
         <div className={styles.skeletonSplit}>
-          <Skeleton active title={false} paragraph={{ rows: 8 }} />
-          <Skeleton active title={false} paragraph={{ rows: 8 }} />
+          <SkeletonLines rows={8} />
+          <SkeletonLines rows={8} />
         </div>
       ) : (
-        <Skeleton active title={false} paragraph={{ rows: variant === 'detail' ? 6 : 8 }} />
+        <SkeletonLines rows={variant === 'detail' ? 6 : 8} />
       )}
     </div>
   )

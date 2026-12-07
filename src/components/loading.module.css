@@ -34,3 +34,34 @@
     opacity: 0;
   }
 }
+
+/* 骨架光泽：时长由 loop 令牌派生；「减少动态效果」时时长归零并退回均匀底色 */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--vl-color-fill-control) 25%,
+    var(--vl-color-fill-control-active) 37%,
+    var(--vl-color-fill-control) 63%
+  );
+  background-size: 400% 100%;
+  animation: shimmer calc(var(--vl-motion-duration-loop) * 1.4) ease infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    background: var(--vl-color-fill-control);
+  }
+}
+
+:global([data-vl-reduced-motion="true"]) .shimmer {
+  background: var(--vl-color-fill-control);
+}

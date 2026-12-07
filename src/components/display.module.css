@@ -1,6 +1,286 @@
 /*
- * 展示组件（Divider、Timeline、Descriptions）：原生标记，只引用令牌。
+ * 展示组件（Alert、Tabs、Skeleton、Divider、Timeline、Descriptions）：原生标记，只引用令牌。
  */
+
+/* —— Alert —— */
+
+.alert {
+  --alert-bg: var(--vl-color-info-subtle);
+  --alert-icon-color: var(--vl-color-info);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vl-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--vl-space-3) var(--vl-space-4);
+  border-radius: var(--vl-radius-lg);
+  background: var(--alert-bg);
+  color: var(--vl-color-text-primary);
+  font-size: var(--vl-font-size-md);
+  line-height: var(--vl-line-height-body);
+  transition:
+    opacity var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit),
+    transform var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit);
+}
+
+.alert[data-has-description] {
+  padding: var(--vl-space-4);
+}
+
+.alert[data-tone="success"] {
+  --alert-bg: var(--vl-color-success-subtle);
+  --alert-icon-color: var(--vl-color-success);
+}
+
+.alert[data-tone="warning"] {
+  --alert-bg: var(--vl-color-warning-subtle);
+  --alert-icon-color: var(--vl-color-warning);
+}
+
+.alert[data-tone="danger"] {
+  --alert-bg: var(--vl-color-danger-subtle);
+  --alert-icon-color: var(--vl-color-danger);
+}
+
+.alert[data-leaving] {
+  opacity: 0;
+  transform: scale(0.98);
+  pointer-events: none;
+}
+
+.alertIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: calc(var(--vl-font-size-md) * var(--vl-line-height-body));
+  color: var(--alert-icon-color);
+}
+
+.alertBody {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.alertTitle {
+  color: var(--vl-color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.alert[data-has-description] .alertTitle {
+  font-weight: var(--vl-font-weight-medium);
+}
+
+.alertDescription {
+  margin-block-start: var(--vl-space-1);
+  color: var(--vl-color-text-secondary);
+  font-size: var(--vl-font-size-sm);
+  line-height: var(--vl-line-height-body);
+  overflow-wrap: break-word;
+}
+
+.alertClose {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: calc(var(--vl-space-1) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vl-radius-sm);
+  background: none;
+  color: var(--vl-color-text-secondary);
+  cursor: pointer;
+  transition: color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+@media (hover: hover) {
+  .alertClose:hover:not(:disabled) {
+    color: var(--vl-color-text-primary);
+  }
+}
+
+/* —— Tabs —— */
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tabList {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--vl-space-6);
+  margin-inline: calc(var(--vl-space-1) * -1);
+  padding-inline: var(--vl-space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabList::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--vl-space-1);
+  bottom: 0;
+  border-block-end: var(--vl-border-width) solid var(--vl-color-border);
+  pointer-events: none;
+}
+
+.tabList::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-block: var(--vl-space-1);
+  padding: var(--vl-space-2) 0;
+  border: 0;
+  border-radius: var(--vl-radius-xs);
+  background: none;
+  color: var(--vl-color-text-secondary);
+  font: inherit;
+  font-size: var(--vl-font-size-md);
+  font-weight: var(--vl-font-weight-regular);
+  line-height: var(--vl-line-height-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--vl-color-text-primary);
+  }
+}
+
+.tab[aria-selected="true"] {
+  color: var(--vl-color-text-primary);
+}
+
+/* 服务端渲染与首次测量之前由当前标签画静态下划线，滑块就位后交给滑块 */
+.tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--vl-space-1) * -1);
+  height: 2px;
+  border-radius: var(--vl-radius-full);
+  background: var(--vl-color-accent);
+}
+
+.tabList[data-indicator] .tab[aria-selected="true"]::after {
+  display: none;
+}
+
+.tab:focus-visible {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: var(--vl-focus-ring-offset);
+}
+
+.tabsIndicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: var(--vl-radius-full);
+  background: var(--vl-color-accent);
+  pointer-events: none;
+  opacity: 0;
+  transition-property: transform, width;
+  transition-duration: var(--vl-motion-duration-spring);
+  transition-timing-function: var(--vl-motion-ease-spring);
+}
+
+.tabList[data-indicator] > .tabsIndicator {
+  opacity: 1;
+}
+
+.tabPanels {
+  position: relative;
+  min-width: 0;
+}
+
+.tabPanel {
+  min-width: 0;
+  padding-block-start: var(--vl-space-4);
+  transition:
+    opacity var(--vl-motion-duration-spring) var(--vl-motion-ease-standard),
+    transform var(--vl-motion-duration-spring) var(--vl-motion-ease-spring);
+}
+
+.tabPanel[data-empty] {
+  padding-block-start: 0;
+}
+
+@starting-style {
+  .tabPanel[data-entering] {
+    opacity: 0;
+    transform: translateY(var(--vl-space-1));
+  }
+}
+
+.tabPanel[data-leaving] {
+  position: absolute;
+  inset: 0 0 auto 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit);
+}
+
+/* —— Skeleton —— */
+
+.skeleton {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vl-space-4);
+  width: 100%;
+}
+
+:where(.skeletonAvatar, .skeletonTitle, .skeletonRow) {
+  background: var(--vl-color-fill-control);
+}
+
+.skeletonAvatar {
+  flex: none;
+  width: var(--vl-control-height-md);
+  height: var(--vl-control-height-md);
+  border-radius: var(--vl-radius-full);
+}
+
+.skeletonContent {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.skeletonTitle {
+  height: 16px;
+  border-radius: var(--vl-radius-xs);
+}
+
+.skeletonParagraph {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vl-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skeletonTitle + .skeletonParagraph {
+  margin-block-start: var(--vl-space-4);
+}
+
+.skeletonRow {
+  width: 100%;
+  height: 16px;
+  border-radius: var(--vl-radius-xs);
+}
 
 /* —— Divider —— */
 

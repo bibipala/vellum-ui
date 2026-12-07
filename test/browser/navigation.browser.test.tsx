@@ -1,7 +1,8 @@
 /**
  * 导航组件在真实浏览器中的键盘与焦点（docs/11 §6.2「键盘」「焦点」）：
- * Steps：当前步骤 aria-current、已完成的步骤显示 Lucide 的勾、当前步骤用强调色；可点击时 Tab 逐个聚焦、Enter / 空格切换、
- * 禁用的步骤跳过。Breadcrumb：导航区域的读屏名称、当前页 aria-current 且不可交互、链接与按钮的焦点环、
+ * Steps：原生有序列表，当前步骤 aria-current、已完成的步骤显示 Lucide 的勾、当前步骤用强调色；
+ * 可点击时为原生按钮，Tab 逐个聚焦、Enter / 空格切换、禁用的步骤跳过。
+ * Breadcrumb：原生 nav + ol，导航区域的读屏名称、当前页 aria-current 且不可交互、链接与按钮的焦点环、
  * 带菜单的项用 Enter 打开菜单、Esc 关闭后焦点回到该项。
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -24,29 +25,45 @@ const items = [
   { title: 'Review', content: 'Check and create' },
 ]
 
-const stepItems = () => [...document.querySelectorAll<HTMLElement>('.ant-steps-item')]
+const stepItems = () => [...document.querySelectorAll<HTMLElement>('[data-vl-step]')]
 
 describe('Steps', () => {
-  it('当前步骤带 aria-current="step" 并用强调色；已完成的步骤显示 Lucide 的勾；不可点击时没有按钮', async () => {
+  it('当前步骤带 aria-current="step" 并用强调色；已完成的步骤显示 Lucide 的勾；不可点击时没有按钮，零 antd 元素', async () => {
     await render(<Steps current={1} items={items} aria-label="Project setup" />)
+    expect(document.querySelector('.ant-steps')).toBeNull()
     const [done, current, waiting] = stepItems()
     expect(current?.getAttribute('aria-current')).toBe('step')
     expect(done?.getAttribute('aria-current')).toBeNull()
-    expect(done?.querySelector('.ant-steps-item-icon svg.lucide-check')).not.toBeNull()
+    expect(done?.querySelector('[data-vl-step-icon] svg.lucide-check')).not.toBeNull()
     expect(done?.querySelector('.anticon')).toBeNull()
-    const icon = current?.querySelector('.ant-steps-item-icon') as Element
+    const icon = current?.querySelector('[data-vl-step-icon]') as Element
     expect(sameColor(css(icon).backgroundColor, token('color-accent-fill'))).toBe(true)
     expect(waiting?.textContent).toContain('3')
-    expect(document.querySelector('.ant-steps [role="button"]')).toBeNull()
-    expect(page.getByLabelText('Project setup').element()).toBeDefined()
+    expect(
+      document.querySelector('[data-vl-steps] button, [data-vl-steps] [role="button"]'),
+    ).toBeNull()
+    expect(page.getByLabelText('Project setup').element().tagName).toBe('OL')
   })
 
-  it('出错的步骤显示 Lucide 的叉', async () => {
+  it('出错的步骤显示 Lucide 的叉与危险色底', async () => {
     await render(<Steps current={1} status="error" items={items} />)
-    expect(stepItems()[1]?.querySelector('.ant-steps-item-icon svg.lucide-x')).not.toBeNull()
+    const icon = stepItems()[1]?.querySelector('[data-vl-step-icon]') as Element
+    expect(icon.querySelector('svg.lucide-x')).not.toBeNull()
+    expect(sameColor(css(icon).backgroundColor, token('color-danger'))).toBe(true)
   })
 
-  it('可点击时：Tab 逐个聚焦步骤并显示焦点环，Enter / 空格切换；禁用的步骤跳过', async () => {
+  it('支持 vertical 与 size="sm"', async () => {
+    await render(<Steps orientation="vertical" size="sm" current={1} items={items} />)
+    const list = document.querySelector('[data-vl-steps]') as HTMLElement
+    expect(list.dataset.orientation).toBe('vertical')
+    expect(list.dataset.size).toBe('sm')
+    const [first, second] = stepItems()
+    expect(second?.getBoundingClientRect().top).toBeGreaterThan(
+      (first?.getBoundingClientRect().top ?? 0) + 20,
+    )
+  })
+
+  it('可点击时：Tab 逐个聚焦步骤按钮并显示焦点环，Enter / 空格切换；禁用的步骤跳过', async () => {
     const onChange = vi.fn()
     await render(
       <Steps
@@ -59,24 +76,26 @@ describe('Steps', () => {
       />,
     )
     const [first, second, third] = stepItems()
+    const firstBtn = first?.querySelector('button') as HTMLButtonElement
+    const secondBtn = second?.querySelector('button') as HTMLButtonElement
+    const thirdBtn = third?.querySelector('button') as HTMLButtonElement
     await userEvent.tab()
-    expect(focused()).toBe(first)
-    expect(first?.getAttribute('role')).toBe('button')
-    expectFocusRing(first as Element, 2)
+    expect(focused()).toBe(firstBtn)
+    expectFocusRing(firstBtn, 2)
     await userEvent.tab()
-    expect(focused()).toBe(second)
+    expect(focused()).toBe(secondBtn)
     await userEvent.keyboard('{Enter}')
     expect(onChange).toHaveBeenLastCalledWith(1)
     await userEvent.keyboard(' ')
     expect(onChange).toHaveBeenCalledTimes(2)
-    expect(third?.getAttribute('role')).toBeNull()
+    expect(thirdBtn).toBeDisabled()
     await userEvent.tab()
     expect(third?.contains(focused())).toBe(false)
   })
 })
 
 describe('Breadcrumb', () => {
-  it('导航区域有读屏名称；最后一项是当前页（aria-current），不是链接；分隔符是 Lucide 图标', async () => {
+  it('导航区域有读屏名称；最后一项是当前页（aria-current），不是链接；分隔符是 Lucide 图标，零 antd 元素', async () => {
     await render(
       <Breadcrumb
         items={[
@@ -86,12 +105,15 @@ describe('Breadcrumb', () => {
         ]}
       />,
     )
+    expect(document.querySelector('.ant-breadcrumb')).toBeNull()
     const nav = page.getByRole('navigation', { name: 'Breadcrumb' }).element()
     expect(nav.querySelectorAll('a')).toHaveLength(2)
     const current = nav.querySelector('[aria-current="page"]') as HTMLElement
     expect(current.textContent).toBe('Mockups')
     expect(current.closest('a')).toBeNull()
-    expect(nav.querySelector('.ant-breadcrumb-separator svg.lucide-chevron-right')).not.toBeNull()
+    expect(
+      nav.querySelector('[data-vl-breadcrumb-separator] svg.lucide-chevron-right'),
+    ).not.toBeNull()
   })
 
   it('语言跟随 locale：zh-CN 时读屏名称为中文', async () => {
@@ -126,7 +148,7 @@ describe('Breadcrumb', () => {
     expect(focused()?.textContent).not.toBe('Logos')
   })
 
-  it('带菜单的项：Enter 打开菜单，焦点进入菜单，方向键移动；Esc 关闭后焦点回到该项', async () => {
+  it('带菜单的项：Enter 打开菜单，焦点进入菜单，方向键移动；Esc 关闭后焦点回到该项；最后一项带菜单仍保留 aria-current', async () => {
     const onMenuClick = vi.fn()
     await render(
       <Breadcrumb
@@ -141,10 +163,17 @@ describe('Breadcrumb', () => {
               onClick: (info) => onMenuClick(info.key),
             },
           },
-          { title: 'Logos' },
+          {
+            title: 'Logos',
+            menu: {
+              items: [{ key: 'logos', label: 'Logos' }],
+            },
+          },
         ]}
       />,
     )
+    const lastTrigger = page.getByRole('button', { name: 'Logos' }).element()
+    expect(lastTrigger.getAttribute('aria-current')).toBe('page')
     await userEvent.tab()
     const trigger = page.getByRole('button', { name: 'Design' }).element()
     expect(focused()).toBe(trigger)
