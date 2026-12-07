@@ -27,11 +27,12 @@ import type { ViewerStage } from '../tokens/viewer-stage.ts'
 import { toAntdTheme } from './antd.ts'
 import type { ExtendedThemeDefinition } from './compile.ts'
 import { compileThemeWithDerived, resolveTheme, toCssText } from './compile.ts'
-import type { ThemeBase, ViewerStageState } from './context.ts'
+import type { ThemeBase, ThemeScope, ViewerStageState } from './context.ts'
 import {
   CssVarsContext,
   ReducedMotionContext,
   ThemeBaseContext,
+  ThemeScopeContext,
   ViewerStageContext,
 } from './context.ts'
 import { deriveColors } from './derive.ts'
@@ -338,6 +339,18 @@ export function ThemeProvider(props: ThemeProviderProps) {
     () => ({ stage: viewerStage, setStage: setViewerStage }),
     [viewerStage],
   )
+  const scope = useMemo<ThemeScope | null>(
+    () =>
+      isNested
+        ? {
+            scopeId,
+            themeId: theme.id,
+            mode: theme.mode,
+            reducedMotion: effectiveReducedMotion,
+          }
+        : null,
+    [isNested, scopeId, theme.id, theme.mode, effectiveReducedMotion],
+  )
 
   const inheritLocale = isNested && props.locale === undefined
   const { messages, antdLocale: platformAntdLocale } = useLocaleMessages(
@@ -381,10 +394,12 @@ export function ThemeProvider(props: ThemeProviderProps) {
       <CssVarsContext.Provider value={cssVars}>
         <ViewerStageContext.Provider value={viewer}>
           <ReducedMotionContext.Provider value={effectiveReducedMotion}>
-            <MessagesContext.Provider value={messages}>
-              {/* 根实例把 antd 运行时样式放进级联层 antd（见 base.css 开头），嵌套实例沿用外层 StyleProvider */}
-              {isNested ? configProvider : <StyleProvider layer>{configProvider}</StyleProvider>}
-            </MessagesContext.Provider>
+            <ThemeScopeContext.Provider value={scope}>
+              <MessagesContext.Provider value={messages}>
+                {/* 根实例把 antd 运行时样式放进级联层 antd（见 base.css 开头），嵌套实例沿用外层 StyleProvider */}
+                {isNested ? configProvider : <StyleProvider layer>{configProvider}</StyleProvider>}
+              </MessagesContext.Provider>
+            </ThemeScopeContext.Provider>
           </ReducedMotionContext.Provider>
         </ViewerStageContext.Provider>
       </CssVarsContext.Provider>

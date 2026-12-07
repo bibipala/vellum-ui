@@ -39,6 +39,8 @@ Backgrounds from the page to overlays, neutral fills of controls (`color-fill-fi
 | `color-fill-hover` | `oklch(20% 0.005 263 / 0.06)` | `oklch(95% 0.004 263 / 0.08)` |
 | `color-fill-active` | `oklch(20% 0.005 263 / 0.1)` | `oklch(95% 0.004 263 / 0.12)` |
 | `color-fill-selected` | `oklch(57% 0.215 263 / 0.1)` | `oklch(66% 0.18 263 / 0.18)` |
+| `color-tooltip-bg` | `oklch(24% 0.012 263)` | `oklch(32% 0.01 263)` |
+| `color-tooltip-text` | `oklch(100% 0 none)` | `oklch(100% 0 none)` |
 
 ## Accent and status colors
 

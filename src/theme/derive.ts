@@ -72,7 +72,7 @@ export interface DerivedColors {
   readonly primaryActive: Oklch
   /** 对话框与抽屉的遮罩：带一点正文色色相的半透明暗色，比 antd 默认的 45% 纯黑轻，页面仍然可辨（`color-mask`） */
   readonly mask: Oklch
-  /** 提示气泡的底色：两种模式下都是深底浅字，和页面内容明显区分（只有 antd 的 Tooltip 用） */
+  /** 提示气泡的底色：两种模式下都是深底浅字，和页面内容明显区分（`color-tooltip-bg` 与 Slider 内部 Tooltip 共用） */
   readonly tooltipBg: Oklch
   /** 第四级文字（只有 antd 的 colorTextQuaternary 用） */
   readonly textQuaternary: Oklch

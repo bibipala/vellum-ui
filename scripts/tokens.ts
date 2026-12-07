@@ -30,7 +30,7 @@ export const TOKEN_SECTIONS: readonly TokenSection[] = [
       en: 'Backgrounds from the page to overlays, neutral fills of controls (`color-fill-field` is the well of an input), dividers, the scrollbar thumb, and the three levels of text. Hierarchy comes from backgrounds, not from borders: `color-border` is only for dividers between rows.',
       zh: '从页面到浮层的背景、控件的中性填充（`color-fill-field` 是输入框的凹槽底色）、分隔线、滚动条滑块与三级文字。层次靠底色而不是描边：`color-border` 只用于行与行之间的分隔线。',
     },
-    match: /^color-(bg|fill|border|text|scrollbar|slider)-?/,
+    match: /^color-(bg|fill|border|text|scrollbar|slider|tooltip)-?/,
     columns: 'mode',
   },
   {

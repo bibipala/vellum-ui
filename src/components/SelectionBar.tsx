@@ -77,12 +77,12 @@ export interface SelectionBarProps extends Pick<BaseProps, 'testId'> {
 }
 
 /** 打开着弹层（下拉菜单、气泡确认、选择器、日期/颜色选择）的触发元素：这时的 Esc 属于弹层，由它自己关闭。 */
-const OPEN_TRIGGER =
-  /^(?:ant-(?:dropdown|popover|popconfirm|picker)-open|ant-color-picker-trigger-active)$/
+const OPEN_TRIGGER = /^(?:ant-(?:popover|picker)-open|ant-color-picker-trigger-active)$/
 
 function hasOpenPopup(target: Element, bar: Element): boolean {
   for (let el: Element | null = target; el && el !== bar; el = el.parentElement) {
-    if (el.getAttribute('aria-expanded') === 'true') return true
+    if (el.hasAttribute('data-vl-popup-open') || el.getAttribute('aria-expanded') === 'true')
+      return true
     if ([...el.classList].some((c) => OPEN_TRIGGER.test(c))) return true
   }
   return false

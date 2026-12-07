@@ -45,7 +45,9 @@ import { IconButton } from '../Extras.tsx'
 import { FocusScope } from '../FocusScope.tsx'
 import { EmptyState } from '../feedback.tsx'
 import { formatSize } from '../fileRules.ts'
-import { Glyph, type IconComponent } from '../glyph.tsx'
+import type { IconComponent } from '../glyph.tsx'
+import { Glyph } from '../glyph.tsx'
+import { OverlayContainerContext } from '../overlayStack.ts'
 import { useReducedMotion } from '../useReducedMotion.ts'
 import {
   AudioContent,
@@ -514,15 +516,16 @@ interface Opening {
 
 /** 预览内是否打开了子弹层（如自定义工具栏按钮的下拉菜单、气泡卡片、选择器）：此时 Esc 与空闲计时由子弹出层决定。 */
 const OPEN_POPUP_SELECTOR =
-  '.ant-dropdown:not(.ant-dropdown-hidden), .ant-popover:not(.ant-popover-hidden), .ant-popconfirm:not(.ant-popconfirm-hidden), .ant-select-dropdown:not(.ant-select-dropdown-hidden)'
-const OPEN_TRIGGER_CLASS = /^ant-(?:dropdown|popover|popconfirm)-open$/
+  '[data-vl-floating]:not([data-vl-floating="tooltip"]):not([data-leaving]), .ant-popover:not(.ant-popover-hidden), .ant-select-dropdown:not(.ant-select-dropdown-hidden)'
+const OPEN_TRIGGER_CLASS = /^ant-popover-open$/
 
 function hasOpenPopup(rootEl: Element | null, target: Element | null): boolean {
   if (rootEl?.querySelector(OPEN_POPUP_SELECTOR) !== null && rootEl) return true
   if (!target) return false
   if (target.closest('[role="menu"], [role="listbox"]')) return true
   for (let el: Element | null = target; el && el !== rootEl; el = el.parentElement) {
-    if (el.getAttribute('aria-expanded') === 'true') return true
+    if (el.hasAttribute('data-vl-popup-open') || el.getAttribute('aria-expanded') === 'true')
+      return true
     if ([...el.classList].some((c) => OPEN_TRIGGER_CLASS.test(c))) return true
   }
   return false
@@ -920,142 +923,145 @@ function Viewer(props: ViewerInnerProps) {
   }
   const seen = new Set<string>()
 
+  const getOverlayContainer = useCallback(() => root.current ?? document.body, [])
   const download = props.onDownload
   const counter = total > 1 ? t(texts.counter, { current: index + 1, total }) : null
   const info = meta(item, null)
   return (
-    <ConfigProvider getPopupContainer={() => root.current ?? document.body}>
-      <div
-        ref={root}
-        className={styles.root}
-        role="dialog"
-        aria-modal="true"
-        aria-label={props['aria-label'] ?? t(texts.label)}
-        data-testid={props.testId}
-        data-vl-viewer-stage={current}
-        data-stage={current}
-        data-kind={kind}
-        data-idle={(idle && !leaving) || undefined}
-        inert={leaving}
-        onKeyDown={(e) => {
-          if (leaving || e.defaultPrevented || e.nativeEvent.isComposing || e.key !== 'Escape')
-            return
-          const target = nodeToElement(e.target)
-          if (hasOpenPopup(root.current, target)) return
-          // 阻止 Esc 沿 React 门户树冒泡到外层的 Modal / Drawer
-          e.preventDefault()
-          e.stopPropagation()
-          props.onClose()
-        }}
-        onPointerMove={(e) => {
-          if (e.pointerType === 'mouse') {
-            chromeHovered.current = Boolean(nodeToElement(e.target)?.closest('[data-fp-chrome]'))
-            wake()
-          }
-        }}
-        onPointerLeave={() => {
-          chromeHovered.current = false
-        }}
-      >
-        <div className={styles.backdrop} />
-        <div className={styles.toolbar} data-fp-chrome="">
-          <div className={styles.title}>
-            <span className={styles.name} title={item.name}>
-              {item.name}
-            </span>
-            <span className={styles.meta}>
-              {counter && <span className={styles.counter}>{counter}</span>}
-              {counter && info && <span aria-hidden="true"> · </span>}
-              {info}
-            </span>
+    <OverlayContainerContext.Provider value={getOverlayContainer}>
+      <ConfigProvider getPopupContainer={getOverlayContainer}>
+        <div
+          ref={root}
+          className={styles.root}
+          role="dialog"
+          aria-modal="true"
+          aria-label={props['aria-label'] ?? t(texts.label)}
+          data-testid={props.testId}
+          data-vl-viewer-stage={current}
+          data-stage={current}
+          data-kind={kind}
+          data-idle={(idle && !leaving) || undefined}
+          inert={leaving}
+          onKeyDown={(e) => {
+            if (leaving || e.defaultPrevented || e.nativeEvent.isComposing || e.key !== 'Escape')
+              return
+            const target = nodeToElement(e.target)
+            if (hasOpenPopup(root.current, target)) return
+            // 阻止 Esc 沿 React 门户树冒泡到外层的 Modal / Drawer
+            e.preventDefault()
+            e.stopPropagation()
+            props.onClose()
+          }}
+          onPointerMove={(e) => {
+            if (e.pointerType === 'mouse') {
+              chromeHovered.current = Boolean(nodeToElement(e.target)?.closest('[data-fp-chrome]'))
+              wake()
+            }
+          }}
+          onPointerLeave={() => {
+            chromeHovered.current = false
+          }}
+        >
+          <div className={styles.backdrop} />
+          <div className={styles.toolbar} data-fp-chrome="">
+            <div className={styles.title}>
+              <span className={styles.name} title={item.name}>
+                {item.name}
+              </span>
+              <span className={styles.meta}>
+                {counter && <span className={styles.counter}>{counter}</span>}
+                {counter && info && <span aria-hidden="true"> · </span>}
+                {info}
+              </span>
+            </div>
+            <div className={styles.tools}>
+              {kind === 'image' && (
+                <ZoomControls zoom={zoom?.id === item.id ? zoom : null} image={image} />
+              )}
+              {props.stage === undefined && viewer && (
+                <StagePicker current={current} onChange={viewer.setStage} />
+              )}
+              {props.actions?.(item)}
+              {download && (
+                <IconButton
+                  icon={Download}
+                  label={t('filePreview.download')}
+                  onClick={() => download(item)}
+                />
+              )}
+              <IconButton ref={closeRef} icon={X} label={t(texts.close)} onClick={props.onClose} />
+            </div>
           </div>
-          <div className={styles.tools}>
-            {kind === 'image' && (
-              <ZoomControls zoom={zoom?.id === item.id ? zoom : null} image={image} />
-            )}
-            {props.stage === undefined && viewer && (
-              <StagePicker current={current} onChange={viewer.setStage} />
-            )}
-            {props.actions?.(item)}
-            {download && (
-              <IconButton
-                icon={Download}
-                label={t('filePreview.download')}
-                onClick={() => download(item)}
-              />
-            )}
-            <IconButton ref={closeRef} icon={X} label={t(texts.close)} onClick={props.onClose} />
+          {/* 看图界面是模态的：焦点限制在界面内，关闭（开始淡出）时还给打开前的元素 */}
+          <FocusScope active={!leaving} restoreFocus />
+          <div ref={stage} className={styles.stage} {...gestures}>
+            <div ref={track} className={styles.track}>
+              {slots.map(({ pos, i }) => {
+                const slotItem = items[i] as FilePreviewItem
+                const key = seen.has(slotItem.id) ? `${slotItem.id}@${pos}` : slotItem.id
+                seen.add(slotItem.id)
+                const active = pos === 0
+                const slotKind = previewKind(slotItem)
+                return (
+                  <div
+                    key={key}
+                    className={styles.slide}
+                    data-current={active || undefined}
+                    data-kind={slotKind}
+                    style={{ left: pos * pitch } as CSSProperties}
+                    inert={!active}
+                    aria-hidden={!active || undefined}
+                  >
+                    <SlideContent
+                      item={slotItem}
+                      kind={slotKind}
+                      active={slotKind === 'image' ? active : active && !leaving}
+                      imageRef={active ? image : undefined}
+                      placeholder={active ? intro?.placeholder : undefined}
+                      intro={active ? intro?.rect : undefined}
+                      onIntroEnd={active ? onIntroEnd : undefined}
+                      onZoomChange={active ? (z) => reportZoom(slotItem.id, z) : undefined}
+                      onDownload={download ? () => download(slotItem) : undefined}
+                      render={props.render}
+                      renderMarkdown={props.renderMarkdown}
+                    />
+                  </div>
+                )
+              })}
+            </div>
           </div>
-        </div>
-        {/* 看图界面是模态的：焦点限制在界面内，关闭（开始淡出）时还给打开前的元素 */}
-        <FocusScope active={!leaving} restoreFocus />
-        <div ref={stage} className={styles.stage} {...gestures}>
-          <div ref={track} className={styles.track}>
-            {slots.map(({ pos, i }) => {
-              const slotItem = items[i] as FilePreviewItem
-              const key = seen.has(slotItem.id) ? `${slotItem.id}@${pos}` : slotItem.id
-              seen.add(slotItem.id)
-              const active = pos === 0
-              const slotKind = previewKind(slotItem)
-              return (
-                <div
-                  key={key}
-                  className={styles.slide}
-                  data-current={active || undefined}
-                  data-kind={slotKind}
-                  style={{ left: pos * pitch } as CSSProperties}
-                  inert={!active}
-                  aria-hidden={!active || undefined}
-                >
-                  <SlideContent
-                    item={slotItem}
-                    kind={slotKind}
-                    active={slotKind === 'image' ? active : active && !leaving}
-                    imageRef={active ? image : undefined}
-                    placeholder={active ? intro?.placeholder : undefined}
-                    intro={active ? intro?.rect : undefined}
-                    onIntroEnd={active ? onIntroEnd : undefined}
-                    onZoomChange={active ? (z) => reportZoom(slotItem.id, z) : undefined}
-                    onDownload={download ? () => download(slotItem) : undefined}
-                    render={props.render}
-                    renderMarkdown={props.renderMarkdown}
-                  />
-                </div>
-              )
-            })}
-          </div>
-        </div>
-        {canSwitch && (
-          <>
-            <button
-              type="button"
-              className={`${styles.nav} ${styles.prev}`}
-              data-fp-chrome=""
-              data-vl-state=""
-              aria-label={t(texts.prev)}
-              onClick={() => go(-1)}
-            >
-              <Glyph icon={ChevronLeft} size={20} />
-            </button>
-            <button
-              type="button"
-              className={`${styles.nav} ${styles.next}`}
-              data-fp-chrome=""
-              data-vl-state=""
-              aria-label={t(texts.next)}
-              onClick={() => go(1)}
-            >
-              <Glyph icon={ChevronRight} size={20} />
-            </button>
-          </>
-        )}
-        {/*
+          {canSwitch && (
+            <>
+              <button
+                type="button"
+                className={`${styles.nav} ${styles.prev}`}
+                data-fp-chrome=""
+                data-vl-state=""
+                aria-label={t(texts.prev)}
+                onClick={() => go(-1)}
+              >
+                <Glyph icon={ChevronLeft} size={20} />
+              </button>
+              <button
+                type="button"
+                className={`${styles.nav} ${styles.next}`}
+                data-fp-chrome=""
+                data-vl-state=""
+                aria-label={t(texts.next)}
+                onClick={() => go(1)}
+              >
+                <Glyph icon={ChevronRight} size={20} />
+              </button>
+            </>
+          )}
+          {/*
           标题栏区域的拖动条（没有自绘标题栏时高度为 0）：app-region 给 Electron 与网页应用，属性给 Tauri。
           它靠 z-index 盖在工具栏之上，放在最后不影响层次
         */}
-        <div className={styles.dragStrip} aria-hidden="true" data-tauri-drag-region="" />
-      </div>
-    </ConfigProvider>
+          <div className={styles.dragStrip} aria-hidden="true" data-tauri-drag-region="" />
+        </div>
+      </ConfigProvider>
+    </OverlayContainerContext.Provider>
   )
 }
 

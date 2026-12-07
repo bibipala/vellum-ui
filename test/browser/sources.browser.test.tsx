@@ -34,8 +34,8 @@ const SOURCES: readonly SourceItem[] = [
 const card = () => document.querySelector('[data-citation-card]')
 const cardOpen = () => {
   const c = card()
-  const popover = c?.closest('.ant-popover')
-  return Boolean(popover && !popover.classList.contains('ant-popover-hidden'))
+  const popover = c?.closest('[data-vl-floating="popover"]')
+  return Boolean(popover && !popover.hasAttribute('data-leaving'))
 }
 
 describe('Sources', () => {

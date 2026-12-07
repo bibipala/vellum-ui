@@ -72,11 +72,20 @@ export interface ViewerStageState {
   readonly setStage: (stage: ViewerStage) => void
 }
 
+/** 嵌套 ThemeProvider 的作用域信息：供门户弹层继承局部主题变量与减少动态效果设置。不从入口导出。 */
+export interface ThemeScope {
+  readonly scopeId: string
+  readonly themeId: string
+  readonly mode: Theme['mode']
+  readonly reducedMotion: boolean
+}
+
 // 只由 ThemeProvider 提供；ThemeProvider 之外都是 null
 export const ThemeBaseContext = createContext<ThemeBase | null>(null)
 export const CssVarsContext = createContext<CssVars | null>(null)
 export const ViewerStageContext = createContext<ViewerStageState | null>(null)
 export const ReducedMotionContext = createContext<boolean | null>(null)
+export const ThemeScopeContext = createContext<ThemeScope | null>(null)
 
 /** 对字符串做 FNV-1a 32 位哈希并输出为短 base-36 指纹，保证同 id 的不同自定义主题不共用 antd CSS 变量类名。 */
 function hashThemeFingerprint(input: string): string {
@@ -134,6 +143,11 @@ export function useViewerStage(): ViewerStageState | null {
 /** 组件库内部：ThemeProvider 提供的应用内「减少动态效果」设置，ThemeProvider 之外为 null。不从入口导出。 */
 export function useReducedMotionContext(): boolean | null {
   return useContext(ReducedMotionContext)
+}
+
+/** 组件库内部：嵌套 ThemeProvider 的作用域信息；位于根 ThemeProvider 下或外部时为 null。不从入口导出。 */
+export function useThemeScope(): ThemeScope | null {
+  return useContext(ThemeScopeContext)
 }
 
 /**

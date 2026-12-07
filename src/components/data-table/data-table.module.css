@@ -536,17 +536,6 @@
   pointer-events: none;
 }
 
-/* 截断提示的定位点：与被截断的文字重合，不可见、不拦截指针 */
-.tipAnchor {
-  position: absolute;
-  pointer-events: none;
-}
-
-/* 截断提示本身也不拦截指针：它常常盖在相邻的行上 */
-.tip {
-  pointer-events: none;
-}
-
 /* —— 列设置 —— */
 .settings {
   display: flex;

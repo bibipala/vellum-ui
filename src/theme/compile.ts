@@ -249,6 +249,9 @@ function colorTokens(
   out['color-danger-text-hover'] = formatOklch(d.dangerTextHover)
   // 对话框与抽屉的遮罩（antd 的 colorBgMask 取同一个值）
   out['color-mask'] = formatOklch(d.mask)
+  // 提示气泡的底色与文字色：两种模式下都是深底浅字，和页面内容明显区分
+  out['color-tooltip-bg'] = formatOklch(d.tooltipBg)
+  out['color-tooltip-text'] = formatOklch({ l: 1, c: 0, h: 0 })
   // 头像色调：编号从 1 开始
   avatar.forEach((tone, i) => {
     out[`color-avatar-${i + 1}-bg`] = formatOklch(tone.bg)

@@ -49,7 +49,11 @@ function tabOrder(root: HTMLElement) {
           const popup = id ? document.getElementById(id) : null
           if (
             !popup ||
-            !POPUP_ROLES.has(popup.getAttribute('role') ?? '') ||
+            !(
+              POPUP_ROLES.has(popup.getAttribute('role') ?? '') ||
+              popup.hasAttribute('data-vl-floating')
+            ) ||
+            popup.hasAttribute('data-leaving') ||
             !isVisible(popup) ||
             regions.some((r) => r.contains(popup)) ||
             popup.contains(root)

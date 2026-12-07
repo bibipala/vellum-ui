@@ -2,23 +2,17 @@
  * 反馈组件：空状态、错误状态、加载、页面骨架、危险操作确认。
  * 请求失败不应显示成空表；这些组件让每种状态都有统一的样子。
  */
-import { Input, Skeleton, Spin } from 'antd'
+import { Skeleton, Spin } from 'antd'
 import { CircleAlert } from 'lucide-react'
-import {
-  type ReactNode,
-  useCallback,
-  useContext,
-  useId,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useContext } from 'react'
 import { useT } from '../i18n/index.ts'
-import { ModalApiContext } from './appModal.ts'
 import { Button } from './basic.tsx'
+import { ConfirmDialogContext } from './confirmContext.ts'
 import { EmptyArt } from './EmptyArt.tsx'
-import { FocusScope } from './FocusScope.tsx'
 import styles from './feedback.module.css'
-import { Glyph, type IconComponent } from './glyph.tsx'
+import type { IconComponent } from './glyph.tsx'
+import { Glyph } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
 import type { IconName } from './iconNames.ts'
 import type { BaseProps } from './layout.tsx'
@@ -310,38 +304,6 @@ export interface ConfirmDangerOptions {
   readonly okText?: string
 }
 
-function ConfirmInput(props: {
-  readonly expected: string
-  readonly promptLabel: string
-  readonly onMatch: (ok: boolean) => void
-}) {
-  const id = useId()
-  const [value, setValue] = useState('')
-  return (
-    <div className={styles.confirmInput}>
-      <label htmlFor={id}>{props.promptLabel}</label>
-      <Input
-        id={id}
-        autoFocus
-        value={value}
-        onChange={(e) => {
-          setValue(e.target.value)
-          props.onMatch(e.target.value === props.expected)
-        }}
-        data-testid="confirm-danger-input"
-      />
-    </div>
-  )
-}
-
-function ConfirmFocusScope(props: {
-  readonly subscribe: (listener: () => void) => () => void
-  readonly getSnapshot: () => boolean
-}) {
-  const active = useSyncExternalStore(props.subscribe, props.getSnapshot, props.getSnapshot)
-  return <FocusScope active={active} />
-}
-
 /**
  * Danger confirmation: returns `confirm(options)`, which resolves to true when the user confirms. Irreversible
  * actions (deleting, clearing data) can require typing the name of the object before confirming. Must be used
@@ -360,67 +322,27 @@ function ConfirmFocusScope(props: {
  * @usageZh 删除、清除数据、移交所有权、解散团队等不可恢复的操作
  */
 export function useConfirmDanger(): (options: ConfirmDangerOptions) => Promise<boolean> {
-  // 对话框由最外层 App 的容器渲染（嵌套的 App、门户中的组件都用它），继承当前的主题与语言
-  const modal = useContext(ModalApiContext)
+  // 对话框由最外层 App 的容器渲染（嵌套的 App、门户中的组件都用它），文案在调用方语言环境下解析
+  const openConfirm = useContext(ConfirmDialogContext)
   const t = useT()
   return useCallback(
     (o: ConfirmDangerOptions) => {
-      if (!modal) {
+      if (!openConfirm) {
         return Promise.reject(
           new Error(
             'useConfirmDanger() must be used inside the <App> of vellum-ui: wrap the root of the application (or a standalone page, test or example) in <App>',
           ),
         )
       }
-      return new Promise<boolean>((resolve) => {
-        const needText = Boolean(o.confirmText)
-        const promptLabel = o.confirmText ? t('confirm.typeToConfirm', { name: o.confirmText }) : ''
-        let active = true
-        const listeners = new Set<() => void>()
-        const deactivate = () => {
-          if (!active) return
-          active = false
-          for (const listener of listeners) listener()
-        }
-        const subscribe = (listener: () => void) => {
-          listeners.add(listener)
-          return () => {
-            listeners.delete(listener)
-          }
-        }
-        const getSnapshot = () => active
-        let settled = false
-        const finish = (ok: boolean) => {
-          if (settled) return
-          settled = true
-          deactivate()
-          resolve(ok)
-        }
-        const m = modal.confirm({
-          title: o.title,
-          content: (
-            <div className={styles.confirmBody}>
-              <div>{o.description}</div>
-              {o.confirmText && (
-                <ConfirmInput
-                  expected={o.confirmText}
-                  promptLabel={promptLabel}
-                  onMatch={(ok) => m.update({ okButtonProps: { danger: true, disabled: !ok } })}
-                />
-              )}
-              <ConfirmFocusScope subscribe={subscribe} getSnapshot={getSnapshot} />
-            </div>
-          ),
-          okText: o.okText ?? t('confirm.ok'),
-          cancelText: t('confirm.cancel'),
-          // 危险确认的默认焦点在「取消」上（antd 默认在「确认」上）；要求输入名称时焦点在输入框中（autoFocus）
-          focusable: { autoFocusButton: needText ? null : 'cancel' },
-          okButtonProps: { danger: true, disabled: needText },
-          onOk: () => finish(true),
-          onCancel: () => finish(false),
-        })
+      return openConfirm({
+        title: o.title,
+        description: o.description,
+        confirmText: o.confirmText,
+        okText: o.okText ?? t('confirm.ok'),
+        cancelText: t('confirm.cancel'),
+        promptLabel: o.confirmText ? t('confirm.typeToConfirm', { name: o.confirmText }) : '',
       })
     },
-    [modal, t],
+    [openConfirm, t],
   )
 }

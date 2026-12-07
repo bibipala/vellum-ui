@@ -10,7 +10,7 @@ import type { IconComponent } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
 import type { IconName } from './iconNames.ts'
 import { type NativeProps, toAntSize, withInjected } from './internal.ts'
-import { DisabledReasonTooltip } from './overlays.tsx'
+import { DisabledReasonTooltip } from './tooltip.tsx'
 
 const cx = (...names: (string | undefined | false)[]) => names.filter(Boolean).join(' ')
 

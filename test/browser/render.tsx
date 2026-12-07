@@ -245,17 +245,21 @@ export function clock() {
   }
 }
 
-/** 当前可见的提示气泡的文字（antd 关闭后的气泡带 `-hidden` 类，不计入）。 */
+/** 当前可见的提示气泡的文字（离场中的原生气泡与带 `-hidden` 类的 antd 气泡不计入）。 */
 export function visibleTooltips(): string[] {
-  return [...document.querySelectorAll('.ant-tooltip:not(.ant-tooltip-hidden)')].map(
-    (el) => el.textContent ?? '',
-  )
+  return [
+    ...document.querySelectorAll(
+      '[data-vl-floating="tooltip"]:not([data-leaving]), .ant-tooltip:not(.ant-tooltip-hidden)',
+    ),
+  ].map((el) => el.textContent ?? '')
 }
 
-/** antd 弹层（下拉、选择器面板、气泡）是否处于打开状态：存在且没有 `-hidden` 类。 */
+/** 弹层（原生浮层或剩余 antd 选择器面板）是否处于打开状态：存在、非离场中且没有 `-hidden` 类。 */
 export function isOpen(selector: string): boolean {
   const el = document.querySelector(selector)
-  return Boolean(el && ![...el.classList].some((c) => c.endsWith('-hidden')))
+  return Boolean(
+    el && !el.hasAttribute('data-leaving') && ![...el.classList].some((c) => c.endsWith('-hidden')),
+  )
 }
 
 /** 在元素上按下鼠标左键并保持（`:active`），返回松开的函数。 */

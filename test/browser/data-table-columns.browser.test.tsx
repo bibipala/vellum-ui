@@ -346,7 +346,7 @@ describe('DataTable：列宽', () => {
 
 const openSettings = async () => {
   await userEvent.click(page.getByRole('button', { name: 'Columns' }))
-  await expect.poll(() => isOpen('.ant-popover')).toBe(true)
+  await expect.poll(() => isOpen('[data-vl-floating="popover"]')).toBe(true)
 }
 const setting = (name: string) =>
   page.getByRole('checkbox', { name, exact: true }).element() as HTMLInputElement
@@ -462,9 +462,11 @@ describe('DataTable：列设置', () => {
   it('Esc 关闭列设置，焦点回到按钮', async () => {
     await render(<Table columnSettings />)
     await openSettings()
-    await expect.poll(() => document.querySelector('.ant-popover')?.contains(focused())).toBe(true)
+    await expect
+      .poll(() => document.querySelector('[data-vl-floating="popover"]')?.contains(focused()))
+      .toBe(true)
     await userEvent.keyboard('{Escape}')
-    await expect.poll(() => isOpen('.ant-popover')).toBe(false)
+    await expect.poll(() => isOpen('[data-vl-floating="popover"]')).toBe(false)
     await expect.poll(focused).toBe(page.getByRole('button', { name: 'Columns' }).element())
   })
 })

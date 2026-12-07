@@ -51,10 +51,10 @@ describe('Popover', () => {
     await userEvent.tab()
     const trigger = page.getByRole('button', { name: 'Rename' }).element()
     await userEvent.keyboard('{Enter}')
-    await expect.poll(() => isOpen('.ant-popover')).toBe(true)
+    await expect.poll(() => isOpen('[data-vl-floating="popover"]')).toBe(true)
     await expect.poll(focused).toBe(page.getByRole('textbox', { name: 'Name' }).element())
     await userEvent.keyboard('{Escape}')
-    await expect.poll(() => isOpen('.ant-popover')).toBe(false)
+    await expect.poll(() => isOpen('[data-vl-floating="popover"]')).toBe(false)
     await expect.poll(focused).toBe(trigger)
   })
 
@@ -67,10 +67,10 @@ describe('Popover', () => {
     await userEvent.tab()
     const trigger = page.getByRole('button', { name: 'Owner' }).element()
     await userEvent.keyboard(' ')
-    await expect.poll(() => focused()?.closest('.ant-popover')).not.toBeNull()
+    await expect.poll(() => focused()?.closest('[data-vl-floating="popover"]')).not.toBeNull()
     expect(css(focused() as Element).outlineStyle).toBe('none')
     await userEvent.keyboard('{Escape}')
-    await expect.poll(() => isOpen('.ant-popover')).toBe(false)
+    await expect.poll(() => isOpen('[data-vl-floating="popover"]')).toBe(false)
     await expect.poll(focused).toBe(trigger)
   })
 
@@ -86,11 +86,11 @@ describe('Popover', () => {
     await userEvent.tab()
     const trigger = page.getByRole('button', { name: 'Alex Morgan' }).element()
     expect(focused()).toBe(trigger)
-    await expect.poll(() => isOpen('.ant-popover')).toBe(true)
+    await expect.poll(() => isOpen('[data-vl-floating="popover"]')).toBe(true)
     await settle(50)
     expect(focused()).toBe(trigger)
     await userEvent.tab()
-    await expect.poll(() => isOpen('.ant-popover')).toBe(false)
+    await expect.poll(() => isOpen('[data-vl-floating="popover"]')).toBe(false)
     expect(focused()).toBe(page.getByRole('textbox', { name: 'After' }).element())
   })
 
@@ -110,7 +110,7 @@ describe('Popover', () => {
     await userEvent.click(elsewhere)
     await userEvent.hover(page.getByRole('button', { name: 'Hover me' }))
     await expect
-      .poll(() => document.querySelector('.ant-popover')?.textContent)
+      .poll(() => document.querySelector('[data-vl-floating="popover"]')?.textContent)
       .toContain('Hover card')
     expect(focused()).toBe(elsewhere)
 

@@ -1,26 +1,19 @@
 /**
  * 右键菜单：包住任意内容，右键、`Shift+F10` 或菜单键在指针处（键盘打开时在聚焦元素处）弹出菜单。
  *
- * 菜单本身就是组件库的 Dropdown（样式、方向键、Enter、Esc 都与之相同）：触发元素是一个放在 body 上、1×1、固定定位的
- * 锚点，打开时移到指针或元素的位置。锚点与 Dropdown 第一次打开时才挂载，长列表中每一行都包一层也不额外占用弹层。
+ * 直接复用原生浮层菜单（FloatingMenu）与虚拟坐标锚点（pointRect），不再额外创建 body 上的隐藏锚点元素或重挂 Dropdown。
  * 焦点：打开时记下当前焦点，关闭后（Esc、执行菜单项）还回去；在页面别处点击关闭时焦点留在被点击的元素上。
  */
-import {
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
-import { createPortal } from 'react-dom'
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import styles from './context-menu.module.css'
 import type { IconComponent } from './glyph.tsx'
 import type { IconName } from './iconNames.ts'
 import { isTypingTarget } from './keys.ts'
 import type { BaseProps } from './layout.tsx'
-import { Dropdown } from './overlays.tsx'
+import { FloatingMenu, returnFocusLater } from './overlays.tsx'
+import type { VirtualRect } from './position.ts'
+import { pointRect } from './position.ts'
 
 /**
  * An action in a ContextMenu.
@@ -122,11 +115,9 @@ const isMenuKey = (e: KeyboardEvent) =>
  */
 const KEYBOARD_ECHO_MS = 500
 
-/** 关闭后等待退场过渡结束再卸载 body 里的锚点与弹层，避免长列表累积孤立 DOM。 */
-const PORTAL_CLEANUP_MS = 300
-
-/** 模块级打开序号：右键另一个目标打开新菜单时，旧菜单的延迟还焦点不能抢回焦点。 */
+/** 模块级打开序号与当前打开的右键菜单：右键另一个目标打开新菜单时，先关掉旧菜单且旧菜单不抢回焦点。 */
 let openGeneration = 0
+let activeMenu: { readonly close: () => void } | null = null
 
 /**
  * A context menu: wraps any content and opens a menu of actions on right click, `Shift+F10` or the menu key, at
@@ -149,73 +140,89 @@ let openGeneration = 0
 export function ContextMenu(props: ContextMenuProps) {
   const { items, onSelect, onOpenChange, disabled } = props
   const [open, setOpen] = useState(false)
-  // 锚点位置与序号：每次打开换一个序号重新挂载 Dropdown，菜单在新位置重新对齐（antd 不会因锚点移动而重新对齐）
-  const [anchor, setAnchor] = useState<{ x: number; y: number; n: number } | null>(null)
-  const seq = useRef(0)
+  const [anchor, setAnchor] = useState<VirtualRect | null>(null)
   const openRef = useRef(false)
   openRef.current = open
   const openedGen = useRef(0)
   const opener = useRef<Element | null>(null)
+  const popupRef = useRef<HTMLDivElement | null>(null)
   const keyboardAt = useRef(Number.NEGATIVE_INFINITY)
+  const selfHandleRef = useRef<{ readonly close: () => void } | null>(null)
 
   const active = !disabled && items.some((i) => !isDivider(i))
+
+  const close = useCallback(
+    (reason: 'escape' | 'select' | 'outside' | 'tab' | 'other' = 'other') => {
+      if (!openRef.current) return
+      openRef.current = false
+      if (activeMenu === selfHandleRef.current) activeMenu = null
+      const gen = openedGen.current
+      const prev = opener.current
+      opener.current = null
+      setOpen(false)
+      onOpenChange?.(false)
+      if (reason === 'outside' || reason === 'tab') return
+      if (openGeneration !== gen || !(prev instanceof HTMLElement) || prev === document.body) return
+      if (reason === 'escape' || reason === 'select') {
+        if (prev.isConnected) prev.focus({ preventScroll: true })
+        return
+      }
+      const el = popupRef.current
+      returnFocusLater(prev, (current) =>
+        Boolean(el?.contains(current) || current.closest('[data-vl-floating="context-menu"]')),
+      )
+    },
+    [onOpenChange],
+  )
+
+  selfHandleRef.current = { close: () => close('outside') }
 
   const show = useCallback(
     (x: number, y: number) => {
       openGeneration += 1
       openedGen.current = openGeneration
+      if (activeMenu && activeMenu !== selfHandleRef.current) activeMenu.close()
+      activeMenu = selfHandleRef.current
       // 菜单开着时在别处再次右键：焦点可能还在旧菜单里，仍然记住最初的元素
       const focused = document.activeElement
-      if (!focused?.closest('.ant-dropdown')) opener.current = focused
-      seq.current += 1
-      setAnchor({ x, y, n: seq.current })
+      if (!focused?.closest('[data-vl-floating="context-menu"]')) opener.current = focused
+      setAnchor(pointRect(x, y))
+      const wasOpen = openRef.current
       openRef.current = true
       setOpen(true)
-      onOpenChange?.(true)
+      if (!wasOpen) onOpenChange?.(true)
     },
     [onOpenChange],
   )
 
-  const close = useCallback(() => {
-    if (!openRef.current) return
-    openRef.current = false
-    const gen = openedGen.current
-    const prev = opener.current
-    opener.current = null
-    setOpen(false)
-    onOpenChange?.(false)
-    if (openGeneration === gen && prev instanceof HTMLElement && prev !== document.body) {
-      requestAnimationFrame(() => {
-        if (openGeneration !== gen || !prev.isConnected) return
-        const current = document.activeElement
-        if (!current || current === document.body || current.closest('.ant-dropdown') !== null)
-          prev.focus({ preventScroll: true })
-      })
-    }
-  }, [onOpenChange])
-
-  // 菜单关闭后等退场动画结束卸载 body 里的 portal；期间重新打开会取消清理
-  useEffect(() => {
-    if (open || !anchor) return
-    const timer = setTimeout(() => setAnchor(null), PORTAL_CLEANUP_MS)
-    return () => clearTimeout(timer)
-  }, [open, anchor])
+  // 卸载时清理模块级引用
+  useEffect(
+    () => () => {
+      if (activeMenu === selfHandleRef.current) activeMenu = null
+    },
+    [],
+  )
 
   // 禁用或有效菜单项清空时自动关闭已打开的菜单
   useEffect(() => {
-    if (!active && open) close()
+    if (!active && open) close('other')
   }, [active, open, close])
 
-  // 页面或外层容器滚动时关闭菜单（菜单内部自身滚动不关闭）
+  // 页面滚动或窗口失焦时关闭菜单（菜单内部自身滚动不关闭）
   useEffect(() => {
     if (!open) return
     const onScroll = (e: Event) => {
       const target = e.target
-      if (target instanceof Element && target.closest('.ant-dropdown')) return
-      close()
+      if (target instanceof Element && target.closest('[data-vl-floating="context-menu"]')) return
+      close('other')
     }
+    const onWindowBlur = () => close('other')
     window.addEventListener('scroll', onScroll, true)
-    return () => window.removeEventListener('scroll', onScroll, true)
+    window.addEventListener('blur', onWindowBlur)
+    return () => {
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('blur', onWindowBlur)
+    }
   }, [open, close])
 
   const clampAnchor = (x: number, y: number) =>
@@ -259,36 +266,25 @@ export function ContextMenu(props: ContextMenuProps) {
       onKeyDown={onKeyDown}
     >
       {props.children}
-      {anchor &&
-        createPortal(
-          <Dropdown
-            key={anchor.n}
-            open={open}
-            trigger={['click']}
-            placement="bottomLeft"
-            onOpenChange={(next) => {
-              if (!next) close()
-            }}
-            menu={{
-              // 菜单项与 Dropdown 的菜单项同形（图标、危险色、禁用、快捷键提示）；各项的 onClick 在这里调用
-              items,
-              onClick: ({ key }) => {
-                const item = items.find(
-                  (x): x is ContextMenuAction => !isDivider(x) && x.key === key,
-                )
-                item?.onClick?.()
-                onSelect?.(key)
-              },
-            }}
-          >
-            <span
-              className={styles.anchor}
-              style={{ left: anchor.x, top: anchor.y }}
-              aria-hidden="true"
-            />
-          </Dropdown>,
-          document.body,
-        )}
+      <FloatingMenu
+        kind="context-menu"
+        open={open}
+        items={items}
+        virtualRect={anchor}
+        placement="bottomLeft"
+        offset={0}
+        padding={4}
+        autoFocus
+        resetActiveOnOpen
+        popupRef={popupRef}
+        onSelect={(key) => {
+          const item = items.find((x): x is ContextMenuAction => !isDivider(x) && x.key === key)
+          close('select')
+          item?.onClick?.()
+          onSelect?.(key)
+        }}
+        onClose={(reason) => close(reason)}
+      />
     </div>
   )
 }

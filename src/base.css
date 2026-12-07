@@ -59,11 +59,11 @@
    * 打开了下拉菜单或气泡卡片的触发元素保持悬停时的状态层，指针移开（或用键盘打开）时也看得出菜单属于哪个按钮。
    * 写在 :active 之前，再次按下触发元素时仍能显示按下态；antd 的按钮没有状态层，在底色上叠加同样的一层（实色按钮不叠加）
    */
-  :where([data-vl-state]):is(.ant-dropdown-open, .ant-popover-open)::before {
+  :where([data-vl-state]):is([data-vl-popup-open], .ant-popover-open)::before {
     opacity: var(--vl-state-hover-opacity);
   }
 
-  .ant-btn:not(.ant-btn-variant-solid):is(.ant-dropdown-open, .ant-popover-open) {
+  .ant-btn:not(.ant-btn-variant-solid):is([data-vl-popup-open], .ant-popover-open) {
     background-image: linear-gradient(var(--vl-color-fill-hover), var(--vl-color-fill-hover));
   }
 
@@ -94,10 +94,9 @@
    */
 
   /*
-   * 弹层（下拉、选择器、气泡卡片、颜色面板）：实色表面 + 浮起阴影，不描边；深色模式的轮廓已包含在阴影令牌中。
-   * antd 6 的气泡卡片内层是 `-container`（antd 5 是 `-inner`）。消息条是自研组件（message.module.css），不再使用 antd 的 message。
+   * 仍由 antd 渲染的选择类弹层（选择器、日期面板、级联选择、颜色选择面板）：实色表面 + 浮起阴影，不描边；
+   * 深色模式的轮廓已包含在阴影令牌中。Modal、Drawer、Dropdown、Popover、Popconfirm、Tooltip 与消息条均已原生实现。
    */
-  .ant-dropdown .ant-dropdown-menu,
   .ant-select-dropdown,
   .ant-picker-dropdown .ant-picker-panel-container,
   .ant-popover .ant-popover-container,
@@ -108,15 +107,13 @@
 
   /*
    * 弹层的嵌套圆角：内圆角 = 外圆角 − 间距。弹层的圆角是 lg（12px），四周留 popup-padding（4px），
-   * 选项与菜单项的圆角取二者之差（8px），选项的圆弧与弹层的圆弧同心（不随 borderRadiusSM 变化）。
+   * 选项的圆角取二者之差（8px），选项的圆弧与弹层的圆弧同心（不随 borderRadiusSM 变化）。
    */
-  .ant-dropdown .ant-dropdown-menu,
   .ant-select-dropdown,
   .ant-cascader-dropdown {
     border-radius: var(--vl-radius-lg);
   }
 
-  .ant-dropdown .ant-dropdown-menu,
   .ant-select-dropdown {
     padding: var(--vl-popup-padding);
   }
@@ -205,8 +202,6 @@
     inset-inline: 0;
   }
 
-  .ant-dropdown .ant-dropdown-menu-item,
-  .ant-dropdown .ant-dropdown-menu-submenu-title,
   .ant-select-dropdown .ant-select-item,
   .ant-select-dropdown .ant-select-tree-treenode,
   .ant-cascader-dropdown .ant-cascader-menu-item {
@@ -225,32 +220,7 @@
     opacity: 0.5;
   }
 
-  /*
-   * 菜单项的图标：antd 给图标加 ant-dropdown-menu-item-icon 类来留出间距，组件库的 Icon 不接受类名，
-   * 这里按结构补上与文字的间距；图标用第三级文字色，选中、危险项跟随文字色（原型 proto.css 的 .mi svg）。
-   */
-  .ant-dropdown .ant-dropdown-menu-item > svg:first-child {
-    flex: none;
-    margin-inline-end: var(--vl-space-2);
-    color: var(--vl-color-text-tertiary);
-  }
-
-  .ant-dropdown
-    :is(.ant-dropdown-menu-item-selected, .ant-dropdown-menu-item-danger)
-    > svg:first-child {
-    color: inherit;
-  }
-
-  .ant-modal .ant-modal-content,
-  .ant-modal .ant-modal-container {
-    box-shadow: var(--vl-shadow-pop);
-  }
-
-  /* 对话框标题与内容之间 16px，与抽屉一致（antd 是 8px，标题紧贴着第一个表单项的标签） */
-  .ant-modal .ant-modal-header {
-    margin-bottom: var(--vl-space-4);
-  }
-
+  /* Slider 内置值提示（仍使用 antd Tooltip）保持与原生 Tooltip 一致的字号 */
   .ant-tooltip .ant-tooltip-inner {
     font-size: var(--vl-font-size-xs);
   }
@@ -448,14 +418,7 @@
   }
 
   /*
-   * 气泡确认：说明文字最宽 320px 后换行，整个气泡不会因为一句长说明横贯页面、甚至超出窗口（antd 不限制宽度）
-   */
-  .ant-popconfirm .ant-popconfirm-message-text {
-    max-width: 320px;
-  }
-
-  /*
-   * 弹层的进出场（下拉、选择器、日期面板、级联选择、提示气泡、气泡卡片、对话框与它的遮罩）：用过渡（transition）代替
+   * 仍由 antd 渲染的选择类弹层（选择器、日期面板、级联选择、颜色选择面板）的进出场：用过渡（transition）代替
    * antd 一次性播放的关键帧动画，进出场可以随时打断、从当前状态折返。
    *
    * antd 的动画状态机（rc-motion）依次给弹层加 `-enter` / `-appear` / `-leave` 与步骤类名 `-prepare`、`-start`、
@@ -587,31 +550,31 @@
    * 中点（从右到左的页面左右对调）；选择器类（Select、TreeSelect、Cascader、AutoComplete）的弹层与触发元素等宽，取中点。
    * antd 给下拉类动画的原点固定为左上角。
    */
-  :is(.ant-select-dropdown, .ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottom"] {
+  :is(.ant-select-dropdown, .ant-picker-dropdown)[class*="-placement-bottom"] {
     transform-origin: 50% 0;
   }
 
-  :is(.ant-select-dropdown, .ant-dropdown, .ant-picker-dropdown)[class*="-placement-top"] {
+  :is(.ant-select-dropdown, .ant-picker-dropdown)[class*="-placement-top"] {
     transform-origin: 50% 100%;
   }
 
-  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomLeft"],
-  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomRight"]:dir(rtl) {
+  .ant-picker-dropdown[class*="-placement-bottomLeft"],
+  .ant-picker-dropdown[class*="-placement-bottomRight"]:dir(rtl) {
     transform-origin: 0 0;
   }
 
-  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomRight"],
-  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-bottomLeft"]:dir(rtl) {
+  .ant-picker-dropdown[class*="-placement-bottomRight"],
+  .ant-picker-dropdown[class*="-placement-bottomLeft"]:dir(rtl) {
     transform-origin: 100% 0;
   }
 
-  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topLeft"],
-  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topRight"]:dir(rtl) {
+  .ant-picker-dropdown[class*="-placement-topLeft"],
+  .ant-picker-dropdown[class*="-placement-topRight"]:dir(rtl) {
     transform-origin: 0 100%;
   }
 
-  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topRight"],
-  :is(.ant-dropdown, .ant-picker-dropdown)[class*="-placement-topLeft"]:dir(rtl) {
+  .ant-picker-dropdown[class*="-placement-topRight"],
+  .ant-picker-dropdown[class*="-placement-topLeft"]:dir(rtl) {
     transform-origin: 100% 100%;
   }
 
@@ -813,9 +776,8 @@
    * 也不支持），只在指针按下的目标元素本身带 data-tauri-drag-region 时拖动，盖在上面的浮层不受影响。
    */
   :where(
-    .ant-drawer,
-    .ant-modal-root,
-    .ant-dropdown,
+    [data-vl-dialog],
+    [data-vl-floating],
     .ant-select-dropdown,
     .ant-picker-dropdown,
     .ant-cascader-dropdown,
@@ -869,14 +831,6 @@
     .ant-picker-filled.ant-picker-focused
   ):not([class*="-status-"], [class*="-disabled"]) {
     box-shadow: 0 0 0 var(--vl-focus-halo-width) var(--vl-color-focus-halo);
-  }
-
-  /*
-   * 对话框、抽屉的面板打开时由脚本获得焦点（tabindex=-1），以便 Tab 从面板开始在内部循环。面板本身不可操作，
-   * 不显示焦点环（否则键盘打开时整个面板会被框起来，包括 global.css 中给 [tabindex] 元素的焦点环）
-   */
-  :is(.ant-modal, .ant-drawer-section)[tabindex="-1"]:focus-visible {
-    outline: none;
   }
 
   /* 等宽数字：滑块的取值（DataTable、Statistic、CountBadge 与 Progress 是自己实现的，在各自的样式中设置） */

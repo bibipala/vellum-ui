@@ -417,7 +417,9 @@ describe('DataTable：截断', () => {
     expect(visibleTooltips()).toEqual([])
     await start.to(560)
     await expect.poll(visibleTooltips).toEqual([long])
-    const popup = document.querySelector('.ant-tooltip:not(.ant-tooltip-hidden)') as HTMLElement
+    const popup = document.querySelector(
+      '[data-vl-floating="tooltip"]:not([data-leaving])',
+    ) as HTMLElement
     expect(css(popup).pointerEvents).toBe('none')
     // 提示盖在相邻的行上也不挡住它：移到下一行即关闭
     await userEvent.hover(page.getByText('Short').element())

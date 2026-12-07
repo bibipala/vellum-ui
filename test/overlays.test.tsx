@@ -1,96 +1,105 @@
-import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { computePosition, pointRect } from '../src/components/position.ts'
+import {
+  Button,
+  ContextMenu,
+  Drawer,
+  Dropdown,
+  IconButton,
+  Modal,
+  Popconfirm,
+  Popover,
+  ThemeProvider,
+  Tooltip,
+} from '../src/index.ts'
 
-// 对话框与提示气泡渲染在 Portal 中，服务端渲染得不到它们的结构（测试环境没有 DOM）。
-// 这里替换 antd 的 Modal、Tooltip，只检查封装组件把语义属性转换成了什么，转换后的效果由 antd 负责。
-const received = vi.hoisted(() => ({
-  modal: [] as unknown[],
-  tooltip: [] as unknown[],
-  dropdown: [] as unknown[],
-  popconfirm: [] as unknown[],
-}))
-vi.mock('antd', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('antd')>()
-  return {
-    ...actual,
-    Modal: (props: object) => {
-      received.modal.push(props)
-      return null
-    },
-    Tooltip: (props: { children?: unknown }) => {
-      received.tooltip.push(props)
-      return null
-    },
-    Dropdown: (props: object) => {
-      received.dropdown.push(props)
-      return null
-    },
-    Popconfirm: (props: object) => {
-      received.popconfirm.push(props)
-      return null
-    },
-  }
+describe('浮层定位引擎（position.ts）', () => {
+  const viewport = { width: 800, height: 600 }
+  const anchor = { left: 200, top: 200, right: 280, bottom: 236, width: 80, height: 36 }
+  const popup = { width: 160, height: 120 }
+
+  it('支持全部 12 个方位与指向触发元素的 transform-origin', () => {
+    const bl = computePosition(anchor, popup, { placement: 'bottomLeft', offset: 6, viewport })
+    expect(bl).toEqual({
+      left: 200,
+      top: 242,
+      placement: 'bottomLeft',
+      transformOrigin: '0px 0px',
+    })
+
+    const br = computePosition(anchor, popup, { placement: 'bottomRight', offset: 6, viewport })
+    expect(br).toEqual({
+      left: 120,
+      top: 242,
+      placement: 'bottomRight',
+      transformOrigin: '100% 0px',
+    })
+
+    const top = computePosition(anchor, popup, { placement: 'top', offset: 6, viewport })
+    expect(top).toEqual({
+      left: 160,
+      top: 74,
+      placement: 'top',
+      transformOrigin: '50% 100%',
+    })
+
+    const rightBottom = computePosition(anchor, popup, {
+      placement: 'rightBottom',
+      offset: 6,
+      viewport,
+    })
+    expect(rightBottom).toEqual({
+      left: 286,
+      top: 116,
+      placement: 'rightBottom',
+      transformOrigin: '0px 100%',
+    })
+  })
+
+  it('主轴溢出视口时自动翻转到对侧，交叉轴按留白夹紧在视口内', () => {
+    const nearBottom = { left: 750, top: 550, right: 790, bottom: 586, width: 40, height: 36 }
+    const pos = computePosition(nearBottom, popup, {
+      placement: 'bottomLeft',
+      offset: 6,
+      padding: 8,
+      viewport,
+    })
+    expect(pos.placement).toBe('topLeft')
+    expect(pos.top).toBe(424)
+    expect(pos.left).toBe(632)
+    expect(pos.transformOrigin).toMatch(/^\d+px 100%$/)
+  })
+
+  it('支持虚拟点坐标（ContextMenu）与 RTL 镜像', () => {
+    const ctx = computePosition(pointRect(100, 120), popup, {
+      placement: 'bottomLeft',
+      offset: 0,
+      padding: 4,
+      viewport,
+    })
+    expect(ctx.left).toBe(100)
+    expect(ctx.top).toBe(120)
+    expect(ctx.transformOrigin).toBe('0px 0px')
+
+    const rtl = computePosition(anchor, popup, {
+      placement: 'bottomLeft',
+      offset: 6,
+      rtl: true,
+      viewport,
+    })
+    expect(rtl.left).toBe(120)
+    expect(rtl.placement).toBe('bottomLeft')
+    expect(rtl.transformOrigin).toBe('100% 0px')
+  })
 })
 
-const { Button, Dropdown, IconButton, Modal, Popconfirm, ThemeProvider, Tooltip } = await import(
-  '../src/index.ts'
-)
+describe('原生弹层服务端渲染', () => {
+  it('Modal、Drawer 在无 document 环境下安全输出空节点；触发器类弹层照常渲染触发元素', () => {
+    expect(renderToStaticMarkup(<Modal open flush title="Edit" footer={null} />)).toBe('')
+    expect(renderToStaticMarkup(<Drawer open title="Details" />)).toBe('')
 
-/** 被 Tooltip 包住的按钮元素的属性（Tooltip 被替换为只记录属性的桩）。 */
-type TriggerProps = {
-  onClick?: (e: { preventDefault: () => void }) => void
-  disabled?: boolean
-  htmlType?: string
-  href?: string
-  'aria-disabled'?: boolean
-}
-const lastTooltip = () =>
-  received.tooltip.at(-1) as {
-    title?: ReactNode
-    trigger?: unknown
-    children: { props: TriggerProps }
-  }
-const titleHtml = (tip: { title?: ReactNode }) => renderToStaticMarkup(tip.title)
-
-describe('弹层封装（ADR 0018）', () => {
-  it('Modal flush 把贴边样式类交给对话框容器（.ant-modal-container）', () => {
-    received.modal.length = 0
-    renderToStaticMarkup(<Modal open flush footer={null} />)
-    renderToStaticMarkup(<Modal open />)
-    const [flush, normal] = received.modal as { classNames?: { container?: string } }[]
-    expect(flush?.classNames?.container).toMatch(/flush/)
-    expect(normal?.classNames).toBeUndefined()
-  })
-
-  it('Modal 的确认按钮属性换成 antd 的 okButtonProps；关闭后卸载内容；maskClosable 换成 mask.closable', () => {
-    received.modal.length = 0
-    renderToStaticMarkup(
-      <Modal open okDisabled okLoading okTone="danger" okTestId="save" maskClosable={false} />,
-    )
-    renderToStaticMarkup(<Modal open />)
-    const [custom, plain] = received.modal as {
-      okButtonProps?: Record<string, unknown>
-      destroyOnHidden?: boolean
-      mask?: unknown
-    }[]
-    expect(custom?.okButtonProps).toEqual({
-      disabled: true,
-      loading: true,
-      danger: true,
-      'data-testid': 'save',
-    })
-    expect(custom?.mask).toEqual({ closable: false })
-    expect(custom?.destroyOnHidden).toBe(true)
-    expect(plain?.okButtonProps).toEqual({ disabled: undefined, loading: undefined, danger: false })
-    expect(plain?.mask).toBeUndefined()
-    expect(plain?.destroyOnHidden).toBe(true)
-  })
-
-  it('Dropdown 把本库的菜单项换成 antd 的菜单项：图标按本库样式渲染、快捷键用 Kbd，选中项、onClick 只给 key', () => {
-    received.dropdown.length = 0
-    const onClick = vi.fn()
-    renderToStaticMarkup(
+    const dropdownHtml = renderToStaticMarkup(
       <Dropdown
         trigger={['click']}
         menu={{
@@ -100,117 +109,64 @@ describe('弹层封装（ADR 0018）', () => {
             { key: 'delete', label: 'Delete', danger: true, disabled: true },
           ],
           selectedKeys: ['copy'],
-          onClick,
+          onClick: vi.fn(),
         }}
       >
         <button type="button">More</button>
       </Dropdown>,
     )
-    renderToStaticMarkup(
-      <Dropdown menu={{ items: [{ key: 'a', label: 'A' }] }}>
-        <button type="button">Hover</button>
-      </Dropdown>,
-    )
-    type Item = Record<string, unknown> & { icon?: { props: unknown }; extra?: { props: unknown } }
-    const [click, hover] = received.dropdown as {
-      autoFocus?: boolean
-      trigger?: unknown
-      menu: {
-        items: Item[]
-        selectable?: boolean
-        selectedKeys?: string[]
-        onClick?: (info: object) => void
-      }
-    }[]
-    const [copy, divider, remove] = click?.menu.items ?? []
-    expect(copy?.icon?.props).toMatchObject({ icon: 'copy' })
-    expect(copy?.extra?.props).toMatchObject({ keys: 'mod+c' })
-    expect(divider).toEqual({ type: 'divider', key: 'divider-1' })
-    expect(remove).toMatchObject({ key: 'delete', danger: true, disabled: true, icon: undefined })
-    expect(click?.menu.selectable).toBe(true)
-    expect(click?.menu.selectedKeys).toEqual(['copy'])
-    // antd 的 onClick 参数还有 keyPath、domEvent 等，本库只给 key
-    click?.menu.onClick?.({ key: 'copy', keyPath: ['copy'], domEvent: {} })
-    expect(onClick).toHaveBeenCalledWith({ key: 'copy' })
-    // 点击打开的菜单焦点进入菜单，悬停打开的不抢焦点
-    expect(click?.autoFocus).toBe(true)
-    expect(hover?.trigger).toEqual(['hover'])
-    expect(hover?.autoFocus).toBe(false)
-    expect(hover?.menu.selectable).toBe(false)
-  })
+    expect(dropdownHtml).toContain('aria-haspopup="menu"')
+    expect(dropdownHtml).toContain('aria-expanded="false"')
+    expect(dropdownHtml).toContain('>More</button>')
 
-  it('Popconfirm okTone="danger" 让确认按钮用危险色', () => {
-    received.popconfirm.length = 0
-    renderToStaticMarkup(
+    const popconfirmHtml = renderToStaticMarkup(
       <Popconfirm title="Remove?" okTone="danger">
         <button type="button">Remove</button>
       </Popconfirm>,
     )
-    renderToStaticMarkup(
-      <Popconfirm title="Remove?">
-        <button type="button">Remove</button>
-      </Popconfirm>,
-    )
-    const [danger, plain] = received.popconfirm as { okButtonProps?: unknown }[]
-    expect(danger?.okButtonProps).toEqual({ danger: true })
-    expect(plain?.okButtonProps).toBeUndefined()
-  })
+    expect(popconfirmHtml).toContain('aria-expanded="false"')
+    expect(popconfirmHtml).toContain('>Remove</button>')
 
-  it('Tooltip 默认延迟 500ms 出现（docs/11 §6.2），调用方可覆盖', () => {
-    received.tooltip.length = 0
-    renderToStaticMarkup(<Tooltip title="说明">x</Tooltip>)
-    renderToStaticMarkup(
-      <Tooltip title="说明" mouseEnterDelay={0}>
-        x
-      </Tooltip>,
+    const popoverHtml = renderToStaticMarkup(
+      <Popover title="Details" content="Body" trigger="click">
+        <button type="button">Info</button>
+      </Popover>,
     )
-    const [byDefault, overridden] = received.tooltip as { mouseEnterDelay?: number }[]
-    expect(byDefault?.mouseEnterDelay).toBe(0.5)
-    expect(overridden?.mouseEnterDelay).toBe(0)
+    expect(popoverHtml).toContain('aria-expanded="false"')
+    expect(popoverHtml).toContain('>Info</button>')
+
+    const tooltipTextHtml = renderToStaticMarkup(<Tooltip title="Hint">plain</Tooltip>)
+    expect(tooltipTextHtml).toContain('>plain</span>')
+
+    const ctxHtml = renderToStaticMarkup(
+      <ContextMenu items={[{ key: 'a', label: 'Action' }]} testId="ctx">
+        <button type="button">Target</button>
+      </ContextMenu>,
+    )
+    expect(ctxHtml).toContain('data-testid="ctx"')
+    expect(ctxHtml).toContain('>Target</button>')
   })
 })
 
 // docs/11 §6.2：因权限或条件不满足而禁用时，悬停或键盘聚焦说明原因
 describe('disabledReason', () => {
-  it('Button：提示在悬停与聚焦时出现；点击被拦截（阻止表单提交与链接跳转），调用方的 onClick 不执行', () => {
-    received.tooltip.length = 0
-    const onClick = vi.fn()
-    renderToStaticMarkup(
-      <Button type="submit" href="/x" disabled disabledReason="没有删除权限" onClick={onClick}>
-        删除
+  it('Button：使用 aria-disabled、隐藏说明与 aria-describedby 关联，移除链接 href', () => {
+    const html = renderToStaticMarkup(
+      <Button type="submit" href="/x" disabled disabledReason="No permission">
+        Delete
       </Button>,
     )
-    const tip = lastTooltip()
-    // 气泡文字对读屏隐藏：原因已由按钮的 aria-describedby 引用的隐藏元素提供，避免气泡打开时读两遍
-    expect(titleHtml(tip)).toBe('<span aria-hidden="true">没有删除权限</span>')
-    expect(tip.trigger).toEqual(['hover', 'focus'])
-    const btn = tip.children.props
-    // 不用原生 disabled（它会让按钮无法聚焦、收不到鼠标事件），而是 aria-disabled
-    expect(btn.disabled).toBe(false)
-    expect(btn['aria-disabled']).toBe(true)
-    expect(btn.htmlType).toBe('submit')
-    expect(btn.href).toBeUndefined()
-    const preventDefault = vi.fn()
-    btn.onClick?.({ preventDefault })
-    expect(preventDefault).toHaveBeenCalledOnce()
-    expect(onClick).not.toHaveBeenCalled()
+    expect(html).toContain('aria-disabled="true"')
+    expect(html).not.toContain(' disabled=""')
+    expect(html).not.toContain('href="/x"')
+    const describedBy = /aria-describedby="([^"]+)"/.exec(html)?.[1]
+    expect(describedBy).toBeTruthy()
+    expect(html).toContain(`id="${describedBy}" hidden=""`)
+    expect(html).toContain('>No permission</span>')
   })
 
-  it('IconButton：提示为「说明：原因」（格式随语言），即使 tooltip={false} 也显示；点击被拦截', () => {
-    received.tooltip.length = 0
-    renderToStaticMarkup(
-      <IconButton
-        icon="download"
-        label="Download"
-        tooltip={false}
-        disabled
-        disabledReason="No access"
-      />,
-    )
-    expect(titleHtml(lastTooltip())).toBe('<span aria-hidden="true">Download: No access</span>')
-    received.tooltip.length = 0
-    const onClick = vi.fn()
-    renderToStaticMarkup(
+  it('IconButton：带原因时输出隐藏说明并在中文下使用中文格式', () => {
+    const html = renderToStaticMarkup(
       <ThemeProvider locale="zh-CN">
         <IconButton
           icon="download"
@@ -218,22 +174,19 @@ describe('disabledReason', () => {
           tooltip={false}
           disabled
           disabledReason="没有下载权限"
-          onClick={onClick}
         />
       </ThemeProvider>,
     )
-    const tip = lastTooltip()
-    expect(titleHtml(tip)).toBe('<span aria-hidden="true">下载：没有下载权限</span>')
-    expect(tip.trigger).toEqual(['hover', 'focus'])
-    const preventDefault = vi.fn()
-    tip.children.props.onClick?.({ preventDefault })
-    expect(preventDefault).toHaveBeenCalledOnce()
-    expect(onClick).not.toHaveBeenCalled()
+    expect(html).toContain('aria-disabled="true"')
+    const describedBy = /aria-describedby="([^"]+)"/.exec(html)?.[1]
+    expect(describedBy).toBeTruthy()
+    expect(html).toContain(`id="${describedBy}" hidden=""`)
+    expect(html).toContain('>没有下载权限</span>')
   })
 
-  it('未禁用时按钮照常工作，不包提示', () => {
-    received.tooltip.length = 0
-    renderToStaticMarkup(<Button disabledReason="没有删除权限">删除</Button>)
-    expect(received.tooltip).toEqual([])
+  it('未禁用时按钮照常工作，不输出隐藏说明元素', () => {
+    const html = renderToStaticMarkup(<Button disabledReason="No permission">Delete</Button>)
+    expect(html).not.toContain('aria-disabled')
+    expect(html).not.toContain('No permission')
   })
 })

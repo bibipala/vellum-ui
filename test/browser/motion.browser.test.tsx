@@ -92,7 +92,7 @@ const dropdown = (open: boolean) => (
     <Button>More</Button>
   </Dropdown>
 )
-const dropdownEl = () => document.querySelector('.ant-dropdown')
+const dropdownEl = () => document.querySelector('[data-vl-floating="dropdown"]')
 
 describe('弹层的进出场', () => {
   it('下拉菜单从触发按钮一侧长出：起始时缩小、透明，原点在靠近按钮的角上，逐帧放大到原样', async () => {
@@ -135,14 +135,14 @@ describe('弹层的进出场', () => {
     expect(css(el).pointerEvents, '离场中不接收指针').toBe('none')
     exiting.at(0)
     exiting.play()
-    await expect.poll(() => isOpen('.ant-dropdown'), { timeout: 3000 }).toBe(false)
+    await expect.poll(() => isOpen('[data-vl-floating="dropdown"]'), { timeout: 3000 }).toBe(false)
   })
 
   it('关闭后再次打开仍然从起始状态长出', async () => {
     const { rerender } = await render(dropdown(true))
     await expect.poll(() => scaleOf(dropdownEl() as Element)).toBe(1)
     await rerender(dropdown(false))
-    await expect.poll(() => isOpen('.ant-dropdown')).toBe(false)
+    await expect.poll(dropdownEl, { timeout: 3000 }).toBeNull()
     slow()
     const entering = await pauseTransition(dropdownEl, 'transform', () => rerender(dropdown(true)))
     entering.at(0.01)
@@ -170,7 +170,7 @@ describe('弹层的进出场', () => {
       </Popover>
     )
     const { rerender } = await render(popover(false))
-    const popup = () => document.querySelector('.ant-popover')
+    const popup = () => document.querySelector('[data-vl-floating="popover"]')
     const entering = await pauseTransition(popup, 'transform', () => rerender(popover(true)))
     entering.at(0.2)
     const el = popup() as Element
@@ -180,10 +180,10 @@ describe('弹层的进出场', () => {
     exiting.at(0)
     expect(scaleOf(el), '从当前缩放开始退出').toBeCloseTo(before, 4)
     exiting.play()
-    await expect.poll(() => isOpen('.ant-popover'), { timeout: 3000 }).toBe(false)
+    await expect.poll(popup, { timeout: 3000 }).toBeNull()
   })
 
-  it('对话框从点击的位置长出（原点由 antd 设为指针位置），关闭的过渡结束后卸载内容', async () => {
+  it('对话框从点击的位置长出，关闭的过渡结束后卸载内容', async () => {
     slow()
     const dialog = (open: boolean) => (
       <Modal open={open} title="Rename" onCancel={() => {}}>
@@ -191,7 +191,7 @@ describe('弹层的进出场', () => {
       </Modal>
     )
     const { rerender } = await render(dialog(false))
-    const modal = () => document.querySelector('.ant-modal')
+    const modal = () => document.querySelector('[data-vl-dialog-panel="modal"]')
     const entering = await pauseTransition(modal, 'transform', () => rerender(dialog(true)))
     entering.at(0.01)
     expect(opacityOf(modal() as Element)).toBeGreaterThan(0)
@@ -214,8 +214,10 @@ describe('弹层的进出场', () => {
     const { rerender } = await render(ui(true), { reducedMotion: true })
     await expect.poll(() => opacityOf(dropdownEl() as Element), { timeout: 300 }).toBe(1)
     await rerender(ui(false))
-    await expect.poll(() => isOpen('.ant-dropdown'), { timeout: 300 }).toBe(false)
-    await expect.poll(() => document.querySelector('.ant-modal'), { timeout: 500 }).toBeNull()
+    await expect.poll(dropdownEl, { timeout: 300 }).toBeNull()
+    await expect
+      .poll(() => document.querySelector('[data-vl-dialog-panel="modal"]'), { timeout: 500 })
+      .toBeNull()
   })
 })
 

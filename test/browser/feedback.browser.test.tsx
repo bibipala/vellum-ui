@@ -203,7 +203,7 @@ describe('App', () => {
   const antdCss = () =>
     [...document.querySelectorAll('style[data-css-hash]')].map((s) => s.textContent).join('\n')
 
-  it('不挂载 antd 的 message 与 notification：没有它们的容器，也不注入它们的样式', async () => {
+  it('不挂载 antd 的 message、notification 与 modal：没有它们的容器，也不注入它们的样式', async () => {
     await render(
       <>
         <Capture />
@@ -211,16 +211,14 @@ describe('App', () => {
       </>,
     )
     await show(() => api.success('Saved'))
-    // 危险确认照常可用（对话框的样式会注入），本库的消息条照常显示
+    // 危险确认由原生对话框容器渲染，本库的消息条照常显示
     await userEvent.click(page.getByRole('button', { name: 'Remove' }))
-    await expect.poll(() => document.querySelector('.ant-modal-confirm')).not.toBeNull()
+    await expect.poll(() => document.querySelector('[data-vl-dialog="confirm"]')).not.toBeNull()
     expect(texts()).toEqual(['Saved'])
     expect(document.querySelector('.ant-message, .ant-notification')).toBeNull()
-    expect(antdCss()).toContain('.ant-modal')
-    expect(antdCss()).not.toMatch(/\.ant-(message|notification)\b/)
-    expect(antdCss()).not.toMatch(/\.ant-app\b/)
+    expect(antdCss()).not.toMatch(/\.ant-(message|notification|modal|app)\b/)
     await userEvent.keyboard('{Escape}')
-    await expect.poll(() => document.querySelector('.ant-modal-confirm')).toBeNull()
+    await expect.poll(() => document.querySelector('[data-vl-dialog="confirm"]')).toBeNull()
   })
 
   it('根元素带 antd 的 CSS 变量作用域：应用中不属于 antd 组件的链接仍取到 antd 的链接样式（与原来的 antd App 相同）', async () => {

@@ -1,39 +1,196 @@
 /**
- * 弹层组件：对话框、抽屉、下拉菜单、提示气泡、气泡确认、气泡卡片。
- * antd 只作为内部实现；对外的属性由本库声明（ADR 0021），弹层与容器不接收原生属性。弹层用实色表面与浮起阴影，不加描边。
+ * 原生弹层组件：对话框（Modal）、抽屉（Drawer）、下拉菜单（Dropdown）、提示气泡（Tooltip）、
+ * 气泡确认（Popconfirm）、气泡卡片（Popover）。
+ * 零 antd 依赖；所有弹层共用定位引擎（position.ts）、可打断进出场状态机与动态层级栈（overlayStack.ts）。
+ * 弹层用实色表面与浮起阴影，不加描边。
  */
-import {
-  Drawer as AntDrawer,
-  Dropdown as AntDropdown,
-  Modal as AntModal,
-  Popconfirm as AntPopconfirm,
-  Popover as AntPopover,
-  Tooltip as AntTooltip,
-  type TooltipRef,
-} from 'antd'
-import { X } from 'lucide-react'
+import { CircleAlert, X } from 'lucide-react'
+import type { FocusEvent, JSX, KeyboardEvent, MouseEvent, ReactNode, Ref, RefObject } from 'react'
 import {
   cloneElement,
-  createContext,
-  type FocusEvent,
+  Fragment,
   isValidElement,
-  type MouseEvent,
-  type ReactElement,
-  type ReactNode,
-  useContext,
+  useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react'
+import { createPortal } from 'react-dom'
+import { enUS, useT } from '../i18n/index.ts'
+import { Button } from './basic.tsx'
 import { FocusScope } from './FocusScope.tsx'
 import { FieldLabelContext } from './fieldLabel.ts'
 import { FOCUS_CANDIDATE, isTabbable } from './focus.ts'
-import { Glyph, type IconComponent } from './glyph.tsx'
+import type { IconComponent } from './glyph.tsx'
+import { Glyph } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
 import type { IconName } from './iconNames.ts'
+import { reportError } from './internal.ts'
 import { Kbd } from './Kbd.tsx'
+import {
+  ParentFloatingContext,
+  recentPointerClick,
+  useDialogLayer,
+  useFloatingTree,
+  useOverlayContainer,
+  useOverlayPresence,
+  useOverlayZIndex,
+  usePortalScopeProps,
+  useTrackPointerClick,
+} from './overlayStack.ts'
 import styles from './overlays.module.css'
+import type { Placement, VirtualRect } from './position.ts'
+import { useFloatingPosition } from './position.ts'
+import { useComposedRefs } from './refs.ts'
+import type { TooltipProps } from './tooltip.tsx'
+import {
+  DisabledReasonTooltip,
+  FloatingTooltip,
+  joinAriaIds,
+  Tooltip,
+  TooltipSuppressedContext,
+  toDomElement,
+} from './tooltip.tsx'
 import { useReducedMotion } from './useReducedMotion.ts'
+
+export type { TooltipProps }
+export { DisabledReasonTooltip, FloatingTooltip, Tooltip, TooltipSuppressedContext }
+
+/** Modal / Popconfirm 确认按钮的默认文字（英文沿用 "OK"，其他语言沿用 `confirm.ok`）。 */
+function defaultOkText(t: ReturnType<typeof useT>): string {
+  const confirmOk = t('confirm.ok')
+  return confirmOk === enUS['confirm.ok'] ? 'OK' : confirmOk
+}
+
+function popupTooltips(content: ReactNode): ReactNode {
+  if (content == null || typeof content === 'boolean' || content === '') return content
+  return (
+    <TooltipSuppressedContext.Provider value={false}>{content}</TooltipSuppressedContext.Provider>
+  )
+}
+
+function popupBody(content: ReactNode): ReactNode {
+  if (content == null || typeof content === 'boolean' || content === '') return content
+  return (
+    <FieldLabelContext.Provider value={null}>
+      <TooltipSuppressedContext.Provider value={false}>{content}</TooltipSuppressedContext.Provider>
+    </FieldLabelContext.Provider>
+  )
+}
+
+const HOVER_POPOVER_DELAY_MS = 100
+
+/** 关闭弹层时聚焦回触发元素（触发元素仍在文档中且非 body 时）。 */
+function focusTriggerNow(trigger: unknown): void {
+  if (
+    (trigger instanceof HTMLElement || trigger instanceof SVGElement) &&
+    trigger !== document.body &&
+    trigger.isConnected
+  ) {
+    trigger.focus({ preventScroll: true })
+  }
+}
+
+/**
+ * 组件库内部（ContextMenu 与 ColorPicker 也用它，不从入口导出）：弹层关闭后把焦点还给触发元素：只在焦点仍在弹层中、
+ * 或已经丢失（落到 body 上）时才还；在页面别处点击关闭时，焦点留在被点击的元素上。放到下一帧再判断：按 Enter
+ * 选择菜单项时，同一次按键的后续事件会落到当前焦点上，立即把焦点移到触发按钮会让它被「按下」而重新打开；
+ * 在别处点击时，鼠标按下后焦点才移到被点击的元素上。
+ */
+export function returnFocusLater(trigger: unknown, inPopup: (el: Element) => boolean): () => void {
+  if (
+    !(trigger instanceof HTMLElement || trigger instanceof SVGElement) ||
+    trigger === document.body
+  )
+    return () => {}
+  const frame = requestAnimationFrame(() => {
+    const active = document.activeElement
+    if (!trigger.isConnected) return
+    if (!active || active === document.body || inPopup(active))
+      trigger.focus({ preventScroll: true })
+  })
+  return () => cancelAnimationFrame(frame)
+}
+
+/** 触发元素的 aria-describedby 指向的气泡（供仍封装 antd 的 ColorPicker 使用）。 */
+function describedPopup(trigger: Element): HTMLElement | null {
+  for (const id of (trigger.getAttribute('aria-describedby') ?? '').split(/\s+/)) {
+    const el = id ? document.getElementById(id) : null
+    if (el?.getAttribute('role') === 'tooltip') return el
+  }
+  return null
+}
+
+/**
+ * 组件库内部（供仍封装 antd 的 ColorPicker 使用，不从入口导出）：点击打开的弹层的焦点管理。
+ */
+export function usePopupFocus(open: boolean, moveFocus: boolean, popupSelector: string) {
+  const opener = useRef<Element | null>(null)
+  const popupRef = useRef<HTMLElement | null>(null)
+  const wasOpen = useRef(false)
+  const cancelReturn = useRef<(() => void) | null>(null)
+  const opts = useRef({ moveFocus, popupSelector })
+  opts.current = { moveFocus, popupSelector }
+
+  const captured =
+    open && !wasOpen.current && typeof document !== 'undefined' ? document.activeElement : null
+  const capturedRef = useRef<Element | null>(null)
+  if (captured !== null) capturedRef.current = captured
+
+  useEffect(() => {
+    if (open) {
+      cancelReturn.current?.()
+      cancelReturn.current = null
+      if (wasOpen.current) return
+      wasOpen.current = true
+      const trigger = capturedRef.current ?? document.activeElement
+      capturedRef.current = null
+      opener.current = trigger
+      const frame = requestAnimationFrame(() => {
+        const { moveFocus: shouldMove, popupSelector: selector } = opts.current
+        const byAria = trigger && trigger !== document.body ? describedPopup(trigger) : null
+        const byFocus = document.activeElement?.closest<HTMLElement>(selector) ?? null
+        popupRef.current = byAria ?? byFocus
+        if (!shouldMove || !byAria) return
+        const target = [...byAria.querySelectorAll<HTMLElement>(FOCUS_CANDIDATE)].find(isTabbable)
+        if (target) target.focus()
+        else {
+          if (!byAria.hasAttribute('tabindex')) byAria.tabIndex = -1
+          byAria.focus({ preventScroll: true })
+        }
+      })
+      return () => cancelAnimationFrame(frame)
+    }
+    capturedRef.current = null
+    if (!wasOpen.current) return
+    wasOpen.current = false
+    const trigger = opener.current
+    const el = popupRef.current
+    const selector = opts.current.popupSelector
+    opener.current = null
+    popupRef.current = null
+    cancelReturn.current = returnFocusLater(trigger, (active) =>
+      el ? el.contains(active) : active.closest(selector) !== null,
+    )
+  }, [open])
+
+  useEffect(
+    () => () => {
+      if (!wasOpen.current) return
+      wasOpen.current = false
+      const trigger = opener.current
+      const el = popupRef.current
+      const selector = opts.current.popupSelector
+      opener.current = null
+      popupRef.current = null
+      cancelReturn.current = returnFocusLater(trigger, (active) =>
+        el ? el.contains(active) : active.closest(selector) !== null,
+      )
+    },
+    [],
+  )
+}
 
 // —— Modal ——
 
@@ -142,6 +299,179 @@ interface ModalOwnProps {
  */
 export interface ModalProps extends ModalOwnProps {}
 
+/** 组件库内部：Modal 与 ConfirmDialogHost 共用的原生对话框核心（不从入口导出）。 */
+export interface ModalDialogProps extends ModalProps {
+  readonly dialogKind?: 'modal' | 'confirm'
+  readonly onExited?: () => void
+}
+
+export function ModalDialog(props: ModalDialogProps): JSX.Element {
+  const {
+    open = false,
+    title,
+    children,
+    onOk,
+    onCancel,
+    okText,
+    okDisabled,
+    okLoading,
+    okTone,
+    okTestId,
+    footer,
+    closable = true,
+    maskClosable = true,
+    width = 520,
+    flush = false,
+    'aria-label': ariaLabel,
+    dialogKind = 'modal',
+    onExited,
+  } = props
+  useTrackPointerClick()
+  const t = useT()
+  const titleId = useId()
+  const reducedMotion = useReducedMotion()
+  const scopeProps = usePortalScopeProps()
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  const maskPointerDownRef = useRef(false)
+  const clickOriginRef = useRef<{ readonly x: number; readonly y: number } | null>(null)
+  const wasOpenRef = useRef(false)
+  if (open && !wasOpenRef.current) {
+    clickOriginRef.current = recentPointerClick()
+  }
+  wasOpenRef.current = open
+
+  const applyOrigin = useCallback(() => {
+    const panel = panelRef.current
+    if (!panel) return
+    const click = clickOriginRef.current
+    if (click) {
+      const r = panel.getBoundingClientRect()
+      if (r.width > 0 && r.height > 0) {
+        panel.style.transformOrigin = `${Math.round(click.x - r.left)}px ${Math.round(click.y - r.top)}px`
+        return
+      }
+    }
+    panel.style.transformOrigin = '50% 50%'
+  }, [])
+
+  const { mounted, isOpen, isLeaving } = useOverlayPresence(open, panelRef, reducedMotion, {
+    beforeEnter: applyOrigin,
+    onExited,
+  })
+  const zOffset = useOverlayZIndex(mounted)
+
+  useDialogLayer({
+    active: open,
+    onEscape: () => onCancel?.(),
+    panelRef,
+  })
+
+  const hasTitle = title !== undefined && title !== null && title !== false
+  const panelWidth = typeof width === 'number' ? `${width}px` : width
+
+  return (
+    <>
+      {mounted &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className={styles.modalRoot}
+            style={{ zIndex: `calc(var(--vl-z-overlay) + ${zOffset})` }}
+            data-vl-dialog={dialogKind}
+            data-open={isOpen ? '' : undefined}
+            data-leaving={isLeaving ? '' : undefined}
+            {...scopeProps}
+          >
+            <div
+              className={styles.modalMask}
+              data-vl-dialog-mask={dialogKind}
+              data-open={isOpen ? '' : undefined}
+              data-leaving={isLeaving ? '' : undefined}
+              aria-hidden="true"
+            />
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: 点击对话框外遮罩关闭；键盘由 Esc 负责 */}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: 键盘关闭由对话框栈的 Esc 监听处理 */}
+            <div
+              className={styles.modalWrap}
+              data-leaving={isLeaving ? '' : undefined}
+              onMouseDown={(e) => {
+                maskPointerDownRef.current = e.target === e.currentTarget
+              }}
+              onClick={(e) => {
+                if (maskClosable && maskPointerDownRef.current && e.target === e.currentTarget) {
+                  onCancel?.()
+                }
+                maskPointerDownRef.current = false
+              }}
+            >
+              <div
+                ref={panelRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={ariaLabel}
+                aria-labelledby={ariaLabel === undefined && hasTitle ? titleId : undefined}
+                tabIndex={-1}
+                inert={isLeaving || undefined}
+                className={flush ? `${styles.modalPanel} ${styles.flush}` : styles.modalPanel}
+                style={{ width: panelWidth }}
+                data-vl-dialog-panel={dialogKind}
+                data-open={isOpen ? '' : undefined}
+                data-leaving={isLeaving ? '' : undefined}
+              >
+                {(hasTitle || closable) && (
+                  <div className={hasTitle ? styles.modalHeader : styles.modalHeaderBare}>
+                    {hasTitle && (
+                      <div id={titleId} className={styles.modalTitle}>
+                        {title}
+                      </div>
+                    )}
+                    {closable && (
+                      <button
+                        type="button"
+                        className={styles.closeButton}
+                        data-vl-state=""
+                        aria-label={t('filePreview.close')}
+                        onClick={() => onCancel?.()}
+                      >
+                        <Glyph icon={X} size={18} />
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className={flush ? styles.modalBodyFlush : styles.modalBody}>
+                  <FieldLabelContext.Provider value={null}>{children}</FieldLabelContext.Provider>
+                </div>
+                {footer !== null && (
+                  <div className={styles.modalFooter}>
+                    {footer === undefined ? (
+                      <>
+                        <Button onClick={() => onCancel?.()}>{t('confirm.cancel')}</Button>
+                        <Button
+                          variant="primary"
+                          tone={okTone}
+                          disabled={okDisabled}
+                          loading={okLoading}
+                          data-testid={okTestId}
+                          onClick={() => onOk?.()}
+                        >
+                          {okText ?? defaultOkText(t)}
+                        </Button>
+                      </>
+                    ) : (
+                      footer
+                    )}
+                  </div>
+                )}
+                <FocusScope active={open} restoreFocus />
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  )
+}
+
 /**
  * Dialog for a short task that needs the user's full attention (create, edit, confirm). Lay out the content with
  * Stack / Section. Confirm irreversible actions with useConfirmDanger; reversible actions run directly and offer
@@ -159,44 +489,8 @@ export interface ModalProps extends ModalOwnProps {}
  * @usage Create and edit forms, confirmations, command palettes
  * @usageZh 新建与编辑表单、二次确认、命令面板
  */
-export function Modal(props: ModalProps) {
-  const {
-    open,
-    flush,
-    children,
-    okDisabled,
-    okLoading,
-    okTone,
-    okTestId,
-    maskClosable,
-    'aria-label': ariaLabel,
-    ...rest
-  } = props
-  return (
-    <AntModal
-      {...rest}
-      open={open}
-      aria-label={ariaLabel}
-      // 关闭后卸载内容；外部持有的 Form 实例由调用方重置，只显示一次的内容（如密钥）不留在 DOM 中
-      destroyOnHidden
-      mask={maskClosable === undefined ? undefined : { closable: maskClosable }}
-      okButtonProps={{
-        disabled: okDisabled,
-        loading: okLoading,
-        danger: okTone === 'danger',
-        // antd 把其余属性原样交给按钮元素
-        ...(okTestId === undefined ? {} : ({ 'data-testid': okTestId } as object)),
-      }}
-      classNames={flush ? { container: styles.flush } : undefined}
-      // 关闭按钮的图标与抽屉相同（组件库的图标，而不是 antd 的细线图标）
-      closeIcon={<Glyph icon={X} size={18} />}
-    >
-      <FieldLabelContext.Provider value={null}>
-        {children}
-        <FocusScope active={Boolean(open)} />
-      </FieldLabelContext.Provider>
-    </AntModal>
-  )
+export function Modal(props: ModalProps): JSX.Element {
+  return <ModalDialog {...props} />
 }
 
 // —— Drawer ——
@@ -265,56 +559,90 @@ export interface DrawerProps extends DrawerOwnProps {}
  * @usage Details and editing that keep the context of a list, such as member details, permission settings or conversation settings
  * @usageZh 成员详情、权限设置、会话设置等需要保留列表上下文的详情与编辑
  */
-export function Drawer(props: DrawerProps) {
-  const { open, title, children, footer, onClose, width, testId } = props
+export function Drawer(props: DrawerProps): JSX.Element {
+  const { open = false, title, children, footer, onClose, width = 378, testId } = props
+  const t = useT()
+  const titleId = useId()
   const reducedMotion = useReducedMotion()
-  // 内容在抽屉关闭后（收起的动画结束时）卸载，与 Modal 一致：应用保持 Drawer 渲染、只切换 open，表单也能在每次打开
-  // 时重新开始，不必为了重置状态而条件渲染整个抽屉（那样关闭时抽屉立即消失，没有收起的动画）。
-  // 不用 antd 的 destroyOnHidden：它在打开的动画结束之前关闭时立即卸载整个抽屉，收起的动画与打断都会消失
-  const [contentMounted, setContentMounted] = useState(Boolean(open))
-  if (open && !contentMounted) setContentMounted(true)
+  const scopeProps = usePortalScopeProps()
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  const { mounted, isOpen, isLeaving } = useOverlayPresence(open, panelRef, reducedMotion)
+  const zOffset = useOverlayZIndex(mounted)
+
+  useDialogLayer({
+    active: open,
+    onEscape: () => onClose?.(),
+    panelRef,
+  })
+
+  const hasTitle = title !== undefined && title !== null && title !== false
+  const hasFooter = footer !== undefined && footer !== null && footer !== false
+  const panelWidth = typeof width === 'number' ? `${width}px` : width
+
   return (
-    <AntDrawer
-      open={open}
-      title={title}
-      footer={footer}
-      onClose={onClose}
-      afterOpenChange={(visible) => {
-        if (!visible && !open) setContentMounted(false)
-      }}
-      size={width}
-      rootClassName={styles.drawer}
-      // 关闭按钮在标题行末尾，与 IconButton（ghost）一致的图标与尺寸
-      closable={{ placement: 'end', closeIcon: <Glyph icon={X} size={18} /> }}
-      // 可打断的进出场（样式见 overlays.module.css）：打开到一半时关闭，面板从当前位置原路滑回，不跳到起点。
-      // 「减少动态效果」时不用动画：时长为 0 的过渡不会触发 transitionend，离场要等到 motionDeadline，
-      // 这期间透明的遮罩仍然挡住页面
-      motion={reducedMotion ? noMotion : drawerPanelMotion}
-      maskMotion={reducedMotion ? noMotion : drawerMaskMotion}
-      {...(testId === undefined ? {} : { 'data-testid': testId })}
-    >
-      <FieldLabelContext.Provider value={null}>
-        {contentMounted && children}
-        <FocusScope active={Boolean(open)} />
-      </FieldLabelContext.Provider>
-    </AntDrawer>
+    <>
+      {mounted &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className={styles.drawerRoot}
+            style={{ zIndex: `calc(var(--vl-z-overlay) + ${zOffset})` }}
+            data-vl-dialog="drawer"
+            data-open={isOpen ? '' : undefined}
+            data-leaving={isLeaving ? '' : undefined}
+            {...scopeProps}
+          >
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: 点击遮罩关闭抽屉，键盘关闭由 Esc 负责 */}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: 键盘关闭由对话框栈的 Esc 监听处理 */}
+            <div
+              className={styles.drawerMask}
+              data-vl-dialog-mask="drawer"
+              data-open={isOpen ? '' : undefined}
+              data-leaving={isLeaving ? '' : undefined}
+              onClick={() => onClose?.()}
+            />
+            <div
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={hasTitle ? titleId : undefined}
+              tabIndex={-1}
+              inert={isLeaving || undefined}
+              className={styles.drawerPanel}
+              style={{ width: panelWidth }}
+              data-vl-dialog-panel="drawer"
+              data-open={isOpen ? '' : undefined}
+              data-leaving={isLeaving ? '' : undefined}
+              data-testid={testId}
+            >
+              <div className={styles.drawerHeader}>
+                <div id={titleId} className={styles.drawerTitle}>
+                  {hasTitle ? title : null}
+                </div>
+                <button
+                  type="button"
+                  className={styles.closeButton}
+                  data-vl-state=""
+                  aria-label={t('filePreview.close')}
+                  onClick={() => onClose?.()}
+                >
+                  <Glyph icon={X} size={18} />
+                </button>
+              </div>
+              <div className={styles.drawerBody}>
+                <FieldLabelContext.Provider value={null}>{children}</FieldLabelContext.Provider>
+              </div>
+              {hasFooter && <div className={styles.drawerFooter}>{footer}</div>}
+              <FocusScope active={open} restoreFocus />
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   )
 }
 
-// antd 的 Drawer 把 motion、maskMotion 原样交给 rc-drawer（@rc-component/motion 的 CSSMotion 属性）。
-// motionName 是动画阶段的类名前缀；motionDeadline 是过渡事件没有到达时（如样式没有加载）结束动画的兜底
-const drawerMotionConfig = {
-  motionAppear: true,
-  motionEnter: true,
-  motionLeave: true,
-  motionDeadline: 500,
-}
-const drawerPanelMotion = { motionName: 'vl-drawer-panel', ...drawerMotionConfig }
-const drawerMaskMotion = { motionName: 'vl-drawer-mask', ...drawerMotionConfig }
-// 没有 motionName：立即显示、立即隐藏
-const noMotion = { motionAppear: false, motionEnter: false, motionLeave: false }
-
-// —— Dropdown ——
+// —— Dropdown & FloatingMenu ——
 
 /**
  * An action in a Dropdown menu.
@@ -441,43 +769,288 @@ interface DropdownOwnProps {
  */
 export interface DropdownProps extends DropdownOwnProps {}
 
-/**
- * 组件库内部（ContextMenu 也用它，不从入口导出）：弹层关闭后把焦点还给触发元素：只在焦点仍在弹层中、或已经丢失（落到 body 上）时才还；在页面别处点击关闭时，
- * 焦点留在被点击的元素上。放到下一帧再判断：按 Enter 选择菜单项时，同一次按键的后续事件会落到当前焦点上，
- * 立即把焦点移到触发按钮会让它被「按下」而重新打开；在别处点击时，鼠标按下后焦点才移到被点击的元素上。
- */
-export function returnFocusLater(trigger: unknown, inPopup: (el: Element) => boolean): () => void {
-  if (
-    !(trigger instanceof HTMLElement || trigger instanceof SVGElement) ||
-    trigger === document.body
-  )
-    return () => {}
-  const frame = requestAnimationFrame(() => {
-    const active = document.activeElement
-    if (!trigger.isConnected) return
-    if (!active || active === document.body || inPopup(active))
-      trigger.focus({ preventScroll: true })
-  })
-  return () => cancelAnimationFrame(frame)
-}
-
 const isMenuDivider = (item: DropdownMenuItem): item is DropdownMenuDivider =>
   'type' in item && item.type === 'divider'
 
-/** 本库的菜单项换成 antd 菜单的项：图标按本库的样式渲染，快捷键提示用 Kbd 放在项的末尾。 */
-function toMenuItems(items: readonly DropdownMenuItem[]) {
-  return items.map((item, i) =>
-    isMenuDivider(item)
-      ? { type: 'divider' as const, key: item.key ?? `divider-${i}` }
-      : {
-          key: item.key,
-          label: popupTooltips(item.label),
-          danger: item.danger,
-          disabled: item.disabled,
-          icon: item.icon ? <AnyIcon icon={item.icon} /> : undefined,
-          extra: item.shortcut ? <Kbd keys={item.shortcut} /> : undefined,
-        },
+/** 组件库内部：Dropdown 与 ContextMenu 共用的原生浮层菜单（不从入口导出）。 */
+export interface FloatingMenuProps {
+  readonly kind: 'dropdown' | 'context-menu'
+  readonly open: boolean
+  readonly items: readonly DropdownMenuItem[]
+  readonly selectedKeys?: readonly string[]
+  readonly anchorEl?: Element | null
+  readonly virtualRect?: VirtualRect | null
+  readonly placement?: Placement
+  readonly offset?: number
+  readonly padding?: number
+  readonly id?: string
+  readonly autoFocus?: boolean
+  readonly resetActiveOnOpen?: boolean
+  readonly triggerElRef?: RefObject<Element | null>
+  readonly popupRef?: RefObject<HTMLDivElement | null>
+  readonly onSelect: (key: string, viaKeyboard: boolean) => void
+  readonly onClose: (reason: 'escape' | 'outside' | 'tab') => void
+  readonly onMouseEnter?: () => void
+  readonly onMouseLeave?: () => void
+}
+
+export function FloatingMenu(props: FloatingMenuProps) {
+  const {
+    kind,
+    open,
+    items,
+    selectedKeys,
+    anchorEl = null,
+    virtualRect = null,
+    placement = 'bottomLeft',
+    offset = 6,
+    padding = 8,
+    id,
+    autoFocus = false,
+    resetActiveOnOpen = false,
+    triggerElRef,
+    popupRef: externalPopupRef,
+    onSelect,
+    onClose,
+    onMouseEnter,
+    onMouseLeave,
+  } = props
+  const reducedMotion = useReducedMotion()
+  const container = useOverlayContainer()
+  const scopeProps = usePortalScopeProps()
+  const innerRef = useRef<HTMLDivElement | null>(null)
+  const targetRef = externalPopupRef ?? innerRef
+  const itemEls = useRef(new Map<string, HTMLDivElement>())
+  const lastActiveKeyRef = useRef<string | null>(null)
+  const [activeKey, setActiveKey] = useState<string | null>(null)
+
+  const enabledKeys = items
+    .filter((i): i is DropdownMenuAction => !isMenuDivider(i) && !i.disabled)
+    .map((i) => i.key)
+  const enabledKeysRef = useRef(enabledKeys)
+  enabledKeysRef.current = enabledKeys
+
+  const updatePositionRef = useRef<() => void>(() => {})
+  const { mounted, isOpen, isLeaving } = useOverlayPresence(open, targetRef, reducedMotion, {
+    beforeEnter: () => updatePositionRef.current(),
+  })
+  const updatePosition = useFloatingPosition({
+    active: mounted && !isLeaving,
+    anchorEl,
+    virtualRect,
+    floatingRef: targetRef,
+    placement,
+    offset,
+    padding,
+  })
+  updatePositionRef.current = updatePosition
+  const zOffset = useOverlayZIndex(mounted)
+  const tree = useFloatingTree(targetRef, open, mounted)
+
+  // 离场期间保留上一次菜单项，避免淡出瞬间变空
+  const snapshotRef = useRef({ items, selectedKeys })
+  if (open) snapshotRef.current = { items, selectedKeys }
+  const shownItems = open ? items : snapshotRef.current.items
+  const shownSelected = open ? selectedKeys : snapshotRef.current.selectedKeys
+
+  // 打开时确定初始焦点项，并在点击/右键打开时移入焦点
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (!open) {
+      wasOpen.current = false
+      return
+    }
+    const keys = enabledKeysRef.current
+    const initial =
+      (!resetActiveOnOpen && lastActiveKeyRef.current && keys.includes(lastActiveKeyRef.current)
+        ? lastActiveKeyRef.current
+        : undefined) ??
+      selectedKeys?.find((k) => keys.includes(k)) ??
+      keys[0] ??
+      null
+    setActiveKey(initial)
+    if (initial !== null) lastActiveKeyRef.current = initial
+    const newlyOpened = !wasOpen.current
+    wasOpen.current = true
+    if (!autoFocus || !newlyOpened) return
+    const frame = requestAnimationFrame(() => {
+      if (initial !== null) {
+        const itemEl = itemEls.current.get(initial)
+        if (itemEl) {
+          itemEl.focus({ preventScroll: true })
+          return
+        }
+      }
+      targetRef.current?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [open, autoFocus, resetActiveOnOpen, selectedKeys, targetRef])
+
+  // 打开期间监听 Esc 与外部点击
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return
+      if (tree.hasOpenChild()) return
+      e.preventDefault()
+      e.stopPropagation()
+      onCloseRef.current('escape')
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null
+      if (!target) return
+      if (tree.containsTarget(target)) return
+      if (triggerElRef?.current?.contains(target)) return
+      onCloseRef.current('outside')
+    }
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
+  }, [open, tree, triggerElRef])
+
+  const moveFocus = (nextKey: string | undefined) => {
+    if (nextKey === undefined) return
+    setActiveKey(nextKey)
+    lastActiveKeyRef.current = nextKey
+    itemEls.current.get(nextKey)?.focus({ preventScroll: true })
+  }
+
+  const handleMenuKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.nativeEvent.isComposing) return
+    const keys = enabledKeysRef.current
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      e.stopPropagation()
+      if (keys.length === 0) return
+      const idx = activeKey !== null ? keys.indexOf(activeKey) : -1
+      moveFocus(keys[(idx + 1) % keys.length])
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      e.stopPropagation()
+      if (keys.length === 0) return
+      const idx = activeKey !== null ? keys.indexOf(activeKey) : 0
+      moveFocus(keys[(idx - 1 + keys.length) % keys.length])
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      e.stopPropagation()
+      moveFocus(keys[0])
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      e.stopPropagation()
+      moveFocus(keys.at(-1))
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      if (activeKey === null || !keys.includes(activeKey)) return
+      e.preventDefault()
+      e.stopPropagation()
+      onSelect(activeKey, true)
+    } else if (e.key === 'Escape') {
+      if (tree.hasOpenChild()) return
+      e.preventDefault()
+      e.stopPropagation()
+      onClose('escape')
+    } else if (e.key === 'Tab') {
+      onClose('tab')
+    }
+  }
+
+  if (!mounted || !container) return null
+
+  const selectedSet = shownSelected ? new Set(shownSelected) : null
+  const currentActive =
+    activeKey !== null && enabledKeys.includes(activeKey) ? activeKey : (enabledKeys[0] ?? null)
+
+  return createPortal(
+    <ParentFloatingContext.Provider value={tree.registry}>
+      <div
+        ref={targetRef}
+        id={id}
+        role="menu"
+        tabIndex={-1}
+        inert={isLeaving || undefined}
+        className={styles.menuPopup}
+        style={{ zIndex: `calc(var(--vl-z-overlay) + ${zOffset})` }}
+        data-vl-floating={kind}
+        data-open={isOpen ? '' : undefined}
+        data-leaving={isLeaving ? '' : undefined}
+        onKeyDown={handleMenuKeyDown}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        {...scopeProps}
+      >
+        {shownItems.map((item, i) => {
+          if (isMenuDivider(item)) {
+            return <hr key={item.key ?? `divider-${i}`} className={styles.menuDivider} />
+          }
+          const isSelected = Boolean(selectedSet?.has(item.key))
+          const isFocused = !item.disabled && item.key === currentActive
+          return (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: 键盘导航由父级 role="menu" 统一处理（Arrow/Home/End/Enter/Space）
+            <div
+              key={item.key}
+              ref={(node) => {
+                if (node) itemEls.current.set(item.key, node)
+                else itemEls.current.delete(item.key)
+              }}
+              role="menuitem"
+              tabIndex={isFocused ? 0 : -1}
+              aria-disabled={item.disabled || undefined}
+              data-selected={isSelected || undefined}
+              data-danger={item.danger || undefined}
+              data-disabled={item.disabled || undefined}
+              data-vl-state={item.disabled ? undefined : ''}
+              className={item.danger ? `${styles.menuItem} ${styles.danger}` : styles.menuItem}
+              onMouseEnter={() => {
+                if (item.disabled) return
+                setActiveKey(item.key)
+                lastActiveKeyRef.current = item.key
+              }}
+              onClick={(e) => {
+                e.stopPropagation()
+                if (item.disabled) return
+                onSelect(item.key, false)
+              }}
+            >
+              {item.icon && (
+                <span className={styles.menuItemIcon}>
+                  <AnyIcon icon={item.icon} />
+                </span>
+              )}
+              <span className={styles.menuItemLabel} data-vl-menu-label="">
+                {popupTooltips(item.label)}
+              </span>
+              {item.shortcut && (
+                <span className={styles.menuItemShortcut}>
+                  <Kbd keys={item.shortcut} />
+                </span>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </ParentFloatingContext.Provider>,
+    container,
   )
+}
+
+type PopupTriggerChildProps = {
+  ref?: Ref<unknown>
+  onClick?: (e: MouseEvent<HTMLElement>) => void
+  onMouseEnter?: (e: MouseEvent<HTMLElement>) => void
+  onMouseLeave?: (e: MouseEvent<HTMLElement>) => void
+  onFocus?: (e: FocusEvent<HTMLElement>) => void
+  onBlur?: (e: FocusEvent<HTMLElement>) => void
+  onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void
+  onContextMenu?: (e: MouseEvent<HTMLElement>) => void
+  'aria-expanded'?: boolean
+  'aria-haspopup'?: string
+  'aria-controls'?: string
+  'aria-describedby'?: string
+  'data-vl-popup-open'?: string
 }
 
 /**
@@ -495,242 +1068,220 @@ function toMenuItems(items: readonly DropdownMenuItem[]) {
  * @usage "More" actions in a row, account menus, theme switching, several options for creating something
  * @usageZh 行内「更多」操作、账户菜单、主题切换、新建的多个选项
  */
-export function Dropdown(props: DropdownProps) {
-  const { menu, trigger = ['hover'], placement, open: openProp, onOpenChange, children } = props
+export function Dropdown(props: DropdownProps): JSX.Element {
+  const {
+    menu,
+    trigger = ['hover'],
+    placement = 'bottomLeft',
+    open: openProp,
+    onOpenChange,
+    children,
+  } = props
+  const menuId = useId()
   const [innerOpen, setInnerOpen] = useState(false)
   const open = openProp ?? innerOpen
-  // 焦点恢复统一交给 usePopupFocus：受控关闭、卸载及具体弹层归属一并处理
-  usePopupFocus(open, false, '.ant-dropdown')
+  const [triggerEl, setTriggerEl] = useState<Element | null>(null)
+  const triggerElRef = useRef<Element | null>(null)
+  const popupElRef = useRef<HTMLDivElement | null>(null)
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const closeReasonRef = useRef<'escape' | 'select' | 'outside' | 'tab' | 'controlled'>(
+    'controlled',
+  )
+  const wasOpenRef = useRef(open)
+
+  const hasClick = trigger.includes('click')
+  const hasHover = trigger.includes('hover')
+  const hasContext = trigger.includes('contextMenu')
+  const autoFocus = !hasHover
+
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimer.current !== undefined) {
+      clearTimeout(hoverTimer.current)
+      hoverTimer.current = undefined
+    }
+  }, [])
+  useEffect(() => clearHoverTimer, [clearHoverTimer])
+
+  const setOpenState = useCallback(
+    (
+      next: boolean,
+      reason: 'escape' | 'select' | 'outside' | 'tab' | 'controlled' = 'controlled',
+    ) => {
+      clearHoverTimer()
+      if (!next) closeReasonRef.current = reason
+      if (openProp === undefined) setInnerOpen(next)
+      onOpenChange?.(next)
+    },
+    [clearHoverTimer, openProp, onOpenChange],
+  )
+
+  // 受控关闭或卸载时恢复焦点；点击外部关闭时不抢焦点；键盘/选择关闭由对应处理同步恢复
+  useEffect(() => {
+    const prev = wasOpenRef.current
+    wasOpenRef.current = open
+    if (prev && !open) {
+      const reason = closeReasonRef.current
+      closeReasonRef.current = 'controlled'
+      if (reason === 'outside' || reason === 'tab' || reason === 'escape' || reason === 'select')
+        return
+      const el = popupElRef.current
+      return returnFocusLater(triggerElRef.current, (active) => Boolean(el?.contains(active)))
+    }
+  }, [open])
+
+  useEffect(
+    () => () => {
+      if (!wasOpenRef.current) return
+      const el = popupElRef.current
+      returnFocusLater(triggerElRef.current, (active) => Boolean(el?.contains(active)))
+    },
+    [],
+  )
+
+  const setTriggerNode = useCallback((node: unknown) => {
+    const dom = toDomElement(node)
+    triggerElRef.current = dom
+    setTriggerEl((prev) => (prev === dom ? prev : dom))
+  }, [])
+
+  const captureFromEvent = (target: EventTarget | null) => {
+    if (!triggerElRef.current && target instanceof Element) {
+      triggerElRef.current = target
+      setTriggerEl(target)
+    }
+  }
+
+  const scheduleHoverClose = useCallback(() => {
+    clearHoverTimer()
+    hoverTimer.current = setTimeout(() => {
+      hoverTimer.current = undefined
+      setOpenState(false, 'controlled')
+    }, HOVER_POPOVER_DELAY_MS)
+  }, [clearHoverTimer, setOpenState])
+
+  const canAttach = isValidElement<PopupTriggerChildProps>(children) && children.type !== Fragment
+  const childRef = canAttach ? children.props.ref : undefined
+  const composedRef = useComposedRefs(setTriggerNode, childRef)
+
+  const handleClick = (e: MouseEvent<HTMLElement>) => {
+    captureFromEvent(e.currentTarget)
+    if (!hasClick || e.defaultPrevented) return
+    setOpenState(!open, 'controlled')
+  }
+
+  const handleContextMenu = (e: MouseEvent<HTMLElement>) => {
+    captureFromEvent(e.currentTarget)
+    if (!hasContext || e.defaultPrevented) return
+    e.preventDefault()
+    setOpenState(true)
+  }
+
+  const handleMouseEnter = (e: MouseEvent<HTMLElement>) => {
+    captureFromEvent(e.currentTarget)
+    if (!hasHover) return
+    clearHoverTimer()
+    if (!open) setOpenState(true)
+  }
+
+  const handleMouseLeave = () => {
+    if (!hasHover || !open) return
+    scheduleHoverClose()
+  }
+
+  const handleTriggerKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    captureFromEvent(e.currentTarget)
+    if (!hasClick || e.defaultPrevented || open) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setOpenState(true)
+    }
+  }
+
+  let triggerNode: ReactNode = children
+  if (canAttach) {
+    const own = children.props
+    triggerNode = cloneElement(children, {
+      ref: composedRef,
+      'aria-haspopup': own['aria-haspopup'] ?? 'menu',
+      'aria-expanded': own['aria-expanded'] ?? open,
+      'aria-controls': open ? menuId : own['aria-controls'],
+      'data-vl-popup-open': open ? '' : own['data-vl-popup-open'],
+      onClick: (e: MouseEvent<HTMLElement>) => {
+        own.onClick?.(e)
+        handleClick(e)
+      },
+      onContextMenu: (e: MouseEvent<HTMLElement>) => {
+        own.onContextMenu?.(e)
+        handleContextMenu(e)
+      },
+      onMouseEnter: (e: MouseEvent<HTMLElement>) => {
+        own.onMouseEnter?.(e)
+        handleMouseEnter(e)
+      },
+      onMouseLeave: (e: MouseEvent<HTMLElement>) => {
+        own.onMouseLeave?.(e)
+        handleMouseLeave()
+      },
+      onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+        own.onKeyDown?.(e)
+        handleTriggerKeyDown(e)
+      },
+    })
+  } else if (children !== undefined && children !== null && typeof children !== 'boolean') {
+    triggerNode = (
+      // biome-ignore lint/a11y/noStaticElementInteractions: 非单元素触发内容的包裹元素
+      <span
+        ref={setTriggerNode}
+        className={styles.triggerSpan}
+        data-vl-popup-open={open ? '' : undefined}
+        onClick={handleClick}
+        onContextMenu={handleContextMenu}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        onKeyDown={handleTriggerKeyDown}
+      >
+        {children}
+      </span>
+    )
+  }
+
   return (
     <TooltipSuppressedContext.Provider value={open}>
-      <AntDropdown
-        trigger={[...trigger]}
-        placement={placement}
+      {triggerNode}
+      <FloatingMenu
+        kind="dropdown"
         open={open}
-        // 点击、右键打开的菜单：焦点进入菜单，键盘才能用方向键选择（antd 默认不移动焦点）。悬停打开时不抢焦点
-        autoFocus={!trigger.includes('hover')}
-        menu={{
-          items: toMenuItems(menu.items),
-          onClick: menu.onClick ? (info) => menu.onClick?.({ key: info.key }) : undefined,
-          selectable: menu.selectedKeys !== undefined,
-          selectedKeys: menu.selectedKeys ? [...menu.selectedKeys] : undefined,
+        items={menu.items}
+        selectedKeys={menu.selectedKeys}
+        anchorEl={triggerEl}
+        placement={placement}
+        id={menuId}
+        autoFocus={autoFocus}
+        triggerElRef={triggerElRef}
+        popupRef={popupElRef}
+        onMouseEnter={hasHover ? clearHoverTimer : undefined}
+        onMouseLeave={hasHover ? scheduleHoverClose : undefined}
+        onSelect={(key) => {
+          menu.onClick?.({ key })
+          setOpenState(false, 'select')
+          if (autoFocus) focusTriggerNow(triggerElRef.current)
         }}
-        onOpenChange={(next) => {
-          if (openProp === undefined) setInnerOpen(next)
-          onOpenChange?.(next)
+        onClose={(reason) => {
+          setOpenState(false, reason)
+          if (reason === 'escape' && autoFocus) {
+            const active = document.activeElement
+            if (
+              !active ||
+              active === document.body ||
+              popupElRef.current?.contains(active) ||
+              active === triggerElRef.current
+            ) {
+              focusTriggerNow(triggerElRef.current)
+            }
+          }
         }}
-      >
-        {children}
-      </AntDropdown>
+      />
     </TooltipSuppressedContext.Provider>
-  )
-}
-
-// —— Tooltip ——
-
-/** 弹层打开时只抑制触发区域的提示；portal 内容重新启用提示，菜单内的说明仍可使用。 */
-const TooltipSuppressedContext = createContext(false)
-
-function popupTooltips(content: ReactNode) {
-  if (content == null || typeof content === 'boolean' || content === '') return content
-  return (
-    <TooltipSuppressedContext.Provider value={false}>{content}</TooltipSuppressedContext.Provider>
-  )
-}
-
-function popupBody(content: ReactNode) {
-  if (content == null || typeof content === 'boolean' || content === '') return content
-  return (
-    <FieldLabelContext.Provider value={null}>
-      <TooltipSuppressedContext.Provider value={false}>{content}</TooltipSuppressedContext.Provider>
-    </FieldLabelContext.Provider>
-  )
-}
-
-/** Tooltip 自有的属性。 */
-interface TooltipOwnProps {
-  /**
-   * Text of the tooltip. Without it, no tooltip is shown.
-   * @zh 提示的文字。没有时不显示提示。
-   */
-  readonly title?: ReactNode
-  /**
-   * Position of the tooltip relative to the trigger.
-   * @zh 提示相对触发元素的位置。
-   * @default 'top'
-   */
-  readonly placement?:
-    | 'top'
-    | 'topLeft'
-    | 'topRight'
-    | 'bottom'
-    | 'bottomLeft'
-    | 'bottomRight'
-    | 'left'
-    | 'right'
-  /**
-   * Delay before the tooltip appears on hover, in seconds.
-   * @zh 悬停后提示出现前的延迟，单位为秒。
-   * @default 0.5
-   */
-  readonly mouseEnterDelay?: number
-  /**
-   * What shows the tooltip: `hover`, `focus` (any focus, including from a click) or `click`. Keyboard focus shows
-   * a hover tooltip as well.
-   * @zh 显示提示的方式：`hover` 悬停、`focus` 聚焦（包括点击得到的焦点）、`click` 点击。悬停提示在键盘聚焦时同样显示。
-   * @default 'hover'
-   */
-  readonly trigger?: 'hover' | 'focus' | 'click' | readonly ('hover' | 'focus' | 'click')[]
-  /**
-   * The trigger: one element that accepts events and a ref.
-   * @zh 触发元素：一个能接收事件与 ref 的元素。
-   */
-  readonly children?: ReactNode
-}
-
-/**
- * Props of Tooltip.
- * @zh Tooltip 属性。
- */
-export interface TooltipProps extends TooltipOwnProps {}
-
-/** 提示「热」的时长：一个提示关闭后这段时间内悬停另一个，立即出现（连续悬停时立即切换）。 */
-const TOOLTIP_WARM_MS = 300
-
-/** 提示的全局状态：当前打开的提示，与最近一次关闭的时间。 */
-const tooltipState: { current: { close: () => void } | null; closedAt: number } = {
-  current: null,
-  closedAt: Number.NEGATIVE_INFINITY,
-}
-
-const tooltipWarm = () =>
-  tooltipState.current !== null || Date.now() - tooltipState.closedAt < TOOLTIP_WARM_MS
-
-type TriggerChildProps = {
-  onMouseEnter?: (e: MouseEvent<HTMLElement>) => void
-  onFocus?: (e: FocusEvent<HTMLElement>) => void
-  onBlur?: (e: FocusEvent<HTMLElement>) => void
-}
-
-/** 触发方式统一成 antd 接受的可变数组或单个值。 */
-const toTriggers = (trigger: NonNullable<TooltipProps['trigger']>) =>
-  typeof trigger === 'string' ? trigger : [...trigger]
-
-/**
- * Tooltip: a short explanation shown on hover or focus. By default it appears after 500 ms, so it does not flash
- * when the pointer passes over. Icon buttons have a tooltip of their own and need no Tooltip around them. Use it
- * to show the full text only when the text is actually truncated.
- *
- * **Interaction**: appears after hovering for 500 ms; hovering another one while a tooltip is open or has just
- * closed (within 300 ms) switches to it immediately. Appears immediately on keyboard focus and disappears on blur
- * or `Esc`; focus from a mouse click does not show it immediately. While a Dropdown or Popover on the same
- * trigger is open, its tooltip stays hidden so that it does not cover the popup's actions.
- * @zh 提示气泡：悬停或聚焦时显示简短说明，默认延迟 500ms 出现，避免划过时闪烁。
- * 图标按钮自带提示，不必再包 Tooltip。只有文字真的被截断时才用它显示完整内容。
- *
- * **交互**：悬停 500ms 后出现；一个提示刚打开或刚关闭时（300ms 内）悬停另一个，立即切换过去；
- * 键盘聚焦时立即出现，失焦或 `Esc` 时消失；鼠标点击得到的焦点不会让提示立即出现。同一触发元素的 Dropdown 或
- * Popover 打开期间，提示保持隐藏，不遮挡弹层中的操作。
- * @category Basic
- * @usage Explaining why something is disabled, the meaning of icons or abbreviations, the full text of truncated labels
- * @usageZh 解释禁用原因、补充图标或缩写的含义、显示被截断的完整文字
- */
-export function Tooltip({
-  title,
-  placement,
-  mouseEnterDelay = 0.5,
-  trigger = 'hover',
-  children,
-}: TooltipProps) {
-  const suppressed = useContext(TooltipSuppressedContext)
-  const suppressedRef = useRef(suppressed)
-  suppressedRef.current = suppressed
-  const [open, setOpen] = useState(false)
-  const hover = typeof trigger === 'string' ? trigger === 'hover' : trigger.includes('hover')
-  const noTitle = !title && title !== 0
-  // 当前打开的提示：打开新提示时，上一个立即关闭（切换），而不是等它的离开延迟
-  useEffect(() => {
-    if (!open || suppressed) return
-    const me = { close: () => setOpen(false) }
-    if (tooltipState.current) tooltipState.current.close()
-    tooltipState.current = me
-    return () => {
-      if (tooltipState.current === me) tooltipState.current = null
-      // 因打开弹层而被抑制关闭时，不把提示标为「热」，避免紧接着悬停其他按钮时跳过延迟
-      if (!suppressedRef.current) tooltipState.closedAt = Date.now()
-    }
-  }, [open, suppressed])
-  useEffect(() => {
-    if (suppressed) setOpen(false)
-  }, [suppressed])
-  const common = {
-    title,
-    placement,
-    mouseEnterDelay,
-    trigger: suppressed ? [] : toTriggers(trigger),
-  }
-  // 没有文字、不是悬停触发的提示：照原样交给 antd
-  if (noTitle || !hover || !isValidElement<TriggerChildProps>(children))
-    return (
-      <AntTooltip {...common} open={suppressed ? false : undefined}>
-        {children}
-      </AntTooltip>
-    )
-  const own = children.props
-  // antd 先处理这些事件（按延迟打开、关闭），再调用这里合并进去的处理函数
-  const child = cloneElement(children, {
-    onMouseEnter: (e: MouseEvent<HTMLElement>) => {
-      own.onMouseEnter?.(e)
-      if (!suppressed && !open && tooltipWarm()) setOpen(true)
-    },
-    onFocus: (e: FocusEvent<HTMLElement>) => {
-      own.onFocus?.(e)
-      // 键盘焦点立即显示（图标按钮的名称对键盘用户可见）；鼠标点击得到的焦点仍按悬停延迟
-      if (!suppressed && !open && e.currentTarget.matches(':focus-visible')) setOpen(true)
-    },
-    onBlur: (e: FocusEvent<HTMLElement>) => {
-      own.onBlur?.(e)
-      if (open) setOpen(false)
-    },
-  })
-  return (
-    <AntTooltip
-      {...common}
-      open={open && !suppressed}
-      onOpenChange={(next) => setOpen(next && !suppressed)}
-    >
-      {child}
-    </AntTooltip>
-  )
-}
-
-/**
- * 组件库内部：给禁用的按钮包上「禁用原因」提示（Button、IconButton 的 `disabledReason`），不从入口导出。
- * 悬停（500ms 后）或键盘聚焦时显示。原因另外渲染在一个隐藏元素里，由按钮的 `aria-describedby` 引用（id 由调用方传入），
- * 读屏随时能读到；气泡里的文字对读屏隐藏：气泡打开时 antd 会把气泡也加进 `aria-describedby`，否则原因会被读两遍。
- */
-export function DisabledReasonTooltip(props: {
-  /** 隐藏说明元素的 id，与按钮的 `aria-describedby` 一致。 */
-  readonly id: string
-  /** 禁用原因。 */
-  readonly reason: string
-  /** 气泡中显示的文字，默认就是原因。 */
-  readonly tip?: ReactNode
-  /** 按钮（必须能接收鼠标与焦点事件，即不能是原生 disabled）。 */
-  readonly children: ReactElement
-}) {
-  return (
-    <>
-      <Tooltip
-        title={<span aria-hidden="true">{props.tip ?? props.reason}</span>}
-        trigger={['hover', 'focus']}
-      >
-        {props.children}
-      </Tooltip>
-      <span id={props.id} hidden>
-        {props.reason}
-      </span>
-    </>
   )
 }
 
@@ -782,15 +1333,6 @@ interface PopconfirmOwnProps {
  */
 export interface PopconfirmProps extends PopconfirmOwnProps {}
 
-/** 触发元素的 aria-describedby 指向的气泡（antd 在气泡打开时设置）。 */
-function describedPopup(trigger: Element): HTMLElement | null {
-  for (const id of (trigger.getAttribute('aria-describedby') ?? '').split(/\s+/)) {
-    const el = id ? document.getElementById(id) : null
-    if (el?.getAttribute('role') === 'tooltip') return el
-  }
-  return null
-}
-
 /**
  * Popconfirm: a lightweight confirmation that pops up next to its trigger, for actions with a small impact that
  * still need confirming (such as removing one access grant). Irreversible actions such as deleting an object or
@@ -808,150 +1350,220 @@ function describedPopup(trigger: Element): HTMLElement | null {
  * @usage Removing a member, revoking access, deleting a draft row
  * @usageZh 移除成员、撤销授权、删除草稿行
  */
-export function Popconfirm(props: PopconfirmProps) {
+export function Popconfirm(props: PopconfirmProps): JSX.Element {
   const { title, description, okText, okTone, onConfirm, onCancel, children } = props
+  const t = useT()
+  const popupId = useId()
+  const reducedMotion = useReducedMotion()
+  const container = useOverlayContainer()
+  const scopeProps = usePortalScopeProps()
   const [open, setOpen] = useState(false)
-  const inner = useRef<TooltipRef | null>(null)
-  const popup = useRef<HTMLElement | null>(null)
-  const openFrame = useRef<number | null>(null)
-  const cancelReturn = useRef<(() => void) | null>(null)
-  useEffect(
-    () => () => {
-      if (openFrame.current !== null) {
-        cancelAnimationFrame(openFrame.current)
-        openFrame.current = null
-      }
-      const el = popup.current
-      if (el) {
-        popup.current = null
-        returnFocusLater(inner.current?.nativeElement, (active) => el.contains(active))
-      }
-    },
-    [],
-  )
-  return (
-    <TooltipSuppressedContext.Provider value={open}>
-      <AntPopconfirm
-        ref={inner}
-        title={popupTooltips(title)}
-        description={popupTooltips(description)}
-        okText={okText}
-        okButtonProps={okTone === 'danger' ? { danger: true } : undefined}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-        onOpenChange={(next) => {
-          setOpen(next)
-          const trigger = inner.current?.nativeElement
-          if (openFrame.current !== null) {
-            cancelAnimationFrame(openFrame.current)
-            openFrame.current = null
-          }
-          if (next) {
-            cancelReturn.current?.()
-            cancelReturn.current = null
-            // 气泡在本次渲染中挂载，触发元素随之带上指向气泡的 aria-describedby：下一帧把焦点移到操作区的第一个按钮（取消）上
-            openFrame.current = requestAnimationFrame(() => {
-              openFrame.current = null
-              popup.current = trigger ? describedPopup(trigger) : null
-              ;(
-                popup.current?.querySelector<HTMLElement>('.ant-popconfirm-buttons button') ??
-                popup.current?.querySelector<HTMLElement>('button')
-              )?.focus()
-            })
-          } else {
-            // antd 关闭气泡后焦点随气泡隐藏而丢失：还给触发元素
-            const el = popup.current
-            popup.current = null
-            cancelReturn.current = returnFocusLater(trigger, (active) =>
-              el ? el.contains(active) : active.closest('.ant-popconfirm') !== null,
-            )
-          }
-        }}
+  const [confirming, setConfirming] = useState(false)
+  const [triggerEl, setTriggerEl] = useState<Element | null>(null)
+  const triggerElRef = useRef<Element | null>(null)
+  const popupRef = useRef<HTMLDivElement | null>(null)
+  const cancelBtnRef = useRef<HTMLButtonElement | HTMLAnchorElement | null>(null)
+  const aliveRef = useRef(true)
+  const confirmingRef = useRef(false)
+  confirmingRef.current = confirming
+
+  useEffect(() => {
+    aliveRef.current = true
+    return () => {
+      aliveRef.current = false
+      const el = popupRef.current
+      if (el) returnFocusLater(triggerElRef.current, (active) => el.contains(active))
+    }
+  }, [])
+
+  const updatePositionRef = useRef<() => void>(() => {})
+  const { mounted, isOpen, isLeaving } = useOverlayPresence(open, popupRef, reducedMotion, {
+    beforeEnter: () => updatePositionRef.current(),
+  })
+  const updatePosition = useFloatingPosition({
+    active: mounted && !isLeaving,
+    anchorEl: triggerEl,
+    floatingRef: popupRef,
+    placement: 'top',
+    offset: 8,
+    padding: 8,
+  })
+  updatePositionRef.current = updatePosition
+  const zOffset = useOverlayZIndex(mounted)
+  const tree = useFloatingTree(popupRef, open, mounted)
+
+  // 打开后把焦点移到「取消」按钮上（回车不会误确认）
+  useEffect(() => {
+    if (!open) return
+    const frame = requestAnimationFrame(() => {
+      const btn = cancelBtnRef.current ?? popupRef.current?.querySelector<HTMLElement>('button')
+      btn?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [open])
+
+  // Esc 与外部点击关闭（确认异步进行期间不关闭）
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return
+      if (confirmingRef.current || tree.hasOpenChild()) return
+      e.preventDefault()
+      e.stopPropagation()
+      setOpen(false)
+      focusTriggerNow(triggerElRef.current)
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      if (confirmingRef.current) return
+      const target = e.target as Node | null
+      if (!target) return
+      if (tree.containsTarget(target)) return
+      if (triggerElRef.current?.contains(target)) return
+      setOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
+  }, [open, tree])
+
+  const setTriggerNode = useCallback((node: unknown) => {
+    const dom = toDomElement(node)
+    triggerElRef.current = dom
+    setTriggerEl((prev) => (prev === dom ? prev : dom))
+  }, [])
+
+  const handleTriggerClick = (e: MouseEvent<HTMLElement>) => {
+    if (!triggerElRef.current && e.currentTarget instanceof Element) {
+      triggerElRef.current = e.currentTarget
+      setTriggerEl(e.currentTarget)
+    }
+    if (e.defaultPrevented || confirmingRef.current) return
+    setOpen((v) => !v)
+  }
+
+  const handleCancel = () => {
+    if (confirmingRef.current) return
+    onCancel?.()
+    setOpen(false)
+    focusTriggerNow(triggerElRef.current)
+  }
+
+  const handleConfirm = () => {
+    if (confirmingRef.current) return
+    const ret = onConfirm?.() as unknown
+    if (ret && typeof (ret as PromiseLike<unknown>).then === 'function') {
+      setConfirming(true)
+      Promise.resolve(ret).then(
+        () => {
+          if (!aliveRef.current) return
+          setConfirming(false)
+          setOpen(false)
+          focusTriggerNow(triggerElRef.current)
+        },
+        (err) => {
+          if (aliveRef.current) setConfirming(false)
+          reportError(err)
+        },
+      )
+    } else {
+      setOpen(false)
+      focusTriggerNow(triggerElRef.current)
+    }
+  }
+
+  const canAttach = isValidElement<PopupTriggerChildProps>(children) && children.type !== Fragment
+  const childRef = canAttach ? children.props.ref : undefined
+  const composedRef = useComposedRefs(setTriggerNode, childRef)
+
+  let triggerNode: ReactNode = children
+  if (canAttach) {
+    const own = children.props
+    triggerNode = cloneElement(children, {
+      ref: composedRef,
+      'aria-expanded': own['aria-expanded'] ?? open,
+      'aria-controls': open ? popupId : own['aria-controls'],
+      'aria-describedby': joinAriaIds(own['aria-describedby'], open ? popupId : undefined),
+      'data-vl-popup-open': open ? '' : own['data-vl-popup-open'],
+      onClick: (e: MouseEvent<HTMLElement>) => {
+        own.onClick?.(e)
+        handleTriggerClick(e)
+      },
+    })
+  } else if (children !== undefined && children !== null && typeof children !== 'boolean') {
+    triggerNode = (
+      // biome-ignore lint/a11y/noStaticElementInteractions: 非单元素触发内容的包裹元素
+      // biome-ignore lint/a11y/useKeyWithClickEvents: 仅用于包裹非元素触发内容
+      <span
+        ref={setTriggerNode}
+        className={styles.triggerSpan}
+        data-vl-popup-open={open ? '' : undefined}
+        onClick={handleTriggerClick}
       >
         {children}
-      </AntPopconfirm>
+      </span>
+    )
+  }
+
+  return (
+    <TooltipSuppressedContext.Provider value={open}>
+      {triggerNode}
+      {mounted &&
+        container &&
+        createPortal(
+          <ParentFloatingContext.Provider value={tree.registry}>
+            <div
+              ref={popupRef}
+              id={popupId}
+              role="tooltip"
+              inert={isLeaving || undefined}
+              className={styles.popover}
+              style={{ zIndex: `calc(var(--vl-z-overlay) + ${zOffset})` }}
+              data-vl-floating="popconfirm"
+              data-open={isOpen ? '' : undefined}
+              data-leaving={isLeaving ? '' : undefined}
+              {...scopeProps}
+            >
+              <div className={styles.popconfirmMessage}>
+                <span className={styles.popconfirmIcon}>
+                  <Glyph
+                    icon={CircleAlert}
+                    tone={okTone === 'danger' ? 'danger' : 'warning'}
+                    size={16}
+                  />
+                </span>
+                <div className={styles.popconfirmText}>
+                  <div className={styles.popconfirmTitle}>{popupTooltips(title)}</div>
+                  {description !== undefined && description !== null && description !== false && (
+                    <div className={styles.popconfirmDescription}>{popupTooltips(description)}</div>
+                  )}
+                </div>
+              </div>
+              <div className={styles.popconfirmButtons}>
+                <Button ref={cancelBtnRef} size="sm" disabled={confirming} onClick={handleCancel}>
+                  {t('confirm.cancel')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  tone={okTone}
+                  loading={confirming}
+                  onClick={handleConfirm}
+                >
+                  {okText ?? defaultOkText(t)}
+                </Button>
+              </div>
+            </div>
+          </ParentFloatingContext.Provider>,
+          container,
+        )}
     </TooltipSuppressedContext.Provider>
   )
 }
 
 // —— Popover ——
-
-/**
- * 组件库内部：点击打开的弹层（Popover、ColorPicker、Dropdown）的焦点。不从入口导出。
- *
- * - 打开时记下触发元素；`moveFocus` 时下一帧把焦点移到弹层中第一个可聚焦的元素上（没有就移到弹层本身），
- *   键盘用户才能操作弹层的内容；悬停、聚焦触发的弹层不移动焦点。
- * - 关闭后（`Esc`、点击触发元素、选择完成、受控关闭或卸载）把焦点还给触发元素；在页面别处点击关闭时焦点留在被点击的元素上。
- *
- * 弹层元素由触发元素的 `aria-describedby`（或打开后当前焦点所在的对应容器）定位，`popupSelector` 用作未捕获具体节点时的兜底。
- */
-export function usePopupFocus(open: boolean, moveFocus: boolean, popupSelector: string) {
-  const opener = useRef<Element | null>(null)
-  const popupRef = useRef<HTMLElement | null>(null)
-  const wasOpen = useRef(false)
-  const cancelReturn = useRef<(() => void) | null>(null)
-  const opts = useRef({ moveFocus, popupSelector })
-  opts.current = { moveFocus, popupSelector }
-
-  // 在本次提交之前读取焦点元素：子组件（如 Dropdown autoFocus 或 Popover 内带 autoFocus 的输入框）可能在提交期就移走焦点
-  const captured =
-    open && !wasOpen.current && typeof document !== 'undefined' ? document.activeElement : null
-  const capturedRef = useRef<Element | null>(null)
-  if (captured !== null) capturedRef.current = captured
-
-  useEffect(() => {
-    if (open) {
-      cancelReturn.current?.()
-      cancelReturn.current = null
-      if (wasOpen.current) return
-      wasOpen.current = true
-      const trigger = capturedRef.current ?? document.activeElement
-      capturedRef.current = null
-      opener.current = trigger
-      const frame = requestAnimationFrame(() => {
-        const { moveFocus: shouldMove, popupSelector: selector } = opts.current
-        const byAria = trigger && trigger !== document.body ? describedPopup(trigger) : null
-        const byFocus = document.activeElement?.closest<HTMLElement>(selector) ?? null
-        popupRef.current = byAria ?? byFocus
-        if (!shouldMove || !byAria) return
-        const target = [...byAria.querySelectorAll<HTMLElement>(FOCUS_CANDIDATE)].find(isTabbable)
-        if (target) target.focus()
-        else {
-          if (!byAria.hasAttribute('tabindex')) byAria.tabIndex = -1
-          byAria.focus({ preventScroll: true })
-        }
-      })
-      return () => cancelAnimationFrame(frame)
-    }
-    capturedRef.current = null
-    if (!wasOpen.current) return
-    wasOpen.current = false
-    const trigger = opener.current
-    const el = popupRef.current
-    const selector = opts.current.popupSelector
-    opener.current = null
-    popupRef.current = null
-    cancelReturn.current = returnFocusLater(trigger, (active) =>
-      el ? el.contains(active) : active.closest(selector) !== null,
-    )
-  }, [open])
-
-  useEffect(
-    () => () => {
-      if (!wasOpen.current) return
-      wasOpen.current = false
-      const trigger = opener.current
-      const el = popupRef.current
-      const selector = opts.current.popupSelector
-      opener.current = null
-      popupRef.current = null
-      cancelReturn.current = returnFocusLater(trigger, (active) =>
-        el ? el.contains(active) : active.closest(selector) !== null,
-      )
-    },
-    [],
-  )
-}
 
 /** Popover 自有的属性。 */
 interface PopoverOwnProps {
@@ -1034,36 +1646,306 @@ export interface PopoverProps extends PopoverOwnProps {}
  * @usage Details of a person or a file on hover, a short form next to a button, filters
  * @usageZh 悬停显示人员或文件的详情、按钮旁的简短表单、筛选条件
  */
-export function Popover(props: PopoverProps) {
+export function Popover(props: PopoverProps): JSX.Element {
   const {
     title,
     content,
     trigger = 'hover',
-    placement,
+    placement = 'top',
     open: openProp,
-    defaultOpen,
+    defaultOpen = false,
     onOpenChange,
     children,
   } = props
-  const [innerOpen, setInnerOpen] = useState(defaultOpen ?? false)
+  const popupId = useId()
+  const reducedMotion = useReducedMotion()
+  const container = useOverlayContainer()
+  const scopeProps = usePortalScopeProps()
+  const [innerOpen, setInnerOpen] = useState(defaultOpen)
   const open = openProp ?? innerOpen
-  const list = typeof trigger === 'string' ? [trigger] : trigger
-  usePopupFocus(open, !list.includes('hover') && !list.includes('focus'), '.ant-popover')
-  return (
-    <TooltipSuppressedContext.Provider value={open}>
-      <AntPopover
-        title={popupTooltips(title)}
-        content={popupBody(content)}
-        trigger={toTriggers(trigger)}
-        placement={placement}
-        open={open}
-        onOpenChange={(next) => {
-          if (openProp === undefined) setInnerOpen(next)
-          onOpenChange?.(next)
-        }}
+  const [triggerEl, setTriggerEl] = useState<Element | null>(null)
+  const triggerElRef = useRef<Element | null>(null)
+  const popupRef = useRef<HTMLDivElement | null>(null)
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const closeReasonRef = useRef<'escape' | 'outside' | 'controlled'>('controlled')
+  const wasOpenRef = useRef(open)
+
+  const triggers = typeof trigger === 'string' ? [trigger] : trigger
+  const hasClick = triggers.includes('click')
+  const hasHover = triggers.includes('hover')
+  const hasFocus = triggers.includes('focus')
+  const moveFocus = !hasHover && !hasFocus
+
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimer.current !== undefined) {
+      clearTimeout(hoverTimer.current)
+      hoverTimer.current = undefined
+    }
+  }, [])
+  useEffect(() => clearHoverTimer, [clearHoverTimer])
+
+  const setOpenState = useCallback(
+    (next: boolean, reason: 'escape' | 'outside' | 'controlled' = 'controlled') => {
+      clearHoverTimer()
+      if (!next) closeReasonRef.current = reason
+      if (openProp === undefined) setInnerOpen(next)
+      onOpenChange?.(next)
+    },
+    [clearHoverTimer, openProp, onOpenChange],
+  )
+
+  const updatePositionRef = useRef<() => void>(() => {})
+  const { mounted, isOpen, isLeaving } = useOverlayPresence(open, popupRef, reducedMotion, {
+    beforeEnter: () => updatePositionRef.current(),
+  })
+  const updatePosition = useFloatingPosition({
+    active: mounted && !isLeaving,
+    anchorEl: triggerEl,
+    floatingRef: popupRef,
+    placement,
+    offset: 8,
+    padding: 8,
+  })
+  updatePositionRef.current = updatePosition
+  const zOffset = useOverlayZIndex(mounted)
+  const tree = useFloatingTree(popupRef, open, mounted)
+
+  // 点击打开的气泡卡片：移入焦点到第一个可聚焦元素（没有则移到卡片本身）；关闭后按原因决定是否还焦点
+  useEffect(() => {
+    const prev = wasOpenRef.current
+    wasOpenRef.current = open
+    if (open && !prev) {
+      if (!moveFocus) return
+      const frame = requestAnimationFrame(() => {
+        const el = popupRef.current
+        if (!el || el.contains(document.activeElement)) return
+        const target = [...el.querySelectorAll<HTMLElement>(FOCUS_CANDIDATE)].find(isTabbable)
+        if (target) target.focus({ preventScroll: true })
+        else el.focus({ preventScroll: true })
+      })
+      return () => cancelAnimationFrame(frame)
+    }
+    if (prev && !open) {
+      const reason = closeReasonRef.current
+      closeReasonRef.current = 'controlled'
+      if (!moveFocus || reason === 'outside' || reason === 'escape') return
+      const el = popupRef.current
+      return returnFocusLater(triggerElRef.current, (active) => Boolean(el?.contains(active)))
+    }
+  }, [open, moveFocus])
+
+  useEffect(
+    () => () => {
+      if (!wasOpenRef.current || !moveFocus) return
+      const el = popupRef.current
+      returnFocusLater(triggerElRef.current, (active) => Boolean(el?.contains(active)))
+    },
+    [moveFocus],
+  )
+
+  // 打开期间监听 Esc 与外部点击（忽略嵌套子浮层内的点击与 Esc）
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return
+      if (tree.hasOpenChild()) return
+      e.preventDefault()
+      e.stopPropagation()
+      setOpenState(false, 'escape')
+      if (moveFocus) {
+        const active = document.activeElement
+        if (
+          !active ||
+          active === document.body ||
+          popupRef.current?.contains(active) ||
+          active === triggerElRef.current
+        ) {
+          focusTriggerNow(triggerElRef.current)
+        }
+      }
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      if (!hasClick) return
+      const target = e.target as Node | null
+      if (!target) return
+      if (tree.containsTarget(target)) return
+      if (triggerElRef.current?.contains(target)) return
+      // 保留对仍封装 antd 的子选择器弹层（Select、DatePicker、ColorPicker）的识别
+      if (
+        target instanceof Element &&
+        target.closest(
+          '.ant-select-dropdown, .ant-picker-dropdown, .ant-cascader-dropdown, .ant-popover',
+        )
+      )
+        return
+      setOpenState(false, 'outside')
+    }
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
+  }, [open, hasClick, moveFocus, setOpenState, tree])
+
+  const setTriggerNode = useCallback((node: unknown) => {
+    const dom = toDomElement(node)
+    triggerElRef.current = dom
+    setTriggerEl((prev) => (prev === dom ? prev : dom))
+  }, [])
+
+  const captureFromEvent = (target: EventTarget | null) => {
+    if (!triggerElRef.current && target instanceof Element) {
+      triggerElRef.current = target
+      setTriggerEl(target)
+    }
+  }
+
+  const scheduleHoverOpen = () => {
+    clearHoverTimer()
+    if (open) return
+    hoverTimer.current = setTimeout(() => {
+      hoverTimer.current = undefined
+      setOpenState(true)
+    }, HOVER_POPOVER_DELAY_MS)
+  }
+
+  const scheduleHoverClose = () => {
+    clearHoverTimer()
+    if (!open) return
+    hoverTimer.current = setTimeout(() => {
+      hoverTimer.current = undefined
+      setOpenState(false, 'controlled')
+    }, HOVER_POPOVER_DELAY_MS)
+  }
+
+  const handleClick = (e: MouseEvent<HTMLElement>) => {
+    captureFromEvent(e.currentTarget)
+    if (!hasClick || e.defaultPrevented) return
+    setOpenState(!open, 'controlled')
+  }
+
+  const handleMouseEnter = (e: MouseEvent<HTMLElement>) => {
+    captureFromEvent(e.currentTarget)
+    if (!hasHover) return
+    scheduleHoverOpen()
+  }
+
+  const handleMouseLeave = () => {
+    if (!hasHover) return
+    scheduleHoverClose()
+  }
+
+  const handleFocus = (e: FocusEvent<HTMLElement>) => {
+    captureFromEvent(e.currentTarget)
+    if (!hasFocus) return
+    setOpenState(true)
+  }
+
+  const handleBlur = (e: FocusEvent<HTMLElement>) => {
+    if (!hasFocus) return
+    const next = e.relatedTarget as Node | null
+    if (next && (triggerElRef.current?.contains(next) || tree.containsTarget(next))) return
+    setOpenState(false, 'controlled')
+  }
+
+  const canAttach = isValidElement<PopupTriggerChildProps>(children) && children.type !== Fragment
+  const childRef = canAttach ? children.props.ref : undefined
+  const composedRef = useComposedRefs(setTriggerNode, childRef)
+
+  let triggerNode: ReactNode = children
+  if (canAttach) {
+    const own = children.props
+    triggerNode = cloneElement(children, {
+      ref: composedRef,
+      'aria-expanded': own['aria-expanded'] ?? (hasClick ? open : undefined),
+      'aria-controls': open ? popupId : own['aria-controls'],
+      'aria-describedby': joinAriaIds(own['aria-describedby'], open ? popupId : undefined),
+      'data-vl-popup-open': open ? '' : own['data-vl-popup-open'],
+      onClick: (e: MouseEvent<HTMLElement>) => {
+        own.onClick?.(e)
+        handleClick(e)
+      },
+      onMouseEnter: (e: MouseEvent<HTMLElement>) => {
+        own.onMouseEnter?.(e)
+        handleMouseEnter(e)
+      },
+      onMouseLeave: (e: MouseEvent<HTMLElement>) => {
+        own.onMouseLeave?.(e)
+        handleMouseLeave()
+      },
+      onFocus: (e: FocusEvent<HTMLElement>) => {
+        own.onFocus?.(e)
+        handleFocus(e)
+      },
+      onBlur: (e: FocusEvent<HTMLElement>) => {
+        own.onBlur?.(e)
+        handleBlur(e)
+      },
+    })
+  } else if (children !== undefined && children !== null && typeof children !== 'boolean') {
+    triggerNode = (
+      // biome-ignore lint/a11y/noStaticElementInteractions: 非单元素触发内容的包裹元素
+      // biome-ignore lint/a11y/useKeyWithClickEvents: 仅用于包裹非元素触发内容
+      <span
+        ref={setTriggerNode}
+        className={styles.triggerSpan}
+        data-vl-popup-open={open ? '' : undefined}
+        onClick={handleClick}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
       >
         {children}
-      </AntPopover>
+      </span>
+    )
+  }
+
+  const hasTitle = title !== undefined && title !== null && title !== false
+  const hasContent = content !== undefined && content !== null && content !== false
+
+  return (
+    <TooltipSuppressedContext.Provider value={open}>
+      {triggerNode}
+      {mounted &&
+        container &&
+        createPortal(
+          <ParentFloatingContext.Provider value={tree.registry}>
+            <div
+              ref={popupRef}
+              id={popupId}
+              role="tooltip"
+              tabIndex={moveFocus ? -1 : undefined}
+              inert={isLeaving || undefined}
+              className={styles.popover}
+              style={{ zIndex: `calc(var(--vl-z-overlay) + ${zOffset})` }}
+              data-vl-floating="popover"
+              data-open={isOpen ? '' : undefined}
+              data-leaving={isLeaving ? '' : undefined}
+              onMouseEnter={hasHover ? clearHoverTimer : undefined}
+              onMouseLeave={hasHover ? scheduleHoverClose : undefined}
+              onBlur={
+                hasFocus
+                  ? (e) => {
+                      const next = e.relatedTarget as Node | null
+                      if (
+                        next &&
+                        (triggerElRef.current?.contains(next) || tree.containsTarget(next))
+                      )
+                        return
+                      setOpenState(false, 'controlled')
+                    }
+                  : undefined
+              }
+              {...scopeProps}
+            >
+              {hasTitle && <div className={styles.popoverTitle}>{popupTooltips(title)}</div>}
+              {hasContent && <div className={styles.popoverContent}>{popupBody(content)}</div>}
+            </div>
+          </ParentFloatingContext.Provider>,
+          container,
+        )}
     </TooltipSuppressedContext.Provider>
   )
 }

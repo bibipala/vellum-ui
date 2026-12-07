@@ -389,7 +389,8 @@ describe('SelectionBar：键盘与焦点', () => {
     await expect.poll(() => focused()?.getAttribute('role')).toBe('menuitem')
     return more
   }
-  const menuOpen = () => document.querySelector('.ant-dropdown:not(.ant-dropdown-hidden)') !== null
+  const menuOpen = () =>
+    document.querySelector('[data-vl-floating="dropdown"]:not([data-leaving])') !== null
 
   it('栏里的菜单打开时，Esc 只关闭菜单（焦点回到「More」），不清除选择；再按 Esc 才清除', async () => {
     const onClear = vi.fn()
@@ -408,7 +409,7 @@ describe('SelectionBar：键盘与焦点', () => {
     const more = await openMenu(onClear)
     more.focus()
     expect(menuOpen()).toBe(true)
-    expect(more.classList.contains('ant-dropdown-open')).toBe(true)
+    expect(more.hasAttribute('data-vl-popup-open')).toBe(true)
     await userEvent.keyboard('{Escape}')
     await expect.poll(menuOpen).toBe(false)
     expect(onClear).not.toHaveBeenCalled()

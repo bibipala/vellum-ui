@@ -65,7 +65,7 @@ interface Focused {
 }
 
 const POPUP_SELECTOR =
-  '.ant-dropdown, .ant-popover, .ant-popconfirm, .ant-select-dropdown, .ant-picker-dropdown, .ant-cascader-dropdown, [role="menu"], [role="listbox"], [role="dialog"]'
+  '[data-vl-floating], .ant-popover, .ant-select-dropdown, .ant-picker-dropdown, .ant-cascader-dropdown, [role="menu"], [role="listbox"], [role="dialog"]'
 
 const elementOf = (target: EventTarget | null): Element | null =>
   target instanceof Element ? target : target instanceof Node ? target.parentElement : null
@@ -86,10 +86,9 @@ function findOwnedPopup(source: EventTarget | null, related: Node | null): Eleme
       }
     }
     if (
+      el.hasAttribute('data-vl-popup-open') ||
       el.getAttribute('aria-expanded') === 'true' ||
-      el.classList.contains('ant-dropdown-open') ||
-      el.classList.contains('ant-popover-open') ||
-      el.classList.contains('ant-popconfirm-open')
+      el.classList.contains('ant-popover-open')
     ) {
       const popup = dest.closest(POPUP_SELECTOR)
       if (popup) return popup

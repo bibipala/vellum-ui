@@ -42,7 +42,6 @@ export function toAntdTheme(theme: Theme, derived?: DerivedColors): ThemeConfig 
   const radiusSm = px('radius-sm', s.radius.sm)
   const radiusMd = px('radius-md', s.radius.md)
   const radiusLg = px('radius-lg', s.radius.lg)
-  const radius2xl = px('radius-2xl', s.radius['2xl'])
   const fontSizeMd = px('font-size-md', s.fontSize.md)
   const fontSizeSm = parsePx(o['font-size-sm'])
   const fontSizeLg = parsePx(o['font-size-lg'])
@@ -229,32 +228,6 @@ export function toAntdTheme(theme: Theme, derived?: DerivedColors): ThemeConfig 
       // 复选框 16px，圆角 radius-xs（4px；控件的 sm 圆角放在 16px 的小方块上过圆，像圆点）
       Checkbox: { colorBorder: toHex(c.fillStrong), borderRadiusSM: radiusXs },
       Radio: { colorBorder: toHex(c.fillStrong) },
-      Menu: {
-        itemBg: 'transparent',
-        subMenuItemBg: 'transparent',
-        itemColor: cssVar('color-text-secondary'),
-        itemHoverColor: cssVar('color-text-primary'),
-        itemHoverBg: cssVar('color-fill-hover'),
-        itemSelectedBg: cssVar('color-fill-selected'),
-        itemSelectedColor: cssVar('color-accent-text'),
-        itemActiveBg: cssVar('color-fill-active'),
-        itemBorderRadius: radiusMd,
-        itemHeight: 36,
-        itemMarginInline: 8,
-        itemMarginBlock: 2,
-        groupTitleColor: cssVar('color-text-tertiary'),
-        groupTitleFontSize: s.fontSize['2xs'],
-        activeBarBorderWidth: 0,
-        iconSize: 16,
-        collapsedIconSize: 18,
-      },
-      Modal: {
-        contentBg: cssVar('color-bg-elevated'),
-        headerBg: cssVar('color-bg-elevated'),
-        footerBg: 'transparent',
-        titleFontSize: fontSizeLg ?? s.fontSize.lg,
-        borderRadiusLG: radius2xl,
-      },
       // 表单：标签不加冒号（Form 默认 colon=false），标签与控件之间 12px；行内布局换行后，两行之间留 16px
       Form: {
         labelColonMarginInlineStart: 0,

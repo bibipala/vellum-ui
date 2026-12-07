@@ -2,18 +2,17 @@
  * 消息条：从底部居中滑入，最多叠 3 条（新的在下）；默认 4 秒、带「撤销」的 6 秒，悬停或键盘焦点
  * 在消息条上时暂停计时；同一个 key 原地更新。计时与叠放的规则在 messageStore.ts（与 React 无关），这里只做界面。
  *
- * App 不使用 antd 的 App：它总是创建 antd 的 message、notification 与对话框三套容器，本库只需要对话框
- * （useConfirmDanger，见 appModal.ts）。声明式的 Modal、Popconfirm 不读取 antd App 的上下文。
+ * App 完全原生实现消息条与危险确认对话框容器（ConfirmDialogContext），不依赖 antd 的 App 或 Modal.useModal()。
  */
-import { Modal as AntModal } from 'antd'
 import { CircleAlert, CircleCheck, CircleX, Info, LoaderCircle } from 'lucide-react'
+import type { ReactNode, RefObject } from 'react'
 import {
   createContext,
   isValidElement,
-  type ReactNode,
-  type RefObject,
+  useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -21,19 +20,21 @@ import {
 import { createPortal } from 'react-dom'
 import { useT } from '../i18n/index.ts'
 import { antdCssVarClass, ThemeBaseContext } from '../theme/context.ts'
-import { ModalApiContext } from './appModal.ts'
-import { Glyph, type GlyphTone, type IconComponent } from './glyph.tsx'
+import { Button } from './basic.tsx'
+import type { ConfirmDangerRequest, ConfirmDialogOpen } from './confirmContext.ts'
+import { ConfirmDialogContext } from './confirmContext.ts'
+import feedbackCss from './feedback.module.css'
+import type { GlyphTone, IconComponent } from './glyph.tsx'
+import { Glyph } from './glyph.tsx'
+import type { InputRef } from './input.tsx'
+import { Input } from './input.tsx'
 import { useIsoLayoutEffect } from './internal.ts'
 import loadingCss from './loading.module.css'
 import styles from './message.module.css'
-import {
-  createMessageApi,
-  createMessageStore,
-  MESSAGE_DEFAULTS,
-  type MessageEntry,
-  type MessageKind,
-  type MessageStore,
-} from './messageStore.ts'
+import type { MessageEntry, MessageKind, MessageStore } from './messageStore.ts'
+import { createMessageApi, createMessageStore, MESSAGE_DEFAULTS } from './messageStore.ts'
+import overlayCss from './overlays.module.css'
+import { ModalDialog } from './overlays.tsx'
 import { useExitTransition } from './useExitTransition.ts'
 import hidden from './visually-hidden.module.css'
 
@@ -412,7 +413,131 @@ function AppRoot(props: { readonly children?: ReactNode }) {
   )
 }
 
-/** 最外层的 App：创建消息条与危险确认对话框的容器。 */
+interface PendingConfirm {
+  readonly id: number
+  readonly request: ConfirmDangerRequest
+  readonly resolve: (ok: boolean) => void
+  settled: boolean
+}
+
+function ConfirmDialogBody(props: {
+  readonly request: ConfirmDangerRequest
+  readonly value: string
+  readonly onChange: (value: string) => void
+  readonly onSubmit: () => void
+  readonly inputRef: RefObject<InputRef | null>
+}) {
+  const id = useId()
+  const { request, value, onChange, onSubmit, inputRef } = props
+  const expected = request.confirmText
+  return (
+    <div className={feedbackCss.confirmBody}>
+      <div>{request.description}</div>
+      {expected && (
+        <div className={feedbackCss.confirmInput}>
+          <label htmlFor={id}>{request.promptLabel}</label>
+          <Input
+            ref={inputRef}
+            id={id}
+            autoFocus
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing && value === expected) {
+                e.preventDefault()
+                onSubmit()
+              }
+            }}
+            data-testid="confirm-danger-input"
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ConfirmDialogHost(props: {
+  readonly active: PendingConfirm | undefined
+  readonly open: boolean
+  readonly onFinish: (ok: boolean) => void
+  readonly onExited: () => void
+}) {
+  const { active, open, onFinish, onExited } = props
+  const activeId = active?.id
+  const [typedState, setTypedState] = useState<{
+    readonly id: number | undefined
+    readonly value: string
+  }>({ id: activeId, value: '' })
+  const typed = typedState.id === activeId ? typedState.value : ''
+  const setTyped = (value: string) => setTypedState({ id: activeId, value })
+  const inputRef = useRef<InputRef | null>(null)
+  const cancelBtnRef = useRef<HTMLButtonElement | HTMLAnchorElement | null>(null)
+  const needText = Boolean(active?.request.confirmText)
+
+  // 按是否需要输入决定初始焦点（输入框或「取消」）
+  useEffect(() => {
+    if (!open || activeId === undefined) return
+    if (needText) inputRef.current?.focus()
+    else cancelBtnRef.current?.focus({ preventScroll: true })
+  }, [open, activeId, needText])
+
+  if (!active) return null
+  const { request } = active
+  const matched = !request.confirmText || typed === request.confirmText
+
+  return (
+    <ModalDialog
+      open={open}
+      dialogKind="confirm"
+      width={420}
+      closable={false}
+      maskClosable={false}
+      title={
+        <span className={overlayCss.confirmHeader}>
+          <span className={overlayCss.confirmIcon}>
+            <Glyph icon={CircleAlert} tone="danger" size={20} />
+          </span>
+          <span>{request.title}</span>
+        </span>
+      }
+      onOk={() => {
+        if (matched) onFinish(true)
+      }}
+      onCancel={() => onFinish(false)}
+      onExited={onExited}
+      footer={
+        <>
+          <Button ref={cancelBtnRef} onClick={() => onFinish(false)}>
+            {request.cancelText}
+          </Button>
+          <Button
+            variant="primary"
+            tone="danger"
+            disabled={!matched}
+            onClick={() => {
+              if (matched) onFinish(true)
+            }}
+          >
+            {request.okText}
+          </Button>
+        </>
+      }
+    >
+      <ConfirmDialogBody
+        key={active.id}
+        request={request}
+        value={typed}
+        onChange={setTyped}
+        onSubmit={() => {
+          if (matched) onFinish(true)
+        }}
+        inputRef={inputRef}
+      />
+    </ModalDialog>
+  )
+}
+
+/** 最外层的 App：创建消息条与原生危险确认对话框的容器。 */
 function RootApp(props: AppProps) {
   const { message, children } = props
   // 设置只在创建时读取：消息条的上限与默认时长是全局约定，不随渲染变化
@@ -425,22 +550,73 @@ function RootApp(props: AppProps) {
     })
     return { store, api }
   })
-  // 危险确认的对话框由这里的容器渲染（对话框本身通过门户显示在 body 上），继承当前的主题与语言
-  const [modal, modalHolder] = AntModal.useModal()
+  const nextConfirmId = useRef(0)
+  const queueRef = useRef<PendingConfirm[]>([])
+  const [queue, setQueue] = useState<readonly PendingConfirm[]>([])
+  const [closingId, setClosingId] = useState<number | null>(null)
+
+  const openConfirm = useCallback<ConfirmDialogOpen>((request) => {
+    return new Promise<boolean>((resolve) => {
+      nextConfirmId.current += 1
+      const entry: PendingConfirm = {
+        id: nextConfirmId.current,
+        request,
+        resolve,
+        settled: false,
+      }
+      queueRef.current = [...queueRef.current, entry]
+      setQueue(queueRef.current)
+    })
+  }, [])
+
+  const finishConfirm = useCallback((ok: boolean) => {
+    const head = queueRef.current[0]
+    if (!head || head.settled) return
+    head.settled = true
+    head.resolve(ok)
+    setClosingId(head.id)
+  }, [])
+
+  const handleConfirmExited = useCallback(() => {
+    const head = queueRef.current[0]
+    if (!head?.settled) return
+    queueRef.current = queueRef.current.slice(1)
+    setQueue(queueRef.current)
+    setClosingId(null)
+  }, [])
+
   // 门户只在客户端挂载后渲染（服务端渲染与测试中没有 document）
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
     setMounted(true)
-    return () => own.store.dispose()
+    return () => {
+      own.store.dispose()
+      for (const entry of queueRef.current) {
+        if (!entry.settled) {
+          entry.settled = true
+          entry.resolve(false)
+        }
+      }
+      queueRef.current = []
+    }
   }, [own])
+
+  const activeConfirm = queue[0]
   return (
     <AppRoot>
       <MessageApiContext.Provider value={own.api}>
-        <ModalApiContext.Provider value={modal}>
-          {modalHolder}
+        <ConfirmDialogContext.Provider value={openConfirm}>
           {children}
+          {mounted && (
+            <ConfirmDialogHost
+              active={activeConfirm}
+              open={Boolean(activeConfirm) && activeConfirm?.id !== closingId}
+              onFinish={finishConfirm}
+              onExited={handleConfirmExited}
+            />
+          )}
           {mounted && <MessageHost store={own.store} />}
-        </ModalApiContext.Provider>
+        </ConfirmDialogContext.Provider>
       </MessageApiContext.Provider>
     </AppRoot>
   )

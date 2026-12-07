@@ -504,7 +504,7 @@ describe('SegmentedBar', () => {
     expect(visibleTooltips()).toEqual([])
     await after.to(550)
     expect(visibleTooltips()).toEqual(['413 GB48.6%Images'])
-    const tip = document.querySelector('.ant-tooltip:not(.ant-tooltip-hidden)')
+    const tip = document.querySelector('[data-vl-floating="tooltip"]:not([data-leaving])')
     const value = [...(tip?.querySelectorAll('span') ?? [])].find(
       (el) => el.textContent === '413 GB',
     )
@@ -649,7 +649,7 @@ describe('SegmentedBar', () => {
     await userEvent.hover(segmentsOf('bar')[0]?.el as HTMLElement)
     await clock().to(600)
     expect(visibleTooltips()[0]).toContain(name)
-    expect(document.querySelector('.ant-tooltip img')).toBeNull()
+    expect(document.querySelector('[data-vl-floating="tooltip"] img')).toBeNull()
     expect((window as { __xss?: number }).__xss).toBeUndefined()
   })
 

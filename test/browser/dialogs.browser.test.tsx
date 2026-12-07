@@ -23,17 +23,15 @@ const inside = (selector: string) => () => {
   const root = document.querySelector(selector)
   return Boolean(root && document.activeElement && root.contains(document.activeElement))
 }
-const inModal = inside('.ant-modal-wrap:not([style*="display: none"]) [role="dialog"]')
-const inDrawer = inside('.ant-drawer-open [role="dialog"]')
+const inModal = inside('[data-vl-dialog="modal"]:not([data-leaving]) [role="dialog"]')
+const inDrawer = inside('[data-vl-dialog="drawer"]:not([data-leaving]) [role="dialog"]')
 
-/** Modal 进场结束后 rc-dialog 还会收焦点；先等它完成，再打开 DOM 树外的子弹层。 */
+/** 等待对话框可见并已接管焦点，再打开 DOM 树外的子弹层。 */
 async function waitForModal(dialog: HTMLElement) {
   await expect
     .poll(
       () =>
-        dialog.checkVisibility() &&
-        !dialog.classList.contains('ant-zoom') &&
-        dialog.contains(focused()),
+        dialog.checkVisibility() && dialog.hasAttribute('data-open') && dialog.contains(focused()),
       { timeout: 3000 },
     )
     .toBe(true)
@@ -160,9 +158,7 @@ describe('Modal', () => {
     await tabCycle(6, inModal, true)
     await userEvent.keyboard('{Escape}')
     await expect.poll(focused).toBe(trigger)
-    await expect
-      .poll(() => document.querySelector('.ant-modal-wrap')?.checkVisibility() ?? false)
-      .toBe(false)
+    await expect.poll(() => document.querySelector('[data-vl-dialog="modal"]')).toBeNull()
   })
 
   it('再次打开时行为相同', async () => {
@@ -175,9 +171,7 @@ describe('Modal', () => {
       await tabCycle(6, inModal)
       await userEvent.keyboard('{Escape}')
       await expect.poll(focused).toBe(trigger)
-      await expect
-        .poll(() => document.querySelector('.ant-modal-wrap')?.checkVisibility() ?? false)
-        .toBe(false)
+      await expect.poll(() => document.querySelector('[data-vl-dialog="modal"]')).toBeNull()
     }
   })
 
@@ -188,7 +182,7 @@ describe('Modal', () => {
     await expect.poll(inModal).toBe(true)
     await userEvent.fill(page.getByRole('textbox', { name: 'Name' }), 'Atlas')
     await userEvent.click(page.getByRole('button', { name: 'Cancel' }))
-    await expect.poll(() => document.querySelector('.ant-modal-wrap')).toBeNull()
+    await expect.poll(() => document.querySelector('[data-vl-dialog="modal"]')).toBeNull()
     await userEvent.click(trigger)
     await expect.poll(inModal).toBe(true)
     await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveValue('')
@@ -224,7 +218,9 @@ describe('Drawer', () => {
     await userEvent.tab()
     await userEvent.keyboard('{Enter}')
     await expect.poll(inDrawer).toBe(true)
-    const panel = document.querySelector('.ant-drawer-open [role="dialog"]') as HTMLElement
+    const panel = document.querySelector(
+      '[data-vl-dialog="drawer"]:not([data-leaving]) [role="dialog"]',
+    ) as HTMLElement
     expect(focused()).toBe(panel)
     expect(getComputedStyle(panel).outlineStyle).toBe('none')
   })
@@ -235,6 +231,7 @@ describe('Drawer', () => {
     const title = () => document.querySelector<HTMLInputElement>('input[aria-label="Title"]')
     await userEvent.click(trigger)
     await expect.poll(inDrawer).toBe(true)
+    await expect.poll(panelX, { timeout: 3000 }).toBe(0)
     await userEvent.fill(page.getByRole('textbox', { name: 'Title' }), 'Atlas')
     await userEvent.keyboard('{Escape}')
     // 收起的动画中面板不是空的：内容在动画结束后才卸载
@@ -428,14 +425,11 @@ describe('对话框内的 portal 子弹层', () => {
 
 /** 抽屉面板当前的水平位移（px）：完全打开为 0，越往窗口外越大。 */
 const panelX = () => {
-  const wrapper = document.querySelector('.ant-drawer-content-wrapper')
+  const wrapper = document.querySelector('[data-vl-dialog-panel="drawer"]')
   return wrapper ? new DOMMatrix(getComputedStyle(wrapper).transform).m41 : Number.NaN
 }
-const panelHidden = () =>
-  document
-    .querySelector('.ant-drawer-content-wrapper')
-    ?.classList.contains('ant-drawer-content-wrapper-hidden') ?? true
-const drawerPanel = () => document.querySelector<HTMLElement>('.ant-drawer-content-wrapper')
+const panelHidden = () => document.querySelector('[data-vl-dialog-panel="drawer"]') === null
+const drawerPanel = () => document.querySelector<HTMLElement>('[data-vl-dialog-panel="drawer"]')
 
 const drawer = (open: boolean) => (
   <Drawer open={open} title="Member details" onClose={() => {}} width={400}>
@@ -463,7 +457,7 @@ describe('Drawer 的进出场', () => {
     const x = panelX()
     expect(x, '离场中途在原位与窗口外之间').toBeGreaterThan(0)
     expect(x).toBeLessThan(400)
-    const mask = document.querySelector('.ant-drawer-mask') as HTMLElement
+    const mask = document.querySelector('[data-vl-dialog-mask="drawer"]') as HTMLElement
     expect(getComputedStyle(mask).pointerEvents).toBe('none')
     exiting.play()
     await expect.poll(panelHidden, { timeout: 3000 }).toBe(true)
@@ -477,7 +471,8 @@ describe('Drawer 的进出场', () => {
     exiting.at(0.4)
     const before = panelX()
     expect(before).toBeGreaterThan(20)
-    const width = (document.querySelector('.ant-drawer-content-wrapper') as HTMLElement).offsetWidth
+    const width = (document.querySelector('[data-vl-dialog-panel="drawer"]') as HTMLElement)
+      .offsetWidth
     expect(before, '离场进行到一半，离完全滑出还远').toBeLessThan(width / 2)
     const entering = await pauseTransition(drawerPanel, 'transform', () => rerender(drawer(true)))
     entering.at(0)
@@ -498,7 +493,7 @@ describe('Drawer 的进出场', () => {
     slow()
     const { rerender } = await render(drawer(false))
     await rerender(drawer(true))
-    const wrapper = document.querySelector('.ant-drawer-content-wrapper') as HTMLElement
+    const wrapper = document.querySelector('[data-vl-dialog-panel="drawer"]') as HTMLElement
     const transition = () =>
       wrapper
         .getAnimations()
@@ -546,7 +541,7 @@ describe('Drawer 的进出场', () => {
     expect(panelX()).toBe(0)
     await rerender(drawer(false))
     await expect.poll(panelHidden, { timeout: 200 }).toBe(true)
-    expect(document.querySelector('.ant-drawer-mask')).toBeNull()
+    expect(document.querySelector('[data-vl-dialog-mask="drawer"]')).toBeNull()
   })
 })
 
@@ -577,7 +572,7 @@ function BareConfirm() {
 }
 
 describe('useConfirmDanger', () => {
-  const inConfirm = inside('.ant-modal-confirm')
+  const inConfirm = inside('[data-vl-dialog="confirm"]:not([data-leaving])')
 
   it.each([
     { locale: 'en-US', instruction: 'Type "Atlas" to confirm' },
@@ -594,7 +589,7 @@ describe('useConfirmDanger', () => {
       await userEvent.click(page.getByText(instruction, { exact: true }))
       expect(focused()).toBe(input.element())
       await userEvent.keyboard('{Escape}')
-      await expect.poll(() => document.querySelector('.ant-modal-confirm')).toBeNull()
+      await expect.poll(() => document.querySelector('[data-vl-dialog="confirm"]')).toBeNull()
     },
   )
 
@@ -655,10 +650,10 @@ describe('useConfirmDanger', () => {
     await userEvent.click(page.getByRole('button', { name: 'Delete project' }))
     await expect.poll(() => focused()?.textContent).toBe('Cancel')
     await rerender(nested(false))
-    expect(document.querySelector('.ant-modal-confirm')).not.toBeNull()
+    expect(document.querySelector('[data-vl-dialog="confirm"]')).not.toBeNull()
     await userEvent.keyboard('{Enter}')
     await expect.poll(() => results).toEqual([false])
-    await expect.poll(() => document.querySelector('.ant-modal-confirm')).toBeNull()
+    await expect.poll(() => document.querySelector('[data-vl-dialog="confirm"]')).toBeNull()
   })
 
   it('在门户中（抽屉里）调用：确认对话框显示在抽屉之上，取消后抽屉仍然打开', async () => {
@@ -668,16 +663,16 @@ describe('useConfirmDanger', () => {
         <ConfirmDemo onResult={(r) => results.push(r)} />
       </Drawer>,
     )
-    const drawer = document.querySelector('.ant-drawer') as HTMLElement
+    const drawer = document.querySelector('[data-vl-dialog="drawer"]') as HTMLElement
     await userEvent.click(page.getByRole('button', { name: 'Delete project' }))
     await expect.poll(inConfirm).toBe(true)
-    const confirm = document.querySelector('.ant-modal-confirm')?.closest('.ant-modal-wrap')
-    expect(Number(getComputedStyle(confirm as Element).zIndex)).toBeGreaterThan(
+    const confirm = document.querySelector('[data-vl-dialog="confirm"]') as HTMLElement
+    expect(Number(getComputedStyle(confirm).zIndex)).toBeGreaterThan(
       Number(getComputedStyle(drawer).zIndex),
     )
     await userEvent.keyboard('{Escape}')
     await expect.poll(() => results).toEqual([false])
-    expect(document.querySelector('.ant-drawer-open')).not.toBeNull()
+    expect(document.querySelector('[data-vl-dialog="drawer"]:not([data-leaving])')).not.toBeNull()
   })
 
   it('不在 App 之内调用时，返回的 Promise 以明确的错误拒绝', async () => {

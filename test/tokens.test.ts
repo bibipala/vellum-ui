@@ -327,9 +327,11 @@ describe('派生颜色只有一份（deriveColors）', () => {
       expect(toAntdTheme(theme)).toEqual({
         ...toAntdTheme(theme, d),
       })
-      // 遮罩：antd 的 colorBgMask 是同一个值的十六进制（antd 的 Image 对它做颜色运算，不能引用 CSS 变量）
+      // 遮罩与提示气泡底色：CSS 变量与 antd 主题取同一份派生值
       expect(vars['--vl-color-mask']).toBe(formatOklch(d.mask))
       expect(token.colorBgMask).toBe(toHex(d.mask))
+      expect(vars['--vl-color-tooltip-bg']).toBe(formatOklch(d.tooltipBg))
+      expect(components.Tooltip?.colorBgSpotlight).toBe(toHex(d.tooltipBg))
       // 全局令牌：同一份取值的十六进制
       expect(vars['--vl-color-fill-hover']).toBe(formatOklch(d.fillHover))
       expect(token.colorFillSecondary).toBe(toHex(d.fillHover))
@@ -348,7 +350,6 @@ describe('派生颜色只有一份（deriveColors）', () => {
       expect(components.Slider?.railHoverBg).toBe(cssVar('color-slider-rail-hover'))
       expect(components.Slider?.trackHoverBg).toBe(cssVar('color-slider-track-hover'))
       expect(components.Select?.optionSelectedBg).toBe(cssVar('color-fill-selected'))
-      expect(components.Menu?.itemHoverBg).toBe(cssVar('color-fill-hover'))
       expect(components.Input?.activeBg).toBe(cssVar('color-fill-field-active'))
       expect(components.Input?.activeShadow).toBe(
         `0 0 0 ${cssVar('focus-halo-width')} ${cssVar('color-focus-halo')}`,
@@ -431,11 +432,9 @@ describe('派生颜色只有一份（deriveColors）', () => {
     expect(token.controlHeightLG).toBe(48)
     expect(token.lineWidthFocus).toBe(3)
     expect(token.controlOutlineWidth).toBe(4)
-    expect(components.Menu?.itemBorderRadius).toBe(6)
     expect(components.Segmented?.borderRadius).toBe(6)
     expect(components.Segmented?.borderRadiusSM).toBe(4)
     expect(components.Tabs?.titleFontSize).toBe(15)
-    expect(components.Modal?.titleFontSize).toBe(18)
 
     const fallback = toAntdTheme(
       resolveTheme(extendTheme(defaultTheme, { tokens: { 'radius-md': '1rem' } }), 'light'),

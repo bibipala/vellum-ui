@@ -149,21 +149,21 @@ describe('Breadcrumb', () => {
     const trigger = page.getByRole('button', { name: 'Design' }).element()
     expect(focused()).toBe(trigger)
     await userEvent.keyboard('{Enter}')
-    await expect.poll(() => isOpen('.ant-dropdown')).toBe(true)
+    await expect.poll(() => isOpen('[data-vl-floating="dropdown"]')).toBe(true)
     const focusedItem = () =>
       focused()?.getAttribute('role') === 'menuitem' ? focused()?.textContent : undefined
     await expect.poll(focusedItem).toBe('Design')
     await userEvent.keyboard('{ArrowDown}')
     await expect.poll(focusedItem).toBe('Marketing')
     await userEvent.keyboard('{Escape}')
-    await expect.poll(() => isOpen('.ant-dropdown')).toBe(false)
+    await expect.poll(() => isOpen('[data-vl-floating="dropdown"]')).toBe(false)
     await expect.poll(focused).toBe(trigger)
-    // 再次打开：焦点回到菜单中（antd 记住上次的高亮项），Enter 选择后菜单关闭，焦点回到该项
+    // 再次打开：焦点回到菜单中（记住上次的高亮项），Enter 选择后菜单关闭，焦点回到触发元素
     await userEvent.keyboard('{Enter}')
     await expect.poll(focusedItem).toBe('Marketing')
     await userEvent.keyboard('{Enter}')
     expect(onMenuClick).toHaveBeenCalledWith('marketing')
-    await expect.poll(() => isOpen('.ant-dropdown')).toBe(false)
+    await expect.poll(() => isOpen('[data-vl-floating="dropdown"]')).toBe(false)
     await expect.poll(focused).toBe(trigger)
   })
 })

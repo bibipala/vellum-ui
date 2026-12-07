@@ -1,121 +1,533 @@
-/* 弹层组件的补充样式：只引用令牌。 */
+/* 原生弹层组件样式（Modal、Drawer、Tooltip、Popover、Popconfirm、Dropdown、ContextMenu）：只引用令牌。 */
+
+/* —— 共用辅助 —— */
+
+.triggerSpan {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 对话框、抽屉、点击气泡面板本身（tabindex=-1）获得程序焦点时不显示焦点环 */
+.modalPanel[tabindex="-1"]:focus-visible,
+.drawerPanel[tabindex="-1"]:focus-visible,
+.popover[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* —— Modal —— */
+
+.modalRoot {
+  position: fixed;
+  inset: 0;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.modalMask {
+  position: fixed;
+  inset: 0;
+  background: var(--vl-color-mask);
+  opacity: 0;
+  transition: opacity var(--vl-motion-duration-spring) var(--vl-motion-ease-standard);
+}
+
+.modalMask[data-open] {
+  opacity: 1;
+}
+
+.modalMask[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--vl-motion-duration-exit-fast);
+  transition-timing-function: var(--vl-motion-ease-exit);
+}
+
+.modalWrap {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(var(--vl-space-6), calc(var(--vl-titlebar-height) + var(--vl-space-5)))
+    var(--vl-space-4) var(--vl-space-6);
+}
+
+.modalWrap[data-leaving] {
+  pointer-events: none;
+}
+
+.modalPanel {
+  position: relative;
+  box-sizing: border-box;
+  margin-block: min(10vh, var(--vl-space-8)) auto;
+  max-width: calc(100vw - 2 * var(--vl-space-4));
+  padding: var(--vl-space-5);
+  border-radius: var(--vl-radius-2xl);
+  background: var(--vl-color-bg-elevated);
+  box-shadow: var(--vl-shadow-pop);
+  color: var(--vl-color-text-primary);
+  font-family: var(--vl-font-family-body);
+  font-size: var(--vl-font-size-md);
+  line-height: var(--vl-line-height-body);
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity var(--vl-motion-duration-spring) var(--vl-motion-ease-standard),
+    transform var(--vl-motion-duration-spring) var(--vl-motion-ease-spring);
+}
+
+.modalPanel[data-open] {
+  opacity: 1;
+  transform: none;
+}
+
+.modalPanel[data-leaving] {
+  opacity: 0;
+  transform: scale(0.97);
+  pointer-events: none;
+  transition:
+    opacity var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit),
+    transform var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit);
+}
+
+/* 内容贴边的对话框：去掉内边距，内容自己排版并贴合圆角 */
+.flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vl-space-3);
+  margin-bottom: var(--vl-space-4);
+}
+
+.modalHeaderBare {
+  position: absolute;
+  top: var(--vl-space-3);
+  inset-inline-end: var(--vl-space-3);
+  z-index: 1;
+}
+
+.modalTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--vl-color-text-primary);
+  font-size: var(--vl-font-size-lg);
+  font-weight: var(--vl-font-weight-semibold);
+  line-height: var(--vl-line-height-heading);
+  letter-spacing: var(--vl-letter-spacing-heading);
+}
+
+.modalBody {
+  min-width: 0;
+}
+
+.modalBodyFlush {
+  min-width: 0;
+}
+
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--vl-space-2);
+  margin-top: var(--vl-space-5);
+}
+
+/* 关闭按钮：与 IconButton（ghost、md）一致，36px 方块、控件圆角、次要文字色，悬停按下叠加状态层 */
+.closeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--vl-control-height-md);
+  height: var(--vl-control-height-md);
+  margin-inline-end: calc(var(--vl-space-2) * -1);
+  margin-block: calc(var(--vl-space-1) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vl-radius-md);
+  background: transparent;
+  color: var(--vl-color-text-secondary);
+  cursor: pointer;
+  transition: color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+.modalHeaderBare .closeButton {
+  margin: 0;
+}
+
+.closeButton:hover {
+  color: var(--vl-color-text-primary);
+}
+
+/* 危险确认标题行：图标与标题对齐 */
+.confirmHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--vl-space-2);
+}
+
+.confirmIcon {
+  display: inline-flex;
+  flex: none;
+}
+
+/* —— Drawer —— */
 
 /*
  * 抽屉：浮在页面之上的圆角卡片，四周与窗口边缘留出间隙（--drawer-inset），而不是贴满整个窗口高度的直角面板。
  * 用弹出阴影（与对话框相同）分层；标题行不加分隔线，与内容之间只靠间距；底部操作栏用极细的分隔线。
- * 桌面客户端自绘标题栏时，卡片从标题栏区域之下开始（titlebar-height，默认 0）：系统的窗口按钮画在页面之上，
- * 否则会盖住抽屉的关闭按钮与标题行的右端。
+ * 桌面客户端自绘标题栏时，卡片从标题栏区域之下开始（titlebar-height，默认 0）。
  */
-.drawer {
+.drawerRoot {
   --drawer-inset: var(--vl-space-2);
   /* 面板滑出时移到窗口外：自身宽度 + 间隙 + 阴影的范围，离场的最后一帧不在窗口边缘留下阴影 */
   --drawer-offscreen: calc(100% + var(--drawer-inset) + var(--vl-space-6));
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
 }
 
-.drawer > :global(.ant-drawer-content-wrapper) {
-  top: calc(var(--vl-titlebar-height) + var(--drawer-inset));
-  right: var(--drawer-inset);
-  bottom: var(--drawer-inset);
-  max-width: calc(100vw - 2 * var(--drawer-inset));
-  border-radius: var(--vl-radius-xl);
-  box-shadow: var(--vl-shadow-pop);
-}
-
-.drawer :global(.ant-drawer-section) {
-  border-radius: inherit;
-  background: var(--vl-color-bg-elevated);
-}
-
-/* 标题行：标题与内容左对齐（内边距 24px），关闭按钮离角落 12px；关闭按钮 32px，与标题的第一行垂直居中 */
-.drawer :global(.ant-drawer-header) {
-  min-height: calc(var(--vl-control-height-md) + 2 * var(--vl-space-3));
-  padding: var(--vl-space-3) var(--vl-space-3) 0 var(--vl-space-5);
-  border-bottom: 0;
-}
-
-.drawer :global(.ant-drawer-title) {
-  font-size: var(--vl-font-size-lg);
-  font-weight: var(--vl-font-weight-semibold);
-  letter-spacing: var(--vl-letter-spacing-heading);
-}
-
-/* 关闭按钮：与 IconButton（ghost、md）一致：32px 方块、控件圆角、次要文字色，悬停时出现状态层 */
-.drawer :global(.ant-drawer-close) {
-  width: var(--vl-control-height-md);
-  height: var(--vl-control-height-md);
-  border-radius: var(--vl-radius-md);
-  color: var(--vl-color-text-secondary);
-}
-
-/* 键盘聚焦时交给 antd 的焦点样式（焦点环立即出现） */
-.drawer :global(.ant-drawer-close):not(:focus-visible) {
-  transition:
-    background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
-}
-
-.drawer :global(.ant-drawer-close):hover {
-  color: var(--vl-color-text-primary);
-}
-
-.drawer :global(.ant-drawer-body) {
-  padding: var(--vl-space-4) var(--vl-space-5) var(--vl-space-5);
-}
-
-.drawer :global(.ant-drawer-footer) {
-  padding: var(--vl-space-3) var(--vl-space-5);
-  border-top: var(--vl-border-width) solid var(--vl-color-border);
-}
-
-/*
- * 抽屉的进出场：可打断。Drawer 把面板与遮罩的动画类名换成 vl-drawer-panel / vl-drawer-mask（代替 antd 的
- * panel-motion：antd 每个阶段开始时先关掉过渡、把位置复位到起点，打开到一半时关闭，面板会先跳到完全展开再滑出）。
- *
- * 这里过渡始终开着，只声明终点：静止与进场的终点是原位，离场的终点是窗口外。打断时浏览器从当前位置（包括正在
- * 进行中的过渡）过渡到新的终点，原路返回、不跳动。进场的起点用 @starting-style 给出：只对刚插入或刚从隐藏
- * 状态显示出来的元素生效，正在离场的面板重新打开时不会被拉回起点。
- *
- * 进场沿弹簧滑入（面板大、移动距离长，用 slow 时长：同样的弹簧曲线放慢一些）；离场用大面板的离场时长（exit-slow）与退出曲线，离开比进入快。离场中的遮罩与面板不再接收点击，
- * 关闭后立即可以操作页面。「减少动态效果」时 Drawer 不使用动画（见 overlays.tsx）。
- */
-.drawer > :global(.ant-drawer-content-wrapper) {
-  transition: transform var(--vl-motion-duration-slow) var(--vl-motion-ease-spring);
-}
-
-.drawer > :global(.ant-drawer-mask) {
+.drawerMask {
+  position: fixed;
+  inset: 0;
+  background: var(--vl-color-mask);
+  opacity: 0;
+  pointer-events: auto;
   transition: opacity var(--vl-motion-duration-slow) var(--vl-motion-ease-standard);
 }
 
-@starting-style {
-  .drawer > :global(.ant-drawer-content-wrapper) {
-    transform: translateX(var(--drawer-offscreen));
-  }
-
-  .drawer > :global(.ant-drawer-mask) {
-    opacity: 0;
-  }
+.drawerMask[data-open] {
+  opacity: 1;
 }
 
-.drawer > :global(.ant-drawer-content-wrapper.vl-drawer-panel-leave) {
+.drawerMask[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--vl-motion-duration-exit-slow);
+  transition-timing-function: var(--vl-motion-ease-exit);
+}
+
+/*
+ * 抽屉的进出场：可打断。过渡始终开着，只声明终点；进场沿弹簧滑入（slow 时长），离场用 exit-slow 与退出曲线。
+ * 打开到一半时关闭、或关闭到一半时重开，都从当前位移折返，不跳动。
+ */
+.drawerPanel {
+  position: fixed;
+  top: calc(var(--vl-titlebar-height) + var(--drawer-inset));
+  inset-inline-end: var(--drawer-inset);
+  bottom: var(--drawer-inset);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: calc(100vw - 2 * var(--drawer-inset));
+  border-radius: var(--vl-radius-xl);
+  background: var(--vl-color-bg-elevated);
+  box-shadow: var(--vl-shadow-pop);
+  color: var(--vl-color-text-primary);
+  font-family: var(--vl-font-family-body);
+  font-size: var(--vl-font-size-md);
+  line-height: var(--vl-line-height-body);
+  pointer-events: auto;
+  transform: translateX(var(--drawer-offscreen));
+  transition: transform var(--vl-motion-duration-slow) var(--vl-motion-ease-spring);
+}
+
+.drawerPanel:dir(rtl) {
+  transform: translateX(calc(var(--drawer-offscreen) * -1));
+}
+
+.drawerPanel[data-open] {
+  transform: translateX(0);
+}
+
+.drawerPanel[data-leaving] {
   transform: translateX(var(--drawer-offscreen));
   transition-duration: var(--vl-motion-duration-exit-slow);
   transition-timing-function: var(--vl-motion-ease-exit);
   pointer-events: none;
 }
 
-.drawer > :global(.ant-drawer-mask.vl-drawer-mask-leave) {
+.drawerPanel[data-leaving]:dir(rtl) {
+  transform: translateX(calc(var(--drawer-offscreen) * -1));
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vl-space-3);
+  flex: none;
+  box-sizing: border-box;
+  min-height: calc(var(--vl-control-height-md) + 2 * var(--vl-space-3));
+  padding: var(--vl-space-3) var(--vl-space-3) 0 var(--vl-space-5);
+}
+
+.drawerHeader .closeButton {
+  margin: 0;
+}
+
+.drawerTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--vl-color-text-primary);
+  font-size: var(--vl-font-size-lg);
+  font-weight: var(--vl-font-weight-semibold);
+  line-height: var(--vl-line-height-heading);
+  letter-spacing: var(--vl-letter-spacing-heading);
+}
+
+.drawerBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--vl-space-4) var(--vl-space-5) var(--vl-space-5);
+}
+
+.drawerFooter {
+  flex: none;
+  padding: var(--vl-space-3) var(--vl-space-5);
+  border-top: var(--vl-border-width) solid var(--vl-color-border);
+}
+
+/* —— Tooltip —— */
+
+.tooltip {
+  position: fixed;
+  box-sizing: border-box;
+  max-width: 280px;
+  padding: var(--vl-space-1) var(--vl-space-2);
+  border-radius: var(--vl-radius-md);
+  background: var(--vl-color-tooltip-bg);
+  box-shadow: var(--vl-shadow-float);
+  color: var(--vl-color-tooltip-text);
+  font-family: var(--vl-font-family-body);
+  font-size: var(--vl-font-size-xs);
+  line-height: var(--vl-line-height-body);
+  overflow-wrap: break-word;
   opacity: 0;
-  transition-duration: var(--vl-motion-duration-exit-slow);
-  transition-timing-function: var(--vl-motion-ease-exit);
+  transform: scale(0.94);
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  transition:
+    opacity var(--vl-motion-duration-spring) var(--vl-motion-ease-standard),
+    transform var(--vl-motion-duration-spring) var(--vl-motion-ease-spring);
+}
+
+.tooltip[data-open] {
+  opacity: 1;
+  transform: none;
+}
+
+.tooltip[data-leaving] {
+  opacity: 0;
+  transform: scale(0.97);
+  pointer-events: none;
+  transition:
+    opacity var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit),
+    transform var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit);
+}
+
+.tooltip[data-non-interactive] {
   pointer-events: none;
 }
 
-.drawer > :global(.vl-drawer-panel-leave) :global(.ant-drawer-section) {
-  pointer-events: none;
+/* —— Popover / Popconfirm —— */
+
+.popover {
+  position: fixed;
+  box-sizing: border-box;
+  max-width: calc(100vw - 2 * var(--vl-space-4));
+  padding: var(--vl-space-3) var(--vl-space-4);
+  border-radius: var(--vl-radius-lg);
+  background: var(--vl-color-bg-elevated);
+  box-shadow: var(--vl-shadow-float);
+  color: var(--vl-color-text-primary);
+  font-family: var(--vl-font-family-body);
+  font-size: var(--vl-font-size-md);
+  line-height: var(--vl-line-height-body);
+  opacity: 0;
+  transform: scale(0.94);
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  transition:
+    opacity var(--vl-motion-duration-spring) var(--vl-motion-ease-standard),
+    transform var(--vl-motion-duration-spring) var(--vl-motion-ease-spring);
 }
 
-/* 内容贴边的对话框：面板（antd 的 ant-modal-container）不留内边距 */
-.flush {
-  padding: 0;
-  overflow: hidden;
+.popover[data-open] {
+  opacity: 1;
+  transform: none;
+}
+
+.popover[data-leaving] {
+  opacity: 0;
+  transform: scale(0.97);
+  pointer-events: none;
+  transition:
+    opacity var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit),
+    transform var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit);
+}
+
+.popoverTitle {
+  margin-bottom: var(--vl-space-2);
+  color: var(--vl-color-text-primary);
+  font-weight: var(--vl-font-weight-semibold);
+}
+
+.popoverContent {
+  min-width: 0;
+}
+
+.popconfirmMessage {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vl-space-2);
+  max-width: 320px;
+}
+
+.popconfirmIcon {
+  display: inline-flex;
+  flex: none;
+  margin-top: 2px;
+}
+
+.popconfirmText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vl-space-1);
+  min-width: 0;
+}
+
+.popconfirmTitle {
+  color: var(--vl-color-text-primary);
+  font-weight: var(--vl-font-weight-medium);
+}
+
+.popconfirmDescription {
+  color: var(--vl-color-text-secondary);
+  font-size: var(--vl-font-size-sm);
+}
+
+.popconfirmButtons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--vl-space-2);
+  margin-top: var(--vl-space-3);
+}
+
+/* —— FloatingMenu（Dropdown 与 ContextMenu 共用） —— */
+
+.menuPopup {
+  position: fixed;
+  box-sizing: border-box;
+  min-width: 140px;
+  max-width: calc(100vw - 2 * var(--vl-space-4));
+  max-height: calc(100vh - 2 * var(--vl-space-4));
+  overflow: auto;
+  padding: var(--vl-popup-padding);
+  border-radius: var(--vl-radius-lg);
+  background: var(--vl-color-bg-elevated);
+  box-shadow: var(--vl-shadow-float);
+  color: var(--vl-color-text-primary);
+  font-family: var(--vl-font-family-body);
+  font-size: var(--vl-font-size-md);
+  line-height: var(--vl-line-height-body);
+  opacity: 0;
+  transform: scale(0.95);
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  transition:
+    opacity var(--vl-motion-duration-spring) var(--vl-motion-ease-standard),
+    transform var(--vl-motion-duration-spring) var(--vl-motion-ease-spring);
+}
+
+.menuPopup[data-open] {
+  opacity: 1;
+  transform: none;
+}
+
+.menuPopup[data-leaving] {
+  opacity: 0;
+  transform: scale(0.98);
+  pointer-events: none;
+  transition:
+    opacity var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit),
+    transform var(--vl-motion-duration-exit-fast) var(--vl-motion-ease-exit);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--vl-space-2);
+  box-sizing: border-box;
+  min-height: var(--vl-control-height-md);
+  padding: var(--vl-space-1) var(--vl-space-3);
+  border-radius: var(--vl-popup-item-radius);
+  color: var(--vl-color-text-primary);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.menuItem:focus-visible {
+  background: var(--vl-color-fill-hover);
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: calc(var(--vl-focus-ring-width) * -1);
+}
+
+.menuItem[data-selected] {
+  background: var(--vl-color-fill-selected);
+  color: var(--vl-color-accent-text);
+  font-weight: var(--vl-font-weight-medium);
+}
+
+.danger {
+  color: var(--vl-color-danger-text);
+}
+
+.menuItem[data-disabled] {
+  color: var(--vl-color-text-tertiary);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.menuItemIcon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--vl-color-text-tertiary);
+}
+
+.menuItem[data-selected] .menuItemIcon,
+.menuItem.danger .menuItemIcon {
+  color: inherit;
+}
+
+.menuItemLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.menuItemShortcut {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-inline-start: var(--vl-space-4);
+}
+
+.menuDivider {
+  height: var(--vl-border-width);
+  margin: var(--vl-space-1) calc(var(--vl-popup-padding) * -1);
+  border: 0;
+  background: var(--vl-color-border);
 }

@@ -12,18 +12,7 @@
 import { type ReactNode, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { PromptInput, Reasoning, ToolCalls } from '../../src/ai.ts'
-import {
-  Button,
-  Dropdown,
-  Input,
-  Modal,
-  Popover,
-  Select,
-  Slider,
-  Stack,
-  Switch,
-  Tree,
-} from '../../src/index.ts'
+import { Button, ColorPicker, Input, Select, Slider, Stack, Switch, Tree } from '../../src/index.ts'
 import { css, ms, page, render, sameColor, sameEasing, token, userEvent } from './render.tsx'
 
 /** 文档中所有级联层的名字（只看顶层的 @layer 块）。 */
@@ -277,39 +266,16 @@ describe('弹层的进出场（rc-motion 的类名）', () => {
     }
   }
 
-  it('下拉菜单：ant-slide-up / ant-slide-down', async () => {
-    await check('.ant-dropdown', /^ant-slide-(up|down)-/, (open) => (
-      <Dropdown open={open} menu={{ items: [{ key: 'edit', label: 'Edit' }] }}>
-        <Button>More</Button>
-      </Dropdown>
+  it('选择器：ant-slide-up / ant-slide-down', async () => {
+    await check('.ant-select-dropdown', /^ant-slide-(up|down)-/, (open) => (
+      <Select open={open} aria-label="Fruit" options={[{ value: 'apple', label: 'Apple' }]} />
     ))
   })
 
-  it('气泡卡片：ant-zoom-big', async () => {
+  it('颜色选择面板：ant-zoom-big', async () => {
     await check('.ant-popover', /^ant-zoom-big-/, (open) => (
-      <Popover open={open} content="Details">
-        <Button>Info</Button>
-      </Popover>
+      <ColorPicker open={open} defaultValue="#2d6bf3" />
     ))
-  })
-
-  it('对话框：ant-zoom，遮罩：ant-fade', async () => {
-    await check('.ant-modal', /^ant-zoom-/, (open) => (
-      <Modal open={open} title="Rename">
-        Body
-      </Modal>
-    ))
-    // 遮罩只淡入淡出：起始状态是透明
-    const api: { set?: (open: boolean) => void } = {}
-    await render(<Controlled api={api}>{(open) => <Modal open={open} title="Again" />}</Controlled>)
-    const { seen } = await cycle('.ant-modal-mask', async (open) => {
-      api.set?.(open)
-    })
-    expect(seen).toEqual(expect.arrayContaining(['ant-fade-leave', 'ant-fade-leave-active']))
-    expect(
-      seen.some((c) => /^ant-fade-(enter|appear)-active$/.test(c)),
-      seen.join(' '),
-    ).toBe(true)
   })
 })
 
@@ -362,13 +328,9 @@ describe('折叠动画', () => {
   })
 })
 
-describe('气泡卡片的面板', () => {
+describe('颜色选择的气泡面板', () => {
   it('ant-popover-container 是浮层表面色与浮起阴影', async () => {
-    await render(
-      <Popover open content="Details">
-        <Button>Info</Button>
-      </Popover>,
-    )
+    await render(<ColorPicker open defaultValue="#2d6bf3" />)
     await expect
       .poll(() => document.querySelector('.ant-popover .ant-popover-container'))
       .not.toBeNull()

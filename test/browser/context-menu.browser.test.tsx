@@ -19,11 +19,12 @@ const items: ContextMenuItem[] = [
 
 const focusedItem = () =>
   document.activeElement?.getAttribute('role') === 'menuitem'
-    ? (document.activeElement.querySelector('.ant-dropdown-menu-title-content > :first-child')
-        ?.textContent ?? document.activeElement.textContent)
+    ? (document.activeElement.querySelector('[data-vl-menu-label]')?.textContent ??
+      document.activeElement.textContent)
     : undefined
-const menu = () => document.querySelector('.ant-dropdown:not(.ant-dropdown-hidden)') as HTMLElement
-const menuOpen = () => isOpen('.ant-dropdown')
+const menu = () =>
+  document.querySelector('[data-vl-floating="context-menu"]:not([data-leaving])') as HTMLElement
+const menuOpen = () => isOpen('[data-vl-floating="context-menu"]')
 
 function Rows(props: { onSelect?: (key: string) => void; onOpen?: () => void }) {
   return (
@@ -101,7 +102,7 @@ describe('ContextMenu', () => {
     expect(li('Open')?.querySelector('svg')).not.toBeNull()
     expect(li('Share')?.getAttribute('aria-disabled')).toBe('true')
     expect(li('Delete')?.className).toMatch(/danger/)
-    expect(m.querySelectorAll('.ant-dropdown-menu-item-divider')).toHaveLength(1)
+    expect(m.querySelectorAll('hr')).toHaveLength(1)
     const kbd = (text: string) =>
       [...(li(text)?.querySelectorAll('kbd > kbd') ?? [])].map(
         (k) => k.querySelector('[aria-hidden="true"]')?.textContent ?? k.textContent,
