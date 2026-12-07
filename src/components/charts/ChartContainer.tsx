@@ -8,14 +8,25 @@
  * - 图例的标记颜色由 data-color 对应到分类色令牌（CSS 中），不写内联颜色。
  */
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useT } from '../../i18n/index.ts'
+import { useCssVars } from '../../theme/context.ts'
 import { EmptyState, ErrorState, Loading } from '../feedback.tsx'
 import type { ChartColorSlot } from '../format.ts'
 import { Segmented } from '../inputs.tsx'
 import type { BaseProps } from '../layout.tsx'
 import { useDelayedPending } from '../useDelayedPending.ts'
 import styles from './chart-container.module.css'
+import { surfaceBehind } from './palette.ts'
 
 /** 没有指定高度时主体的高度（像素，包含坐标轴文字）。 */
 export const DEFAULT_CHART_HEIGHT = 240
@@ -407,6 +418,27 @@ export function ChartContainer(props: ChartContainerProps) {
   const refreshing = !hasError && !empty && showLoading
   // 状态（错误、空、首次加载）与图形同高；高度很小时状态的内容放不下，主体随内容变高，而不是裁掉文字与按钮
   const showingState = hasError || empty
+  // plain 模式下卡片没有自身底色：表格吸顶表头取祖先实际不透明底色（兜底画布色），既不突兀也不透字
+  const cssVars = useCssVars()
+  const [plainHeaderBg, setPlainHeaderBg] = useState<string | undefined>(undefined)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cssVars 变化（明暗或主题切换）时重新读取祖先不透明底色
+  useEffect(() => {
+    if (!props.plain || currentView !== 'table') {
+      setPlainHeaderBg(undefined)
+      return
+    }
+    const el = bodyRef.current
+    setPlainHeaderBg(el ? (surfaceBehind(el) ?? undefined) : undefined)
+  }, [props.plain, currentView, cssVars])
+  const bodyStyle: CSSProperties & { '--vl-chart-table-header-bg'?: string } = showingState
+    ? { minHeight: height }
+    : currentView === 'table'
+      ? {
+          minHeight: height,
+          maxHeight: `max(${height}px, 480px)`,
+          ...(props.plain && plainHeaderBg ? { '--vl-chart-table-header-bg': plainHeaderBg } : {}),
+        }
+      : { height }
   return (
     <figure
       className={styles.root}
@@ -456,8 +488,8 @@ export function ChartContainer(props: ChartContainerProps) {
           items={legend}
           hidden={hidden}
           onChange={props.onHiddenKeysChange}
-          // 表格视图中图例不起作用，但保留它的位置：切换视图时卡片高度不变
-          concealed={currentView === 'table'}
+          // 表格视图、空状态或错误状态下隐藏且禁用图例，保留其占位防止卡片高度跳动
+          concealed={currentView === 'table' || showingState}
         />
       )}
       <div
@@ -465,16 +497,7 @@ export function ChartContainer(props: ChartContainerProps) {
         className={styles.body}
         data-view={currentView}
         data-refreshing={refreshing || undefined}
-        style={
-          showingState
-            ? { minHeight: height }
-            : currentView === 'table'
-              ? {
-                  minHeight: height,
-                  maxHeight: `max(${height}px, 480px)`,
-                }
-              : { height }
-        }
+        style={bodyStyle}
       >
         {body}
       </div>

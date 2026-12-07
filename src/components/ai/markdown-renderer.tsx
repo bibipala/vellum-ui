@@ -39,7 +39,7 @@ export function MarkdownRenderer(props: MarkdownRendererProps) {
         content={props.content}
         streaming={props.streaming}
         components={MARKDOWN_COMPONENTS}
-        config={props.settings.sources ? CITATION_CONFIG : undefined}
+        config={props.settings.sources?.length ? CITATION_CONFIG : undefined}
         escapeRawHtml
         dompurifyConfig={PURIFY_CONFIG}
         disableDefaultStyles

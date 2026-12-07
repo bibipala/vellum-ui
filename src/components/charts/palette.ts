@@ -126,24 +126,41 @@ export function paletteFrom(
   }
 }
 
-/** 浏览器换算：先用纯函数解析，解析不了的（颜色名、hsl、color-mix）交给 canvas。 */
+let colorCtx: CanvasRenderingContext2D | null | undefined
+const colorCache = new Map<string, string | null>()
+const MAX_COLOR_CACHE = 256
+
+function canvasContext(): CanvasRenderingContext2D | null {
+  if (colorCtx === undefined)
+    colorCtx =
+      typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
+  return colorCtx
+}
+
+/** 浏览器换算：先用纯函数解析，解析不了的（颜色名、hsl、color-mix）交给复用的 canvas 并缓存结果。 */
 function browserConvert(value: string): string | null {
   const direct = toHexColor(value)
-  if (direct || !value.trim()) return direct
-  const ctx = document.createElement('canvas').getContext('2d')
+  if (direct) return direct
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (colorCache.has(trimmed)) return colorCache.get(trimmed) ?? null
+  const ctx = canvasContext()
   if (!ctx) return null
   // 无法识别的写法不会改变 fillStyle：分别从黑、白出发各设一次，结果不同说明浏览器也不认识它
   const normalize = (start: string) => {
     ctx.fillStyle = start
-    ctx.fillStyle = value
+    ctx.fillStyle = trimmed
     return String(ctx.fillStyle)
   }
   const a = normalize('#000000')
-  return a === normalize('#ffffff') ? toHexColor(a) : null
+  const result = a === normalize('#ffffff') ? toHexColor(a) : null
+  if (colorCache.size >= MAX_COLOR_CACHE) colorCache.clear()
+  colorCache.set(trimmed, result)
+  return result
 }
 
 /** 图表背后的实际底色：从元素向上找第一个不透明的背景色。 */
-function surfaceBehind(el: HTMLElement): string | null {
+export function surfaceBehind(el: HTMLElement): string | null {
   for (let n: HTMLElement | null = el; n; n = n.parentElement) {
     const bg = getComputedStyle(n).backgroundColor
     const c = parseColor(bg) ?? (bg ? parseColor(browserConvert(bg) ?? '') : null)

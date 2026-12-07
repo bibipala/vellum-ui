@@ -7,6 +7,8 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -103,27 +105,51 @@ export function MessageActions(props: MessageActionsProps) {
   const feedback = props.feedback === undefined ? innerFeedback : props.feedback
   const showFeedback = Boolean(props.onFeedbackChange) || props.feedback !== undefined
 
-  const items = () => [...(root.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
+  const items = useCallback(
+    () => [...(root.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])],
+    [],
+  )
+
+  const syncTabIndex = useCallback((list: HTMLElement[], index: number) => {
+    active.current = index
+    list.forEach((el, i) => {
+      const desired = i === index ? 0 : -1
+      if (el.tabIndex !== desired) el.tabIndex = desired
+    })
+  }, [])
+
+  const reconcile = useCallback(() => {
+    const list = items()
+    if (list.length === 0) return
+    const focusedIndex = list.indexOf(document.activeElement as HTMLElement)
+    const next = focusedIndex >= 0 ? focusedIndex : Math.min(active.current, list.length - 1)
+    syncTabIndex(list, next)
+  }, [items, syncTabIndex])
 
   // 每次渲染后整理 tabIndex：只有当前按钮可以用 Tab 到达。按钮由子组件渲染（CopyButton、使用方的 IconButton），
   // React 不管理它们的 tabIndex，这里直接设置在元素上
   useLayoutEffect(() => {
-    const list = items()
-    if (list.length === 0) return
-    const focusedIndex = list.indexOf(document.activeElement as HTMLElement)
-    active.current = focusedIndex >= 0 ? focusedIndex : Math.min(active.current, list.length - 1)
-    list.forEach((el, i) => {
-      el.tabIndex = i === active.current ? 0 : -1
-    })
+    reconcile()
   })
+
+  // 子控件自身动态禁用（不触发 MessageActions 重渲染）时，确保工具栏里仍保留一个可 Tab 到达的按钮
+  useEffect(() => {
+    const node = root.current
+    if (!node || typeof MutationObserver !== 'function') return
+    const observer = new MutationObserver(reconcile)
+    observer.observe(node, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['disabled', 'aria-disabled', 'tabindex'],
+    })
+    return () => observer.disconnect()
+  }, [reconcile])
 
   const focusAt = (list: HTMLElement[], index: number) => {
     const target = list[index]
     if (!target) return
-    active.current = index
-    list.forEach((el, i) => {
-      el.tabIndex = i === index ? 0 : -1
-    })
+    syncTabIndex(list, index)
     target.focus()
   }
 
@@ -149,7 +175,7 @@ export function MessageActions(props: MessageActionsProps) {
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
     const list = items()
     const index = list.indexOf(e.target as HTMLElement)
-    if (index >= 0 && index !== active.current) focusAt(list, index)
+    if (index >= 0 && index !== active.current) syncTabIndex(list, index)
   }
 
   const toggle = (value: Exclude<MessageFeedback, null>) => {

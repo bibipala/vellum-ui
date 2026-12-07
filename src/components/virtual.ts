@@ -64,6 +64,40 @@ interface Focused {
   readonly index: number
 }
 
+const POPUP_SELECTOR =
+  '.ant-dropdown, .ant-popover, .ant-popconfirm, .ant-select-dropdown, .ant-picker-dropdown, .ant-cascader-dropdown, [role="menu"], [role="listbox"], [role="dialog"]'
+
+const elementOf = (target: EventTarget | null): Element | null =>
+  target instanceof Element ? target : target instanceof Node ? target.parentElement : null
+
+/** 焦点进入由当前项触发的门户弹层（通过 aria-controls / aria-owns / aria-describedby 或打开态触发器）时返回弹层根元素。 */
+function findOwnedPopup(source: EventTarget | null, related: Node | null): Element | null {
+  const dest = elementOf(related)
+  if (!dest) return null
+  const src = elementOf(source)
+  if (!src) return null
+  for (let el: Element | null = src; el; el = el.parentElement) {
+    for (const attr of ['aria-controls', 'aria-owns', 'aria-describedby'] as const) {
+      const ids = el.getAttribute(attr)
+      if (!ids) continue
+      for (const id of ids.split(/\s+/)) {
+        const controlled = id ? document.getElementById(id) : null
+        if (controlled?.contains(dest)) return controlled
+      }
+    }
+    if (
+      el.getAttribute('aria-expanded') === 'true' ||
+      el.classList.contains('ant-dropdown-open') ||
+      el.classList.contains('ant-popover-open') ||
+      el.classList.contains('ant-popconfirm-open')
+    ) {
+      const popup = dest.closest(POPUP_SELECTOR)
+      if (popup) return popup
+    }
+  }
+  return null
+}
+
 /** useRetainedFocus 的结果。 */
 export interface RetainedFocus {
   /** 焦点所在的项在 items 中的位置；焦点不在任何一项中，或者这一项已经不在 items 中时为 -1。 */
@@ -92,6 +126,13 @@ export function useRetainedFocus<T>(
   const latest = useRef(getKey)
   latest.current = getKey
   const [focused, setFocused] = useState<Focused | null>(null)
+  const stopPopupWatch = useRef<(() => void) | null>(null)
+  const clearPopupWatch = useCallback(() => {
+    stopPopupWatch.current?.()
+    stopPopupWatch.current = null
+  }, [])
+  useEffect(() => clearPopupWatch, [clearPopupWatch])
+
   const index = useMemo(() => {
     if (focused === null) return -1
     const keyOf = latest.current
@@ -101,13 +142,23 @@ export function useRetainedFocus<T>(
       ? indexOf(focused.key)
       : items.findIndex((item, i) => keyOf(item, i) === focused.key)
   }, [items, focused, indexOf])
+
   useEffect(() => {
-    if (focused !== null && index < 0) setFocused(null)
-  }, [focused, index])
+    if (focused === null) return
+    if (index < 0) {
+      clearPopupWatch()
+      setFocused(null)
+    } else if (focused.index !== index) {
+      // 插入或删除导致索引偏移后同步缓存的索引，保持后续查找 O(1)
+      setFocused({ key: focused.key, index })
+    }
+  }, [focused, index, clearPopupWatch])
+
   return {
     index,
     key: index < 0 ? null : (focused?.key ?? null),
     enter: (i) => {
+      clearPopupWatch()
       const item = i < 0 ? undefined : items[i]
       const next = item === undefined ? null : { key: latest.current(item, i), index: i }
       setFocused((prev) =>
@@ -117,7 +168,25 @@ export function useRetainedFocus<T>(
       )
     },
     onBlur: (event) => {
-      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(null)
+      const container = event.currentTarget
+      const related = event.relatedTarget as Node | null
+      if (container.contains(related)) return
+      const popup = findOwnedPopup(event.target, related)
+      if (popup) {
+        clearPopupWatch()
+        const onPopupFocusOut = (e: globalThis.FocusEvent) => {
+          const next = e.relatedTarget as Node | null
+          if (next && popup.contains(next)) return
+          clearPopupWatch()
+          if (!next || !container.contains(next)) setFocused(null)
+        }
+        document.addEventListener('focusout', onPopupFocusOut, true)
+        stopPopupWatch.current = () =>
+          document.removeEventListener('focusout', onPopupFocusOut, true)
+        return
+      }
+      clearPopupWatch()
+      setFocused(null)
     },
   }
 }

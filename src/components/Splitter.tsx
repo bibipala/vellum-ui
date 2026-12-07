@@ -15,6 +15,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -146,32 +147,52 @@ export function Splitter(props: SplitterProps) {
   const [dragging, setDragging] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const handle = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ pointer: number; from: number; size: number; sign: number } | null>(null)
+  const drag = useRef<{
+    pointer: number
+    from: number
+    size: number
+    sign: number
+    moved: boolean
+  } | null>(null)
+  const raf = useRef<number | null>(null)
+  const pending = useRef<number | null>(null)
   const restore = useRef<number | null>(null)
   const paneId = useId()
+
+  const measureAvailable = useCallback(() => {
+    const el = root.current
+    if (!el) return null
+    const total = horizontal ? el.clientWidth : el.clientHeight
+    const bar = handle.current
+    const barSize = bar ? (horizontal ? bar.offsetWidth : bar.offsetHeight) : 0
+    return Math.max(0, total - barSize)
+  }, [horizontal])
 
   // 可用空间：Splitter 的宽（高）减去手柄。窗口或父元素变化时更新，最大值随之变化
   useLayoutEffect(() => {
     const el = root.current
     if (!el) return
     const measure = () => {
-      const total = horizontal ? el.clientWidth : el.clientHeight
-      const bar = handle.current
-      const barSize = bar ? (horizontal ? bar.offsetWidth : bar.offsetHeight) : 0
-      setAvailable(Math.max(0, total - barSize))
+      const next = measureAvailable()
+      if (next !== null) setAvailable(next)
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [horizontal])
+  }, [measureAvailable])
 
-  const max = Math.max(
-    min,
-    Math.min(props.max ?? Number.POSITIVE_INFINITY, available ?? Number.POSITIVE_INFINITY),
+  const upper = Math.min(
+    props.max ?? Number.POSITIVE_INFINITY,
+    available ?? Number.POSITIVE_INFINITY,
   )
-  const clamp = useCallback((n: number) => Math.min(max, Math.max(min, n)), [min, max])
+  const effectiveMin = Math.min(min, upper)
+  const max = Math.max(effectiveMin, upper)
+  const clamp = useCallback(
+    (n: number) => Math.min(max, Math.max(effectiveMin, n)),
+    [effectiveMin, max],
+  )
   const current = clamp(props.size ?? inner)
   // 最新的尺寸：拖动结束时保存它。连续的 pointermove 可能还没有重新渲染，闭包里的 current 会落后一步
   const latest = useRef(current)
@@ -181,13 +202,34 @@ export function Splitter(props: SplitterProps) {
   const change = useCallback(
     (next: number) => {
       const value = Math.round(clamp(next))
+      if (value === latest.current) return value
       latest.current = value
-      if (value === current) return value
       if (props.size === undefined) setInner(value)
       onSizeChange?.(value)
       return value
     },
-    [clamp, current, props.size, onSizeChange],
+    [clamp, props.size, onSizeChange],
+  )
+  const changeRef = useRef(change)
+  changeRef.current = change
+
+  const flushPending = useCallback(() => {
+    if (raf.current !== null) {
+      cancelAnimationFrame(raf.current)
+      raf.current = null
+    }
+    if (pending.current !== null) {
+      const next = pending.current
+      pending.current = null
+      changeRef.current(next)
+    }
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (raf.current !== null) cancelAnimationFrame(raf.current)
+    },
+    [],
   )
 
   // 恢复保存的尺寸：在绘制之前，避免先显示默认尺寸再跳变
@@ -196,8 +238,15 @@ export function Splitter(props: SplitterProps) {
     if (!storageKey) return
     const stored = readStored(storageKey)
     if (stored === null) return
-    setInner(stored)
-    onSizeChange?.(stored)
+    const avail = measureAvailable()
+    const boundUpper = Math.min(
+      props.max ?? Number.POSITIVE_INFINITY,
+      avail !== null && avail > 0 ? avail : Number.POSITIVE_INFINITY,
+    )
+    const boundMin = Math.min(min, boundUpper)
+    const clamped = Math.round(Math.min(boundUpper, Math.max(boundMin, stored)))
+    if (props.size === undefined) setInner(clamped)
+    onSizeChange?.(clamped)
   }, [storageKey])
 
   const persist = (value: number) => {
@@ -212,15 +261,20 @@ export function Splitter(props: SplitterProps) {
   }
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return
+    if (e.button !== 0 || drag.current) return
     // 不阻止默认操作：鼠标按下照常把焦点给手柄（鼠标聚焦不显示焦点环，之后可以接着用方向键）；
     // 拖动期间不选中文字由样式负责（data-dragging 时 user-select: none）
-    e.currentTarget.setPointerCapture(e.pointerId)
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // 合成事件或不可捕获的指针
+    }
     drag.current = {
       pointer: e.pointerId,
       from: horizontal ? e.clientX : e.clientY,
       size: current,
       sign: growSign(),
+      moved: false,
     }
     setDragging(true)
   }
@@ -228,19 +282,36 @@ export function Splitter(props: SplitterProps) {
     const d = drag.current
     if (!d || d.pointer !== e.pointerId) return
     const delta = (horizontal ? e.clientX : e.clientY) - d.from
-    change(d.size + d.sign * delta)
+    if (delta !== 0) d.moved = true
+    pending.current = d.size + d.sign * delta
+    if (raf.current === null) {
+      raf.current = requestAnimationFrame(() => {
+        raf.current = null
+        if (pending.current === null) return
+        const next = pending.current
+        pending.current = null
+        changeRef.current(next)
+      })
+    }
   }
   const endDrag = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current
     if (!d || d.pointer !== e.pointerId) return
     drag.current = null
+    flushPending()
     setDragging(false)
-    if (e.currentTarget.hasPointerCapture(e.pointerId))
-      e.currentTarget.releasePointerCapture(e.pointerId)
-    persist(latest.current)
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      } catch {
+        // 指针已释放或节点已断开
+      }
+    }
+    if (d.moved) persist(latest.current)
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
     const sign = growSign()
     const amount = e.shiftKey ? step * 4 : step
     const [less, more] = horizontal ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown']
@@ -251,10 +322,10 @@ export function Splitter(props: SplitterProps) {
     } else if (e.key === 'End') {
       next = max
       restore.current = null
-    } else if (e.key === 'Home' || (e.key === 'Enter' && current > min)) {
+    } else if (e.key === 'Home' || (e.key === 'Enter' && current > effectiveMin)) {
       // 收起：记住收起前的尺寸，Enter 再展开回去
-      if (current > min) restore.current = current
-      next = min
+      if (current > effectiveMin) restore.current = current
+      next = effectiveMin
     } else if (e.key === 'Enter') {
       next = restore.current ?? props.defaultSize ?? DEFAULT_SIZE
       restore.current = null
@@ -288,7 +359,7 @@ export function Splitter(props: SplitterProps) {
         tabIndex={0}
         aria-orientation={horizontal ? 'vertical' : 'horizontal'}
         aria-valuenow={current}
-        aria-valuemin={min}
+        aria-valuemin={Math.round(effectiveMin)}
         aria-valuemax={Number.isFinite(max) ? Math.round(max) : undefined}
         aria-controls={paneId}
         aria-label={props['aria-label'] ?? t('splitter.label')}

@@ -119,7 +119,10 @@ export function useTableSelection<T>(o: TableSelectionOptions<T>): TableSelectio
     },
     [change],
   )
-  const clear = useCallback(() => change(new Set()), [change])
+  const clear = useCallback(() => {
+    anchor.current = null
+    change(new Set())
+  }, [change])
 
   return {
     keys,

@@ -429,9 +429,8 @@ export function Box(props: BoxProps) {
       data-grow={props.grow || undefined}
       data-scroll={props.scroll || undefined}
       style={{
-        padding: space(props.padding),
-        paddingInline: space(props.paddingX),
-        paddingBlock: space(props.paddingY),
+        paddingInline: space(props.paddingX ?? props.padding),
+        paddingBlock: space(props.paddingY ?? props.padding),
         borderRadius:
           props.radius && props.radius !== 'none' ? `var(--vl-radius-${props.radius})` : undefined,
       }}

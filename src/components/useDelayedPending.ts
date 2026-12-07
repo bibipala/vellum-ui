@@ -33,38 +33,80 @@ export interface DelayedPendingMachine {
   dispose(): void
 }
 
+const now = () => Date.now()
+
+const sanitizeMs = (value: number, fallback: number) =>
+  Number.isFinite(value) ? Math.max(0, value) : fallback
+
 /** 创建防闪状态机；是否显示加载态变化时调用 `onChange`。 */
 export function createDelayedPending(onChange: (show: boolean) => void): DelayedPendingMachine {
   let shownAt: number | undefined
+  let pendingSince: number | undefined
+  let scheduledDelay: number | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
+  let mode: 'idle' | 'delaying' | 'hiding' = 'idle'
+
   const clear = () => {
     if (timer !== undefined) clearTimeout(timer)
     timer = undefined
+    mode = 'idle'
   }
+
+  const showNow = () => {
+    clear()
+    pendingSince = undefined
+    scheduledDelay = undefined
+    shownAt = now()
+    onChange(true)
+  }
+
+  const hideNow = () => {
+    clear()
+    shownAt = undefined
+    onChange(false)
+  }
+
   return {
-    update(pending, delay, minDuration) {
-      clear()
+    update(pending, rawDelay, rawMinDuration) {
+      const delay = sanitizeMs(rawDelay, DELAYED_PENDING_DEFAULTS.delay)
+      const minDuration = sanitizeMs(rawMinDuration, DELAYED_PENDING_DEFAULTS.minDuration)
       if (pending) {
-        // 已在显示（含最短显示期内又开始加载）：保持显示，不重新计时
-        if (shownAt === undefined)
-          timer = setTimeout(() => {
-            timer = undefined
-            shownAt = Date.now()
-            onChange(true)
-          }, delay)
+        // 已在显示（含最短显示期内又开始加载）：取消待隐藏定时器，保持显示，不重新计时
+        if (shownAt !== undefined) {
+          clear()
+          return
+        }
+        // 只改了 minDuration、delay 没变时，不重启延迟定时器
+        if (mode === 'delaying' && scheduledDelay === delay) return
+        clear()
+        const start = pendingSince ?? now()
+        pendingSince = start
+        const remaining = delay - Math.max(0, now() - start)
+        if (remaining <= 0) {
+          showNow()
+        } else {
+          scheduledDelay = delay
+          mode = 'delaying'
+          timer = setTimeout(showNow, remaining)
+        }
         return
       }
+      pendingSince = undefined
+      scheduledDelay = undefined
+      clear()
       if (shownAt === undefined) return
-      const hide = () => {
-        timer = undefined
-        shownAt = undefined
-        onChange(false)
+      const rest = minDuration - Math.max(0, now() - shownAt)
+      if (rest <= 0) hideNow()
+      else {
+        mode = 'hiding'
+        timer = setTimeout(hideNow, rest)
       }
-      const rest = shownAt + minDuration - Date.now()
-      if (rest <= 0) hide()
-      else timer = setTimeout(hide, rest)
     },
-    dispose: clear,
+    dispose() {
+      clear()
+      pendingSince = undefined
+      scheduledDelay = undefined
+    },
   }
 }
 

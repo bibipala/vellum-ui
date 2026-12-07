@@ -29,7 +29,6 @@ import {
   type MouseEvent,
   type ReactNode,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -37,6 +36,7 @@ import { useT } from '../i18n/index.ts'
 import { IconButton } from './Extras.tsx'
 import { fileRejectReason, formatSize } from './fileRules.ts'
 import { Glyph } from './glyph.tsx'
+import { reportError, useIsoLayoutEffect } from './internal.ts'
 import { ListItem } from './items.tsx'
 import loadingCss from './loading.module.css'
 import { Progress } from './Progress.tsx'
@@ -289,6 +289,25 @@ type AnyFile = AntUploadFile<unknown>
 type AntRequest = NonNullable<AntUploadProps['customRequest']>
 type AntRequestOptions = Parameters<AntRequest>[0]
 
+/** 过滤危险协议（如 javascript:、data:、vbscript:）：只允许 http / https / blob 与相对地址。 */
+const SAFE_FILE_SCHEMES = new Set(['http', 'https', 'blob'])
+
+function safeFileUrl(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  const href = raw.trim()
+  if (!href) return undefined
+  let normalized = ''
+  for (const ch of href) {
+    const code = ch.codePointAt(0) ?? 0
+    if (code > 0x20 && code !== 0x7f) normalized += ch
+  }
+  if (!normalized || normalized.startsWith('//') || normalized.startsWith('\\\\')) return undefined
+  const colon = normalized.indexOf(':')
+  const boundary = normalized.search(/[/?#\\]/)
+  if (colon === -1 || (boundary !== -1 && boundary < colon)) return href
+  return SAFE_FILE_SCHEMES.has(normalized.slice(0, colon).toLowerCase()) ? href : undefined
+}
+
 /** 触发元素：上传区域中第一个可聚焦的元素（选择文件的 input 隐藏，不可聚焦）。 */
 function triggerOf(root: HTMLElement | null): HTMLElement | null {
   return (
@@ -343,8 +362,10 @@ function useUpload(props: InternalProps) {
   const listRef = useRef<HTMLUListElement>(null)
   const requests = useRef(new Map<string, RecordedRequest>())
   const retried = useRef(new Map<string, Aborter>())
+  const removing = useRef(new Set<string>())
   const retained = useRef(new Set(list.map((file) => file.uid)))
-  useLayoutEffect(() => {
+  const alive = useRef(true)
+  useIsoLayoutEffect(() => {
     const current = new Set(list.map((file) => file.uid))
     for (const uid of retained.current) {
       if (current.has(uid)) continue
@@ -356,28 +377,31 @@ function useUpload(props: InternalProps) {
       requests.current.delete(uid)
     }
     retained.current = current
-  })
+  }, [list])
   useEffect(() => {
+    alive.current = true
     // 初次请求由 rc-upload 取消；直接发出的重试请求由这里负责，关闭弹窗或切换页面时也要停止上传。
     const pending = retried.current
     return () => {
+      alive.current = false
       for (const request of pending.values()) request?.abort?.()
       pending.clear()
     }
   }, [])
   // 移除后把焦点移到同一位置的下一项（没有就上一项，列表空了就回到触发元素），而不是丢到 body 上
-  const focusAfterRemove = useRef<number | null>(null)
+  const focusAfterRemove = useRef<{ readonly index: number; readonly uid: string } | null>(null)
   const hasTransport = Boolean(action) || Boolean(customRequest)
 
   useEffect(() => {
-    const index = focusAfterRemove.current
-    if (index === null) return
+    const pending = focusAfterRemove.current
+    if (pending === null) return
     focusAfterRemove.current = null
+    if (list.some((f) => f.uid === pending.uid)) return
     const items = listRef.current?.querySelectorAll<HTMLElement>(':scope > li')
-    const target = items?.[Math.min(index, items.length - 1)]
+    const target = items?.[Math.min(pending.index, items.length - 1)]
     const button = target?.querySelector<HTMLElement>('[data-vl-upload-remove]')
     ;(button ?? triggerOf(rootRef.current))?.focus()
-  })
+  }, [list])
 
   const emit = (info: UploadChangeInfo) => {
     if (controlledList === undefined) setInnerList(info.fileList)
@@ -401,10 +425,16 @@ function useUpload(props: InternalProps) {
     onSuccess: (response) => options.onSuccess?.(response),
     onError: (error) => options.onError?.(error),
   })
-  const send = (recorded: RecordedRequest): Aborter =>
-    customRequest
-      ? (customRequest(recorded.own) ?? undefined)
-      : (recorded.info.defaultRequest(recorded.options) as Aborter)
+  const send = (recorded: RecordedRequest): Aborter => {
+    try {
+      return customRequest
+        ? (customRequest(recorded.own) ?? undefined)
+        : (recorded.info.defaultRequest(recorded.options) as Aborter)
+    } catch (error) {
+      recorded.options.onError?.(error instanceof Error ? error : new Error(String(error)))
+      return undefined
+    }
+  }
 
   // 请求总是经过这里：记下参数以便失败后重试；实际的请求是使用方的 customRequest，或 antd 向 action 发出的默认请求
   const request: AntRequest = (options, info) => {
@@ -440,17 +470,25 @@ function useUpload(props: InternalProps) {
   }
 
   const remove = async (file: UploadFile, index: number) => {
-    const result = await onRemove?.(file)
-    if (result === false) return
-    antdRef.current?.upload?.abort(
-      file as unknown as Parameters<NonNullable<AntUploadRef['upload']>['abort']>[0],
-    )
-    retried.current.get(file.uid)?.abort?.()
-    retried.current.delete(file.uid)
-    requests.current.delete(file.uid)
-    focusAfterRemove.current = index
-    const next = latest.current.filter((f) => f.uid !== file.uid)
-    emit({ file: { ...file, status: 'removed' }, fileList: next })
+    if (removing.current.has(file.uid)) return
+    removing.current.add(file.uid)
+    try {
+      const result = await onRemove?.(file)
+      if (!alive.current || result === false) return
+      antdRef.current?.upload?.abort(
+        file as unknown as Parameters<NonNullable<AntUploadRef['upload']>['abort']>[0],
+      )
+      retried.current.get(file.uid)?.abort?.()
+      retried.current.delete(file.uid)
+      requests.current.delete(file.uid)
+      focusAfterRemove.current = { index, uid: file.uid }
+      const next = latest.current.filter((f) => f.uid !== file.uid)
+      emit({ file: { ...file, status: 'removed' }, fileList: next })
+    } catch (error) {
+      reportError(error)
+    } finally {
+      removing.current.delete(file.uid)
+    }
   }
 
   // rc-upload 按下按钮打开对话框时会让按钮失焦（焦点落到 body 上）；对话框关闭后焦点应回到按钮上
@@ -542,7 +580,8 @@ function FileRow(props: {
     ) : (
       <Glyph icon={isImage ? FileImage : Paperclip} tone="tertiary" />
     )
-  // 文件名：有 onPreview 时是按钮；有地址时是新窗口打开的链接（不带来源页信息）；否则是文字
+  const safeUrl = safeFileUrl(file.url)
+  // 文件名：有 onPreview 时是按钮；有安全地址时是新窗口打开的链接（不带来源页信息）；否则是文字
   const name = props.onPreview ? (
     <button
       type="button"
@@ -552,10 +591,10 @@ function FileRow(props: {
     >
       {file.name}
     </button>
-  ) : file.url ? (
+  ) : safeUrl ? (
     <a
       className={styles.name}
-      href={file.url}
+      href={safeUrl}
       target="_blank"
       rel="noopener noreferrer"
       title={file.name}
@@ -630,8 +669,16 @@ const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('
 function UploadDropzone({ title, hint, children, ...rest }: UploadDropzoneProps) {
   const t = useT()
   const [over, setOver] = useState(false)
+  const disabled = Boolean(rest.disabled)
   // dragenter / dragleave 在经过子元素时成对触发：按层数计数，离开最外层才算拖出（不闪烁）
   const depth = useRef(0)
+  useEffect(() => {
+    if (disabled) {
+      depth.current = 0
+      setOver(false)
+    }
+  }, [disabled])
+  const isOver = over && !disabled
   const { upload, fileList, rootRef, onClick, onKeyDown } = useUpload({
     ...rest,
     drag: true,
@@ -641,7 +688,7 @@ function UploadDropzone({ title, hint, children, ...rest }: UploadDropzoneProps)
           <Glyph icon={UploadIcon} size={24} />
         </span>
         <Text weight="medium">
-          {over ? t('upload.dropzone.drop') : (title ?? t('upload.dropzone.title'))}
+          {isOver ? t('upload.dropzone.drop') : (title ?? t('upload.dropzone.title'))}
         </Text>
         {hint && (
           <Text size="sm" tone="tertiary">
@@ -651,7 +698,6 @@ function UploadDropzone({ title, hint, children, ...rest }: UploadDropzoneProps)
       </span>
     ),
   })
-  const disabled = Boolean(rest.disabled)
   const reset = () => {
     depth.current = 0
     setOver(false)
@@ -663,7 +709,7 @@ function UploadDropzone({ title, hint, children, ...rest }: UploadDropzoneProps)
       <div
         className={styles.dropzone}
         data-vl-state=""
-        data-drag-over={over || undefined}
+        data-drag-over={isOver || undefined}
         data-disabled={disabled || undefined}
         onDragEnter={(e) => {
           if (disabled || !hasFiles(e)) return

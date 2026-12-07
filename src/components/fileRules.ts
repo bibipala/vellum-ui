@@ -11,7 +11,7 @@ export function accepts(file: File, accept: string): boolean {
     .filter(Boolean)
   if (rules.length === 0) return true
   const name = file.name.toLowerCase()
-  const type = file.type.toLowerCase()
+  const type = (file.type.split(';', 1)[0] ?? '').trim().toLowerCase()
   return rules.some((rule) => {
     if (rule === '*' || rule === '*/*') return true
     if (rule.startsWith('.')) return name.endsWith(rule)
@@ -30,12 +30,17 @@ export function fileRejectReason(
   return null
 }
 
-/** 文件大小的显示：B、KB、MB、GB（1024 进制，一位小数）。单位符号在各语言中相同。 */
+/** 文件大小的显示：B、KB、MB、GB、TB（1024 进制，一位小数）。单位符号在各语言中相同。 */
 export function formatSize(bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let value = bytes
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
+  let value = Math.round(bytes)
   let i = 0
   while (value >= 1024 && i < units.length - 1) {
+    value /= 1024
+    i++
+  }
+  if (i > 0 && Number(value.toFixed(1)) >= 1024 && i < units.length - 1) {
     value /= 1024
     i++
   }

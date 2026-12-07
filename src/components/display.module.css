@@ -40,7 +40,8 @@
 .divider[data-text]::before,
 .divider[data-text]::after {
   content: "";
-  width: 50%;
+  flex: 1 1 0;
+  min-width: 0;
   border-block-start: var(--vl-border-width) solid var(--vl-color-border);
 }
 
@@ -51,7 +52,10 @@
 
 .dividerText {
   display: inline-block;
+  min-width: 0;
   padding-inline: 1em;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* —— Timeline —— */

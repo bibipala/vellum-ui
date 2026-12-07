@@ -76,6 +76,7 @@
 .text[data-truncate="3"] {
   display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: break-word;
   -webkit-box-orient: vertical;
 }
 .text[data-truncate="2"] {

@@ -27,11 +27,14 @@
 ## 组件实现
 
 - effect 不依赖使用方传入的数组、对象或回调的身份：回调放进 ref，触发条件用结构键。
-- antd 的样式在 `@layer antd`；本库零优先级的默认样式放在它之前的 `vellum-defaults` 层。
+- antd 的样式在 `@layer antd`；本库零优先级的默认样式放在它之前的 `vellum-defaults` 层，且样式表顶部显式声明 `@layer vellum-defaults, antd;` 防止加载顺序反转。
 - 按名称解析的图标注册表无法 tree-shake；不做懒加载，否则首帧图标空白。
 - 可选 peer（`echarts`、`@ant-design/x-markdown`）不能出现在核心入口的导入图里（含懒加载的 chunk），`scripts/build.ts`
   会检查。
 - 各入口通过相对路径共用同一份 context 模块，`pnpm test:package` 会检查。
+- `useDelayedPending` 的浏览器假时钟只假 `Date` 不假 `performance`，计时用 `Date.now()` 并对时间倒退下限钳 0。
+- `ImageView` 在飞入/飞回阶段锁定 `box` 尺寸（测量结果落定后再收紧），避免变换 `scale` 与缩小后的框叠加造成画面骤缩。
+- `import type { ... }` 与值导入拆开写，不要混进 `import { type X, fn }`，否则 api-extractor 会把类型导入输出成值导入。
 
 ## WebKitGTK
 

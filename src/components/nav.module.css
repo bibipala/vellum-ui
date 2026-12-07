@@ -96,7 +96,7 @@
     background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
 }
 @media (hover: hover) {
-  .item:hover {
+  .item:hover:not(:disabled, [aria-disabled="true"]) {
     color: var(--vl-color-text-primary);
   }
 }
@@ -127,7 +127,7 @@
   transition: color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
 }
 @media (hover: hover) {
-  .item:hover .icon {
+  .item:hover:not(:disabled, [aria-disabled="true"]) .icon {
     color: var(--vl-color-text-secondary);
   }
 }
@@ -220,6 +220,15 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* 收起时禁用按钮包在可接收悬停事件的外壳中，提示气泡仍可在悬停时显示 */
+.disabledTrigger {
+  display: inline-flex;
+  cursor: not-allowed;
+}
+.disabledTrigger > .item:disabled {
+  pointer-events: none;
 }
 
 /* 收起时悬停提示里的计数：跟在名称后面，略淡 */

@@ -127,10 +127,10 @@ interface Size {
   readonly height: number
 }
 
-type Pos = { col: number; row: number }
+export type Pos = { col: number; row: number }
 
-/** 在网格中从 start 出发沿 (dc, dr) 找第一个有数据的格子。 */
-function seek(nav: ChartNav, start: Pos, dc: number, dr: number): Pos | null {
+/** 在同一行或同一列中从 start 出发沿 (dc, dr) 找第一个有数据的格子。 */
+function seekLine(nav: ChartNav, start: Pos, dc: number, dr: number): Pos | null {
   let { col, row } = start
   while (col >= 0 && col < nav.cols && row >= 0 && row < nav.rows) {
     if (nav.target(col, row)) return { col, row }
@@ -141,11 +141,37 @@ function seek(nav: ChartNav, start: Pos, dc: number, dr: number): Pos | null {
   return null
 }
 
+/** 在网格中从 start 出发沿 (dc, dr) 找第一个有数据的格子；同行/同列为空时扫描邻近行/列，保证稀疏二维图键盘可达。 */
+export function seek(nav: ChartNav, start: Pos, dc: number, dr: number): Pos | null {
+  const direct = seekLine(nav, start, dc, dr)
+  if (direct) return direct
+  if (dc !== 0 && dr === 0) {
+    for (let c = start.col; c >= 0 && c < nav.cols; c += dc) {
+      for (let d = 1; start.row + d < nav.rows || start.row - d >= 0; d++) {
+        if (start.row + d < nav.rows && nav.target(c, start.row + d))
+          return { col: c, row: start.row + d }
+        if (start.row - d >= 0 && nav.target(c, start.row - d))
+          return { col: c, row: start.row - d }
+      }
+    }
+  } else if (dr !== 0 && dc === 0) {
+    for (let r = start.row; r >= 0 && r < nav.rows; r += dr) {
+      for (let d = 1; start.col + d < nav.cols || start.col - d >= 0; d++) {
+        if (start.col + d < nav.cols && nav.target(start.col + d, r))
+          return { col: start.col + d, row: r }
+        if (start.col - d >= 0 && nav.target(start.col - d, r))
+          return { col: start.col - d, row: r }
+      }
+    }
+  }
+  return null
+}
+
 /** 首次进入时沿原有的行、列方向寻找入口；整行（或整个系列）为空时继续下一行。 */
 function entryPosition(nav: ChartNav, dc: 1 | -1, dr: 1 | -1 = 1): Pos | null {
   const col = dc === 1 ? 0 : nav.cols - 1
   for (let row = dr === 1 ? 0 : nav.rows - 1; row >= 0 && row < nav.rows; row += dr) {
-    const found = seek(nav, { col, row }, dc, 0)
+    const found = seekLine(nav, { col, row }, dc, 0)
     if (found) return found
   }
   return null
@@ -169,7 +195,7 @@ export function ChartPlot(props: ChartPlotProps) {
   } | null>(null)
   const ready = size !== null && size.width > 0 && size.height > 0
 
-  // 尺寸：容器变宽变窄时重绘
+  // 尺寸：容器变宽变窄时重绘（ResizeObserver 按动画帧合批，拖动改宽时每帧最多测量一次）
   useLayoutEffect(() => {
     if (!el) return
     const measure = () => {
@@ -179,9 +205,20 @@ export function ChartPlot(props: ChartPlotProps) {
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
+    let raf: number | null = null
+    const schedule = () => {
+      if (raf !== null) return
+      raf = requestAnimationFrame(() => {
+        raf = null
+        measure()
+      })
+    }
+    const observer = new ResizeObserver(schedule)
     observer.observe(el)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      if (raf !== null) cancelAnimationFrame(raf)
+    }
   }, [el])
 
   // 配色：主题、明暗切换后重新读取。网页字体加载完成后也重新读取一次：ECharts 按当时的字体测量坐标轴文字的宽度，
@@ -253,12 +290,28 @@ export function ChartPlot(props: ChartPlotProps) {
       replaceMerge: ['series'],
     })
     applied.current = { size, build, palette }
-    // 数据变化后，键盘指向的项可能已经不存在：重新显示当前位置（或关闭提示）
-    if (shown.current && pos.current) {
-      const target = navRef.current.target(pos.current.col, pos.current.row)
+    // 维度缩小时收拢或重置键盘位置；正在显示提示时重新显示并同步读屏播报（或关闭提示）
+    const nav = navRef.current
+    if (pos.current) {
+      if (nav.cols <= 0 || nav.rows <= 0) {
+        pos.current = null
+      } else if (pos.current.col >= nav.cols || pos.current.row >= nav.rows) {
+        const clamped = {
+          col: Math.min(pos.current.col, nav.cols - 1),
+          row: Math.min(pos.current.row, nav.rows - 1),
+        }
+        pos.current = nav.target(clamped.col, clamped.row)
+          ? clamped
+          : (seek(nav, clamped, -1, 0) ?? seek(nav, clamped, 0, -1))
+      }
+    }
+    if (shown.current) {
+      const target = pos.current ? nav.target(pos.current.col, pos.current.row) : null
       shown.current = null
-      if (target) show(target)
-      else {
+      if (target) {
+        show(target)
+        setAnnounce(target.text)
+      } else {
         chart.dispatchAction({ type: 'hideTip' })
         setAnnounce('')
       }
@@ -305,7 +358,8 @@ export function ChartPlot(props: ChartPlotProps) {
       setAnnounce('')
       return
     }
-    const p = pos.current
+    const p =
+      pos.current && pos.current.col < nav.cols && pos.current.row < nav.rows ? pos.current : null
     const last = nav.cols - 1
     let next: Pos | null = null
     if (e.key === keys.colNext)
@@ -336,15 +390,19 @@ export function ChartPlot(props: ChartPlotProps) {
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (!chart) return
     if (!nearest) {
-      // 指针接管：键盘高亮的图形恢复原样，提示交给 ECharts 的悬停
+      // 指针接管：键盘打开的提示与高亮一起收起，悬停提示交给 ECharts 自己处理
       const prev = shown.current
-      if (prev?.highlight)
-        chart.dispatchAction({
-          type: 'downplay',
-          seriesIndex: prev.seriesIndex,
-          dataIndex: prev.dataIndex,
-        })
-      shown.current = null
+      if (prev) {
+        if (prev.highlight)
+          chart.dispatchAction({
+            type: 'downplay',
+            seriesIndex: prev.seriesIndex,
+            dataIndex: prev.dataIndex,
+          })
+        chart.dispatchAction({ type: 'hideTip' })
+        shown.current = null
+        setAnnounce('')
+      }
       return
     }
     const rect = e.currentTarget.getBoundingClientRect()

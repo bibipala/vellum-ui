@@ -56,6 +56,7 @@
 }
 
 .header {
+  box-sizing: border-box;
   display: flex;
   grid-area: header;
   flex-wrap: wrap;
@@ -80,6 +81,7 @@
 }
 
 .sidebar {
+  box-sizing: border-box;
   display: flex;
   grid-area: sidebar;
   flex-direction: column;
@@ -189,6 +191,9 @@
     transition:
       transform var(--vl-motion-duration-exit-slow) var(--vl-motion-ease-exit),
       visibility var(--vl-motion-duration-instant) linear var(--vl-motion-duration-exit-slow);
+  }
+  .sidebar:dir(rtl) {
+    transform: translateX(100%);
   }
   /*
    * 占满窗口时，浮起的侧栏从窗口顶端开始：内容从标题栏区域之下开始（titlebar-height，默认 0），不被窗口按钮盖住；

@@ -99,6 +99,20 @@ export interface ProgressProps {
 const clampPercent = (v: number | undefined) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 0
 
+const percentFormatters = new Map<string, Intl.NumberFormat>()
+
+function getPercentFormatter(locale: string): Intl.NumberFormat {
+  let formatter = percentFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      style: 'percent',
+      maximumFractionDigits: 0,
+    })
+    percentFormatters.set(locale, formatter)
+  }
+  return formatter
+}
+
 /**
  * Progress shows how far a task has come, as a line (default) or a ring (`variant="circle"`); the value uses
  * tabular numbers. The fill color follows `tone` and the track is a lighter step of the same color, so the level
@@ -128,10 +142,7 @@ export function Progress(props: ProgressProps) {
     props.status ?? (props.tone === undefined && percent >= 100 ? 'success' : undefined)
   const tone =
     status === 'success' ? 'success' : status === 'error' ? 'danger' : (props.tone ?? 'accent')
-  const formatter = new Intl.NumberFormat(t('format.locale'), {
-    style: 'percent',
-    maximumFractionDigits: 0,
-  })
+  const formatter = getPercentFormatter(t('format.locale'))
   const format = (p: number) => formatter.format(p / 100)
   // 向下取整：99.6% 不显示为 100%
   const text = format(Math.floor(percent))

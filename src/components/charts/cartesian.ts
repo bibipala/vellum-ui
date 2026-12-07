@@ -34,7 +34,8 @@ export function categoryLabel(value: unknown, xFormat?: (value: ChartXValue) => 
   if (value === null || value === undefined) return ''
   if (xFormat && (typeof value === 'string' || typeof value === 'number' || value instanceof Date))
     return xFormat(value)
-  if (value instanceof Date) return value.toISOString().slice(0, 10)
+  if (value instanceof Date)
+    return Number.isFinite(value.getTime()) ? value.toISOString().slice(0, 10) : ''
   return String(value)
 }
 

@@ -4,6 +4,10 @@
  * 没有图标的按钮加载时宽度不变：antd 默认在文字前插入加载指示、按钮随之变宽。
  * 这里让文字保持占位但透明，加载指示绝对定位居中叠在按钮上。
  */
+.textButton {
+  position: relative;
+}
+
 .textButton:global(.ant-btn-loading) > :not(:global(.ant-btn-loading-icon)) {
   opacity: 0;
 }

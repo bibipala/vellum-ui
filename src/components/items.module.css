@@ -118,16 +118,19 @@ a.hit:is(:hover, :active, :focus) {
   position: relative;
   z-index: 1;
 }
-.item[data-hover-actions] .actions {
-  opacity: 0;
-  transition: opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
-}
-.item[data-hover-actions]:hover .actions,
-.item[data-hover-actions]:focus-within .actions {
-  opacity: 1;
+@media (hover: hover) {
+  .item[data-hover-actions] .actions {
+    opacity: 0;
+    transition: opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+  }
+  .item[data-hover-actions]:hover .actions,
+  .item[data-hover-actions]:focus-within .actions {
+    opacity: 1;
+  }
 }
 
 .badge {
+  box-sizing: border-box;
   display: inline-flex;
   flex: none;
   align-items: center;

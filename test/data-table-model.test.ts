@@ -20,6 +20,7 @@ import {
   resolveOrder,
   serializeState,
   sortRows,
+  visibleColumns,
 } from '../src/components/data-table/model.ts'
 
 const cols: ModelColumn[] = [
@@ -93,10 +94,21 @@ describe('显示与隐藏', () => {
     expect(isHidden(cols[0] as ModelColumn, state({ hidden: { name: true } }))).toBe(false)
     expect(isHidden(cols[1] as ModelColumn, state({ hidden: { owner: true } }))).toBe(true)
   })
+  it('所有列都处于隐藏状态（如全部 defaultHidden 或旧存储偏移）时至少保留一列可见', () => {
+    const allDefaultHidden: ModelColumn[] = [
+      { key: 'a', defaultHidden: true },
+      { key: 'b', defaultHidden: true },
+    ]
+    expect(keys(visibleColumns(allDefaultHidden, EMPTY_COLUMN_STATE))).toEqual(['a'])
+    expect(
+      keys(visibleColumns([{ key: 'a' }, { key: 'b' }], state({ hidden: { a: true, b: true } }))),
+    ).toEqual(['a'])
+    expect(visibleColumns([], EMPTY_COLUMN_STATE)).toEqual([])
+  })
 })
 
 describe('保存到本机的格式', () => {
-  it('来回转换；只写当前存在的列；没有调整时为 null', () => {
+  it('来回转换；保留暂不存在的已存列偏好；没有调整时为 null', () => {
     expect(serializeState(cols, EMPTY_COLUMN_STATE)).toBeNull()
     const s = state({
       order: ['owner', 'name', 'status', 'size', 'actions', 'gone'],
@@ -108,10 +120,10 @@ describe('保存到本机的格式', () => {
     expect(raw).not.toBeNull()
     const back = parseStoredState(raw)
     expect(back).toEqual({
-      order: ['owner', 'name', 'status', 'size', 'actions'],
-      hidden: { owner: true },
+      order: ['owner', 'name', 'status', 'size', 'actions', 'gone'],
+      hidden: { owner: true, gone: true },
       pin: { size: 'start', actions: null },
-      width: { name: 300 },
+      width: { name: 300, gone: 99 },
     })
   })
 

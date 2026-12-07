@@ -21,6 +21,7 @@ import {
   type Ref,
   type RefObject,
   type TouchEvent,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -39,6 +40,26 @@ import styles from './message-list.module.css'
 
 /** 离末端多近算「在末端」（像素）：在这个范围内，新内容让视图跟到末端，用户滚回这里恢复贴底。 */
 const END_THRESHOLD = 24
+/** 平滑滚到底部时的兜底清除时长（毫秒），兼容不支持 scrollend 的旧版 WebKitGTK。 */
+const SMOOTH_FALLBACK_MS = 1200
+
+/** 离末端的距离（像素）：直接从滚动元素读取，与虚拟化库写入的总高度一致。 */
+function distanceFromEndOf(el: HTMLElement | null): number {
+  return el ? Math.max(el.scrollHeight - el.clientHeight - el.scrollTop, 0) : 0
+}
+
+/** 事件目标是否在消息内部某个还能向上滚动的容器（如长代码块）里。 */
+function canNestedScrollUp(target: EventTarget | null, boundary: HTMLElement | null): boolean {
+  let node = target instanceof Element ? target : null
+  while (node && node !== boundary) {
+    if (node.scrollTop > 0 && node.scrollHeight > node.clientHeight) {
+      const overflowY = getComputedStyle(node).overflowY
+      if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') return true
+    }
+    node = node.parentElement
+  }
+  return false
+}
 
 /**
  * Controls the scrolling of a MessageList through `ref`.
@@ -249,9 +270,15 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
   const dragging = useRef(false)
   // 拖动滚动条时，最后一次滚动是否到了末端
   const dragAtEnd = useRef(false)
+  const releaseDragRef = useRef<(() => void) | null>(null)
   const smoothing = useRef(false)
+  const smoothTimer = useRef<number | null>(null)
   const wasScrolling = useRef(false)
   const touchY = useRef<number | null>(null)
+  // 顶部加载边沿锁存：进入顶部附近只触发一次，滚离顶部或一次加载结束后才重新打开
+  const startReached = useRef(false)
+  // 上一次滚动位置与上限：用于在 Linux GTK 悬浮滚动条（clientWidth === offsetWidth）下识别用户主动向上滚动
+  const prevScroll = useRef({ top: 0, max: 0, ready: false })
 
   // 取键函数只在消息变化时换新：否则滚动、贴底状态变化引起的每次渲染都要为全部消息重新取键、重新计算位置
   const keyAt = useItemKey(items, getKey)
@@ -285,20 +312,23 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
     onChange: (instance) => {
       // 滚动停下（150ms 没有新的滚动）：贴底中却不在末端，说明视图被别的方式移走了（焦点、页内查找），暂停
       const scrolling = instance.isScrolling
-      if (wasScrolling.current && !scrolling) settle()
+      if (wasScrolling.current && !scrolling) latestRef.current.settle()
       wasScrolling.current = scrolling
     },
   })
 
-  // 离末端的距离直接从元素读取：总高度已由虚拟化库写入，行的溢出被裁切，与虚拟化库的布局一致；
-  // 不读虚拟化库自己记录的位置，它在同一个滚动事件中可能还没更新
-  const distanceFromEnd = () => {
-    const el = scrollRef.current
-    return el ? Math.max(el.scrollHeight - el.clientHeight - el.scrollTop, 0) : 0
-  }
+  const distanceFromEnd = () => distanceFromEndOf(scrollRef.current)
 
-  const updateJump = () => {
-    const visible = !followingRef.current && distanceFromEnd() > END_THRESHOLD
+  const clearSmoothing = useCallback(() => {
+    smoothing.current = false
+    if (smoothTimer.current !== null) {
+      window.clearTimeout(smoothTimer.current)
+      smoothTimer.current = null
+    }
+  }, [])
+
+  const updateJump = useCallback(() => {
+    const visible = !followingRef.current && distanceFromEndOf(scrollRef.current) > END_THRESHOLD
     let count = 0
     if (visible && pausedLastKey.current !== null) {
       for (let i = items.length - 1; i >= 0; i--) {
@@ -310,12 +340,12 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
     setJump((prev) =>
       prev.visible === visible && prev.count === count ? prev : { visible, count },
     )
-  }
+  }, [items.length, keyAt])
 
   const pause = () => {
     if (!followingRef.current) return
     followingRef.current = false
-    smoothing.current = false
+    clearSmoothing()
     // 立即生效，不等下一次渲染：正在流式增长时，下一次测量就不能再把视图拉回末端
     virtualizer.options.scrollEndThreshold = -1
     pausedLastKey.current = items.length ? keyAt(items.length - 1) : null
@@ -330,8 +360,9 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
     setFollowing(true)
   }
 
-  function settle() {
-    if (!followingRef.current || smoothing.current || dragging.current) return
+  const settle = () => {
+    clearSmoothing()
+    if (!followingRef.current || dragging.current) return
     if (distanceFromEnd() > END_THRESHOLD) {
       pause()
       updateJump()
@@ -341,33 +372,29 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
   const scrollToEnd = (smooth: boolean) => {
     const el = scrollRef.current
     resume()
-    const animate = smooth && el !== null && !prefersReducedMotion(el)
-    smoothing.current = animate
+    clearSmoothing()
+    const animate =
+      smooth && el !== null && distanceFromEnd() > END_THRESHOLD && !prefersReducedMotion(el)
+    if (animate) {
+      smoothing.current = true
+      smoothTimer.current = window.setTimeout(() => {
+        smoothTimer.current = null
+        latestRef.current.clearSmoothing()
+      }, SMOOTH_FALLBACK_MS)
+    }
+    prevScroll.current.ready = false
     virtualizer.scrollToEnd({ behavior: animate ? 'smooth' : 'auto' })
     updateJump()
   }
 
-  useImperativeHandle(ref, () => ({
-    scrollToEnd: (options) => scrollToEnd(Boolean(options?.smooth)),
-    scrollToIndex: (index, align = 'start') => {
-      pause()
-      virtualizer.scrollToIndex(index, { align })
-    },
-    isAtEnd: () => distanceFromEnd() <= END_THRESHOLD,
-  }))
-
-  // 暂停时内容还在增长：「回到最新」的出现与新消息数随之更新
-  useLayoutEffect(() => {
-    if (!followingRef.current) updateJump()
-  })
-
-  // 列表从空变为有消息（如挂载之后才加载的历史）：虚拟化库的「追加时跟随」在这种情况下不起作用，这里直接到末端
-  const hadItems = useRef(items.length > 0)
-  useLayoutEffect(() => {
-    const has = items.length > 0
-    if (has && !hadItems.current && followingRef.current) virtualizer.scrollToEnd()
-    hadItems.current = has
-  })
+  const scrollToIndex = (index: number, align: 'start' | 'center' | 'end' = 'start') => {
+    pause()
+    prevScroll.current.ready = false
+    virtualizer.scrollToIndex(index, { align })
+    // 目标本来就在末端时不会触发滚动事件：检查位置并立即恢复贴底
+    if (distanceFromEnd() <= END_THRESHOLD) resume()
+    updateJump()
+  }
 
   // 滚动：回到末端时恢复贴底；暂停时向上滚到顶部附近，加载更早的消息。
   // 只订阅一次：虚拟化库在它自己的滚动监听中同步重新渲染（flushSync），如果每次渲染都重新订阅，监听会在
@@ -375,30 +402,112 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
   const onScroll = () => {
     const el = scrollRef.current
     if (!el) return
-    const distance = distanceFromEnd()
-    if (smoothing.current && distance <= END_THRESHOLD) smoothing.current = false
+    const max = Math.max(0, el.scrollHeight - el.clientHeight)
+    const distance = Math.max(max - el.scrollTop, 0)
+    const prev = prevScroll.current
+    if (
+      prev.ready &&
+      followingRef.current &&
+      !smoothing.current &&
+      !dragging.current &&
+      max >= prev.max - 1 &&
+      el.scrollTop < prev.top - 2 &&
+      distance > 2
+    ) {
+      pause()
+    }
+    prevScroll.current = { top: el.scrollTop, max, ready: true }
+    if (smoothing.current && distance <= END_THRESHOLD) clearSmoothing()
     // 拖动滚动条时不恢复（不和拖动抢位置），只记下是否拖到了末端，松开时再决定
     if (dragging.current) dragAtEnd.current = distance <= END_THRESHOLD
     else if (!followingRef.current && distance <= END_THRESHOLD) resume()
     updateJump()
-    if (
+    const nearStart = el.scrollTop < el.clientHeight / 2
+    if (!nearStart) {
+      startReached.current = false
+    } else if (
       props.onReachStart &&
       !props.loadingStart &&
       !followingRef.current &&
-      el.scrollTop < el.clientHeight / 2
-    )
+      !startReached.current
+    ) {
+      startReached.current = true
       props.onReachStart()
+    }
   }
-  const latestOnScroll = useRef(onScroll)
-  latestOnScroll.current = onScroll
+
+  const latestRef = useRef({
+    onScroll,
+    scrollToEnd,
+    scrollToIndex,
+    updateJump,
+    settle,
+    clearSmoothing,
+  })
+  latestRef.current = {
+    onScroll,
+    scrollToEnd,
+    scrollToIndex,
+    updateJump,
+    settle,
+    clearSmoothing,
+  }
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToEnd: (options) => latestRef.current.scrollToEnd(Boolean(options?.smooth)),
+      scrollToIndex: (index, align = 'start') => latestRef.current.scrollToIndex(index, align),
+      isAtEnd: () => distanceFromEndOf(scrollRef.current) <= END_THRESHOLD,
+    }),
+    [],
+  )
+
+  // 暂停时内容还在增长：「回到最新」的出现与新消息数随之更新
+  // biome-ignore lint/correctness/useExhaustiveDependencies: following 变化或消息数变化时刷新「回到最新」状态
+  useLayoutEffect(() => {
+    if (!followingRef.current) updateJump()
+  }, [following, updateJump])
+
+  // 列表从空变为有消息（如挂载之后才加载的历史）：虚拟化库的「追加时跟随」在这种情况下不起作用，这里直接到末端
+  const hasItems = items.length > 0
+  const hadItems = useRef(hasItems)
+  useLayoutEffect(() => {
+    if (hasItems && !hadItems.current && followingRef.current) virtualizer.scrollToEnd()
+    hadItems.current = hasItems
+  }, [hasItems, virtualizer])
+
+  // 加载更早消息结束、开头插入了更早的消息或列表清空后，解除顶部加载锁存
+  const firstKey = items.length > 0 ? keyAt(0) : null
+  const prevFirstKey = useRef<ItemKey | null>(firstKey)
+  const prevLoadingStart = useRef(Boolean(props.loadingStart))
+  useEffect(() => {
+    const loadingNow = Boolean(props.loadingStart)
+    if (
+      (!loadingNow && prevLoadingStart.current) ||
+      (!loadingNow && firstKey !== prevFirstKey.current) ||
+      !hasItems
+    )
+      startReached.current = false
+    prevLoadingStart.current = loadingNow
+    prevFirstKey.current = firstKey
+  }, [props.loadingStart, firstKey, hasItems])
+
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
-    const listener = () => latestOnScroll.current()
+    const onScrollEvent = () => latestRef.current.onScroll()
+    const onScrollEndEvent = () => latestRef.current.clearSmoothing()
     // 捕获阶段：先于虚拟化库自己的监听执行。它在监听中同步渲染、测量新进入的消息，内容可能随之变高；这里读到的是
     // 用户滚动到的位置（如拖到底），恢复贴底也在它处理之前生效
-    el.addEventListener('scroll', listener, { passive: true, capture: true })
-    return () => el.removeEventListener('scroll', listener, { capture: true })
+    el.addEventListener('scroll', onScrollEvent, { passive: true, capture: true })
+    el.addEventListener('scrollend', onScrollEndEvent, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', onScrollEvent, { capture: true })
+      el.removeEventListener('scrollend', onScrollEndEvent)
+      releaseDragRef.current?.()
+      latestRef.current.clearSmoothing()
+    }
   }, [])
 
   // —— 用户向上滚动的意图：在滚动事件之前就暂停，流式增长不会和用户抢滚动位置 ——
@@ -408,8 +517,19 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
     return el !== null && el.scrollHeight > el.clientHeight
   }
 
+  const triggerReachStartWhenShort = () => {
+    if (props.onReachStart && !props.loadingStart && !startReached.current && items.length > 0) {
+      startReached.current = true
+      props.onReachStart()
+    }
+  }
+
   const onWheel = (e: WheelEvent<HTMLElement>) => {
-    if (e.deltaY < 0 && !e.ctrlKey && scrollable()) pause()
+    if (e.deltaY < 0 && !e.ctrlKey) {
+      if (canNestedScrollUp(e.target, scrollRef.current)) return
+      if (scrollable()) pause()
+      else triggerReachStartWhenShort()
+    }
   }
   const onTouchStart = (e: TouchEvent<HTMLElement>) => {
     touchY.current = e.touches[0]?.clientY ?? null
@@ -417,9 +537,22 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
   const onTouchMove = (e: TouchEvent<HTMLElement>) => {
     const y = e.touches[0]?.clientY
     if (y === undefined) return
-    // 手指向下移动，内容向上滚
-    if (touchY.current !== null && y > touchY.current + 2 && scrollable()) pause()
-    touchY.current = y
+    if (touchY.current === null) {
+      touchY.current = y
+      return
+    }
+    // 手指向下移动，内容向上滚：慢拖时不覆盖锚点，累计超过 2px 即触发
+    if (y > touchY.current + 2) {
+      touchY.current = y
+      if (canNestedScrollUp(e.target, scrollRef.current)) return
+      if (scrollable()) pause()
+      else triggerReachStartWhenShort()
+    } else if (y < touchY.current) {
+      touchY.current = y
+    }
+  }
+  const onTouchEnd = () => {
+    touchY.current = null
   }
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     // 已被内部组件处理（如工具栏的 Home / End）或在输入框中：不是滚动列表
@@ -439,33 +572,44 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
     if (!el || e.target !== el || e.button !== 0) return
     const x = e.clientX - el.getBoundingClientRect().left
     if (x >= el.clientLeft && x < el.clientLeft + el.clientWidth) return
+    releaseDragRef.current?.()
     dragging.current = true
     dragAtEnd.current = distanceFromEnd() <= END_THRESHOLD
     pause()
-    const release = () => {
-      dragging.current = false
+    const cleanup = () => {
       window.removeEventListener('pointerup', release)
       window.removeEventListener('pointercancel', release)
-      // 松开时在末端（或只是按了一下没有拖动）：恢复贴底，并跟到测量之后真正的末端
-      if (dragAtEnd.current) scrollToEnd(false)
-      else updateJump()
+      releaseDragRef.current = null
     }
+    const release = () => {
+      dragging.current = false
+      cleanup()
+      // 松开时在末端（或只是按了一下没有拖动）：恢复贴底，并跟到测量之后真正的末端
+      if (dragAtEnd.current) latestRef.current.scrollToEnd(false)
+      else latestRef.current.updateJump()
+    }
+    releaseDragRef.current = cleanup
     window.addEventListener('pointerup', release)
     window.addEventListener('pointercancel', release)
   }
 
-  // 读屏：回复完成时读一次（不逐字播报）。文字由使用方从数据给出（最后一条消息），与这一行是否渲染无关：用户在上方
-  // 阅读、最后一行被虚拟化卸载时也会播报。每次完成是一个新的播报：状态区中换一个元素，文字与上一次相同时也会读出
+  // 读屏：回复完成时读一次（不逐字播报）。记录流式期间最后一条消息的身份，切换会话时不误播报新会话的旧消息
   const [announcement, setAnnouncement] = useState<Announcement | null>(null)
-  const wasStreaming = useRef(Boolean(props.streaming))
+  const lastKey = items.length > 0 ? keyAt(items.length - 1) : null
+  const wasStreaming = useRef<{ readonly active: boolean; readonly key: ItemKey | null }>({
+    active: Boolean(props.streaming),
+    key: props.streaming ? lastKey : null,
+  })
   useEffect(() => {
-    const was = wasStreaming.current
-    wasStreaming.current = Boolean(props.streaming)
-    if (!was || props.streaming) return
+    const prev = wasStreaming.current
+    const active = Boolean(props.streaming)
+    wasStreaming.current = { active, key: active ? lastKey : null }
+    if (!prev.active || active) return
+    if (prev.key !== null && prev.key !== lastKey) return
     const last = items[items.length - 1]
     const text = last === undefined ? undefined : props.getAnnouncement?.(last)?.trim()
-    if (text) setAnnouncement((prev) => ({ id: (prev?.id ?? 0) + 1, text }))
-  })
+    if (text) setAnnouncement((current) => ({ id: (current?.id ?? 0) + 1, text }))
+  }, [props.streaming, lastKey, items, props.getAnnouncement])
 
   const jumpLabel = t('messageList.latest')
   const rows = virtualizer.getVirtualItems()
@@ -482,6 +626,8 @@ function MessageListInner<T>(props: MessageListProps<T>, ref: Ref<MessageListHan
         onWheel={onWheel}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
       >

@@ -15,6 +15,14 @@
     visibility var(--vl-motion-duration-instant) linear var(--vl-motion-duration-spring);
 }
 
+/* 展开后再次收起时用更快的离场时长与离开曲线（未展开过的初始状态保持弹簧令牌） */
+.collapse[data-opened]:not([data-expanded]) {
+  transition:
+    grid-template-rows var(--vl-motion-duration-exit) var(--vl-motion-ease-exit),
+    opacity var(--vl-motion-duration-exit) var(--vl-motion-ease-exit),
+    visibility var(--vl-motion-duration-instant) linear var(--vl-motion-duration-exit);
+}
+
 .collapse[data-expanded] {
   grid-template-rows: 1fr;
   visibility: visible;

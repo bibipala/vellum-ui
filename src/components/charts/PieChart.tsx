@@ -71,7 +71,10 @@ function PieBase(props: PieChartProps & { readonly donut: boolean }) {
   const otherName = t('chart.other')
   const format = props.format ?? 'auto'
   const { data, donut } = props
-  const maxSlices = props.maxSlices ?? DEFAULT_MAX_SLICES
+  const maxSlices =
+    props.maxSlices !== undefined && Number.isFinite(props.maxSlices)
+      ? props.maxSlices
+      : DEFAULT_MAX_SLICES
   const [hidden, setHidden] = useState<readonly string[]>([])
   const component = donut ? 'DonutChart' : 'PieChart'
   useEffect(() => {

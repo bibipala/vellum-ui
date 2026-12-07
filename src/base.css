@@ -4,10 +4,12 @@
  * global.css 中），但未限定作用域的 .ant-* 选择器也会影响同页直接使用的 Ant Design 组件。只引用令牌变量。
  */
 
+/* 显式声明级联层顺序，防止加载顺序不同导致 antd 与 vellum-defaults 层反转 */
+@layer vellum-defaults, antd;
+
 /*
  * 组件的键盘焦点环：统一的强调色焦点环，只在键盘操作时出现（页面上其他元素的焦点环见 global.css）。
- * 它只是默认值，放在级联层 vellum-defaults 里：antd 自己的焦点样式（antd 层）与所有不在层里的规则都优先于它。这一层
- * 随本文件加载时创建，早于 antd 在运行时创建的层，所以排在 antd 之前。
+ * 它只是默认值，放在级联层 vellum-defaults 里：antd 自己的焦点样式（antd 层）与所有不在层里的规则都优先于它。
  */
 @layer vellum-defaults {
   :where([data-vl-state]):focus-visible {
@@ -46,14 +48,9 @@
   }
 }
 
-:where([data-vl-state]):active::before {
-  opacity: var(--vl-state-press-opacity);
-  transition-duration: var(--vl-motion-duration-instant);
-}
-
 /*
  * 打开了下拉菜单或气泡卡片的触发元素保持悬停时的状态层，指针移开（或用键盘打开）时也看得出菜单属于哪个按钮。
- * antd 的按钮没有状态层，在底色上叠加同样的一层；实色按钮不叠加
+ * 写在 :active 之前，再次按下触发元素时仍能显示按下态；antd 的按钮没有状态层，在底色上叠加同样的一层（实色按钮不叠加）
  */
 :where([data-vl-state]):is(.ant-dropdown-open, .ant-popover-open)::before {
   opacity: var(--vl-state-hover-opacity);
@@ -63,10 +60,21 @@
   background-image: linear-gradient(var(--vl-color-fill-hover), var(--vl-color-fill-hover));
 }
 
-/* 嵌套的可点击元素（如列表行里的操作按钮）按下时，外层保持悬停，不跟着变深 */
-:where([data-vl-state]):has([data-vl-state]:active)::before {
-  opacity: var(--vl-state-hover-opacity);
+:where([data-vl-state]):active::before {
+  opacity: var(--vl-state-press-opacity);
+  transition-duration: var(--vl-motion-duration-instant);
+}
+
+/* 嵌套的可点击元素（如列表行里的操作按钮）按下时，外层不跟着变深；用 :where 保持优先级与 :active / :disabled 一致 */
+:where([data-vl-state]):active:where(:has([data-vl-state]:active))::before {
+  opacity: 0;
   transition-duration: var(--vl-motion-duration-fast);
+}
+
+@media (hover: hover) {
+  :where([data-vl-state]):active:where(:has([data-vl-state]:active))::before {
+    opacity: var(--vl-state-hover-opacity);
+  }
 }
 
 :where([data-vl-state]):is(:disabled, [aria-disabled="true"])::before {
@@ -366,6 +374,10 @@
   box-shadow: 0 0 0 var(--vl-focus-halo-width) var(--vl-color-focus-halo);
 }
 
+:root[data-vl-mode="dark"] .ant-color-picker-trigger.ant-color-picker-trigger-active {
+  background: var(--vl-color-bg-elevated);
+}
+
 /*
  * 按钮式单选（Radio.Group variant="button"、Radio.Button）：与 Segmented 相同的外观，中性填充的轨道里，选中项是
  * 浮起的表面色块，不描边（antd 默认是一排描边按钮、选中项强调色描边，与扁平的控件不是一套语言）。
@@ -521,7 +533,7 @@
   [class*="-appear"]
 ) {
   opacity: 0;
-  transform: var(--vl-popup-from);
+  transform: var(--vl-popup-from, none);
 }
 
 :is([class*="ant-slide-"], [class*="ant-move-"], [class*="ant-zoom"], .ant-fade):is(
@@ -558,7 +570,7 @@
   .ant-fade
 )[class*="-leave-active"] {
   opacity: 0;
-  transform: var(--vl-popup-to);
+  transform: var(--vl-popup-to, none);
 }
 
 /*
@@ -628,8 +640,11 @@
 .ant-pagination
   :is(.ant-pagination-item, .ant-pagination-item-link):not(
     .ant-pagination:not(.ant-pagination-disabled)
+      :is(.ant-pagination-prev, .ant-pagination-next):focus-visible
+      > .ant-pagination-item-link,
+    .ant-pagination:not(.ant-pagination-disabled)
       :is(.ant-pagination-prev, .ant-pagination-next)
-      :is(:focus-visible > .ant-pagination-item-link, .ant-pagination-item-link:focus-visible)
+      .ant-pagination-item-link:focus-visible
   ) {
   transition-property: color, background-color, border-color;
   transition-duration: var(--vl-motion-duration-fast);

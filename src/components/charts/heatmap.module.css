@@ -21,8 +21,9 @@
   flex-direction: column;
   gap: var(--vl-space-1);
   align-self: flex-end;
-  /* 图例自己的宽度（不随 Grid 的列宽变化） */
-  width: 160px;
+  /* 至少 160px，宽数值（如发散中点与大数）时随文字撑开，不超出容器 */
+  min-width: 160px;
+  max-width: 100%;
   margin: 0;
 }
 
@@ -32,6 +33,18 @@
 }
 
 .ramp[data-scale="sequential"] {
+  /* 旧版 WebKitGTK 不支持 `in oklab` 渐变插值，先提供标准 sRGB 兜底 */
+  background: linear-gradient(
+    to right,
+    var(--vl-color-chart-seq-1),
+    var(--vl-color-chart-seq-2),
+    var(--vl-color-chart-seq-3),
+    var(--vl-color-chart-seq-4),
+    var(--vl-color-chart-seq-5),
+    var(--vl-color-chart-seq-6),
+    var(--vl-color-chart-seq-7)
+  );
+  /* biome-ignore lint/suspicious/noDuplicateProperties: 标准 sRGB 渐变作旧版 WebKitGTK 降级，后一条在支持 oklab 时覆盖 */
   background: linear-gradient(
     to right in oklab,
     var(--vl-color-chart-seq-1),
@@ -45,6 +58,17 @@
 }
 
 .ramp[data-scale="diverging"] {
+  background: linear-gradient(
+    to right,
+    var(--vl-color-chart-div-1),
+    var(--vl-color-chart-div-2),
+    var(--vl-color-chart-div-3),
+    var(--vl-color-chart-div-4),
+    var(--vl-color-chart-div-5),
+    var(--vl-color-chart-div-6),
+    var(--vl-color-chart-div-7)
+  );
+  /* biome-ignore lint/suspicious/noDuplicateProperties: 标准 sRGB 渐变作旧版 WebKitGTK 降级，后一条在支持 oklab 时覆盖 */
   background: linear-gradient(
     to right in oklab,
     var(--vl-color-chart-div-1),
@@ -60,6 +84,7 @@
 .ticks {
   display: flex;
   justify-content: space-between;
+  gap: var(--vl-space-3);
   color: var(--vl-color-text-secondary);
   font-size: var(--vl-font-size-xs);
   font-variant-numeric: tabular-nums;

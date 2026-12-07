@@ -162,7 +162,8 @@ export interface DescriptionsProps extends DescriptionsOwnProps {}
  * @usageZh 详情页与抽屉中的基本信息、接口的元数据
  */
 export function Descriptions({ items, column, size }: DescriptionsProps) {
-  const fixed = column !== undefined && column >= 1 ? Math.floor(column) : undefined
+  const fixed =
+    column !== undefined && Number.isFinite(column) && column >= 1 ? Math.floor(column) : undefined
   // 指定了列数时，最后一行排不满的话最后一个字段占满余下的列（默认的列数随窗口宽度，由样式按同样的规则处理）
   const rest = fixed === undefined ? 0 : items.length % fixed
   const lastSpan = rest === 0 ? undefined : (fixed as number) - rest + 1

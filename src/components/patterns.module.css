@@ -173,10 +173,13 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow: hidden;
   border-radius: var(--vl-radius-xl);
   background: var(--vl-color-bg-surface);
   box-shadow: var(--vl-shadow-near);
+}
+/* 贴边面板（表格、图片）按卡片圆角裁切；有内边距的面板不裁切，避免切掉控件焦点环 */
+.panel[data-flush] {
+  overflow: hidden;
 }
 .panel[data-fill] {
   flex: 1 1 0;
@@ -185,6 +188,12 @@
 .panelHead {
   align-items: center;
   padding: var(--vl-space-5) var(--vl-space-5) var(--vl-space-2);
+}
+.panel:not([data-flush]) > .panelHead {
+  padding-block-end: 0;
+}
+.panelHead > .headerActions {
+  margin-inline-start: auto;
 }
 .panelTitle {
   font-size: var(--vl-font-size-md);

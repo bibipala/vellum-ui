@@ -68,11 +68,30 @@ describe('组合写法', () => {
     expect(matchesCombo(ev('[', { ctrlKey: true }), parseCombo('['), 'other')).toBe(false)
   })
 
-  it('符号键不看 Shift：美式键盘上 ? 需要 Shift，其他布局可能不需要', () => {
+  it('符号键不看 Shift（未显式声明时）；显式声明 shift 时要求按着 Shift', () => {
     const q = parseCombo('?')
     expect(matchesCombo(ev('?', { shiftKey: true }), q, 'other')).toBe(true)
     expect(matchesCombo(ev('?'), q, 'other')).toBe(true)
     expect(matchesCombo(ev('/', { shiftKey: false }), q, 'other')).toBe(false)
+    const shifted = parseCombo('mod+shift+[')
+    expect(matchesCombo(ev('[', { ctrlKey: true, shiftKey: true }), shifted, 'other')).toBe(true)
+    expect(matchesCombo(ev('[', { ctrlKey: true, shiftKey: false }), shifted, 'other')).toBe(false)
+    expect(comboId(shifted, 'other')).toBe('ctrl+shift+[')
+  })
+
+  it('splitCombo 处理单空格、空字符串与尾部加号；拉丁非 QWERTY 布局不被 code 误匹配', () => {
+    expect(splitCombo(' ')).toEqual([' '])
+    expect(splitCombo('')).toEqual([])
+    expect(splitCombo('   ')).toEqual([])
+    expect(splitCombo('mod+')).toEqual(['mod'])
+    expect(matchesCombo(ev('k'), parseCombo(''), 'other')).toBe(false)
+    // QWERTZ 上按 Y 键：key 是 'y'，物理键位 code 是 'KeyZ'，不能误匹配 mod+z
+    expect(
+      matchesCombo(ev('y', { ctrlKey: true, code: 'KeyZ' }), parseCombo('mod+z'), 'other'),
+    ).toBe(false)
+    expect(
+      matchesCombo(ev('y', { ctrlKey: true, code: 'KeyZ' }), parseCombo('mod+y'), 'other'),
+    ).toBe(true)
   })
 
   it('非拉丁布局：字母按物理键位匹配；AltGr 输入的字符不算 Ctrl+Alt', () => {

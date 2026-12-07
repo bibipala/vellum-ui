@@ -97,8 +97,9 @@ export function heatmapDomain(m: HeatmapModel, cells: readonly PlacedCell[]): He
   }
   if (cells.length === 0) lo = hi = 0
   if (m.scale === 'sequential') return { min: lo, max: hi }
-  const d = Math.max(Math.abs(lo - m.midpoint), Math.abs(hi - m.midpoint))
-  return { min: m.midpoint - d, max: m.midpoint + d, mid: m.midpoint }
+  const mid = Number.isFinite(m.midpoint) ? m.midpoint : 0
+  const d = Math.max(Math.abs(lo - mid), Math.abs(hi - mid))
+  return { min: mid - d, max: mid + d, mid }
 }
 
 /** 数值在色阶上的位置（0–1）：范围为 0 时在正中。 */
@@ -176,8 +177,11 @@ export function cellRenderer(
     const [cx = 0, cy = 0] = api.coord([cell.col, cell.row])
     const size = api.size([1, 1])
     const [bw = 0, bh = 0] = Array.isArray(size) ? size : [size, size]
-    const w = Math.max(0, Math.abs(bw) - CELL_GAP)
-    const h = Math.max(0, Math.abs(bh) - CELL_GAP)
+    const absW = Math.abs(bw)
+    const absH = Math.abs(bh)
+    // 格子非常密时按格子宽高的比例缩小间隙并保底 1px，避免 2px 间隙把格子吞成 0
+    const w = absW > 0 ? Math.max(1, absW - Math.min(CELL_GAP, absW * 0.25)) : 0
+    const h = absH > 0 ? Math.max(1, absH - Math.min(CELL_GAP, absH * 0.25)) : 0
     return {
       type: 'rect',
       shape: {

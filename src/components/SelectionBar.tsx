@@ -20,6 +20,7 @@ import {
 } from 'react'
 import { useT } from '../i18n/index.ts'
 import { IconButton, LinkButton } from './Extras.tsx'
+import { FOCUS_CANDIDATE, isTabbable } from './focus.ts'
 import type { BaseProps } from './layout.tsx'
 import { Toolbar } from './patterns.tsx'
 import styles from './selection-bar.module.css'
@@ -75,11 +76,9 @@ export interface SelectionBarProps extends Pick<BaseProps, 'testId'> {
   readonly returnFocus?: () => HTMLElement | null | undefined
 }
 
-const FOCUSABLE =
-  'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
-
-/** 打开着弹层（下拉菜单、气泡确认、选择器）的触发元素：这时的 Esc 属于弹层，由它自己关闭。 */
-const OPEN_TRIGGER = /^ant-(?:dropdown|popover|popconfirm)-open$/
+/** 打开着弹层（下拉菜单、气泡确认、选择器、日期/颜色选择）的触发元素：这时的 Esc 属于弹层，由它自己关闭。 */
+const OPEN_TRIGGER =
+  /^(?:ant-(?:dropdown|popover|popconfirm|picker)-open|ant-color-picker-trigger-active)$/
 
 function hasOpenPopup(target: Element, bar: Element): boolean {
   for (let el: Element | null = target; el && el !== bar; el = el.parentElement) {
@@ -128,15 +127,17 @@ export function SelectionBar(props: SelectionBarProps) {
   const showSelectAll =
     props.onSelectAll !== undefined && shown.total !== undefined && shown.count < shown.total
 
-  // 数量变化时礼貌播报；挂载时（包括一开始就有选中项）不播报
+  // 数量或全选状态变化时礼貌播报；挂载时（包括一开始就有选中项）不播报
   const [announcement, setAnnouncement] = useState('')
-  const lastCount = useRef(props.count)
+  const last = useRef({ count: props.count, all })
   useEffect(() => {
-    const was = lastCount.current
-    if (was === props.count) return
-    lastCount.current = props.count
-    setAnnouncement(props.count > 0 ? summary : was > 0 ? t('selectionBar.cleared') : '')
-  }, [props.count, summary, t])
+    const prev = last.current
+    const countChanged = prev.count !== props.count
+    const reachedAll = props.count > 0 && all && !prev.all
+    last.current = { count: props.count, all }
+    if (!countChanged && !reachedAll) return
+    setAnnouncement(props.count > 0 ? summary : prev.count > 0 ? t('selectionBar.cleared') : '')
+  }, [props.count, all, summary, t])
 
   const rootRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
@@ -178,11 +179,10 @@ export function SelectionBar(props: SelectionBarProps) {
     if (was !== null && was !== visible && outgoing.contains(document.activeElement)) {
       if (visible) clearRef.current?.focus()
       else {
-        const candidates = [
-          latest.current.returnFocus?.(),
-          origin.current,
-          toolbar.querySelector<HTMLElement>(FOCUSABLE),
-        ]
+        const toolbarTarget = [...toolbar.querySelectorAll<HTMLElement>(FOCUS_CANDIDATE)].find(
+          isTabbable,
+        )
+        const candidates = [latest.current.returnFocus?.(), origin.current, toolbarTarget]
         let moved = false
         for (const el of candidates) {
           if (!el?.isConnected || bar.contains(el)) continue
@@ -193,6 +193,11 @@ export function SelectionBar(props: SelectionBarProps) {
         if (!moved) {
           root.tabIndex = -1
           root.focus()
+          if (document.activeElement === root) {
+            root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true })
+          } else {
+            root.removeAttribute('tabindex')
+          }
         }
       }
     }

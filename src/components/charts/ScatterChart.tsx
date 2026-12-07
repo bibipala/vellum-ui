@@ -3,7 +3,7 @@
  * 外观规格见 scatter.ts；容器、图例、表格视图与状态见 ChartContainer。
  */
 import type { EChartsType } from 'echarts/core'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n/index.ts'
 import type { ValueFormat } from '../format.ts'
 import { type ChartCommonProps, ChartContainer, commonProps } from './ChartContainer.tsx'
@@ -109,7 +109,15 @@ export function ScatterChart(props: ScatterChartProps) {
     () => ({ series, models, hidden, xFormat, yFormat, xLabel, yLabel, locale, missing }),
     [series, models, hidden, xFormat, yFormat, xLabel, yLabel, locale, missing],
   )
-  const build = useCallback((env: PlotEnv) => scatterOption(model, env), [model])
+  // 每次生成新选项（配色、字体加载、尺寸或模型变化）时递增，确保最近点像素缓存随之失效
+  const buildRev = useRef(0)
+  const build = useCallback(
+    (env: PlotEnv) => {
+      buildRev.current++
+      return scatterOption(model, env)
+    },
+    [model],
+  )
   const nav = useMemo<ChartNav>(() => {
     const order = scatterOrder(model)
     return {
@@ -128,30 +136,39 @@ export function ScatterChart(props: ScatterChartProps) {
       },
     }
   }, [model])
-  // 最近点查找：点的像素位置在图表尺寸不变时缓存
+  // 最近点查找：点的像素位置在图表实例、尺寸与选项版本不变时缓存；坐标系尚未就绪时（有点但转换全空）不缓存空结果
   const nearest = useMemo(() => {
     let cache: {
+      chart: EChartsType
       w: number
       h: number
+      rev: number
       pts: { s: number; i: number; x: number; y: number }[]
     } | null = null
     return (chart: EChartsType, x: number, y: number): NavTarget | null => {
       const w = chart.getWidth()
       const h = chart.getHeight()
-      if (!cache || cache.w !== w || cache.h !== h) {
-        const pts: { s: number; i: number; x: number; y: number }[] = []
+      const rev = buildRev.current
+      let pts: { s: number; i: number; x: number; y: number }[]
+      if (cache && cache.chart === chart && cache.w === w && cache.h === h && cache.rev === rev) {
+        pts = cache.pts
+      } else {
+        pts = []
+        let expected = 0
         visibleScatter(model).forEach(({ s: sr }, s) => {
           sr.points.forEach((pt, i) => {
             if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return
+            expected++
             const px = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [pt.x, pt.y])
-            if (Array.isArray(px)) pts.push({ s, i, x: px[0] ?? 0, y: px[1] ?? 0 })
+            if (Array.isArray(px) && Number.isFinite(px[0]) && Number.isFinite(px[1]))
+              pts.push({ s, i, x: px[0] as number, y: px[1] as number })
           })
         })
-        cache = { w, h, pts }
+        if (pts.length > 0 || expected === 0) cache = { chart, w, h, rev, pts }
       }
       let best: { s: number; i: number } | null = null
       let bestD = SCATTER_HIT_RADIUS * SCATTER_HIT_RADIUS
-      for (const pt of cache.pts) {
+      for (const pt of pts) {
         const d = (pt.x - x) ** 2 + (pt.y - y) ** 2
         if (d <= bestD) {
           bestD = d

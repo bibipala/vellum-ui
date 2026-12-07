@@ -20,9 +20,29 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   quot: '"',
   apos: "'",
   sol: '/',
+  bsol: '\\',
   period: '.',
   lpar: '(',
   rpar: ')',
+}
+
+/** 校验相对地址与协议相对地址用的虚拟基址（不对应真实域名）。 */
+const BASE = 'https://vellum.invalid'
+
+function hasControl(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f) return true
+  }
+  return false
+}
+
+function parseUrl(value: string, base?: string): URL | null {
+  try {
+    return new URL(value, base)
+  } catch {
+    return null
+  }
 }
 
 function decodeEntities(value: string): string {
@@ -86,19 +106,70 @@ export interface SafeLink {
  * 判断地址能否作为链接：http、https、mailto 与相对地址可以，其他协议、空地址、非字符串都不行（返回 null）。
  */
 export function safeLink(raw: unknown): SafeLink | null {
-  if (typeof raw !== 'string') return null
+  if (typeof raw !== 'string' || hasControl(raw)) return null
   const href = raw.trim()
   if (!href) return null
-  const normalized = stripInvisible(decodeEntities(href))
+  const decoded = decodeEntities(href)
+  if (hasControl(decoded)) return null
+  const normalized = stripInvisible(decoded)
   if (!normalized) return null
-  if (normalized.startsWith('//')) return { href, external: true }
+  if (normalized.startsWith('//')) {
+    if (
+      !href.startsWith('//') ||
+      normalized.length <= 2 ||
+      normalized[2] === '/' ||
+      normalized[2] === '\\'
+    )
+      return null
+    const normUrl = parseUrl(normalized, BASE)
+    const rawUrl = parseUrl(href, BASE)
+    if (
+      !normUrl ||
+      !rawUrl ||
+      normUrl.origin === BASE ||
+      rawUrl.origin === BASE ||
+      normUrl.protocol !== 'https:' ||
+      rawUrl.protocol !== 'https:' ||
+      !normUrl.hostname ||
+      !rawUrl.hostname
+    )
+      return null
+    return { href, external: true }
+  }
+  // 拦截 /\evil.com、\/evil.com、\\evil.com 等反斜杠协议相对地址绕过
+  if (/^[/\\]{2}/.test(normalized) || /^[/\\]{2}/.test(href)) return null
   // 冒号出现在第一个 `/`、`?`、`#` 之前，就是带协议的地址（`a:b` 这类相对路径也按带协议处理，更保守）
   const colon = normalized.indexOf(':')
   const boundary = normalized.search(/[/?#]/)
-  if (colon === -1 || (boundary !== -1 && boundary < colon)) return { href, external: false }
+  if (colon === -1 || (boundary !== -1 && boundary < colon)) {
+    const normUrl = parseUrl(normalized, BASE)
+    const rawUrl = parseUrl(href, BASE)
+    if (!normUrl || !rawUrl || normUrl.origin !== BASE || rawUrl.origin !== BASE) return null
+    return { href, external: false }
+  }
   const scheme = normalized.slice(0, colon).toLowerCase()
   if (!ALLOWED_SCHEMES.has(scheme)) return null
-  return { href, external: scheme !== 'mailto' }
+  if (scheme === 'mailto') {
+    const normUrl = parseUrl(normalized)
+    const rawUrl = parseUrl(href)
+    if (!normUrl || !rawUrl || normUrl.protocol !== 'mailto:' || rawUrl.protocol !== 'mailto:')
+      return null
+    return { href, external: false }
+  }
+  if (!normalized.slice(colon + 1).startsWith('//') || !/^https?:\/\//i.test(href)) return null
+  const normUrl = parseUrl(normalized)
+  const rawUrl = parseUrl(href)
+  const expected = `${scheme}:`
+  if (
+    !normUrl ||
+    !rawUrl ||
+    normUrl.protocol !== expected ||
+    rawUrl.protocol !== expected ||
+    !normUrl.hostname ||
+    !rawUrl.hostname
+  )
+    return null
+  return { href, external: true }
 }
 
 /**
@@ -107,7 +178,9 @@ export function safeLink(raw: unknown): SafeLink | null {
 export function safeImageSrc(raw: unknown): string | null {
   const link = safeLink(raw)
   if (!link) return null
-  return /^mailto:/i.test(stripInvisible(decodeEntities(link.href))) ? null : link.href
+  if (link.external) return link.href
+  const parsed = parseUrl(link.href, BASE)
+  return parsed && parsed.origin === BASE ? link.href : null
 }
 
 /**
@@ -116,10 +189,8 @@ export function safeImageSrc(raw: unknown): string | null {
 export function hostOf(raw: unknown): string {
   const link = safeLink(raw)
   if (!link?.external) return ''
-  try {
-    const url = new URL(link.href.startsWith('//') ? `https:${link.href}` : link.href)
-    return url.hostname.replace(/^www\./i, '')
-  } catch {
+  const url = parseUrl(link.href, BASE)
+  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:') || url.origin === BASE)
     return ''
-  }
+  return url.hostname.replace(/^www\./i, '')
 }

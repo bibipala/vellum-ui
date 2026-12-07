@@ -18,7 +18,6 @@ import {
   type ReactNode,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -34,7 +33,7 @@ import {
   Select,
   type SelectRef,
 } from './inputs.tsx'
-import { reportError } from './internal.ts'
+import { reportError, useIsoLayoutEffect } from './internal.ts'
 import type { BaseProps } from './layout.tsx'
 import loadingCss from './loading.module.css'
 import { DisabledReasonTooltip } from './overlays.tsx'
@@ -458,7 +457,7 @@ export function InlineEdit<V extends SelectValue = string>(props: InlineEditProp
   // 异步回调中读取最新的属性（onError 等）
   const latest = useRef(p)
   const alive = useRef(true)
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     latest.current = p
   })
   useEffect(() => {
@@ -470,10 +469,19 @@ export function InlineEdit<V extends SelectValue = string>(props: InlineEditProp
 
   const heldValid = held !== null && Object.is(held.base, p.value)
   const shown: Draft | undefined = pending ? pending.value : heldValid ? held.value : p.value
-  // 使用方的 value 变了（保存后更新、或别处改了），就不再显示刚保存的值
+  // 异步保存完成后只跨越一次提交过渡，随即清空 held：避免 props.value 未变化时永久滞留乐观值
   useEffect(() => {
-    if (held && !heldValid) setHeld(null)
-  }, [held, heldValid])
+    if (held) setHeld(null)
+  }, [held])
+
+  // 编辑过程中若外部改为 disabled，立即退出编辑态
+  useEffect(() => {
+    if (p.disabled && sessionRef.current) {
+      refocus.current = false
+      sessionRef.current = null
+      setSession(null)
+    }
+  }, [p.disabled])
 
   const blocked = Boolean(p.disabled && p.disabledReason)
   const editable = !p.disabled && pending === null
@@ -503,9 +511,19 @@ export function InlineEdit<V extends SelectValue = string>(props: InlineEditProp
   }
   const check = (next: Draft): string | null => {
     if ((mode === 'number' || mode === 'decimal') && next !== null) {
-      const text = toDecimalText(next)
       const min = toDecimalText(p.min)
       const max = toDecimalText(p.max)
+      if (mode === 'number' && (typeof next !== 'number' || !Number.isFinite(next))) {
+        const params = {
+          min: min === null ? '' : formatDecimal(min, locale),
+          max: max === null ? '' : formatDecimal(max, locale),
+        }
+        if (min !== null && max !== null) return t('inlineEdit.range', params)
+        if (next === Number.NEGATIVE_INFINITY && min !== null) return t('inlineEdit.min', params)
+        if (next === Number.POSITIVE_INFINITY && max !== null) return t('inlineEdit.max', params)
+        return t('inlineEdit.saveFailed')
+      }
+      const text = toDecimalText(next)
       const below = text !== null && min !== null && compareDecimal(text, min) === -1
       const above = text !== null && max !== null && compareDecimal(text, max) === 1
       if (below || above) {
@@ -556,6 +574,8 @@ export function InlineEdit<V extends SelectValue = string>(props: InlineEditProp
     const active = document.activeElement
     const now = active && active !== document.body ? active : movedTo
     const here = !now || now === document.body || now === displayRef.current
+    // 同步抛错时先前的 close(true) 可能设置了 refocus，重新进入编辑态前清零
+    refocus.current = false
     setEdit({
       draft: toDraft(attempted),
       error: text ?? t('inlineEdit.saveFailed'),
@@ -574,7 +594,6 @@ export function InlineEdit<V extends SelectValue = string>(props: InlineEditProp
       return
     }
     if (!isThenable(result)) {
-      setHeld({ value: next, base })
       return
     }
     pendingRef.current = true
@@ -601,7 +620,7 @@ export function InlineEdit<V extends SelectValue = string>(props: InlineEditProp
    */
   const commit = (movedTo: Element | null, picked?: { readonly value: Draft }) => {
     const s = sessionRef.current
-    if (!s || pendingRef.current) return
+    if (!s || pendingRef.current || latest.current.disabled) return
     const draft = picked ? picked.value : s.draft
     const next = fromDraft(draft)
     const message = check(next)
@@ -621,7 +640,7 @@ export function InlineEdit<V extends SelectValue = string>(props: InlineEditProp
   }
 
   const editing = session !== null
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (editing) {
       if (!sessionRef.current?.focus) return
       // 进入编辑：输入框获得焦点并全选文字（选择类型直接打开选项）
@@ -685,10 +704,18 @@ export function InlineEdit<V extends SelectValue = string>(props: InlineEditProp
       }
     }
     const onBlur = (e: FocusEvent<HTMLDivElement>) => {
-      if (e.currentTarget.contains(e.relatedTarget as Node | null) || !sessionRef.current) return
+      const related = e.relatedTarget
+      if (
+        (related instanceof Node && e.currentTarget.contains(related)) ||
+        (type === 'select' &&
+          related instanceof Element &&
+          related.closest('.ant-select-dropdown')) ||
+        !sessionRef.current
+      )
+        return
       // 文字与数字失焦即保存；选择类型选中才保存，失焦等于取消
       if (type === 'select') close(false)
-      else commit(e.relatedTarget ?? document.body)
+      else commit(related instanceof Element ? related : document.body)
     }
     let control: ReactNode
     if (type === 'number')
@@ -710,7 +737,7 @@ export function InlineEdit<V extends SelectValue = string>(props: InlineEditProp
           {...a11y}
           defaultOpen={session.focus}
           popupMatchSelectWidth={false}
-          value={session.draft ?? undefined}
+          value={session.draft}
           options={p.options?.map((o) => ({
             value: o.value,
             label: o.label,

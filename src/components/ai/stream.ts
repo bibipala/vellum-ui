@@ -75,8 +75,18 @@ function abortError(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError')
 }
 
+function isResponse(source: StreamSource): source is Response {
+  return (
+    typeof source === 'object' &&
+    source !== null &&
+    'body' in source &&
+    'ok' in source &&
+    'status' in source
+  )
+}
+
 function bodyOf(source: StreamSource): ReadableStream<Uint8Array> {
-  if (!(source instanceof Response)) return source
+  if (!isResponse(source)) return source
   if (!source.ok)
     throw new StreamResponseError(source.status, `Request failed with status ${source.status}`)
   if (!source.body) throw new StreamResponseError(source.status, 'The response has no body')
@@ -114,8 +124,11 @@ export async function* readTextStream(
   if (signal?.aborted) throw abortError(signal)
   const reader = bodyOf(source).getReader()
   const decoder = new TextDecoder()
+  let finished = false
+  let cancelled = false
   // 中止时取消读取：挂起中的 read() 立即结束，不用等下一块数据到达
   const onAbort = () => {
+    cancelled = true
     reader.cancel(signal?.reason).catch(() => {})
   }
   signal?.addEventListener('abort', onAbort, { once: true })
@@ -123,7 +136,10 @@ export async function* readTextStream(
     while (true) {
       const { done, value } = await reader.read()
       if (signal?.aborted) throw abortError(signal)
-      if (done) break
+      if (done) {
+        finished = true
+        break
+      }
       const text = decoder.decode(value, { stream: true })
       if (text) yield text
     }
@@ -131,8 +147,14 @@ export async function* readTextStream(
     if (rest) yield rest
   } finally {
     signal?.removeEventListener('abort', onAbort)
-    // 提前结束迭代（break、异常）时取消底层的流，服务端随之断开
-    reader.cancel().catch(() => {})
+    // 提前结束迭代（break、异常）时取消底层的流，服务端随之断开；正常读完不再 cancel
+    if (!finished && !cancelled) {
+      try {
+        await reader.cancel()
+      } catch {
+        // 底层流可能已出错或被取消
+      }
+    }
     reader.releaseLock()
   }
 }
@@ -166,11 +188,11 @@ export function createSseParser(): SseParser {
         ...(retry === undefined ? {} : { retry }),
       }
       out.push(event)
+      retry = undefined
     }
     data = ''
     hasData = false
     eventType = ''
-    retry = undefined
   }
 
   const line = (text: string, out: ServerSentEvent[]) => {
@@ -195,7 +217,10 @@ export function createSseParser(): SseParser {
         if (!value.includes('\0')) lastId = value
         break
       case 'retry':
-        if (/^\d+$/.test(value)) retry = Number(value)
+        if (/^\d+$/.test(value)) {
+          const n = Number(value)
+          if (Number.isSafeInteger(n)) retry = n
+        }
         break
       default:
       // 规范要求忽略未知字段
@@ -204,13 +229,17 @@ export function createSseParser(): SseParser {
 
   return {
     push(text) {
+      if (text.length === 0) return []
       const out: ServerSentEvent[] = []
       let chunk = text
       if (pendingCR && chunk.startsWith('\n')) chunk = chunk.slice(1)
       pendingCR = false
+      if (chunk.length === 0) return out
+      const prevLen = buffer.length
       buffer += chunk
       let start = 0
-      for (let i = 0; i < buffer.length; i++) {
+      // 已缓冲的 [0, prevLen) 不含换行，只扫描新追加的部分，避免长行分片时 O(N²)
+      for (let i = prevLen; i < buffer.length; i++) {
         const c = buffer[i]
         if (c !== '\n' && c !== '\r') continue
         line(buffer.slice(start, i), out)
@@ -220,7 +249,7 @@ export function createSseParser(): SseParser {
         }
         start = i + 1
       }
-      buffer = buffer.slice(start)
+      if (start > 0) buffer = buffer.slice(start)
       return out
     },
   }

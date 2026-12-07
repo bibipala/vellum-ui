@@ -2,6 +2,7 @@
 import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -10,6 +11,12 @@ import type { ImageViewHandle } from './ImageView.tsx'
 
 /** 拖动超过这个距离（像素）才算拖动，否则是点击。 */
 const SLOP = 6
+
+const INTERACTIVE_TARGET =
+  'button, a, input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]'
+
+const elementOf = (target: EventTarget | null): Element | null =>
+  target instanceof Element ? target : target instanceof Node ? target.parentElement : null
 
 interface Point {
   readonly x: number
@@ -21,7 +28,7 @@ type Gesture =
   | { kind: 'pan'; start: Point }
   | { kind: 'swipe'; start: Point; base: number }
   | { kind: 'dismiss'; start: Point }
-  | { kind: 'pinch'; distance: number }
+  | { kind: 'pinch'; distance: number; pair: readonly [number, number] }
   | { kind: 'none' }
 
 interface GestureOptions {
@@ -29,6 +36,8 @@ interface GestureOptions {
   readonly image: RefObject<ImageViewHandle | null>
   /** 当前项是图片（可以缩放）。 */
   readonly isImage: boolean
+  /** 当前项的标识：换项时清理残留的指针与手势。 */
+  readonly resetKey?: string | number
   /** 横向拖动换项（弹出式、多于一项）。 */
   readonly swipe?: {
     readonly begin: () => number
@@ -83,13 +92,13 @@ function createGestureController(options: () => GestureOptions) {
       else if (g.kind === 'pan') o.image.current?.panEnd(0, 0)
       else if (g.kind === 'pinch') o.image.current?.pinchEnd()
     },
-    takeOverWithPinch(distance: number, center: Point) {
+    takeOverWithPinch(pair: readonly [number, number], distance: number, center: Point) {
       // 先撤销轨道与背景的跟手效果，再读取图片位置，避免把关闭拖动的位移当成缩放起点。
       controller.cancel(false)
       const image = options().image.current
       image?.freeze()
       image?.pinchStart(center)
-      controller.current = { kind: 'pinch', distance }
+      controller.current = { kind: 'pinch', distance, pair }
     },
   }
   return controller
@@ -104,22 +113,57 @@ export function useGestures(options: GestureOptions) {
   const lastTap = useRef<{ t: number; x: number; y: number } | null>(null)
   const tapTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
+  const releaseCapture = useCallback((pointerId: number) => {
+    const el = opts.current.stage.current
+    if (!el) return
+    try {
+      if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId)
+    } catch {
+      // 合成事件没有指针捕获
+    }
+  }, [])
+
   const pinchInfo = () => {
-    const [a, b] = [...pointers.current.values()]
-    if (!a || !b) return null
+    const [first, second] = [...pointers.current.entries()]
+    if (!first || !second) return null
+    const [idA, a] = first
+    const [idB, b] = second
     return {
+      ids: [idA, idB] as readonly [number, number],
       distance: Math.hypot(a.x - b.x, a.y - b.y),
       center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
     }
   }
 
+  const reanchorPinch = (info: {
+    readonly ids: readonly [number, number]
+    readonly distance: number
+    readonly center: Point
+  }) => {
+    const img = opts.current.image.current
+    img?.freeze()
+    img?.pinchStart(info.center)
+    gesture.current = { kind: 'pinch', distance: info.distance, pair: info.ids }
+  }
+
+  const cancelAll = useCallback(() => {
+    lastTap.current = null
+    clearTimeout(tapTimer.current)
+    if (pointers.current.size === 0 && gesture.current.kind === 'none') return
+    for (const id of pointers.current.keys()) releaseCapture(id)
+    pointers.current.clear()
+    gesture.cancel()
+    samples.current = []
+  }, [gesture, releaseCapture])
+
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
-    const target = e.target as Element
+    const target = elementOf(e.target)
+    if (!target) return
     // 工具栏、导航按钮等不在舞台里；舞台里的按钮、播放控件、自定义内容不开始手势
-    if (target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return
+    if (target.closest(INTERACTIVE_TARGET)) return
     const noGesture = target.closest('[data-fp-no-gesture]') !== null
-    if (noGesture && e.pointerType === 'mouse') return
+    if (noGesture) return
     const o = opts.current
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     try {
@@ -131,7 +175,7 @@ export function useGestures(options: GestureOptions) {
       const info = pinchInfo()
       if (info) {
         // 第二根手指放下：取消已经开始的单指手势，改为双指缩放
-        gesture.takeOverWithPinch(info.distance, info.center)
+        gesture.takeOverWithPinch(info.ids, info.distance, info.center)
       }
       return
     }
@@ -154,8 +198,16 @@ export function useGestures(options: GestureOptions) {
     const g = gesture.current
     if (g.kind === 'pinch') {
       const info = pinchInfo()
-      if (info && g.distance > 0)
-        o.image.current?.pinchMove(info.distance / g.distance, info.center)
+      if (!info) return
+      if (
+        info.ids[0] !== g.pair[0] ||
+        info.ids[1] !== g.pair[1] ||
+        (g.distance === 0 && info.distance > 0)
+      ) {
+        reanchorPinch(info)
+        return
+      }
+      if (g.distance > 0) o.image.current?.pinchMove(info.distance / g.distance, info.center)
       return
     }
     samples.current.push({ t: e.timeStamp, x: e.clientX, y: e.clientY })
@@ -169,7 +221,7 @@ export function useGestures(options: GestureOptions) {
         o.image.current.freeze()
         o.image.current.panStart()
         gesture.current = { kind: 'pan', start: g.start }
-      } else if (horizontal && o.swipe) {
+      } else if (horizontal && o.swipe && !g.noGesture) {
         gesture.current = { kind: 'swipe', start: g.start, base: o.swipe.begin() }
       } else if (!horizontal && o.dismiss && !g.noGesture) {
         o.image.current?.freeze()
@@ -192,8 +244,16 @@ export function useGestures(options: GestureOptions) {
   const finish = (e: ReactPointerEvent<HTMLElement>) => {
     if (!pointers.current.has(e.pointerId)) return
     pointers.current.delete(e.pointerId)
-    if (gesture.current.kind === 'pinch') {
-      if (pointers.current.size < 2) gesture.finish({ x: e.clientX, y: e.clientY }, { x: 0, y: 0 })
+    releaseCapture(e.pointerId)
+    const active = gesture.current
+    if (active.kind === 'pinch') {
+      if (pointers.current.size < 2) {
+        gesture.finish({ x: e.clientX, y: e.clientY }, { x: 0, y: 0 })
+      } else if (active.pair[0] === e.pointerId || active.pair[1] === e.pointerId) {
+        // 三指以上抬起其中一指时，以剩下的两指重新定锚，避免缩放跳变
+        const info = pinchInfo()
+        if (info) reanchorPinch(info)
+      }
       // 剩下的那根手指不再开始新的手势
       return
     }
@@ -206,11 +266,7 @@ export function useGestures(options: GestureOptions) {
 
   const cancel = (e: ReactPointerEvent<HTMLElement>) => {
     if (!pointers.current.has(e.pointerId)) return
-    pointers.current.clear()
-    gesture.cancel()
-    samples.current = []
-    lastTap.current = null
-    clearTimeout(tapTimer.current)
+    cancelAll()
   }
 
   /** 单击与双击：触屏的双击自己识别（浏览器不一定给出 dblclick）；鼠标的双击用 dblclick 事件。 */
@@ -237,7 +293,18 @@ export function useGestures(options: GestureOptions) {
     tapTimer.current = setTimeout(() => opts.current.onImageTap?.(), 300)
   }
 
-  useEffect(() => () => clearTimeout(tapTimer.current), [])
+  useEffect(() => {
+    window.addEventListener('blur', cancelAll)
+    return () => {
+      window.removeEventListener('blur', cancelAll)
+      clearTimeout(tapTimer.current)
+    }
+  }, [cancelAll])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resetKey 是换项时清理残留指针的触发条件
+  useEffect(() => {
+    cancelAll()
+  }, [options.resetKey, cancelAll])
 
   // 滚轮：要阻止页面滚动，必须是非被动的原生监听
   useEffect(() => {
@@ -245,8 +312,8 @@ export function useGestures(options: GestureOptions) {
     if (!el) return
     const onWheel = (e: WheelEvent) => {
       const o = opts.current
-      const target = e.target as Element
-      if (target.closest('[data-fp-no-gesture]')) return
+      const target = elementOf(e.target)
+      if (target?.closest('[data-fp-no-gesture]')) return
       const image = o.image.current
       if (!o.isImage || !image?.ready()) {
         if (o.wheelZooms) e.preventDefault()
@@ -261,9 +328,7 @@ export function useGestures(options: GestureOptions) {
       } else if (image.zoomed()) {
         e.preventDefault()
         image.freeze()
-        image.panStart()
-        image.panMove(-e.deltaX * unit, -e.deltaY * unit)
-        image.panEnd(0, 0)
+        image.panBy(-e.deltaX * unit, -e.deltaY * unit, 'none')
       }
     }
     el.addEventListener('wheel', onWheel, { passive: false })
@@ -281,6 +346,7 @@ export function useGestures(options: GestureOptions) {
     onPointerMove,
     onPointerUp: finish,
     onPointerCancel: cancel,
+    onLostPointerCapture: cancel,
     onDoubleClick,
   }
 }

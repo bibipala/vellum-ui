@@ -17,6 +17,7 @@ import {
   type MouseEvent,
   type ReactNode,
   type Ref,
+  useEffect,
   useId,
   useImperativeHandle,
   useLayoutEffect,
@@ -190,6 +191,33 @@ export interface PromptInputProps extends Pick<BaseProps, 'testId'> {
 /** 拖动的内容里是否有文件（拖动页面上的文字、链接时不提示投放）。 */
 const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('Files')
 
+/**
+ * 文件管理器复制文件时，剪贴板除了 File 本身，常把文件名或 `file://` URI 放进 `text/plain`；
+ * 这种情况应按附件粘贴，而从表格或富文本复制的内容仍按文字粘贴。
+ */
+function isFileReferenceText(plain: string, files: FileList): boolean {
+  const lines = plain
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (lines.length === 0 || lines.length !== files.length) return false
+  const names = new Set(Array.from(files, (file) => file.name))
+  return lines.every((line) => {
+    if (names.has(line) || /^file:\/\//i.test(line)) return true
+    const base = line.split(/[\\/]/).pop()
+    if (!base) return false
+    if (names.has(base)) return true
+    try {
+      return names.has(decodeURIComponent(base))
+    } catch {
+      return false
+    }
+  })
+}
+
+/** WebKitGTK / Safari 在 compositionend 后紧随到达的确认 Enter 的忽略窗口（毫秒）。 */
+const COMPOSITION_ENTER_GUARD_MS = 50
+
 /** 附件卡片的稳定键：同一个 File 对象始终得到同一个键。 */
 const fileKeys = new WeakMap<File, string>()
 let nextFileKey = 0
@@ -217,12 +245,13 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const filesRef = useRef<HTMLUListElement>(null)
   const composing = useRef(false)
+  const compositionEndAt = useRef(0)
   const [over, setOver] = useState(false)
   const depth = useRef(0)
   const focusAfterRemove = useRef<number | null>(null)
   const reasonId = useId()
-  // 点击附件卡片在 FilePreview 中打开：当前预览的序号
-  const [preview, setPreview] = useState<number | null>(null)
+  // 点击附件卡片在 FilePreview 中打开：记录当前预览文件的稳定键，避免移除/提交后残留序号导致再次添加文件时自发弹出
+  const [previewKey, setPreviewKey] = useState<string | null>(null)
   const previewItems = useMemo(
     () =>
       files.map(
@@ -236,17 +265,26 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
       ),
     [files],
   )
+  const previewIndex =
+    previewKey === null ? -1 : previewItems.findIndex((item) => item.id === previewKey)
+  if (previewKey !== null && previewIndex === -1) setPreviewKey(null)
 
   const disabled = Boolean(props.disabled)
   // 有禁用原因时文本框仍可聚焦（只读 + aria-disabled），原因通过提示与 aria-describedby 给出
   const blocked = disabled && Boolean(props.disabledReason)
   const canSubmit = !disabled && !generating && (text.trim() !== '' || files.length > 0)
+  const actionDisabled = generating ? !props.onStop || disabled : !canSubmit
+  const autoSize = useMemo(() => ({ minRows: 1, maxRows }), [maxRows])
 
   const focusInput = () => inputRef.current?.focus()
-  useImperativeHandle(ref, () => ({
-    focus: focusInput,
-    blur: () => inputRef.current?.blur(),
-  }))
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => inputRef.current?.focus(),
+      blur: () => inputRef.current?.blur(),
+    }),
+    [],
+  )
 
   const setText = (value: string) => {
     if (props.value === undefined) setInnerValue(value)
@@ -276,10 +314,12 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
 
   const removeFile = (file: File, index: number) => {
     focusAfterRemove.current = index
+    if (previewKey === keyOf(file)) setPreviewKey(null)
     setFiles(latestFiles.current.filter((f) => f !== file))
   }
 
   // 移除附件后焦点移到同一位置的下一张卡片（没有就上一张，都没有了就回到文本框），不丢到 body 上
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 只在附件列表变化后恢复焦点
   useLayoutEffect(() => {
     const index = focusAfterRemove.current
     if (index === null) return
@@ -287,51 +327,69 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
     const buttons = filesRef.current?.querySelectorAll<HTMLElement>('[data-vl-remove]') ?? []
     const target = buttons[Math.min(index, buttons.length - 1)]
     if (target) target.focus()
-    else focusInput()
-  })
+    else inputRef.current?.focus()
+  }, [files])
 
   // 停止按钮变回发送按钮时可能是禁用的（文字已清空）：焦点不能留在禁用的按钮上，回到文本框
   useLayoutEffect(() => {
     const button = actionRef.current
-    if (button && document.activeElement === button && button.disabled) focusInput()
-  })
+    if (actionDisabled && button && document.activeElement === button) inputRef.current?.focus()
+  }, [actionDisabled])
+
+  useEffect(() => {
+    if (!disabled) return
+    composing.current = false
+    compositionEndAt.current = 0
+  }, [disabled])
 
   const submit = () => {
-    if (!canSubmit) return
-    props.onSubmit?.({ text: text.trim(), files })
-    if (props.value === undefined) setInnerValue('')
-    if (props.files === undefined) setInnerFiles([])
+    const currentFiles = latestFiles.current
+    if (disabled || generating || (text.trim() === '' && currentFiles.length === 0)) return
+    props.onSubmit?.({ text: text.trim(), files: currentFiles })
+    if (props.value === undefined && text !== '') setText('')
+    if (props.files === undefined && currentFiles.length > 0) setFiles([])
+    setPreviewKey(null)
     focusInput()
   }
 
   const stop = () => {
-    if (!generating || !props.onStop) return
+    if (disabled || !generating || !props.onStop) return
     props.onStop()
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const native = e.nativeEvent
-    // 输入法组字中：Enter 是确认文字、Esc 是取消组字（Safari 中确认组字的 Enter 在 compositionend 之后、keyCode 为 229）
+    const justEndedComposition =
+      compositionEndAt.current > 0 &&
+      performance.now() - compositionEndAt.current < COMPOSITION_ENTER_GUARD_MS
+    // 输入法组字中：Enter 是确认文字、Esc 是取消组字（Safari / WebKitGTK 中确认组字的 Enter 可能在 compositionend 之后到达）
     const ime = composing.current || native.isComposing || native.keyCode === 229
     if (e.key === 'Escape') {
-      if (ime || !generating || !props.onStop) return
+      if (ime || disabled || !generating || !props.onStop) return
       // 停止生成，不再交给外层（如对话框的 Esc 关闭）
       e.preventDefault()
       e.stopPropagation()
       stop()
       return
     }
+    if (e.key === 'Enter' && (ime || justEndedComposition)) {
+      compositionEndAt.current = 0
+      return
+    }
     // Shift+Enter 换行（文本框的默认行为）；带 Ctrl、Meta、Alt 的 Enter 不发送
-    if (e.key !== 'Enter' || ime || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
     e.preventDefault()
     submit()
   }
 
-  // 粘贴的只有文件时加入附件；同时有文字时（如从表格复制的内容带有图片）交给文本框粘贴文字
+  // 粘贴文件时加入附件；同时带有富文本或非文件名/URI 的文字（如从表格复制）时交给文本框粘贴文字
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
-    if (!props.allowFiles) return
+    if (!props.allowFiles || disabled) return
     const pasted = e.clipboardData.files
-    if (pasted.length === 0 || e.clipboardData.getData('text/plain')) return
+    if (pasted.length === 0) return
+    const html = e.clipboardData.getData('text/html')
+    const plain = e.clipboardData.getData('text/plain')
+    if (html || (plain && !isFileReferenceText(plain, pasted))) return
     e.preventDefault()
     addFiles(pasted)
   }
@@ -349,11 +407,31 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
     e.target.value = ''
   }
 
-  const acceptsDrop = props.allowFiles && !disabled
+  const acceptsDrop = Boolean(props.allowFiles && !disabled)
   const resetDrag = () => {
     depth.current = 0
     setOver(false)
   }
+
+  useEffect(() => {
+    if (acceptsDrop) return
+    depth.current = 0
+    setOver(false)
+  }, [acceptsDrop])
+
+  useEffect(() => {
+    if (!over) return
+    const clear = () => {
+      depth.current = 0
+      setOver(false)
+    }
+    window.addEventListener('dragend', clear)
+    window.addEventListener('drop', clear)
+    return () => {
+      window.removeEventListener('dragend', clear)
+      window.removeEventListener('drop', clear)
+    }
+  }, [over])
 
   const header =
     files.length > 0 ? (
@@ -366,7 +444,10 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
               className={styles.fileOpen}
               data-vl-state=""
               data-vl-preview-id={keyOf(file)}
-              onClick={() => setPreview(index)}
+              disabled={disabled}
+              onClick={() => {
+                if (!disabled) setPreviewKey(keyOf(file))
+              }}
             >
               <Glyph icon={file.type.startsWith('image/') ? FileImage : FileText} tone="tertiary" />
               <span className={styles.fileText}>
@@ -417,7 +498,7 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
         icon={generating ? 'stop' : 'arrow-up'}
         variant="accent"
         label={generating ? t('promptInput.stop') : t('promptInput.send')}
-        disabled={generating ? !props.onStop || disabled : !canSubmit}
+        disabled={actionDisabled}
         onClick={generating ? stop : submit}
       />
     </div>
@@ -432,9 +513,11 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
       data-testid={props.testId}
       onCompositionStart={() => {
         composing.current = true
+        compositionEndAt.current = 0
       }}
       onCompositionEnd={() => {
         composing.current = false
+        compositionEndAt.current = performance.now()
       }}
       onDragEnter={(e) => {
         if (!acceptsDrop || !hasFiles(e)) return
@@ -471,9 +554,13 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
             placeholder={props.placeholder ?? t('promptInput.placeholder')}
             disabled={disabled && !blocked}
             readOnly={blocked}
-            autoSize={{ minRows: 1, maxRows }}
+            autoSize={autoSize}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
+            onBlur={() => {
+              composing.current = false
+              compositionEndAt.current = 0
+            }}
             aria-label={props['aria-label'] ?? t('promptInput.label')}
             aria-disabled={blocked || undefined}
             aria-describedby={blocked ? reasonId : undefined}
@@ -488,11 +575,11 @@ function PromptInputInner(props: PromptInputProps, ref: Ref<PromptInputHandle>) 
         </div>
       )}
       <FilePreview
-        open={preview !== null && previewItems[preview] !== undefined}
+        open={previewIndex >= 0}
         items={previewItems}
-        index={preview ?? 0}
-        onIndexChange={setPreview}
-        onClose={() => setPreview(null)}
+        index={Math.max(previewIndex, 0)}
+        onIndexChange={(nextIndex) => setPreviewKey(previewItems[nextIndex]?.id ?? null)}
+        onClose={() => setPreviewKey(null)}
         renderMarkdown={renderMarkdown}
       />
     </div>

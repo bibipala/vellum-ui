@@ -4,7 +4,8 @@
  */
 .code {
   margin: 0;
-  padding: var(--vl-space-3) var(--vl-space-4);
+  padding-block: var(--vl-space-3);
+  padding-inline: var(--vl-space-4);
   overflow: auto;
   border-radius: var(--vl-radius-md);
   background: var(--vl-color-fill-field);
@@ -16,6 +17,10 @@
   line-height: var(--vl-line-height-body);
   white-space: pre;
   tab-size: 2;
+}
+.code:focus-visible {
+  outline: var(--vl-focus-ring-width) solid var(--vl-color-focus-ring);
+  outline-offset: calc(var(--vl-focus-ring-width) * -1);
 }
 /* 浏览器默认给 code 指定 monospace 字体族，会覆盖继承的等宽字体令牌 */
 .code code {
@@ -47,7 +52,7 @@
 
 .copy {
   position: absolute;
-  top: var(--vl-space-1);
+  inset-block-start: var(--vl-space-1);
   inset-inline-end: var(--vl-space-1);
 }
 
@@ -62,18 +67,20 @@
 }
 
 .frame[data-header] > .code {
-  padding-top: 0;
+  padding-block-start: 0;
   border-radius: 0;
   background: transparent;
 }
 
 .header {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--vl-space-2);
   min-height: calc(var(--vl-control-height-sm) + var(--vl-space-1) * 2);
-  padding: var(--vl-space-1) var(--vl-space-1) var(--vl-space-1) var(--vl-space-4);
+  padding-block: var(--vl-space-1);
+  padding-inline: var(--vl-space-4) var(--vl-space-1);
   color: var(--vl-color-text-tertiary);
   font-size: var(--vl-font-size-xs);
   line-height: var(--vl-line-height-heading);

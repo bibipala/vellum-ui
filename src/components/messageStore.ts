@@ -4,6 +4,8 @@
  * 离开的时长只在样式里（动效令牌）：关闭的消息先标为离开，界面在它的离场过渡结束后调用 `exited` 移除。
  */
 
+import { reportError } from './internal.ts'
+
 /** 消息条的类型：决定左侧的状态图标与状态色，error 还决定读屏立即播报。 */
 export type MessageKind = 'success' | 'error' | 'info' | 'warning' | 'loading'
 
@@ -83,6 +85,9 @@ interface Slot<C> {
 
 /** 创建消息条状态机。 */
 export function createMessageStore<C>(options: MessageStoreOptions): MessageStore<C> {
+  const maxCount = Number.isFinite(options.maxCount)
+    ? Math.max(1, Math.floor(options.maxCount))
+    : MESSAGE_DEFAULTS.maxCount
   let slots: Slot<C>[] = []
   let snapshot: readonly MessageEntry<C>[] = []
   let seq = 0
@@ -93,6 +98,15 @@ export function createMessageStore<C>(options: MessageStoreOptions): MessageStor
   const emit = () => {
     snapshot = slots.map((s) => s.entry)
     for (const l of listeners) l()
+  }
+  const invokeClose = (callbacks: readonly (() => void)[]) => {
+    for (const cb of callbacks) {
+      try {
+        cb()
+      } catch (error) {
+        reportError(error)
+      }
+    }
   }
   const stopTimer = (s: Slot<C>) => {
     if (s.timer === undefined) return
@@ -105,19 +119,19 @@ export function createMessageStore<C>(options: MessageStoreOptions): MessageStor
     s.startedAt = Date.now()
     s.timer = setTimeout(() => {
       s.timer = undefined
-      leave(s)
+      const cb = leave(s)
       emit()
+      if (cb) invokeClose([cb])
     }, s.remaining)
   }
-  // 开始离开：先完成状态的登记，再调用 onClose，onClose 里按原 key 重开时召回的是已经在离开的这一条。由调用方统一 emit；
-  // 移除由界面在离场过渡结束后调用 exited
-  const leave = (s: Slot<C>) => {
-    if (s.entry.leaving) return
+  // 开始离开：只更新状态并返回待执行的 onClose，调用方先保证 emit() 完成再安全触发 onClose（避免 onClose 抛错卡住界面）
+  const leave = (s: Slot<C>): (() => void) | undefined => {
+    if (s.entry.leaving) return undefined
     stopTimer(s)
     s.entry = { ...s.entry, leaving: true }
     const onClose = s.onClose
     s.onClose = undefined
-    onClose?.()
+    return onClose
   }
 
   return {
@@ -159,16 +173,26 @@ export function createMessageStore<C>(options: MessageStoreOptions): MessageStor
         startTimer(s)
       }
       // 超出上限：最早的先离开（新的在下，最早的在最上面）
+      const closed: (() => void)[] = []
       const active = slots.filter((s) => !s.entry.leaving)
-      for (const s of active.slice(0, Math.max(0, active.length - options.maxCount))) leave(s)
+      for (const s of active.slice(0, Math.max(0, active.length - maxCount))) {
+        const cb = leave(s)
+        if (cb) closed.push(cb)
+      }
       emit()
+      invokeClose(closed)
       return key
     },
     close(key) {
       const targets = slots.filter((s) => key === undefined || s.entry.key === key)
       if (!targets.some((s) => !s.entry.leaving)) return
-      for (const s of targets) leave(s)
+      const closed: (() => void)[] = []
+      for (const s of targets) {
+        const cb = leave(s)
+        if (cb) closed.push(cb)
+      }
       emit()
+      invokeClose(closed)
     },
     exited(id) {
       const target = slots.find((s) => s.entry.id === id)

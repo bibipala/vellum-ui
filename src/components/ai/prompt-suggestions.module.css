@@ -58,8 +58,10 @@
 
 .label {
   font-weight: var(--vl-font-weight-medium);
+  overflow-wrap: anywhere;
 }
 
 .description {
   color: var(--vl-color-text-secondary);
+  overflow-wrap: anywhere;
 }

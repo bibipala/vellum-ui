@@ -19,6 +19,7 @@
  */
 import {
   type CSSProperties,
+  Fragment,
   type MouseEvent,
   type ReactNode,
   useCallback,
@@ -366,8 +367,12 @@ export function DataTable<T>(props: DataTableProps<T>) {
   if (process.env.NODE_ENV !== 'production') warnColumns(columns)
 
   const hasStartPins = layout.columns.some((c) => c.pin === 'start')
+  const hasEndPins = layout.columns.some((c) => c.pin === 'end')
   const filler = !layout.hasFlex
-  const colCount = layout.columns.length + (selectable ? 1 : 0) + (filler ? 1 : 0)
+  const midFiller = filler && hasEndPins
+  const firstEndIndex = midFiller ? layout.columns.findIndex((c) => c.pin === 'end') : -1
+  const colCount =
+    layout.columns.length + (selectable ? 1 : 0) + (filler ? 1 : 0) + (midFiller ? 1 : 0)
 
   // —— 排序 ——
   const [innerSort, setInnerSort] = useState<DataTableSort | null>(props.defaultSort ?? null)
@@ -409,31 +414,19 @@ export function DataTable<T>(props: DataTableProps<T>) {
     const { onRowClick: handler, display: list } = clickRef.current
     const row = list[index]
     if (!handler || row === undefined) return
-    const target = e.target as Element
+    const target =
+      e.target instanceof Element
+        ? e.target
+        : e.target instanceof Node
+          ? e.target.parentElement
+          : null
     // 弹层（下拉菜单等）的点击会沿 React 树冒泡到行上，但它们不在行的 DOM 中
-    if (!e.currentTarget.contains(target)) return
+    if (!target || !e.currentTarget.contains(target)) return
     if (target.closest(INTERACTIVE)) return
     const text = globalThis.getSelection?.()
     if (text && !text.isCollapsed && text.toString()) return
     handler(row, index)
   }, [])
-
-  // —— 尺寸、滚动 ——
-  const viewport = useRef<HTMLDivElement>(null)
-  const bounded = props.height !== undefined || Boolean(props.fill)
-  const virtual = bounded && (props.virtual ?? rows.length > VIRTUAL_AUTO_ROWS)
-  if (process.env.NODE_ENV !== 'production' && props.virtual && !bounded)
-    warnOnce('virtual', '`virtual` needs `height` or `fill`; all rows are rendered.')
-  const tip = useTruncationTip(viewport)
-  const view = useTableViewport({
-    rows: display,
-    rowKey,
-    indexOf,
-    virtual,
-    height: props.height,
-    onScroll: tip.close,
-  })
-  const { virtualizer, headHeight, edges } = view
 
   // —— 状态 ——
   const state = props.error
@@ -444,6 +437,28 @@ export function DataTable<T>(props: DataTableProps<T>) {
         : 'empty'
       : null
   const busy = useDelayedPending(Boolean(props.loading) && rows.length > 0 && !props.error)
+
+  // —— 尺寸、滚动 ——
+  const viewport = useRef<HTMLDivElement>(null)
+  const tableRef = useRef<HTMLTableElement>(null)
+  const lastTableFocus = useRef<HTMLElement | null>(null)
+  const bounded = props.height !== undefined || Boolean(props.fill)
+  // 错误、空、首次加载状态只渲染一行状态提示，关闭虚拟滚动并去掉虚假的 aria-rowcount
+  const virtual = state === null && bounded && (props.virtual ?? rows.length > VIRTUAL_AUTO_ROWS)
+  if (process.env.NODE_ENV !== 'production' && props.virtual && !bounded)
+    warnOnce('virtual', '`virtual` needs `height` or `fill`; all rows are rendered.')
+  const layoutKey = `${selectable ? '1' : '0'}\n${layout.columns.map((c) => `${c.column.key}:${c.width ?? ''}`).join('\n')}`
+  const tip = useTruncationTip(viewport)
+  const view = useTableViewport({
+    rows: display,
+    rowKey,
+    indexOf,
+    virtual,
+    height: props.height,
+    layoutKey,
+    onScroll: tip.close,
+  })
+  const { virtualizer, headHeight, edges } = view
 
   const selectTextId = `${baseId}-select`
 
@@ -465,6 +480,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         labelledBy={`${selectTextId} ${baseId}-r${index}`}
         firstCellId={`${baseId}-r${index}`}
         filler={filler}
+        midFiller={midFiller}
         edgeOnSelection={selectable && !hasStartPins}
         ariaRowIndex={virtual ? index + 2 : undefined}
         clickable={Boolean(onRowClick)}
@@ -561,11 +577,25 @@ export function DataTable<T>(props: DataTableProps<T>) {
           // 有已选行时工具栏这一行原位换成批量操作栏（SelectionBar 自己保证高度不变）；清除后焦点回到表格
           <div className={styles.toolbar} data-bulk="">
             <SelectionBar
-              count={selection.keys.length}
+              count={selection.selected.size}
               total={props.totalCount}
               onSelectAll={props.onSelectAll}
               onClear={selection.clear}
-              returnFocus={() => view.scroller.current}
+              returnFocus={() => {
+                // 不把焦点还给无 tabindex 的滚动容器（Chromium 与 WebKitGTK 行为不一致）：还给表格内实际可聚焦的控件
+                const table = tableRef.current
+                if (!table) return null
+                const prev = lastTableFocus.current
+                if (
+                  prev?.isConnected &&
+                  table.contains(prev) &&
+                  !(prev as HTMLButtonElement).disabled
+                )
+                  return prev
+                return table.querySelector<HTMLElement>(
+                  'input:not(:disabled), button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+                )
+              }}
               toolbar={<div className={styles.toolbarRow}>{toolbarContent}</div>}
             >
               {props.bulkActions}
@@ -586,19 +616,27 @@ export function DataTable<T>(props: DataTableProps<T>) {
       >
         <div ref={view.scroller} className={styles.scroller}>
           <table
+            ref={tableRef}
             className={styles.table}
             aria-label={props['aria-label']}
             aria-rowcount={virtual ? display.length + 1 : undefined}
             aria-busy={props.loading || undefined}
             data-state={state ?? undefined}
             style={tableStyle}
+            onFocus={(e) => {
+              if (e.target instanceof HTMLElement && e.currentTarget.contains(e.target))
+                lastTableFocus.current = e.target
+            }}
           >
             <colgroup>
               {selectable && <col className={styles.selectCol} />}
-              {layout.columns.map((c) => (
-                <col key={c.column.key} style={c.width === null ? undefined : { width: c.width }} />
+              {layout.columns.map((c, i) => (
+                <Fragment key={c.column.key}>
+                  {i === firstEndIndex && <col />}
+                  <col style={c.width === null ? undefined : { width: c.width }} />
+                </Fragment>
               ))}
-              {filler && <col />}
+              {filler && <col className={midFiller ? styles.fillerInsetCol : undefined} />}
             </colgroup>
             <Head<T>
               theadRef={view.thead}
@@ -606,6 +644,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
               selectable={selectable}
               hasStartPins={hasStartPins}
               filler={filler}
+              midFiller={midFiller}
               virtual={virtual}
               sortKey={sort?.key}
               sortDirection={sort?.direction}

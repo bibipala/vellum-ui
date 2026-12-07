@@ -26,12 +26,12 @@
   height: var(--bar-height);
 }
 
-/* 宽度按比例：flex-grow 由组件写入（占比 × 100），基准宽度为 0，内容不撑开 */
+/* 宽度按比例：flex-grow 由组件写入（占比 × 100），基准宽度为 0；保底 4px 防止极小非零段不可见、无法悬停 */
 .segment {
   position: relative;
   flex-basis: 0;
   flex-shrink: 1;
-  min-width: 0;
+  min-width: 4px;
   outline: none;
   cursor: default;
 }

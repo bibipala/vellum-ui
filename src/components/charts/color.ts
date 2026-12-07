@@ -80,6 +80,17 @@ export function parseColor(value: string): Rgba | null {
     }
     return [out.r, out.g, out.b, out.a].every(Number.isFinite) ? out : null
   }
+  const srgb = args(v, /^color\(\s*srgb\s+(.*)\)$/)
+  if (srgb && (srgb.length === 3 || srgb.length === 4)) {
+    const [r, g, b, a] = srgb
+    const out = {
+      r: clamp(num(r, 1), 0, 1) * 255,
+      g: clamp(num(g, 1), 0, 1) * 255,
+      b: clamp(num(b, 1), 0, 1) * 255,
+      a: a === undefined ? 1 : clamp(num(a, 1), 0, 1),
+    }
+    return [out.r, out.g, out.b, out.a].every(Number.isFinite) ? out : null
+  }
   const lch = args(v, /^oklch\((.*)\)$/)
   if (lch) {
     const [l, c, h, a] = lch

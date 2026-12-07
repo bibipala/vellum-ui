@@ -267,16 +267,28 @@ const SPRING = 'var(--vl-motion-duration-spring) var(--vl-motion-ease-spring)'
 /** 最近一次按下的元素与时间：点击打开预览时，焦点不一定在被点的元素上（WebKit 中按钮点击后不获得焦点）。 */
 const lastPress: { target: Element | null; time: number } = { target: null, time: 0 }
 let pressListeners = 0
+const nodeToElement = (target: EventTarget | null): Element | null =>
+  target instanceof Element ? target : target instanceof Node ? target.parentElement : null
 const onPress = (e: Event) => {
-  lastPress.target = e.target instanceof Element ? e.target : null
+  lastPress.target = nodeToElement(e.target)
   lastPress.time = performance.now()
+}
+const onKeyClearPress = () => {
+  lastPress.target = null
+  lastPress.time = 0
 }
 
 function useLastPress() {
   useEffect(() => {
-    if (pressListeners++ === 0) document.addEventListener('pointerdown', onPress, true)
+    if (pressListeners++ === 0) {
+      document.addEventListener('pointerdown', onPress, true)
+      document.addEventListener('keydown', onKeyClearPress, true)
+    }
     return () => {
-      if (--pressListeners === 0) document.removeEventListener('pointerdown', onPress, true)
+      if (--pressListeners === 0) {
+        document.removeEventListener('pointerdown', onPress, true)
+        document.removeEventListener('keydown', onKeyClearPress, true)
+      }
     }
   }, [])
 }
@@ -310,11 +322,18 @@ function findOrigin(
   exclude: Element | null,
 ): HTMLElement | null {
   const usable = (el: Element | null | undefined): el is HTMLElement =>
-    el instanceof HTMLElement && el.isConnected && !exclude?.contains(el) && inViewport(el)
+    el instanceof HTMLElement &&
+    el.isConnected &&
+    el !== document.body &&
+    el !== document.documentElement &&
+    !exclude?.contains(el) &&
+    !(exclude && el.contains(exclude)) &&
+    inViewport(el)
   const tagged = trigger?.closest('[data-vl-preview-id]')
   if (tagged?.getAttribute('data-vl-preview-id') === id && usable(tagged)) return tagged
-  for (const el of document.querySelectorAll(`[data-vl-preview-id="${CSS.escape(id)}"]`))
-    if (usable(el)) return el
+  // 按属性值直接比较，不依赖 CSS.escape，任意字符的 id 都能匹配
+  for (const el of document.querySelectorAll('[data-vl-preview-id]'))
+    if (el.getAttribute('data-vl-preview-id') === id && usable(el)) return el
   if (
     !tagged &&
     usable(trigger) &&
@@ -382,6 +401,7 @@ function SlideContent(props: SlideContentProps) {
         <TextContent
           item={item}
           kind={kind}
+          active={props.active}
           onDownload={props.onDownload}
           renderMarkdown={props.renderMarkdown}
         />
@@ -492,33 +512,54 @@ interface Opening {
   readonly placeholder?: Placeholder
 }
 
+/** 预览内是否打开了子弹层（如自定义工具栏按钮的下拉菜单、气泡卡片、选择器）：此时 Esc 与空闲计时由子弹出层决定。 */
+const OPEN_POPUP_SELECTOR =
+  '.ant-dropdown:not(.ant-dropdown-hidden), .ant-popover:not(.ant-popover-hidden), .ant-popconfirm:not(.ant-popconfirm-hidden), .ant-select-dropdown:not(.ant-select-dropdown-hidden)'
+const OPEN_TRIGGER_CLASS = /^ant-(?:dropdown|popover|popconfirm)-open$/
+
+function hasOpenPopup(rootEl: Element | null, target: Element | null): boolean {
+  if (rootEl?.querySelector(OPEN_POPUP_SELECTOR) !== null && rootEl) return true
+  if (!target) return false
+  if (target.closest('[role="menu"], [role="listbox"]')) return true
+  for (let el: Element | null = target; el && el !== rootEl; el = el.parentElement) {
+    if (el.getAttribute('aria-expanded') === 'true') return true
+    if ([...el.classList].some((c) => OPEN_TRIGGER_CLASS.test(c))) return true
+  }
+  return false
+}
+
 /** 弹出式的查看器；Lightbox 也用它（只有图片、文字不同）。 */
 export function PreviewDialog(props: ViewerProps): JSX.Element | null {
   useLastPress()
-  const visible = props.open && props.items[props.index] !== undefined
+  const outOfBounds = props.open && props.index >= props.items.length
+  const canClamp = outOfBounds && props.items.length > 0 && props.onIndexChange !== undefined
+  const resolvedIndex = canClamp ? props.items.length - 1 : props.index
+  const visible = props.open && props.items[resolvedIndex] !== undefined
   const reduced = useReducedMotion()
   const [present, setPresent] = useState(visible)
-  const leaving = present && !visible
+  // 「减少动态效果」时立即卸载，不留一帧离场闪烁
+  const staying = present && !reduced
+  const leaving = staying && !visible
   // 关闭的过渡期间仍显示关闭前的内容
-  const last = useRef({ items: props.items, index: props.index })
-  if (visible) last.current = { items: props.items, index: props.index }
+  const last = useRef({ items: props.items, index: resolvedIndex })
+  if (visible) last.current = { items: props.items, index: resolvedIndex }
 
   // 打开的那一刻记下打开它的元素与缩略图（渲染时读取：需要在第一次渲染查看器之前）
   const opening = useRef<Opening | null>(null)
   const wasVisible = useRef(false)
-  if (visible && !wasVisible.current && !present && typeof document !== 'undefined') {
+  if (visible && !wasVisible.current && !staying && typeof document !== 'undefined') {
     const trigger = currentTrigger()
-    const item = props.items[props.index]
+    const item = props.items[resolvedIndex]
     const origin = item && previewKind(item) === 'image' ? findOrigin(item.id, trigger, null) : null
     const placeholder = origin ? placeholderOf(origin) : undefined
     opening.current = {
-      index: props.index,
+      index: resolvedIndex,
       origin,
       trigger,
       rect: origin && placeholder ? flightRect(origin) : undefined,
       placeholder,
     }
-  } else if (visible && !wasVisible.current && present) {
+  } else if (visible && !wasVisible.current && staying) {
     // 关闭途中再次打开：不再飞入
     if (opening.current) opening.current = { ...opening.current, rect: undefined }
   }
@@ -529,8 +570,16 @@ export function PreviewDialog(props: ViewerProps): JSX.Element | null {
     else if (reduced) setPresent(false)
   }, [visible, reduced])
 
-  if (!(visible || present) || typeof document === 'undefined') return null
-  const { items, index } = visible ? props : { ...props, ...last.current }
+  // 打开状态下列表缩短、越过当前 index 时通知调用方修正或关闭
+  const { onIndexChange, onClose, items: propItems } = props
+  useEffect(() => {
+    if (!outOfBounds) return
+    if (propItems.length > 0 && onIndexChange) onIndexChange(propItems.length - 1)
+    else if (present) onClose()
+  }, [outOfBounds, propItems.length, onIndexChange, onClose, present])
+
+  if (!(visible || staying) || typeof document === 'undefined') return null
+  const { items, index } = visible ? { items: props.items, index: resolvedIndex } : last.current
   if (items[index] === undefined) return null
   return createPortal(
     <Viewer
@@ -625,6 +674,8 @@ function Viewer(props: ViewerInnerProps) {
 
   // ——— 轨道：换项时连续滑动 ———
   const direction = useRef<1 | -1 | null>(null)
+  // 两项轮播时只挂载两页：非当前页按滑动或切换方向摆在左侧（-1）或右侧（1）
+  const [otherPos, setOtherPos] = useState<-1 | 1>(1)
   const setTrack = useCallback((x: number, animate: boolean) => {
     const el = track.current
     if (!el) return
@@ -661,6 +712,7 @@ function Viewer(props: ViewerInnerProps) {
     (delta: 1 | -1) => {
       if (!canSwitch) return
       direction.current = delta
+      if (total === 2) setOtherPos(delta === 1 ? -1 : 1)
       props.onIndexChange?.((index + delta + total) % total)
     },
     [canSwitch, index, total, props.onIndexChange],
@@ -692,6 +744,7 @@ function Viewer(props: ViewerInnerProps) {
     stage,
     image,
     isImage: kind === 'image',
+    resetKey: item.id,
     wheelZooms: true,
     swipe: {
       begin: () => {
@@ -700,6 +753,12 @@ function Viewer(props: ViewerInnerProps) {
         return x
       },
       move: (offset) => {
+        if (total === 2 && offset !== 0) {
+          const inactive = track.current?.querySelector<HTMLElement>(
+            `.${styles.slide}:not([data-current])`,
+          )
+          if (inactive) inactive.style.left = `${(offset < 0 ? 1 : -1) * pitch}px`
+        }
         // 只有一项（或不能切换）时有阻力，松手后回去
         setTrack(canSwitch ? offset : offset * 0.3, false)
       },
@@ -748,10 +807,11 @@ function Viewer(props: ViewerInnerProps) {
     const el = root.current
     if (!el) return
     if (!leaving) {
-      // 关闭途中再次打开：从当前的样子回到原位
-      if (el.dataset.leaving === 'fly') {
+      // 关闭途中再次打开：无论飞回还是淡出，都冻结当前状态并沿弹簧回到原位
+      if (el.dataset.leaving) {
         image.current?.freeze()
-        image.current?.reset('spring')
+        void image.current?.frame()?.offsetWidth
+        resetDismiss('spring')
       }
       delete el.dataset.leaving
       el.style.setProperty('--fp-dismiss', '0')
@@ -804,10 +864,16 @@ function Viewer(props: ViewerInnerProps) {
   }, [leaving])
 
   const idleTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const chromeHovered = useRef(false)
   const wake = useCallback(() => {
     setIdle(false)
     clearTimeout(idleTimer.current)
-    if (kind === 'image') idleTimer.current = setTimeout(() => setIdle(true), IDLE_MS)
+    if (kind === 'image' && !chromeHovered.current && !hasOpenPopup(root.current, null)) {
+      idleTimer.current = setTimeout(() => {
+        if (chromeHovered.current || hasOpenPopup(root.current, null)) return
+        setIdle(true)
+      }, IDLE_MS)
+    }
   }, [kind])
   useEffect(() => {
     wake()
@@ -817,12 +883,15 @@ function Viewer(props: ViewerInnerProps) {
   useEffect(() => {
     if (leaving) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
-      const target = e.target instanceof Element ? e.target : null
+      if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
+      const target = nodeToElement(e.target)
       const typing = target?.closest(
-        'input, textarea, select, video, audio, [contenteditable="true"]',
+        'input, textarea, select, video, audio, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]',
       )
       if (e.key === 'Escape') {
+        if (hasOpenPopup(root.current, target)) return
+        e.preventDefault()
+        e.stopPropagation()
         props.onClose()
         return
       }
@@ -839,9 +908,13 @@ function Viewer(props: ViewerInnerProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [leaving, go, kind, props.onClose, wake])
 
-  // ——— 轨道上的项：当前项与前后各一项（两项时前后是同一项，按方向各放一份） ———
+  // ——— 轨道上的项：当前项与前后各一项（两项时只挂载两页，非当前页按方向摆在左侧或右侧） ———
   const slots: { pos: -1 | 0 | 1; i: number }[] = [{ pos: 0, i: index }]
-  if (total > 1) {
+  if (total === 2) {
+    const other = (index + 1) % 2
+    if (otherPos === -1) slots.unshift({ pos: -1, i: other })
+    else slots.push({ pos: 1, i: other })
+  } else if (total > 2) {
     slots.unshift({ pos: -1, i: (index - 1 + total) % total })
     slots.push({ pos: 1, i: (index + 1) % total })
   }
@@ -864,8 +937,24 @@ function Viewer(props: ViewerInnerProps) {
         data-kind={kind}
         data-idle={(idle && !leaving) || undefined}
         inert={leaving}
+        onKeyDown={(e) => {
+          if (leaving || e.defaultPrevented || e.nativeEvent.isComposing || e.key !== 'Escape')
+            return
+          const target = nodeToElement(e.target)
+          if (hasOpenPopup(root.current, target)) return
+          // 阻止 Esc 沿 React 门户树冒泡到外层的 Modal / Drawer
+          e.preventDefault()
+          e.stopPropagation()
+          props.onClose()
+        }}
         onPointerMove={(e) => {
-          if (e.pointerType === 'mouse') wake()
+          if (e.pointerType === 'mouse') {
+            chromeHovered.current = Boolean(nodeToElement(e.target)?.closest('[data-fp-chrome]'))
+            wake()
+          }
+        }}
+        onPointerLeave={() => {
+          chromeHovered.current = false
         }}
       >
         <div className={styles.backdrop} />
@@ -921,7 +1010,7 @@ function Viewer(props: ViewerInnerProps) {
                   <SlideContent
                     item={slotItem}
                     kind={slotKind}
-                    active={active}
+                    active={slotKind === 'image' ? active : active && !leaving}
                     imageRef={active ? image : undefined}
                     placeholder={active ? intro?.placeholder : undefined}
                     intro={active ? intro?.rect : undefined}
@@ -987,12 +1076,20 @@ function Inline(props: FilePreviewInlineProps): JSX.Element {
   const t = useT()
   const item = props.item
   const kind = item ? previewKind(item) : 'other'
+  const custom = item ? props.render?.(item) : undefined
   const [expanded, setExpanded] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
   const image = useRef<ImageViewHandle>(null)
-  const gestures = useGestures({ stage, image, isImage: kind === 'image', wheelZooms: false })
+  const gestures = useGestures({
+    stage,
+    image,
+    isImage: kind === 'image',
+    resetKey: item?.id,
+    wheelZooms: false,
+  })
   const download = props.onDownload
-  const expandable = (props.expandable ?? true) && item !== null && kind !== 'other'
+  const expandable =
+    (props.expandable ?? true) && item !== null && (kind !== 'other' || custom !== undefined)
   // 换了文件时收起全屏
   const itemId = item?.id
   // biome-ignore lint/correctness/useExhaustiveDependencies: itemId 是触发条件
@@ -1046,11 +1143,11 @@ function Inline(props: FilePreviewInlineProps): JSX.Element {
             key={item.id}
             item={item}
             kind={kind}
-            active
+            active={!expanded}
             imageRef={image}
             previewId={item.id}
             onDownload={download ? () => download(item) : undefined}
-            render={props.render}
+            render={custom !== undefined ? () => custom : undefined}
             renderMarkdown={props.renderMarkdown}
           />
         ) : (

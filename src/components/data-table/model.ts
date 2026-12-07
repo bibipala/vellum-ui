@@ -145,6 +145,43 @@ export function orderedColumns<C extends ModelColumn>(
   return [...group('start'), ...group(null), ...group('end')]
 }
 
+/** 按显示顺序排列的可见列：保证 `columns.length > 0` 时至少保留一列可见（旧存储或全部 `defaultHidden` 时兜底显示首列）。 */
+export function visibleColumns<C extends ModelColumn>(
+  columns: readonly C[],
+  state: ColumnState,
+): C[] {
+  const ordered = orderedColumns(columns, state)
+  const visible = ordered.filter((c) => !isHidden(c, state))
+  if (visible.length > 0 || ordered.length === 0) return visible
+  return [ordered[0] as C]
+}
+
+/** 合并保存的顺序与当前列，同时保留当前表格中暂不存在的列（共用同一存储键或列定义变动时不丢偏好）。 */
+function mergeOrder(defaults: readonly string[], saved: readonly string[]): string[] {
+  const out: string[] = []
+  const placed = new Set<string>()
+  for (const k of saved) {
+    if (!placed.has(k)) {
+      out.push(k)
+      placed.add(k)
+    }
+  }
+  defaults.forEach((key, i) => {
+    if (placed.has(key)) return
+    let at = 0
+    for (let j = i - 1; j >= 0; j--) {
+      const prev = out.indexOf(defaults[j] as string)
+      if (prev >= 0) {
+        at = prev + 1
+        break
+      }
+    }
+    out.splice(at, 0, key)
+    placed.add(key)
+  })
+  return out
+}
+
 /**
  * 在同一个固定分组内上移（-1）或下移（+1）。返回新的状态；已经在分组的边上时返回 null。
  * 显示顺序是 order 按固定分组的稳定划分，所以交换同组的两个相邻列，划分的结果仍然一致。
@@ -160,10 +197,8 @@ export function moveColumn(
   const self = shown[i]
   const other = shown[i + delta]
   if (!self || !other || pinOf(self, state) !== pinOf(other, state)) return null
-  const order = resolveOrder(
-    columns.map((c) => c.key),
-    state.order,
-  )
+  const defaults = columns.map((c) => c.key)
+  const order = state.order ? mergeOrder(defaults, state.order) : [...defaults]
   const a = order.indexOf(key)
   const b = order.indexOf(other.key)
   order[a] = other.key
@@ -227,16 +262,15 @@ export function parseStoredState(raw: string | null): ColumnState | null {
   return { order, hidden, pin, width }
 }
 
-/** 序列化列状态，只写当前存在的列；没有任何调整时返回 null（应删除保存的数据）。 */
+/** 序列化列状态，保留暂不存在的已存列偏好（与 parseStoredState 对应）；没有任何调整时返回 null（应删除保存的数据）。 */
 export function serializeState(columns: readonly ModelColumn[], state: ColumnState): string | null {
-  const keys = new Set(columns.map((c) => c.key))
-  const pick = <V>(r: Readonly<Record<string, V>>) =>
-    Object.fromEntries(Object.entries(r).filter(([k]) => keys.has(k)))
-  const hidden = pick(state.hidden)
-  const pin = pick(state.pin)
-  const width = pick(state.width)
+  const copy = <V>(r: Readonly<Record<string, V>>) =>
+    Object.assign(Object.create(null) as Record<string, V>, r)
+  const hidden = copy(state.hidden)
+  const pin = copy(state.pin)
+  const width = copy(state.width)
   const order = state.order
-    ? resolveOrder(
+    ? mergeOrder(
         columns.map((c) => c.key),
         state.order,
       )
@@ -269,11 +303,7 @@ export function sortRows<T>(
   const compare = compareOf(sort.key)
   if (!compare) return rows
   const sign = sort.direction === 'desc' ? -1 : 1
-  // 带上原序号：降序时相等的行仍保持原来的先后
-  return rows
-    .map((row, i) => ({ row, i }))
-    .sort((a, b) => sign * compare(a.row, b.row) || a.i - b.i)
-    .map((x) => x.row)
+  return [...rows].sort((a, b) => sign * compare(a, b))
 }
 
 // —— 布局 ——

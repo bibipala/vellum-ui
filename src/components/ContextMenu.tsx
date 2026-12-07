@@ -10,6 +10,7 @@ import {
   type MouseEvent,
   type ReactNode,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from 'react'
@@ -19,7 +20,7 @@ import type { IconComponent } from './glyph.tsx'
 import type { IconName } from './iconNames.ts'
 import { isTypingTarget } from './keys.ts'
 import type { BaseProps } from './layout.tsx'
-import { Dropdown, returnFocusLater } from './overlays.tsx'
+import { Dropdown } from './overlays.tsx'
 
 /**
  * An action in a ContextMenu.
@@ -121,6 +122,12 @@ const isMenuKey = (e: KeyboardEvent) =>
  */
 const KEYBOARD_ECHO_MS = 500
 
+/** 关闭后等待退场过渡结束再卸载 body 里的锚点与弹层，避免长列表累积孤立 DOM。 */
+const PORTAL_CLEANUP_MS = 300
+
+/** 模块级打开序号：右键另一个目标打开新菜单时，旧菜单的延迟还焦点不能抢回焦点。 */
+let openGeneration = 0
+
 /**
  * A context menu: wraps any content and opens a menu of actions on right click, `Shift+F10` or the menu key, at
  * the pointer or next to the focused element. The menu is the Dropdown menu of the library.
@@ -144,24 +151,82 @@ export function ContextMenu(props: ContextMenuProps) {
   const [open, setOpen] = useState(false)
   // 锚点位置与序号：每次打开换一个序号重新挂载 Dropdown，菜单在新位置重新对齐（antd 不会因锚点移动而重新对齐）
   const [anchor, setAnchor] = useState<{ x: number; y: number; n: number } | null>(null)
+  const seq = useRef(0)
+  const openRef = useRef(false)
+  openRef.current = open
+  const openedGen = useRef(0)
   const opener = useRef<Element | null>(null)
   const keyboardAt = useRef(Number.NEGATIVE_INFINITY)
 
+  const active = !disabled && items.some((i) => !isDivider(i))
+
   const show = useCallback(
     (x: number, y: number) => {
+      openGeneration += 1
+      openedGen.current = openGeneration
       // 菜单开着时在别处再次右键：焦点可能还在旧菜单里，仍然记住最初的元素
       const focused = document.activeElement
       if (!focused?.closest('.ant-dropdown')) opener.current = focused
-      setAnchor((a) => ({ x, y, n: (a?.n ?? 0) + 1 }))
+      seq.current += 1
+      setAnchor({ x, y, n: seq.current })
+      openRef.current = true
       setOpen(true)
       onOpenChange?.(true)
     },
     [onOpenChange],
   )
 
-  const active = !disabled && items.length > 0
+  const close = useCallback(() => {
+    if (!openRef.current) return
+    openRef.current = false
+    const gen = openedGen.current
+    const prev = opener.current
+    opener.current = null
+    setOpen(false)
+    onOpenChange?.(false)
+    if (openGeneration === gen && prev instanceof HTMLElement && prev !== document.body) {
+      requestAnimationFrame(() => {
+        if (openGeneration !== gen || !prev.isConnected) return
+        const current = document.activeElement
+        if (!current || current === document.body || current.closest('.ant-dropdown') !== null)
+          prev.focus({ preventScroll: true })
+      })
+    }
+  }, [onOpenChange])
+
+  // 菜单关闭后等退场动画结束卸载 body 里的 portal；期间重新打开会取消清理
+  useEffect(() => {
+    if (open || !anchor) return
+    const timer = setTimeout(() => setAnchor(null), PORTAL_CLEANUP_MS)
+    return () => clearTimeout(timer)
+  }, [open, anchor])
+
+  // 禁用或有效菜单项清空时自动关闭已打开的菜单
+  useEffect(() => {
+    if (!active && open) close()
+  }, [active, open, close])
+
+  // 页面或外层容器滚动时关闭菜单（菜单内部自身滚动不关闭）
+  useEffect(() => {
+    if (!open) return
+    const onScroll = (e: Event) => {
+      const target = e.target
+      if (target instanceof Element && target.closest('.ant-dropdown')) return
+      close()
+    }
+    window.addEventListener('scroll', onScroll, true)
+    return () => window.removeEventListener('scroll', onScroll, true)
+  }, [open, close])
+
+  const clampAnchor = (x: number, y: number) =>
+    [
+      Math.min(Math.max(0, x), window.innerWidth),
+      Math.min(Math.max(0, y), window.innerHeight),
+    ] as const
 
   const onContextMenu = (e: MouseEvent<HTMLDivElement>) => {
+    // 门户中的合成事件沿 React 树冒泡到此：只处理实际位于触发区域 DOM 子树内的事件
+    if (!(e.target instanceof Node) || !e.currentTarget.contains(e.target)) return
     if (!active || isTypingTarget(e.target)) return
     e.preventDefault()
     // 嵌套的右键菜单：最里面的处理，外层不再打开
@@ -170,25 +235,19 @@ export function ContextMenu(props: ContextMenuProps) {
     // 键盘触发的 contextmenu 在有些浏览器中坐标为 (0, 0)：改用目标元素的位置
     if (e.clientX === 0 && e.clientY === 0 && e.target instanceof Element) {
       const r = e.target.getBoundingClientRect()
-      show(r.left, r.bottom)
+      show(...clampAnchor(r.left, r.bottom))
     } else show(e.clientX, e.clientY)
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!(e.target instanceof Node) || !e.currentTarget.contains(e.target)) return
     if (!active || !isMenuKey(e) || isTypingTarget(e.target)) return
     e.preventDefault()
     e.stopPropagation()
     keyboardAt.current = Date.now()
     const target = e.target instanceof Element ? e.target : e.currentTarget
     const r = target.getBoundingClientRect()
-    show(Math.max(0, r.left), Math.min(r.bottom, window.innerHeight))
-  }
-
-  const close = () => {
-    setOpen(false)
-    onOpenChange?.(false)
-    returnFocusLater(opener.current, (el) => el.closest('.ant-dropdown') !== null)
-    opener.current = null
+    show(...clampAnchor(r.left, r.bottom))
   }
 
   return (

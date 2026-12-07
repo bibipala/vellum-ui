@@ -7,10 +7,22 @@ import type { MessageKey } from '../../i18n/index.ts'
 
 type Translate = (key: MessageKey, params?: Readonly<Record<string, string | number>>) => string
 
-/** 把毫秒数写成本地化的时长。 */
+const formatters = new Map<string, Intl.NumberFormat>()
+
+function numberFormat(locale: string): Intl.NumberFormat {
+  let formatter = formatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
+    formatters.set(locale, formatter)
+  }
+  return formatter
+}
+
+/** 把毫秒数写成本地化的时长；非有限数或负数按 1 秒处理。 */
 export function formatDuration(ms: number, t: Translate): string {
-  const total = Math.max(1, Math.round(ms / 1000))
-  const number = new Intl.NumberFormat(t('format.locale'), { maximumFractionDigits: 0 })
+  const safe = Number.isFinite(ms) && ms >= 0 ? ms : 0
+  const total = Math.max(1, Math.round(safe / 1000))
+  const number = numberFormat(t('format.locale'))
   if (total < 60) return t('reasoning.seconds', { seconds: number.format(total) })
   return t('reasoning.minutes', {
     minutes: number.format(Math.floor(total / 60)),

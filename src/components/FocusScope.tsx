@@ -19,6 +19,19 @@ const POPUP_REFERENCES = ['aria-describedby', 'aria-controls', 'aria-owns'] as c
 const POPUP_ROLES = new Set(['tooltip', 'dialog', 'menu', 'listbox', 'tree'])
 const SCOPE_ELEMENTS = `${FOCUS_CANDIDATE},${POPUP_REFERENCES.map((name) => `[${name}]`).join(',')}`
 
+/** 按 HTML 顺序聚焦规则排列：正 tabindex 从小到大排在前面，tabindex 0 按 DOM 顺序排在后面。 */
+function sortTabOrder(elements: HTMLElement[]): HTMLElement[] {
+  const positive: HTMLElement[] = []
+  const zero: HTMLElement[] = []
+  for (const el of elements) {
+    if (el.tabIndex > 0) positive.push(el)
+    else zero.push(el)
+  }
+  if (positive.length === 0) return elements
+  positive.sort((a, b) => a.tabIndex - b.tabIndex)
+  return [...positive, ...zero]
+}
+
 /**
  * Portal 不在对话框的 DOM 子树内，但触发元素的 ARIA 引用明确标识了它的归属。递归收集这些可见子弹层，
  * 把它们的 Tab 顺序接在触发元素后；页面其他弹层不属于这个 scope，隐藏说明文字也不算弹层。
@@ -50,7 +63,7 @@ function tabOrder(root: HTMLElement) {
     }
   }
   visit(root)
-  return { list, popups }
+  return { list: sortTabOrder(list), popups }
 }
 
 /** 激活中的对话框根元素，最后一个在最上面。 */
@@ -72,14 +85,24 @@ function onKeyDown(e: KeyboardEvent) {
   const popup = popups.findLast((p) => p.element.contains(active))
   const at = list.indexOf(active as HTMLElement)
   const from = at >= 0 ? at : popup ? list.indexOf(popup.trigger) : -1
-  const next = list[(from + (e.shiftKey ? -1 : 1) + list.length) % list.length]
-  if (popup || (at >= 0 && next && !root.contains(next))) {
-    // Portal 的 DOM 顺序与触发元素分离：手动跨过这个边界，也不让外层 rc-dialog 再处理同一次 Tab。
+  const next =
+    from < 0
+      ? e.shiftKey
+        ? last
+        : first
+      : list[(from + (e.shiftKey ? -1 : 1) + list.length) % list.length]
+  const wrapping =
+    (e.shiftKey && (active === first || active === root)) || (!e.shiftKey && active === last)
+  const crossingPopup = popup
+    ? at < 0 || !next || !popup.element.contains(next) || wrapping
+    : at >= 0 && next !== undefined && !root.contains(next)
+  if (crossingPopup) {
+    // Portal 的 DOM 顺序与触发元素分离：跨过弹层边界时手动移动焦点；不调用 stopPropagation，让 antd 弹层在 Tab 时仍可收起
     e.preventDefault()
-    e.stopPropagation()
     next?.focus()
     return
   }
+  if (popup) return
   if (!(active instanceof Node) || !root.contains(active)) {
     e.preventDefault()
     ;(e.shiftKey ? last : first).focus()
@@ -103,9 +126,11 @@ export interface FocusScopeProps {
 /** 对话框的焦点约束：见文件说明。 */
 export function FocusScope({ active, restoreFocus }: FocusScopeProps) {
   const marker = useRef<HTMLSpanElement>(null)
+  const restoreFocusRef = useRef(restoreFocus)
+  restoreFocusRef.current = restoreFocus
   useEffect(() => {
     if (!active) return
-    const root = marker.current?.closest<HTMLElement>('[role="dialog"]')
+    const root = marker.current?.closest<HTMLElement>('[role="dialog"], [role="alertdialog"]')
     if (!root) return
     const previous = document.activeElement
     // 隐藏的元素（display: none）上的 focus() 不生效：再次打开的 Drawer 在这一刻面板还是隐藏的，逐帧等它显示出来
@@ -134,12 +159,25 @@ export function FocusScope({ active, restoreFocus }: FocusScopeProps) {
     if (stack.length === 1) window.addEventListener('keydown', onKeyDown, true)
     return () => {
       cancelAnimationFrame(frame)
+      const wasTop = stack.at(-1) === root
       const i = stack.lastIndexOf(root)
       if (i >= 0) stack.splice(i, 1)
       if (stack.length === 0) window.removeEventListener('keydown', onKeyDown, true)
-      if (restoreFocus && previous instanceof HTMLElement && previous.isConnected)
+      const current = document.activeElement
+      const shouldRestore =
+        wasTop ||
+        (current instanceof Node && root.contains(current)) ||
+        !current ||
+        current === document.body
+      if (
+        restoreFocusRef.current &&
+        shouldRestore &&
+        (previous instanceof HTMLElement || previous instanceof SVGElement) &&
+        previous.isConnected
+      ) {
         previous.focus({ preventScroll: true })
+      }
     }
-  }, [active, restoreFocus])
+  }, [active])
   return <span ref={marker} hidden />
 }

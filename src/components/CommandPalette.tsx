@@ -13,11 +13,12 @@ import { Search } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useT } from '../i18n/index.ts'
 import styles from './command-palette.module.css'
-import { matchCommands } from './commandMatch.ts'
+import { matchPreparedCommands, prepareCommands } from './commandMatch.ts'
 import { Glyph, type IconComponent } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
 import type { IconName } from './iconNames.ts'
 import { Input, type InputRef } from './inputs.tsx'
+import { reportError } from './internal.ts'
 import { Kbd } from './Kbd.tsx'
 import type { BaseProps } from './layout.tsx'
 import { Modal } from './overlays.tsx'
@@ -117,11 +118,8 @@ const IDLE: Remote = { status: 'idle' }
 const isAbort = (error: unknown) =>
   typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'AbortError'
 
-/** 把错误交给全局的错误处理（控制台、错误监控）：搜索失败不能被悄悄吞掉。 */
-function report(error: unknown) {
-  if (typeof globalThis.reportError === 'function') globalThis.reportError(error)
-  else console.error(error)
-}
+/** WebKitGTK 输入法确认候选时 compositionend 先于 Enter keydown 到达，该窗口内忽略 Enter。 */
+const IME_CONFIRM_WINDOW_MS = 50
 
 /** 同一分组的条目排在一起：分组按最先出现的顺序，组内保持顺序。 */
 function byGroup(items: readonly CommandPaletteItem[]): CommandPaletteItem[] {
@@ -161,6 +159,7 @@ export function CommandPalette(props: CommandPaletteProps) {
   const limit = props.limit ?? 50
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
+  const [navSeq, setNavSeq] = useState(0)
   const [remote, setRemote] = useState<Remote>(IDLE)
   const input = useRef<InputRef>(null)
   const listId = useId()
@@ -168,44 +167,55 @@ export function CommandPalette(props: CommandPaletteProps) {
   const search = useRef(props.onSearch)
   search.current = props.onSearch
   const searchable = Boolean(props.onSearch)
+  const composing = useRef(false)
+  const compositionEndAt = useRef(Number.NEGATIVE_INFINITY)
+  const closing = useRef(false)
+  if (!open) closing.current = false
 
-  // 每次打开都从空查询开始，焦点放进搜索框（对话框自己的焦点处理在挂载之后，放到下一轮）
+  // 关闭时立即清空查询与远程状态，避免下次打开首帧闪出上次的筛选结果；打开后把焦点放进搜索框
   useEffect(() => {
-    if (!open) return
-    setQuery('')
-    setActive(0)
+    if (!open) {
+      composing.current = false
+      setQuery('')
+      setActive(0)
+      setNavSeq(0)
+      setRemote(IDLE)
+      return
+    }
     const timer = setTimeout(() => input.current?.focus(), 0)
     return () => clearTimeout(timer)
   }, [open])
 
-  // 异步搜索：停止输入后调用，查询变化、关闭、卸载时取消上一次
+  const trimmed = query.trim()
+
+  // 异步搜索：停止输入后调用，查询变化、关闭、卸载时取消上一次；按 trim 后的查询去重，末尾空格不重复请求
   useEffect(() => {
-    const q = query.trim()
-    if (!open || !searchable || !q) {
+    if (!open || !searchable || !trimmed) {
       setRemote(IDLE)
       return
     }
     const controller = new AbortController()
-    setRemote({ status: 'loading', query })
+    setRemote({ status: 'loading', query: trimmed })
     const timer = setTimeout(() => {
       const run = search.current
       if (!run) return
       let pending: Promise<readonly CommandPaletteItem[]>
       try {
-        pending = run(query, controller.signal)
+        pending = run(trimmed, controller.signal)
       } catch (error) {
-        setRemote({ status: 'error', query })
-        report(error)
+        setRemote({ status: 'error', query: trimmed })
+        reportError(error)
         return
       }
       pending.then(
         (found) => {
-          if (!controller.signal.aborted) setRemote({ status: 'done', query, items: found })
+          if (!controller.signal.aborted)
+            setRemote({ status: 'done', query: trimmed, items: found })
         },
         (error: unknown) => {
           if (controller.signal.aborted || isAbort(error)) return
-          setRemote({ status: 'error', query })
-          report(error)
+          setRemote({ status: 'error', query: trimmed })
+          reportError(error)
         },
       )
     }, SEARCH_DELAY_MS)
@@ -213,58 +223,95 @@ export function CommandPalette(props: CommandPaletteProps) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [open, query, searchable])
+  }, [open, trimmed, searchable])
+
+  const prepared = useMemo(() => prepareCommands(items), [items])
 
   const results = useMemo(() => {
-    const local = byGroup(matchCommands(items, query))
-    if (remote.status !== 'done' || remote.query !== query) return local
+    const local = byGroup(matchPreparedCommands(prepared, query))
+    if (remote.status !== 'done' || remote.query !== trimmed) return local
     const seen = new Set(local.map((i) => i.id))
-    return [...local, ...remote.items.filter((i) => !seen.has(i.id))]
-  }, [items, query, remote])
+    const extra: CommandPaletteItem[] = []
+    for (const item of remote.items) {
+      if (seen.has(item.id)) continue
+      seen.add(item.id)
+      extra.push(item)
+    }
+    return [...local, ...extra]
+  }, [prepared, query, trimmed, remote])
   const shown = results.length > limit ? results.slice(0, limit) : results
   const hidden = results.length - shown.length
   const current = Math.min(active, Math.max(0, shown.length - 1))
-  const loading = remote.status === 'loading' && remote.query === query
+  const currentRef = useRef(current)
+  currentRef.current = current
+  const loading = remote.status === 'loading' && remote.query === trimmed
   // 「正在搜索」延迟出现、出现后至少显示一会儿（不闪）；加载期间也不显示「没有结果」
   const searching = useDelayedPending(loading)
-  const failed = remote.status === 'error' && remote.query === query
+  const failed = remote.status === 'error' && remote.query === trimmed
 
-  // 键盘移动时让当前项保持在可视范围内
+  // 仅在键盘导航移动当前项时滚动到可视范围内，鼠标悬停不抖动列表
   useEffect(() => {
-    if (open) document.getElementById(optionId(current))?.scrollIntoView({ block: 'nearest' })
-  })
+    if (!open || navSeq === 0) return
+    document
+      .getElementById(`${listId}-option-${currentRef.current}`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [open, navSeq, listId])
+
+  const close = () => {
+    if (!open || closing.current) return
+    closing.current = true
+    onOpenChange(false)
+    queueMicrotask(() => {
+      closing.current = false
+    })
+  }
 
   const run = (item: CommandPaletteItem | undefined) => {
     if (!item) return
-    onOpenChange(false)
+    close()
     item.onSelect?.()
   }
 
   const inPalette = { scope: 'commandPalette', enabled: open, allowInInputs: true } as const
-  useHotkeys('escape', () => onOpenChange(false), {
+  useHotkeys('escape', close, {
     ...inPalette,
     description: t('commandPalette.hotkey.close'),
   })
   useHotkeys(
     ['arrowup', 'arrowdown'],
-    (e) =>
+    (e) => {
       setActive(
         e.key === 'ArrowUp'
           ? Math.max(current - 1, 0)
           : Math.min(current + 1, Math.max(0, shown.length - 1)),
-      ),
+      )
+      setNavSeq((n) => n + 1)
+    },
     { ...inPalette, repeat: true, description: t('commandPalette.hotkey.move') },
   )
-  useHotkeys('enter', () => run(shown[current]), {
-    ...inPalette,
-    description: t('commandPalette.hotkey.open'),
-  })
+  useHotkeys(
+    'enter',
+    (e) => {
+      if (
+        composing.current ||
+        performance.now() - compositionEndAt.current < IME_CONFIRM_WINDOW_MS ||
+        e.isComposing ||
+        e.keyCode === 229
+      )
+        return
+      run(shown[current])
+    },
+    {
+      ...inPalette,
+      description: t('commandPalette.hotkey.open'),
+    },
+  )
 
   const label = props.label ?? t('commandPalette.label')
   return (
     <Modal
       open={open}
-      onCancel={() => onOpenChange(false)}
+      onCancel={close}
       footer={null}
       closable={false}
       title={null}
@@ -284,12 +331,19 @@ export function CommandPalette(props: CommandPaletteProps) {
             role="combobox"
             aria-label={label}
             aria-expanded={shown.length > 0}
-            aria-controls={listId}
+            aria-controls={shown.length > 0 ? listId : undefined}
             aria-autocomplete="list"
             aria-activedescendant={shown.length ? optionId(current) : undefined}
             placeholder={props.placeholder ?? t('commandPalette.placeholder')}
             value={query}
             data-testid={testId ? `${testId}-input` : undefined}
+            onCompositionStart={() => {
+              composing.current = true
+            }}
+            onCompositionEnd={() => {
+              composing.current = false
+              compositionEndAt.current = performance.now()
+            }}
             onChange={(e) => {
               setQuery(e.target.value)
               setActive(0)
@@ -299,7 +353,8 @@ export function CommandPalette(props: CommandPaletteProps) {
         </div>
         {shown.length === 0 ? (
           !loading &&
-          !searching && (
+          !searching &&
+          !failed && (
             <div className={styles.empty}>{props.emptyText ?? t('commandPalette.empty')}</div>
           )
         ) : (

@@ -9,11 +9,11 @@ import { Modal as AntModal } from 'antd'
 import { CircleAlert, CircleCheck, CircleX, Info, LoaderCircle } from 'lucide-react'
 import {
   createContext,
+  isValidElement,
   type ReactNode,
   type RefObject,
   useContext,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -23,6 +23,7 @@ import { useT } from '../i18n/index.ts'
 import { antdCssVarClass, ThemeBaseContext } from '../theme/context.ts'
 import { ModalApiContext } from './appModal.ts'
 import { Glyph, type GlyphTone, type IconComponent } from './glyph.tsx'
+import { useIsoLayoutEffect } from './internal.ts'
 import loadingCss from './loading.module.css'
 import styles from './message.module.css'
 import {
@@ -34,6 +35,7 @@ import {
   type MessageStore,
 } from './messageStore.ts'
 import { useExitTransition } from './useExitTransition.ts'
+import hidden from './visually-hidden.module.css'
 
 /**
  * Global settings of messages.
@@ -229,7 +231,12 @@ export function MessageItem(props: {
   const reason = `item-${entry.id}`
   const ref = useRef<HTMLDivElement>(null)
   useExitTransition(ref, entry.leaving, () => store?.exited(entry.id))
-  // 卸载时（离开动画结束、被移除）解除这一条登记的暂停：指针停在被移除的元素上时浏览器不会再发 mouseleave
+  // 开始离开或卸载时立即解除这一条登记的暂停：离场中元素 pointer-events: none 不会触发 mouseleave，按钮禁用也不会触发 blur
+  useEffect(() => {
+    if (!entry.leaving) return
+    store?.resume(`hover:${reason}`)
+    store?.resume(`focus:${reason}`)
+  }, [entry.leaving, store, reason])
   useEffect(
     () => () => {
       store?.resume(`hover:${reason}`)
@@ -247,9 +254,13 @@ export function MessageItem(props: {
       data-leaving={entry.leaving || undefined}
       role={entry.kind === 'error' ? 'alert' : 'status'}
       aria-live={entry.kind === 'error' ? undefined : 'polite'}
-      onMouseEnter={() => store?.pause(`hover:${reason}`)}
+      onMouseEnter={() => {
+        if (!entry.leaving) store?.pause(`hover:${reason}`)
+      }}
       onMouseLeave={() => store?.resume(`hover:${reason}`)}
-      onFocus={() => store?.pause(`focus:${reason}`)}
+      onFocus={() => {
+        if (!entry.leaving) store?.pause(`focus:${reason}`)
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) store?.resume(`focus:${reason}`)
       }}
@@ -262,7 +273,14 @@ export function MessageItem(props: {
       </span>
       <span className={styles.content}>{entry.content}</span>
       {entry.undo && (
-        <button type="button" className={styles.undo} data-vl-state="" onClick={entry.undo}>
+        <button
+          type="button"
+          className={styles.undo}
+          data-vl-state=""
+          disabled={entry.leaving}
+          tabIndex={entry.leaving ? -1 : undefined}
+          onClick={entry.undo}
+        >
           {t('message.undo')}
         </button>
       )}
@@ -276,14 +294,22 @@ const cssMs = (name: string) => {
   return Number.isFinite(n) ? (v.endsWith('ms') ? n : n * 1000) : 0
 }
 
+/** 提取纯文本用于常驻播报区，避免重复渲染交互元素或 id。 */
+function textOf(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join('')
+  if (isValidElement<{ readonly children?: ReactNode }>(node)) return textOf(node.props.children)
+  return ''
+}
+
 /**
  * 叠放的消息有增减时，其余消息平滑移到新位置（FLIP），不是瞬间跳过去。
  * 列表贴底排列，所以用「到列表底部的距离」比较位置；时长与曲线取令牌，「减少动态效果」时为 0，不做位移。
  */
 function useFlip(list: RefObject<HTMLDivElement | null>, items: readonly unknown[]) {
   const last = useRef(new Map<string, number>())
-  // biome-ignore lint/correctness/useExhaustiveDependencies: items 是触发条件，位置从 DOM 读取
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
+    void items
     const el = list.current
     if (!el) return
     const next = new Map<string, number>()
@@ -299,10 +325,15 @@ function useFlip(list: RefObject<HTMLDivElement | null>, items: readonly unknown
       const prev = last.current.get(child.dataset.id)
       next.set(child.dataset.id, fromBottom)
       if (prev === undefined || prev === fromBottom || duration <= 0) continue
-      child.animate(
-        [{ transform: `translateY(${fromBottom - prev}px)` }, { transform: 'translateY(0)' }],
-        { duration, easing: easing || 'ease-out', composite: 'add' },
-      )
+      if (typeof child.animate !== 'function') continue
+      try {
+        child.animate(
+          [{ transform: `translateY(${fromBottom - prev}px)` }, { transform: 'translateY(0)' }],
+          { duration, easing: easing || 'ease-out', composite: 'add' },
+        )
+      } catch {
+        // 旧引擎不支持 linear() 缓动或 composite: 'add' 时降级为直接到位
+      }
     }
     last.current = next
   }, [items, list])
@@ -314,9 +345,27 @@ function MessageHost(props: { readonly store: MessageStore<ReactNode> }) {
   const items = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const list = useRef<HTMLDivElement>(null)
   useFlip(list, items)
+  const polite = items
+    .filter((m) => !m.leaving && m.kind !== 'error')
+    .map((m) => ({ id: m.id, text: textOf(m.content) }))
+    .filter((m) => m.text !== '')
+  const assertive = items
+    .filter((m) => !m.leaving && m.kind === 'error')
+    .map((m) => ({ id: m.id, text: textOf(m.content) }))
+    .filter((m) => m.text !== '')
   return createPortal(
-    // 带名称的 section 即 region 地标（读屏可以按地标跳到这里）
+    // 带名称的 section 即 region 地标（读屏可以按地标跳到这里）；常驻 live region 确保读屏提前注册播报区
     <section aria-label={t('message.region')} className={styles.region}>
+      <div className={hidden.hidden} aria-live="polite" aria-atomic="true">
+        {polite.map((m) => (
+          <span key={m.id}>{m.text}</span>
+        ))}
+      </div>
+      <div className={hidden.hidden} aria-live="assertive" aria-atomic="true">
+        {assertive.map((m) => (
+          <span key={m.id}>{m.text}</span>
+        ))}
+      </div>
       <div ref={list} className={styles.list}>
         {items.map((m) => (
           <MessageItem key={m.id} entry={m} store={store} />

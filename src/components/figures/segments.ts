@@ -60,9 +60,7 @@ export function layoutSegments(
 ): SegmentLayout {
   const invalid = items.filter((i) => !Number.isFinite(i.value) || i.value < 0).map((i) => i.key)
   if (invalid.length) return { segments: [], total: 0, invalid }
-  const drawn = items
-    .map((item, i) => ({ item, color: seriesColorToken(i, item.slot) }))
-    .filter(({ item }) => item.value > 0)
+  const drawn = items.map((item, index) => ({ item, index })).filter(({ item }) => item.value > 0)
   const total = drawn.reduce((sum, { item }) => sum + item.value, 0)
   if (!(total > 0)) return { segments: [], total: 0, invalid: [] }
   const limit = Number.isFinite(maxItems)
@@ -70,15 +68,36 @@ export function layoutSegments(
     : DEFAULT_MAX_ITEMS
   const fold = drawn.length > limit
   const kept = fold ? drawn.slice(0, limit - 1) : drawn
-  const segments: Segment[] = kept.map(({ item, color }) => ({
-    key: item.key,
-    name: item.name,
-    value: item.value,
-    share: item.value / total,
-    color,
-    on: `${color}-on`,
-    other: false,
-  }))
+  // 索引 >= 8 且未指定 slot 的保留项不退回 muted 色（避免与「其他」撞色）：优先分配未占用的分类色槽位
+  const usedSlots = new Set<number>()
+  for (const { item, index } of kept) {
+    if (item.slot !== undefined) usedSlots.add(item.slot)
+    else if (index < CHART_SLOTS) usedSlots.add(index + 1)
+  }
+  const colorFor = (item: SegmentInput, index: number): string => {
+    if (item.slot !== undefined || index < CHART_SLOTS) return seriesColorToken(index, item.slot)
+    const start = (index % CHART_SLOTS) + 1
+    for (let offset = 0; offset < CHART_SLOTS; offset++) {
+      const candidate = (((start - 1 + offset) % CHART_SLOTS) + 1) as ChartColorSlot
+      if (!usedSlots.has(candidate)) {
+        usedSlots.add(candidate)
+        return seriesColorToken(index, candidate)
+      }
+    }
+    return seriesColorToken(index, start as ChartColorSlot)
+  }
+  const segments: Segment[] = kept.map(({ item, index }) => {
+    const color = colorFor(item, index)
+    return {
+      key: item.key,
+      name: item.name,
+      value: item.value,
+      share: item.value / total,
+      color,
+      on: `${color}-on`,
+      other: false,
+    }
+  })
   if (fold) {
     const value = drawn.slice(limit - 1).reduce((sum, { item }) => sum + item.value, 0)
     segments.push({

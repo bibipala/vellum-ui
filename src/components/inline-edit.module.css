@@ -16,6 +16,16 @@
   text-align: inherit;
 }
 
+/* 不支持 lh 单位的旧版 WebKitGTK：按正文字号与行高估算一行高度 */
+@supports not (height: 1lh) {
+  .root {
+    --inline-edit-bleed: max(
+      0px,
+      calc((var(--inline-edit-height) - var(--vl-font-size-md) * var(--vl-line-height-body)) / 2)
+    );
+  }
+}
+
 .display {
   display: flex;
   align-items: center;

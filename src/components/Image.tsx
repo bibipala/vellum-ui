@@ -171,6 +171,7 @@ export function Image({
   )
 
   const size: CSSProperties = { width, height }
+  const errorId = `${id}-error`
   const image = (
     <img
       className={styles.img}
@@ -190,20 +191,31 @@ export function Image({
   return (
     <span className={styles.root} data-status={status} data-fit={fit} data-radius={radius}>
       {status === 'error' ? (
-        <span className={styles.fallback} style={size} role="img" aria-label={alt || undefined}>
-          {fallback ?? (
-            <>
-              <Glyph icon={ImageIcon} size={20} />
-              <span className={styles.fallbackText}>{t('image.error')}</span>
-            </>
-          )}
-        </span>
+        fallback !== undefined ? (
+          // 自定义兜底可能包含按钮等交互元素，不加 role="img" 以免屏蔽子元素语义
+          <span className={styles.fallback} style={size}>
+            {fallback}
+          </span>
+        ) : (
+          <span
+            className={styles.fallback}
+            style={size}
+            role="img"
+            aria-label={alt || t('image.error')}
+            aria-describedby={alt ? errorId : undefined}
+          >
+            <Glyph icon={ImageIcon} size={20} />
+            <span id={errorId} className={styles.fallbackText}>
+              {t('image.error')}
+            </span>
+          </span>
+        )
       ) : previewable ? (
         // 预览从这个按钮飞出、关闭时飞回（data-vl-preview-id 与预览项的标识相同）
         <button
           type="button"
           className={styles.frame}
-          aria-label={alt}
+          aria-label={alt || t('markdown.image')}
           data-vl-preview-id={id}
           onClick={() => setOpen(true)}
         >

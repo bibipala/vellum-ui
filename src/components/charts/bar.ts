@@ -28,7 +28,7 @@ import { liftColor } from './color.ts'
 import type { PlotEnv } from './engine.tsx'
 import type { ChartPalette } from './palette.ts'
 import { type SeriesModel, seriesColor } from './series.ts'
-import type { AxisTicks } from './ticks.ts'
+import { type AxisTicks, snapTick } from './ticks.ts'
 import { type TooltipContent, tooltipBase, tooltipElement } from './tooltip.ts'
 
 /** 柱宽上限、间隙、数据端圆角（像素），一组柱最多占类别宽度的比例。 */
@@ -40,6 +40,25 @@ export const BAR_GROUP_SHARE = 0.7
 const HIT_OVERSHOOT = 4
 /** 柱端数值与柱之间的距离（像素）。 */
 const LABEL_OFFSET = 4
+
+/** 粗略估计柱端标注文字宽度（像素）：全角 / CJK 字符按约 1em，其余按约 0.6em。 */
+function estimateLabelWidth(text: string, fontSize: number): number {
+  let units = 0
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0
+    const wide =
+      (code >= 0x1100 && code <= 0x11ff) ||
+      (code >= 0x2e80 && code <= 0x9fff) ||
+      (code >= 0xac00 && code <= 0xd7af) ||
+      (code >= 0xf900 && code <= 0xfaff) ||
+      (code >= 0xfe10 && code <= 0xfe6f) ||
+      (code >= 0xff00 && code <= 0xff60) ||
+      (code >= 0xffe0 && code <= 0xffe6) ||
+      code >= 0x20000
+    units += wide ? 1 : 0.6
+  }
+  return units * fontSize
+}
 
 /** 柱状图的输入。 */
 export interface BarModel {
@@ -209,8 +228,8 @@ export function barRenderer(
           height: width,
           r: barRadius(m.orientation, seg.value < 0, r),
         }
-    // 命中范围：两侧各含一半间隙，数据端外多出 4px
-    const hitLen = len + HIT_OVERSHOOT
+    // 命中范围：两侧各含一半间隙；最外端在数据端外多出 4px，堆叠中段（gapAfter）不越过间隙盖住下一段
+    const hitLen = len + (seg.gapAfter ? 0 : HIT_OVERSHOOT)
     const hitLo = dir < 0 ? from - hitLen : from
     const hit = vertical
       ? { x: cross - BAR_GAP / 2, y: hitLo, width: width + BAR_GAP, height: hitLen }
@@ -230,7 +249,7 @@ export function barRenderer(
     if (seg.label !== undefined) {
       const text = seg.label
       // 放不下的标注不画（数值仍在提示与表格中）：纵向柱的标注不能比柱位宽，横向柱的标注不能比柱位高
-      const textWidth = text.length * p.fontSize * 0.6
+      const textWidth = estimateLabelWidth(text, p.fontSize)
       const fits = vertical ? textWidth <= width + BAR_GAP * 2 + 8 : width + BAR_GAP >= p.fontSize
       if (fits)
         children.push({
@@ -299,25 +318,27 @@ export function barTicks(
     spacing: m.orientation === 'horizontal' ? HORIZONTAL_TICK_SPACING : undefined,
   })
   if (!m.showValues) return ticks
-  let longest = 0
+  let maxLabelWidth = 0
   for (const series of segments) {
     for (const segment of series) {
-      if (segment?.label) longest = Math.max(longest, segment.label.length)
+      if (segment?.label)
+        maxLabelWidth = Math.max(maxLabelWidth, estimateLabelWidth(segment.label, fontSize))
     }
   }
-  if (longest === 0) return ticks
+  if (maxLabelWidth === 0) return ticks
   // 纵向需要一行文字的高度，横向需要最长标注的宽度
-  const need =
-    (m.orientation === 'vertical' ? fontSize : longest * fontSize * 0.6) + LABEL_OFFSET + 4
+  const need = (m.orientation === 'vertical' ? fontSize : maxLabelWidth) + LABEL_OFFSET + 4
   for (let i = 0; i < 2; i++) {
-    const ppu = lengthPx / (ticks.max - ticks.min)
-    const top = (ticks.max - range[1]) * ppu
+    const span = ticks.max - ticks.min
+    if (!(span > 0) || !(lengthPx > 0)) break
+    const ppu = lengthPx / span
+    const top = range[1] > 0 ? (ticks.max - range[1]) * ppu : need
     const bottom = range[0] < 0 ? (range[0] - ticks.min) * ppu : need
     if (top >= need && bottom >= need) break
     ticks = {
       ...ticks,
-      max: top < need ? ticks.max + ticks.step : ticks.max,
-      min: bottom < need ? ticks.min - ticks.step : ticks.min,
+      max: top < need ? snapTick(ticks.max + ticks.step, ticks.step) : ticks.max,
+      min: bottom < need ? snapTick(ticks.min - ticks.step, ticks.step) : ticks.min,
     }
   }
   return ticks

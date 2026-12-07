@@ -164,26 +164,43 @@ export function Statistic(props: StatisticProps) {
     const shown = fmtDelta(Math.abs(delta.value))
     const direction = deltaDirection(delta.value, shown, fmtDelta(0))
     const tone = deltaTone(direction, delta.goodWhen ?? 'up')
-    const spoken =
-      direction === 'up'
-        ? t('statistic.up', { value: shown })
-        : direction === 'down'
-          ? t('statistic.down', { value: shown })
-          : t('statistic.flat')
-    change = (
-      <div className={styles.delta} data-direction={direction} data-tone={tone}>
-        <span className={styles.change} aria-hidden="true">
-          <Glyph icon={ARROW[direction]} size={14} />
-          {signedText(direction, shown)}
-        </span>
-        <span className={styles.period} aria-hidden="true">
-          {delta.period}
-        </span>
-        <span className={hidden.hidden}>
-          {t('statistic.delta', { change: spoken, period: delta.period })}
-        </span>
-      </div>
-    )
+    if (direction === null) {
+      // 非有限数（NaN / Infinity）：数据不可用，不画持平箭头、不播报「持平」
+      change = (
+        <div className={styles.delta} data-tone={tone}>
+          <span className={styles.change} aria-hidden="true">
+            {shown}
+          </span>
+          <span className={styles.period} aria-hidden="true">
+            {delta.period}
+          </span>
+          <span className={hidden.hidden}>
+            {t('statistic.delta', { change: shown, period: delta.period })}
+          </span>
+        </div>
+      )
+    } else {
+      const spoken =
+        direction === 'up'
+          ? t('statistic.up', { value: shown })
+          : direction === 'down'
+            ? t('statistic.down', { value: shown })
+            : t('statistic.flat')
+      change = (
+        <div className={styles.delta} data-direction={direction} data-tone={tone}>
+          <span className={styles.change} aria-hidden="true">
+            <Glyph icon={ARROW[direction]} size={14} />
+            {signedText(direction, shown)}
+          </span>
+          <span className={styles.period} aria-hidden="true">
+            {delta.period}
+          </span>
+          <span className={hidden.hidden}>
+            {t('statistic.delta', { change: spoken, period: delta.period })}
+          </span>
+        </div>
+      )
+    }
   }
 
   return (

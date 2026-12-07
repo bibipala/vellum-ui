@@ -69,6 +69,8 @@ export interface ImageViewHandle {
   readonly panMove: (dx: number, dy: number) => void
   /** 松手：带一点惯性，回到边界内。 */
   readonly panEnd: (vx: number, vy: number) => void
+  /** 滚轮直接平移（夹在边界内，不重新起弹簧）。 */
+  readonly panBy: (dx: number, dy: number, motion: Motion) => void
   /** 双指缩放：ratio 是两指距离相对开始时的比例，center 是两指中点（视口坐标）。 */
   readonly pinchStart: (center: { x: number; y: number }) => void
   readonly pinchMove: (ratio: number, center: { x: number; y: number }) => void
@@ -110,6 +112,28 @@ interface View {
   y: number
 }
 
+interface Box {
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+}
+
+interface Geometry {
+  readonly rect: DOMRect
+  readonly host: DOMRect
+  readonly box: Box
+}
+
+interface PanBounds {
+  readonly x: number
+  readonly y: number
+  readonly cx: number
+  readonly cy: number
+}
+
+type FlightPhase = 'idle' | 'intro' | 'open' | 'leaving'
+
 /** 超出边界的部分按阻力衰减：越往外拉越费力。 */
 function rubber(value: number, min: number, max: number): number {
   if (value < min) return min - (min - value) * 0.35
@@ -119,18 +143,66 @@ function rubber(value: number, min: number, max: number): number {
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
+function boundsOf(g: Geometry | null, s: number): PanBounds {
+  if (!g) return { x: 0, y: 0, cx: 0, cy: 0 }
+  // 图片框的中心相对容器中心的偏移（区域的内边距左右不一定相等）
+  const cx = g.rect.left + g.box.left + g.box.width / 2 - (g.host.left + g.host.width / 2)
+  const cy = g.rect.top + g.box.top + g.box.height / 2 - (g.host.top + g.host.height / 2)
+  return {
+    x: Math.max(0, (s * g.box.width - g.host.width) / 2),
+    y: Math.max(0, (s * g.box.height - g.host.height) / 2),
+    cx,
+    cy,
+  }
+}
+
+function scaleAroundIn(
+  g: Geometry | null,
+  from: View,
+  s: number,
+  at: { x: number; y: number } | null,
+): View {
+  if (!g) return { ...from, s }
+  const cx = g.rect.left + g.box.left + g.box.width / 2
+  const cy = g.rect.top + g.box.top + g.box.height / 2
+  const px = at ? at.x - cx : 0
+  const py = at ? at.y - cy : 0
+  const k = s / from.s
+  return { s, x: px - (px - from.x) * k, y: py - (py - from.y) * k }
+}
+
 const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
   function ImageViewForSource(props, ref) {
     const area = useRef<HTMLDivElement>(null)
     const frame = useRef<HTMLDivElement>(null)
     const [areaSize, setAreaSize] = useState<Size | null>(null)
+    const areaSizeRef = useRef<Size | null>(null)
+    areaSizeRef.current = areaSize
     const [natural, setNatural] = useState<Size | null>(() => naturalSizes.get(props.src) ?? null)
     const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>(() =>
       naturalSizes.has(props.src) ? 'loaded' : 'loading',
     )
     const view = useRef<View>({ s: 1, x: 0, y: 0 })
-    const gesture = useRef<{ view: View; center?: { x: number; y: number } } | null>(null)
+    const gesture = useRef<{
+      view: View
+      center?: { x: number; y: number }
+      bounds?: PanBounds
+      geometry?: Geometry | null
+    } | null>(null)
     const introPlayed = useRef(false)
+    const phase = useRef<FlightPhase>('idle')
+    const pendingClamp = useRef(false)
+    const pendingNatural = useRef<Size | null>(null)
+    const introTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+    const introCleanup = useRef<(() => void) | null>(null)
+    const cancelIntro = useCallback(() => {
+      clearTimeout(introTimer.current)
+      introTimer.current = undefined
+      introCleanup.current?.()
+      introCleanup.current = null
+    }, [])
+    useLayoutEffect(() => cancelIntro, [cancelIntro])
+
     const { onStatusChange } = props
     // 回调放在 ref 里：父组件每次渲染传入新的函数，不应让位置的写入函数随之变化
     const onZoomChange = useRef(props.onZoomChange)
@@ -167,7 +239,7 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
     }, [])
 
     /** 视口中的区域矩形与容器（slide）尺寸：平移的边界按容器算，放大的图片可以铺到区域的内边距里。 */
-    const geometry = useCallback(() => {
+    const geometry = useCallback((): Geometry | null => {
       const a = area.current
       if (!a || !box) return null
       const rect = a.getBoundingClientRect()
@@ -193,36 +265,48 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
 
     const write = useCallback(
       (motion: Motion, extra?: { scale?: number }) => {
+        cancelIntro()
+        if (phase.current !== 'idle') {
+          phase.current = 'open'
+          if (pendingNatural.current) {
+            const next = pendingNatural.current
+            pendingNatural.current = null
+            setNatural((prev) =>
+              prev && prev.width === next.width && prev.height === next.height ? prev : next,
+            )
+          }
+        }
         const el = frame.current
         if (!el) return
         const { s, x, y } = view.current
+        const hadClip = el.style.clipPath !== '' && el.style.clipPath !== 'none'
         el.style.transition = transitionFor(motion)
         el.style.transform = `translate(${x}px, ${y}px) scale(${s * (extra?.scale ?? 1)})`
-        el.style.clipPath = ''
+        if (hadClip && motion !== 'none') {
+          el.style.clipPath = 'inset(0px round 0px)'
+          const onUnclip = (e: TransitionEvent) => {
+            if (
+              e.target === el &&
+              (e.propertyName === 'clip-path' || e.propertyName === 'transform')
+            ) {
+              if (el.style.clipPath === 'inset(0px round 0px)') el.style.clipPath = ''
+              cancelIntro()
+            }
+          }
+          el.addEventListener('transitionend', onUnclip)
+          introCleanup.current = () => el.removeEventListener('transitionend', onUnclip)
+        } else {
+          el.style.clipPath = ''
+        }
         if (s > 1 + 1e-3) el.dataset.zoomed = ''
         else delete el.dataset.zoomed
         onZoomChange.current?.(zoomInfo())
       },
-      [zoomInfo],
+      [zoomInfo, cancelIntro],
     )
 
     /** 平移的边界：放大后超出容器的那部分的一半；没有超出时居中。 */
-    const bounds = useCallback(
-      (s: number) => {
-        const g = geometry()
-        if (!g) return { x: 0, y: 0, cx: 0, cy: 0 }
-        // 图片框的中心相对容器中心的偏移（区域的内边距左右不一定相等）
-        const cx = g.rect.left + g.box.left + g.box.width / 2 - (g.host.left + g.host.width / 2)
-        const cy = g.rect.top + g.box.top + g.box.height / 2 - (g.host.top + g.host.height / 2)
-        return {
-          x: Math.max(0, (s * g.box.width - g.host.width) / 2),
-          y: Math.max(0, (s * g.box.height - g.host.height) / 2),
-          cx,
-          cy,
-        }
-      },
-      [geometry],
-    )
+    const bounds = useCallback((s: number) => boundsOf(geometry(), s), [geometry])
 
     const clampView = useCallback(
       (v: View): View => {
@@ -238,28 +322,25 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
 
     /** 以视口中的一点为中心缩放到 s：这一点下面的图片内容保持不动。 */
     const scaleAround = useCallback(
-      (from: View, s: number, at: { x: number; y: number } | null): View => {
-        const g = geometry()
-        if (!g) return { ...from, s }
-        const cx = g.rect.left + g.box.left + g.box.width / 2
-        const cy = g.rect.top + g.box.top + g.box.height / 2
-        const px = at ? at.x - cx : 0
-        const py = at ? at.y - cy : 0
-        const k = s / from.s
-        return { s, x: px - (px - from.x) * k, y: py - (py - from.y) * k }
-      },
+      (from: View, s: number, at: { x: number; y: number } | null): View =>
+        scaleAroundIn(geometry(), from, s, at),
       [geometry],
     )
 
     const freeze = useCallback(() => {
+      cancelIntro()
       const el = frame.current
       if (!el) return
-      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform)
-      if (!m.is2D) return
-      view.current = { s: Math.hypot(m.a, m.b) || 1, x: m.e, y: m.f }
+      const cs = getComputedStyle(el)
+      const m = new DOMMatrixReadOnly(cs.transform)
+      const clip = cs.clipPath
       el.style.transition = 'none'
-      el.style.transform = `translate(${view.current.x}px, ${view.current.y}px) scale(${view.current.s})`
-    }, [])
+      if (m.is2D) {
+        view.current = { s: Math.hypot(m.a, m.b) || 1, x: m.e, y: m.f }
+        el.style.transform = `translate(${view.current.x}px, ${view.current.y}px) scale(${view.current.s})`
+      }
+      el.style.clipPath = clip && clip !== 'none' ? clip : ''
+    }, [cancelIntro])
 
     useImperativeHandle(
       ref,
@@ -302,12 +383,17 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
           write(motion)
         },
         panStart() {
-          gesture.current = { view: { ...view.current } }
+          const g = geometry()
+          gesture.current = {
+            view: { ...view.current },
+            bounds: boundsOf(g, view.current.s),
+          }
         },
         panMove(dx, dy) {
-          const start = gesture.current?.view
-          if (!start) return
-          const b = bounds(start.s)
+          const g = gesture.current
+          if (!g) return
+          const start = g.view
+          const b = g.bounds ?? bounds(start.s)
           view.current = {
             s: start.s,
             x: rubber(start.x + dx, -b.x - b.cx, b.x - b.cx),
@@ -325,8 +411,20 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
           })
           write('spring')
         },
+        panBy(dx, dy, motion) {
+          view.current = clampView({
+            ...view.current,
+            x: view.current.x + dx,
+            y: view.current.y + dy,
+          })
+          write(motion)
+        },
         pinchStart(center) {
-          gesture.current = { view: { ...view.current }, center }
+          gesture.current = {
+            view: { ...view.current },
+            center,
+            geometry: geometry(),
+          }
         },
         pinchMove(ratio, center) {
           const g = gesture.current
@@ -335,7 +433,7 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
           const raw = g.view.s * ratio
           const max = maxScale()
           const s = raw < 1 ? 1 - (1 - raw) * 0.35 : raw > max ? max + (raw - max) * 0.35 : raw
-          const scaled = scaleAround(g.view, s, g.center)
+          const scaled = scaleAroundIn(g.geometry ?? geometry(), g.view, s, g.center)
           view.current = {
             s,
             x: scaled.x + center.x - g.center.x,
@@ -353,33 +451,61 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
           write(motion, { scale })
         },
         flyTo(rect) {
+          cancelIntro()
           const el = frame.current
           const g = geometry()
           if (!el || !g) return false
           const flight = flightTransform(g.rect, g.box, rect)
+          // clip-path 从 none 过渡到 inset() 在浏览器中会跳变：先以无过渡写入起点再重排
+          const currentClip = getComputedStyle(el).clipPath
+          el.style.transition = 'none'
+          el.style.clipPath =
+            currentClip && currentClip !== 'none' ? currentClip : 'inset(0px round 0px)'
+          void el.offsetWidth
+          phase.current = 'leaving'
           el.style.transition = transitionFor('spring')
           el.style.transform = flight.transform
           el.style.clipPath = flight.clip
           return true
         },
       }),
-      [box, natural, maxScale, clampView, scaleAround, write, bounds, geometry, freeze],
+      [
+        box,
+        natural,
+        maxScale,
+        clampView,
+        scaleAround,
+        write,
+        bounds,
+        geometry,
+        freeze,
+        cancelIntro,
+      ],
     )
 
     // 不再是当前项（换到了别的文件）：沿弹簧回到放得下。成为当前项时报告缩放（工具栏显示它的百分比）
     const hasZoomListener = props.onZoomChange !== undefined
     // biome-ignore lint/correctness/useExhaustiveDependencies: hasZoomListener 是触发条件（开始监听时报告一次）
     useLayoutEffect(() => {
-      if (!props.active && view.current.s !== 1) {
+      if (!props.active && view.current.s !== 1 && phase.current !== 'leaving') {
         view.current = { s: 1, x: 0, y: 0 }
         write('spring')
       } else if (props.active && box) onZoomChange.current?.(zoomInfo())
     }, [props.active, hasZoomListener, box, write, zoomInfo])
 
-    // 尺寸变化（窗口、区域）后，放大的位置收回到新的边界内
+    // 尺寸变化（窗口、区域）后，放大的位置收回到新的边界内；飞入或飞回进行中推迟到落定后，避免取消过渡
+    const clampViewRef = useRef(clampView)
+    clampViewRef.current = clampView
+    const writeRef = useRef(write)
+    writeRef.current = write
     // biome-ignore lint/correctness/useExhaustiveDependencies: box 是触发条件
     useLayoutEffect(() => {
-      if (!box || introPlayed.current === false) return
+      if (!box || !introPlayed.current) return
+      if (phase.current === 'intro' || phase.current === 'leaving') {
+        pendingClamp.current = true
+        return
+      }
+      pendingClamp.current = false
       view.current = clampView(view.current)
       write('none')
     }, [box?.width, box?.height])
@@ -388,8 +514,6 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
     const { intro } = props
     const onIntroEnd = useRef(props.onIntroEnd)
     onIntroEnd.current = props.onIntroEnd
-    const introTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-    useLayoutEffect(() => () => clearTimeout(introTimer.current), [])
     useLayoutEffect(() => {
       if (!box || introPlayed.current) return
       introPlayed.current = true
@@ -397,10 +521,12 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
       const a = area.current
       if (!el || !a) return
       if (!intro) {
+        phase.current = 'open'
         write('none')
         return
       }
       const flight = flightTransform(a.getBoundingClientRect(), box, intro)
+      phase.current = 'intro'
       el.style.transition = 'none'
       el.style.transform = flight.transform
       el.style.clipPath = flight.clip
@@ -412,19 +538,36 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
       const finish = () => {
         if (done) return
         done = true
-        el.removeEventListener('transitionend', onEnd)
-        el.style.clipPath = ''
+        cancelIntro()
+        if (phase.current === 'intro') {
+          phase.current = 'open'
+          el.style.clipPath = ''
+          if (pendingNatural.current) {
+            const next = pendingNatural.current
+            pendingNatural.current = null
+            setNatural((prev) =>
+              prev && prev.width === next.width && prev.height === next.height ? prev : next,
+            )
+          }
+          if (pendingClamp.current) {
+            pendingClamp.current = false
+            view.current = clampViewRef.current(view.current)
+            writeRef.current('none')
+          }
+        }
         onIntroEnd.current?.()
       }
       const onEnd = (e: TransitionEvent) => {
         if (e.target === el && e.propertyName === 'transform') finish()
       }
       el.addEventListener('transitionend', onEnd)
+      introCleanup.current = () => el.removeEventListener('transitionend', onEnd)
       introTimer.current = setTimeout(finish, springMs(el) + 100)
-    }, [box, intro, write])
+    }, [box, intro, write, cancelIntro])
 
-    // 大图加载完成（或挂载时已在缓存中）：量出原始尺寸后才算加载完成
+    // 大图加载完成（或挂载时已在缓存中）：光栅图直接用元素本身的固有尺寸，SVG / blob 或固有尺寸为 0 时用离屏探针测量
     const measuring = useRef<string | null>(null)
+    const settledSrc = useRef<string | null>(naturalSizes.has(props.src) ? props.src : null)
     const failedSrc = useRef<string | null>(null)
     const alive = useRef(true)
     useLayoutEffect(() => {
@@ -433,18 +576,54 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
         alive.current = false
       }
     }, [])
-    const settle = (src: string) => {
-      if (measuring.current === src || naturalSizes.has(src)) return
-      measuring.current = src
-      measureNatural(src).then((size) => {
-        // 加载失败（onError）之后不再改回「已加载」
-        if (!alive.current || measuring.current !== src || failedSrc.current === src) return
-        const known = size ?? areaSize ?? { width: 800, height: 600 }
-        naturalSizes.set(src, known)
+    const applyNatural = (src: string, size: Size | null) => {
+      // 加载失败（onError）之后不再改回「已加载」
+      if (!alive.current || failedSrc.current === src) return
+      settledSrc.current = src
+      let resolved: Size
+      if (size && size.width > 0 && size.height > 0) {
+        naturalSizes.set(src, size)
+        resolved = size
+      } else {
+        // 兜底尺寸不写入全局缓存，避免污染后续测量
+        const currentArea = areaSizeRef.current
+        resolved =
+          currentArea && currentArea.width > 0 && currentArea.height > 0
+            ? currentArea
+            : { width: 800, height: 600 }
+      }
+      // 飞入、飞回进行中不改 box 尺寸，避免变换的 scale 与变小的框叠加造成画面骤缩；落定后再收紧
+      if (phase.current === 'intro' || phase.current === 'leaving') {
+        pendingNatural.current = resolved
+      } else {
         setNatural((prev) =>
-          prev && prev.width === known.width && prev.height === known.height ? prev : known,
+          prev && prev.width === resolved.width && prev.height === resolved.height
+            ? prev
+            : resolved,
+        )
+      }
+      setStatusBoth('loaded')
+    }
+    const settle = (src: string, img?: HTMLImageElement | null) => {
+      if (settledSrc.current === src || failedSrc.current === src) return
+      const cached = naturalSizes.get(src)
+      if (cached) {
+        settledSrc.current = src
+        setNatural((prev) =>
+          prev && prev.width === cached.width && prev.height === cached.height ? prev : cached,
         )
         setStatusBoth('loaded')
+        return
+      }
+      if (!needsNaturalProbe(src) && img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        applyNatural(src, { width: img.naturalWidth, height: img.naturalHeight })
+        return
+      }
+      if (measuring.current === src) return
+      measuring.current = src
+      measureNatural(src).then((size) => {
+        if (measuring.current !== src) return
+        applyNatural(src, size)
       })
     }
 
@@ -491,11 +670,14 @@ const ImageViewForSource = forwardRef<ImageViewHandle, ImageViewProps>(
                 draggable={false}
                 ref={(img) => {
                   // 已在缓存中的图片挂载时就已加载完成，不会再触发 load
-                  if (img?.complete && img.naturalWidth > 0) settle(props.src)
+                  if (img?.complete && img.naturalWidth > 0) settle(props.src, img)
                 }}
-                onLoad={() => settle(props.src)}
+                onLoad={(e) => settle(props.src, e.currentTarget)}
                 onError={() => {
+                  settledSrc.current = null
+                  measuring.current = null
                   failedSrc.current = props.src
+                  naturalSizes.delete(props.src)
                   setStatusBoth('error')
                 }}
               />
@@ -514,6 +696,14 @@ export const ImageView = forwardRef<ImageViewHandle, ImageViewProps>(
   },
 )
 
+/** SVG 与 blob 地址需要用离屏探针读取固有尺寸，避免 WebKit 复用缩略图尺寸或无法从扩展名判断。 */
+function needsNaturalProbe(src: string): boolean {
+  if (src.startsWith('blob:')) return true
+  if (/^data:image\/svg\+xml/i.test(src)) return true
+  const path = src.split(/[?#]/, 1)[0] ?? ''
+  return /\.svgz?$/i.test(path)
+}
+
 /**
  * 图片的原始尺寸：用一个不在页面上的 Image 读取。页面上的 img 不可靠：WebKit 中同一张 SVG 已在别处（如缩略图）
  * 显示过时，naturalWidth 是那里的显示尺寸。没有固有尺寸（或加载失败）时为 null。
@@ -531,7 +721,8 @@ function measureNatural(src: string): Promise<Size | null> {
 }
 
 /** 区域中「放得下」的位置与大小：按宽高比缩小到放得下；cap 为 true 时不超过原始尺寸。居中。 */
-function fitBox(area: Size, shape: Size, cap: boolean) {
+function fitBox(area: Size, shape: Size, cap: boolean): Box | null {
+  if (area.width <= 0 || area.height <= 0 || shape.width <= 0 || shape.height <= 0) return null
   const ratio = Math.min(area.width / shape.width, area.height / shape.height, cap ? 1 : Infinity)
   const width = shape.width * ratio
   const height = shape.height * ratio

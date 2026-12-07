@@ -193,9 +193,11 @@ export function SegmentedBar(props: SegmentedBarProps) {
   // —— 块内文字：放得下才显示。服务端与首次渲染时都不显示，布局后测量 ——
   const [track, setTrack] = useState<HTMLDivElement | null>(null)
   const [fits, setFits] = useState<readonly boolean[]>([])
-  const labelsKey = tall ? texts.map((x) => x.label).join('\u0000') : ''
+  const measureKey = tall
+    ? segments.map((s, i) => `${s.key}:${s.share}:${texts[i]?.label ?? ''}`).join('\u0000')
+    : ''
   useLayoutEffect(() => {
-    if (!track || !labelsKey) {
+    if (!track || !measureKey) {
       setFits((prev) => (prev.length ? [] : prev))
       return
     }
@@ -217,26 +219,34 @@ export function SegmentedBar(props: SegmentedBarProps) {
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    // 条的宽度变化，以及文字宽度变化（网页字体加载完成）时重新测量
+    // 条、各段色块或文字宽度变化（窗口缩放、数据占比变化、网页字体加载完成）时重新测量
     const observer = new ResizeObserver(measure)
     observer.observe(track)
+    for (const fill of track.querySelectorAll('[data-segment-fill]')) observer.observe(fill)
     for (const label of track.querySelectorAll('[data-segment-label]')) observer.observe(label)
     return () => observer.disconnect()
-  }, [track, labelsKey])
+  }, [track, measureKey])
 
   // —— 漫游焦点：所有块只占一个 Tab 位置，方向键在块之间移动 ——
   const [active, setActive] = useState(0)
   const current = Math.min(active, Math.max(0, segments.length - 1))
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const from = Number(
-      (e.target as HTMLElement).closest<HTMLElement>('[data-segment]')?.dataset.index,
-    )
+    const target =
+      e.target instanceof Element
+        ? e.target
+        : e.target instanceof Node
+          ? e.target.parentElement
+          : null
+    const from = Number(target?.closest<HTMLElement>('[data-segment]')?.dataset.index)
     if (!Number.isInteger(from)) return
     const last = segments.length - 1
+    const rtl = track ? getComputedStyle(track).direction === 'rtl' : false
+    const nextKey = rtl ? 'ArrowLeft' : 'ArrowRight'
+    const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft'
     const to =
-      e.key === 'ArrowRight'
+      e.key === nextKey
         ? Math.min(last, from + 1)
-        : e.key === 'ArrowLeft'
+        : e.key === prevKey
           ? Math.max(0, from - 1)
           : e.key === 'Home'
             ? 0

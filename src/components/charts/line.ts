@@ -108,19 +108,38 @@ export function lineOption(m: LineModel, env: PlotEnv): EChartsCoreOption {
     series: visible.map((s) => {
       const color = seriesColor(p, s)
       const values = m.data.values[s.index] ?? []
+      // 孤立点（两侧相邻均缺失或越界）没有折线相连，必须显示圆点；有孤立点时对非孤立点默认隐藏、悬停仍显现
+      const isolated = values.map(
+        (v, i) =>
+          v !== null &&
+          (i === 0 || values[i - 1] === null) &&
+          (i === values.length - 1 || values[i + 1] === null),
+      )
+      const hasIsolated = isolated.some(Boolean)
+      const data = hasIsolated
+        ? values.map((v, i) =>
+            v === null || isolated[i]
+              ? v
+              : {
+                  value: v,
+                  itemStyle: { opacity: 0 },
+                  emphasis: { itemStyle: { opacity: 1 } },
+                },
+          )
+        : values
       return {
         type: 'line',
         id: s.key,
         name: s.name,
-        data: values,
+        data,
         color,
         // 被突出的系列画在最上面
         z: s.emphasized ? 3 : 2,
         stack: m.stacked ? 'total' : undefined,
         connectNulls: false,
         smooth: false,
-        // 数据点默认不显示；只有一个点时没有线，必须显示
-        showSymbol: values.filter((v) => v !== null).length === 1,
+        showSymbol: hasIsolated,
+        showAllSymbol: hasIsolated ? true : undefined,
         symbol: 'circle',
         symbolSize: DOT_SYMBOL_SIZE,
         lineStyle: { color, width: LINE_WIDTH, cap: 'round', join: 'round', type: 'solid' },

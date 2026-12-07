@@ -49,6 +49,7 @@
 }
 
 .handle {
+  position: relative;
   flex: none;
   width: var(--vl-splitter-handle-size);
   border-radius: var(--vl-radius-sm);

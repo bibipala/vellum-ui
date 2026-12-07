@@ -7,16 +7,17 @@ import {
   Cascader as AntCascader,
   ColorPicker as AntColorPicker,
   Slider as AntSlider,
+  ConfigProvider,
 } from 'antd'
-import {
-  type CSSProperties,
-  type HTMLAttributes,
-  type JSX,
-  type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-  useState,
+import type {
+  CSSProperties,
+  HTMLAttributes,
+  JSX,
+  KeyboardEvent,
+  ReactElement,
+  ReactNode,
 } from 'react'
+import { useContext, useState } from 'react'
 import { useT } from '../i18n/index.ts'
 import type { ControlSize } from './basic.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
@@ -186,11 +187,12 @@ export function Slider(props: SliderProps) {
     ...rest
   } = props
   const label = useFieldLabel(props)
+  const { direction } = useContext(ConfigProvider.ConfigContext)
   // antd 把根元素上的 aria-* 留在外层 div 上；读屏名称要放在手柄（role="slider"）上
   const slider = (
     <AntSlider
       {...(rest as Loose)}
-      marks={marks && alignEndMarks(marks, props.min ?? 0, props.max ?? 100)}
+      marks={marks && alignEndMarks(marks, props.min ?? 0, props.max ?? 100, direction === 'rtl')}
       ariaLabelForHandle={ariaLabel}
       ariaLabelledByForHandle={label['aria-labelledby'] ?? ariaLabelledBy}
       ariaDescribedByForHandle={label['aria-describedby'] ?? ariaDescribedBy}
@@ -208,19 +210,23 @@ export function Slider(props: SliderProps) {
 }
 
 /**
- * 滑块两端的刻度文字：antd 让每段文字以刻度为中心（行内样式 translateX(-50%)），两端的文字有一半伸出轨道，超出内容
- * 的边缘（如右端的「100%」）。起点（min）的文字左对齐、终点（max）的右对齐，与轨道两端齐平：通过 antd 的 marks
- * 给这两段文字加 translate，与行内的 transform 叠加，-50% + 50% = 0，-50% − 50% = −100%。
+ * 滑块两端的刻度文字：antd 让每段文字以刻度为中心（LTR 为 translateX(-50%)，RTL 为 translateX(50%)），
+ * 两端的文字有一半伸出轨道，超出内容的边缘（如右端的「100%」）。起点（min）与终点（max）各加反向 50% 的 translate，
+ * 与行内 transform 叠加后两端与轨道齐平。
  */
 function alignEndMarks(
   marks: Readonly<Record<number, ReactNode>>,
   min: number,
   max: number,
+  rtl: boolean,
 ): Record<number, ReactNode | { style: CSSProperties; label: ReactNode }> {
+  if (min === max) return { ...marks }
+  const start = rtl ? '-50%' : '50%'
+  const end = rtl ? '50%' : '-50%'
   return Object.fromEntries(
     Object.entries(marks).map(([key, label]) => {
       const value = Number(key)
-      const translate = value === min ? '50%' : value === max ? '-50%' : undefined
+      const translate = value === min ? start : value === max ? end : undefined
       return [key, translate === undefined ? label : { style: { translate }, label }]
     }),
   )
@@ -344,37 +350,53 @@ export function ColorPicker({
   ...rest
 }: ColorPickerProps) {
   const t = useT()
-  const label = useFieldLabel({ 'aria-label': ariaLabel })
+  const restLoose = rest as Loose
+  const restLabelledBy =
+    typeof restLoose['aria-labelledby'] === 'string' ? restLoose['aria-labelledby'] : undefined
+  const restKeyDown = restLoose.onKeyDown as
+    | ((e: KeyboardEvent<HTMLDivElement>) => void)
+    | undefined
+  const label = useFieldLabel({ 'aria-label': ariaLabel, 'aria-labelledby': restLabelledBy })
   const [innerOpen, setInnerOpen] = useState(false)
   const open = openProp ?? innerOpen
   const change = (next: boolean) => {
     if (next && rest.disabled) return
-    setInnerOpen(next)
+    if (openProp === undefined) setInnerOpen(next)
     onOpenChange?.(next)
   }
   usePopupFocus(open, true, '.ant-popover')
+  const labelledBy = label['aria-labelledby'] ?? restLabelledBy
   // antd 内置的触发块是一个不可聚焦的 div：补上按钮语义、Tab 顺序与 Enter / 空格打开（多余的属性由 antd 放到这个 div 上）
   const triggerProps: HTMLAttributes<HTMLDivElement> | undefined =
     rest.children === undefined
       ? {
           role: 'button',
           tabIndex: rest.disabled ? -1 : 0,
-          'aria-label': ariaLabel ?? t('colorPicker.label'),
+          ...(ariaLabel !== undefined
+            ? { 'aria-label': ariaLabel }
+            : labelledBy
+              ? {}
+              : { 'aria-label': t('colorPicker.label') }),
           ...label,
           'aria-haspopup': 'dialog',
           'aria-expanded': open,
           'aria-disabled': rest.disabled || undefined,
-          onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
-            if (!isActivation(e) || e.target !== e.currentTarget) return
-            e.preventDefault()
-            change(!open)
-          },
         }
       : undefined
+  const onKeyDown =
+    rest.children === undefined
+      ? (e: KeyboardEvent<HTMLDivElement>) => {
+          restKeyDown?.(e)
+          if (e.defaultPrevented || !isActivation(e) || e.target !== e.currentTarget) return
+          e.preventDefault()
+          change(!open)
+        }
+      : restKeyDown
   return (
     <AntColorPicker
       {...(triggerProps as Loose)}
-      {...(rest as Loose)}
+      {...restLoose}
+      {...(onKeyDown ? { onKeyDown } : {})}
       size={toAntSize(size)}
       onChange={onChange ? (color) => onChange(color.toHexString()) : undefined}
       open={open}
@@ -719,8 +741,11 @@ interface AutoCompleteOwnProps extends FieldAttributes {
  */
 export interface AutoCompleteProps extends AutoCompleteOwnProps {}
 
-const containsText = (text: string, option: AutoCompleteOption) =>
-  option.value.toLowerCase().includes(text.toLowerCase())
+const containsText = (text: string, option: AutoCompleteOption) => {
+  const needle = text.toLowerCase()
+  if (option.value.toLowerCase().includes(needle)) return true
+  return typeof option.label === 'string' && option.label.toLowerCase().includes(needle)
+}
 
 /**
  * AutoComplete is a text input that suggests values while typing; unlike Select, any text can be entered. Provide

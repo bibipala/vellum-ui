@@ -17,6 +17,7 @@ import type {
   ReactNode,
   Ref,
 } from 'react'
+import { useMemo } from 'react'
 import type { ControlSize } from './basic.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
 import type { IconComponent } from './glyph.tsx'
@@ -156,9 +157,12 @@ function CheckboxRoot({ onChange, ref, ...rest }: CheckboxProps) {
 }
 
 function CheckboxGroup<V = string>({ options, onChange, ...rest }: CheckboxGroupProps<V>) {
+  const label = useFieldLabel(rest)
   return (
     <AntCheckbox.Group<V>
+      role="group"
       {...(rest as Loose)}
+      {...label}
       options={options as ChoiceOption<V>[]}
       onChange={onChange ? (values) => onChange(values) : undefined}
     />
@@ -309,9 +313,12 @@ function RadioButton<V = string>({ ref, ...rest }: RadioProps<V>) {
 }
 
 function RadioGroup<V = string>({ onChange, variant, size, ...rest }: RadioGroupProps<V>) {
+  const label = useFieldLabel(rest)
   return (
     <AntRadio.Group
+      role="radiogroup"
       {...(rest as Loose)}
+      {...label}
       optionType={variant === 'button' ? 'button' : undefined}
       size={toAntSize(size)}
       onChange={onChange ? (e) => onChange(e.target.value as V) : undefined}
@@ -549,6 +556,7 @@ export function Segmented<V extends string | number = string>({
   ...rest
 }: SegmentedProps<V>) {
   const label = useFieldLabel(rest)
+  const antOptions = useMemo(() => options.map(antOption) as V[], [options])
   // antd 的根元素 tabIndex=0，但方向键只在内部的单选框上生效：键盘用户要按两次 Tab 才能操作。
   // 根元素移出 Tab 顺序，Tab 直接落到当前选项上
   return (
@@ -556,7 +564,7 @@ export function Segmented<V extends string | number = string>({
       tabIndex={-1}
       {...(rest as Loose)}
       {...label}
-      options={options.map(antOption) as V[]}
+      options={antOptions}
       size={toAntSize(size)}
     />
   )

@@ -4,8 +4,12 @@
  * - 打字机的节奏模型与字素对齐（typewriter.ts）。
  */
 import { describe, expect, it } from 'vitest'
+import { formatDuration } from '../src/components/ai/duration.ts'
+import { CITATION_CONFIG, CITATION_TAG } from '../src/components/ai/markdown-citations.ts'
 import { hostOf, safeImageSrc, safeLink } from '../src/components/ai/safe-url.ts'
+import { detailText } from '../src/components/ai/ToolCalls.tsx'
 import { alignToGrapheme, createPacer } from '../src/components/ai/typewriter.ts'
+import { enUS, formatMessage } from '../src/i18n/index.ts'
 
 /** 用码位写出不可见字符与 emoji，源码中不出现这些字符。 */
 const cp = (...codes: number[]) => String.fromCodePoint(...codes)
@@ -92,6 +96,34 @@ describe('safeLink：协议白名单', () => {
       external: false,
     })
   })
+
+  it('反斜杠协议相对地址绕过、控制字符与非法协议格式一律拦截', () => {
+    for (const href of [
+      '/\\evil.com',
+      '\\/evil.com',
+      '\\\\evil.com',
+      '//\\evil.com',
+      '///evil.com',
+      '/&bsol;evil.com',
+      '&#47;&#47;evil.com',
+      'https:evil.com',
+      'https:/\\evil.com',
+      'https:\\\\evil.com',
+      'https://',
+      '//',
+      '/docs/a\nb',
+      '/docs/a\rb',
+      '/docs/a\tb',
+      '/docs/a\u0000',
+      '/docs/a\u007f',
+      'https://example.com/a\nb',
+      '\nhttps://example.com',
+    ]) {
+      expect(safeLink(href), JSON.stringify(href)).toBeNull()
+      expect(safeImageSrc(href), JSON.stringify(href)).toBeNull()
+      expect(hostOf(href), JSON.stringify(href)).toBe('')
+    }
+  })
 })
 
 describe('safeImageSrc 与 hostOf', () => {
@@ -163,7 +195,7 @@ describe('打字机的节奏模型', () => {
     expect(p.advance(5001)).toBeLessThan(20)
   })
 
-  it('reset 立即全部放出；文字变短时显示的长度随之变短', () => {
+  it('reset 立即全部放出；文字变短时显示的长度随之变短；sync 与字素对齐同步且不回退小数进度', () => {
     const p = createPacer(0)
     p.arrive(50, 0)
     p.advance(10)
@@ -171,6 +203,16 @@ describe('打字机的节奏模型', () => {
     expect(p.shown).toBe(80)
     p.arrive(40, 100)
     expect(p.shown).toBe(40)
+    // 多码元 emoji 跳过后用 sync 同步，不产生停顿
+    const q = createPacer(0)
+    q.arrive(20, 0)
+    expect(q.advance(10)).toBe(2)
+    q.sync(8)
+    expect(q.shown).toBe(8)
+    // 下一次推进从 8 继续往前，且向更小的值 sync 不回退进度
+    q.sync(3)
+    expect(q.shown).toBe(8)
+    expect(q.advance(20)).toBeGreaterThanOrEqual(10)
   })
 })
 
@@ -186,5 +228,69 @@ describe('按字素对齐', () => {
     expect(alignToGrapheme('abc', 0)).toBe(0)
     expect(alignToGrapheme('abc', 2)).toBe(2)
     expect(alignToGrapheme('abc', 9)).toBe(3)
+  })
+
+  it('超过窗口长度的连续国旗与组合记号仍按真正的字素边界对齐', () => {
+    const flag = `${cp(0x1f1e8)}${cp(0x1f1f3)}`
+    // 20 面国旗 = 80 个 UTF-16 码元（远大于 32 码元窗口），第 16 面国旗从索引 61 开始、到 65 结束
+    const flags = `a${flag.repeat(20)}b`
+    for (let i = 62; i <= 64; i++) expect(alignToGrapheme(flags, i)).toBe(65)
+    // 超过窗口的连续组合记号
+    const marks = `x${'e'}${cp(0x301).repeat(40)}y`
+    expect(alignToGrapheme(marks, 35)).toBe(marks.length - 1)
+  })
+})
+
+describe('Markdown 引用分词、时长与工具详情保护', () => {
+  const ext = CITATION_CONFIG.extensions?.[0] as unknown as {
+    tokenizer: (
+      this: { lexer: { state: { inLink: boolean }; tokens: { links: Record<string, unknown> } } },
+      src: string,
+      tokens: { raw?: string }[],
+    ) => { type: string; raw: string; index: number } | undefined
+    renderer: (token: { raw?: string; index: number }) => string
+  }
+
+  it('引用分词跳过标识符后缀、链接/图片内部、引用式链接与后接 (/[ 的写法，并保留 data-raw', () => {
+    const ctx = (inLink = false, links: Record<string, unknown> = {}) => ({
+      lexer: { state: { inLink }, tokens: { links } },
+    })
+    const ok = ext.tokenizer.call(ctx(), '[^2]: next', [{ raw: 'See ' }])
+    expect(ok).toEqual({ type: 'vlCitation', raw: '[^2]', index: 2 })
+    expect(ext.renderer(ok as { raw: string; index: number })).toBe(
+      `<${CITATION_TAG} data-index="2" data-raw="[^2]"></${CITATION_TAG}>`,
+    )
+    expect(ext.tokenizer.call(ctx(), '[1]', [{ raw: 'arr' }])).toBeUndefined()
+    expect(ext.tokenizer.call(ctx(), '[1](https://example.com)', [])).toBeUndefined()
+    expect(ext.tokenizer.call(ctx(), '[1][ref]', [])).toBeUndefined()
+    expect(ext.tokenizer.call(ctx(true), '[1]', [])).toBeUndefined()
+    expect(ext.tokenizer.call(ctx(false, { '1': { href: '/a' } }), '[1]', [])).toBeUndefined()
+    expect(ext.tokenizer.call(ctx(false, { '^1': { href: '/a' } }), '[^1]', [])).toBeUndefined()
+    expect(ext.renderer({ raw: '["<&>]', index: 1 })).toContain('data-raw="[&quot;&lt;&amp;&gt;]"')
+  })
+
+  it('formatDuration 防护非有限数与负数', () => {
+    const t: Parameters<typeof formatDuration>[1] = (k, p) => formatMessage(enUS, k, p)
+    expect(formatDuration(Number.NaN, t)).toBe('1s')
+    expect(formatDuration(Number.POSITIVE_INFINITY, t)).toBe('1s')
+    expect(formatDuration(-5000, t)).toBe('1s')
+    expect(formatDuration(12_400, t)).toBe('12s')
+    expect(formatDuration(95_000, t)).toBe('1m 35s')
+  })
+
+  it('detailText 与 JSON.stringify 一致，并安全截断超大载荷与循环引用', () => {
+    expect(detailText({ query: 'docs', limit: 3 })).toBe(
+      JSON.stringify({ query: 'docs', limit: 3 }, null, 2),
+    )
+    const circular: Record<string, unknown> = {}
+    circular.self = circular
+    expect(detailText(circular)).toBe('[object Object]')
+    const huge = Array.from({ length: 20_000 }, (_, i) => ({ id: i, text: 'x'.repeat(20) }))
+    const out = detailText(huge)
+    expect(out.endsWith('\n…')).toBe(true)
+    expect(out.length).toBeLessThanOrEqual(200_010)
+    const hugeStr = 'a'.repeat(300_000)
+    expect(detailText(hugeStr).endsWith('\n…')).toBe(true)
+    expect(detailText(hugeStr).length).toBeLessThanOrEqual(200_010)
   })
 })

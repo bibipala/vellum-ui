@@ -129,6 +129,10 @@
   cursor: pointer;
 }
 
+.fileOpen:disabled {
+  cursor: not-allowed;
+}
+
 .fileOpen > svg {
   flex: none;
 }

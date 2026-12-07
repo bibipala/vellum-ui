@@ -9,7 +9,8 @@
  * - 兜底：按计算样式中的过渡时长（含延迟）加一点余量的定时器，过渡事件没有到达时（如页面在后台）也会结束。
  * - `leaving` 变回 false（离场途中又打开）时取消等待，元素从当前状态过渡回来。
  */
-import { type RefObject, useLayoutEffect, useRef } from 'react'
+import { type RefObject, useRef } from 'react'
+import { useIsoLayoutEffect } from './internal.ts'
 
 /** 兜底定时器在过渡时长之外的余量（毫秒）：过渡事件在结束后的下一帧派发，正常情况下总是先到。 */
 export const FALLBACK_SLACK_MS = 50
@@ -50,10 +51,10 @@ export function useExitTransition(
   onExited: () => void,
 ): void {
   const latest = useRef(onExited)
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     latest.current = onExited
   })
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const el = ref.current
     if (!leaving || !el) return
     // 离场的样式已经提交：读取动画会先计算样式，离场的过渡此时已经开始

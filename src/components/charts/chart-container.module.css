@@ -233,6 +233,10 @@ button.legendItem {
   font-weight: var(--vl-font-weight-medium);
 }
 
+.root[data-plain] .table th {
+  background: var(--vl-chart-table-header-bg, var(--vl-color-bg-canvas));
+}
+
 .table :is(th, td):first-child {
   padding-inline-start: 0;
 }

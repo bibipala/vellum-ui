@@ -2,9 +2,19 @@
  * 虚拟列表：只渲染视口内的行，行高可变（渲染后测量）。用于聊天消息、长成员列表等。
  */
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { forwardRef, type ReactNode, type Ref, useEffect, useImperativeHandle, useRef } from 'react'
+import {
+  type FocusEvent,
+  forwardRef,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+} from 'react'
 import styles from './VirtualList.module.css'
-import { useItemKey } from './virtual.ts'
+import { useItemKey, useKeyIndex, useRetainedFocus, useRetainedRange } from './virtual.ts'
 
 /** 通过 ref 控制滚动。 */
 export interface VirtualListHandle {
@@ -73,22 +83,79 @@ export interface VirtualListProps<T> {
 function VirtualListInner<T>(props: VirtualListProps<T>, ref: Ref<VirtualListHandle>) {
   const { items, getKey, renderItem, estimateSize = 48, overscan = 6 } = props
   const scrollRef = useRef<HTMLElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   // 取键函数只在数据变化时换新：否则滚动引起的每次渲染都要为全部行重新取键、重新计算位置
   const getItemKey = useItemKey(items, getKey)
+  const indexOf = useKeyIndex(items, getKey)
+  // 焦点所在的行滚出可见与预渲染范围时仍保持挂载，避免焦点落到 body
+  const retained = useRetainedFocus(items, getKey, indexOf)
+  const rangeExtractor = useRetainedRange(retained.index)
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => estimateSize,
     overscan,
     getItemKey,
+    rangeExtractor,
+    // 服务端与注水的第一次渲染没有滚动容器：按默认高度输出首屏
+    initialRect: { width: 0, height: 480 },
   })
+
+  // 容器宽度变化时行内换行可能改变行高，通知虚拟器重新测量
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let lastWidth = el.clientWidth
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth
+      if (w > 0 && w !== lastWidth) {
+        lastWidth = w
+        virtualizer.measure()
+      }
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [virtualizer])
+
+  // scrollToEnd：未测量的行渲染后高度可能展开，最多补正几帧直到真正贴底；用户主动操作或卸载时取消
+  const settleFrame = useRef(0)
+  const itemCountRef = useRef(items.length)
+  itemCountRef.current = items.length
+  const cancelSettle = useCallback(() => {
+    if (settleFrame.current) {
+      cancelAnimationFrame(settleFrame.current)
+      settleFrame.current = 0
+    }
+  }, [])
+  useEffect(() => cancelSettle, [cancelSettle])
 
   useImperativeHandle(
     ref,
     () => ({
-      scrollToIndex: (index, align = 'start') => virtualizer.scrollToIndex(index, { align }),
+      scrollToIndex: (index, align = 'start') => {
+        cancelSettle()
+        const count = itemCountRef.current
+        if (count === 0 || !Number.isFinite(index)) return
+        const target = Math.min(count - 1, Math.max(0, Math.trunc(index)))
+        virtualizer.scrollToIndex(target, { align })
+      },
       scrollToEnd: () => {
-        if (items.length) virtualizer.scrollToIndex(items.length - 1, { align: 'end' })
+        cancelSettle()
+        const count = itemCountRef.current
+        if (!count) return
+        virtualizer.scrollToIndex(count - 1, { align: 'end' })
+        let left = 4
+        const settle = () => {
+          settleFrame.current = 0
+          const el = scrollRef.current
+          const total = itemCountRef.current
+          if (!el || !total) return
+          if (el.scrollHeight - el.scrollTop - el.clientHeight > 1) {
+            virtualizer.scrollToIndex(total - 1, { align: 'end' })
+            if (--left > 0) settleFrame.current = requestAnimationFrame(settle)
+          }
+        }
+        settleFrame.current = requestAnimationFrame(settle)
       },
       isAtEnd: () => {
         const el = scrollRef.current
@@ -96,21 +163,62 @@ function VirtualListInner<T>(props: VirtualListProps<T>, ref: Ref<VirtualListHan
         return el.scrollHeight - el.scrollTop - el.clientHeight < estimateSize * 1.5
       },
     }),
-    [virtualizer, items.length, estimateSize],
+    [virtualizer, estimateSize, cancelSettle],
   )
 
-  const { onReachStart, onReachEnd } = props
+  const reachRef = useRef({ onReachStart: props.onReachStart, onReachEnd: props.onReachEnd })
+  reachRef.current = { onReachStart: props.onReachStart, onReachEnd: props.onReachEnd }
+  const hasReach = Boolean(props.onReachStart || props.onReachEnd)
+  const zone = useRef({ nearStart: true, nearEnd: false, lastTop: 0 })
+
+  // 条目数量变化后同步边界锁存，加载完一页后可再次触发边缘回调
+  // biome-ignore lint/correctness/useExhaustiveDependencies: items.length 是同步边界锁存的触发条件
   useEffect(() => {
     const el = scrollRef.current
-    if (!el || (!onReachStart && !onReachEnd)) return
+    if (!el) return
+    const scrollable = el.scrollHeight > el.clientHeight + 1
+    zone.current = {
+      nearStart: el.scrollTop < estimateSize,
+      nearEnd: scrollable && el.scrollHeight - el.scrollTop - el.clientHeight < estimateSize,
+      lastTop: el.scrollTop,
+    }
+  }, [items.length, estimateSize])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || !hasReach) return
+    const scrollable = el.scrollHeight > el.clientHeight + 1
+    zone.current = {
+      nearStart: el.scrollTop < estimateSize,
+      nearEnd: scrollable && el.scrollHeight - el.scrollTop - el.clientHeight < estimateSize,
+      lastTop: el.scrollTop,
+    }
     const onScroll = () => {
-      if (onReachStart && el.scrollTop < estimateSize) onReachStart()
-      if (onReachEnd && el.scrollHeight - el.scrollTop - el.clientHeight < estimateSize)
-        onReachEnd()
+      const top = el.scrollTop
+      const prev = zone.current
+      const inStart = top < estimateSize
+      const inEnd =
+        el.scrollHeight > el.clientHeight + 1 &&
+        el.scrollHeight - top - el.clientHeight < estimateSize
+      if (inStart && !prev.nearStart && top <= prev.lastTop) reachRef.current.onReachStart?.()
+      if (inEnd && !prev.nearEnd && top >= prev.lastTop) reachRef.current.onReachEnd?.()
+      prev.nearStart = inStart
+      prev.nearEnd = inEnd
+      prev.lastTop = top
     }
     el.addEventListener('scroll', onScroll, { passive: true })
     return () => el.removeEventListener('scroll', onScroll)
-  }, [onReachStart, onReachEnd, estimateSize])
+  }, [hasReach, estimateSize])
+
+  const onFocus = (e: FocusEvent<HTMLElement>) => {
+    const list = listRef.current
+    if (!list) return
+    const raw: EventTarget | null = e.target
+    let el: Element | null =
+      raw instanceof Element ? raw : raw instanceof Node ? raw.parentElement : null
+    while (el && el.parentElement !== list) el = el.parentElement
+    retained.enter(el ? Number(el.getAttribute('data-index')) : -1)
+  }
 
   return (
     <section
@@ -118,14 +226,29 @@ function VirtualListInner<T>(props: VirtualListProps<T>, ref: Ref<VirtualListHan
       className={styles.scroller}
       aria-label={props['aria-label']}
       data-testid={props.testId}
+      onFocus={onFocus}
+      onBlur={retained.onBlur}
+      onWheel={cancelSettle}
+      onPointerDown={cancelSettle}
+      onTouchStart={cancelSettle}
     >
       {items.length === 0 ? (
         (props.empty ?? null)
       ) : (
-        <div className={styles.inner} style={{ height: virtualizer.getTotalSize() }}>
+        // biome-ignore lint/a11y/useSemanticElements: 虚拟列表使用绝对定位行且 WebKit 下无样式 ul 会丢失 list 语义，显式声明 role="list"
+        <div
+          ref={listRef}
+          role="list"
+          className={styles.inner}
+          style={{ height: virtualizer.getTotalSize() }}
+        >
           {virtualizer.getVirtualItems().map((row) => (
+            // biome-ignore lint/a11y/useSemanticElements: 与外层 role="list" 配对，配合 aria-setsize / aria-posinset 告知虚拟列表总数与位置
             <div
               key={row.key}
+              role="listitem"
+              aria-setsize={items.length}
+              aria-posinset={row.index + 1}
               data-index={row.index}
               ref={virtualizer.measureElement}
               className={styles.row}

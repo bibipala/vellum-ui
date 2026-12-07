@@ -115,9 +115,15 @@ const TEXT_NAMES = new Set([
 ])
 const ARCHIVE_EXT = new Set(['zip', 'tar', 'gz', 'tgz', 'bz2', 'xz', '7z', 'rar', 'zst'])
 
+/** 文件名最后一段（小写），同时支持 `/` 与 Windows `\` 路径分隔符。 */
+function baseName(name: string): string {
+  const slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'))
+  return name.slice(slash + 1).toLowerCase()
+}
+
 /** 扩展名（小写，不含点）；没有扩展名时为空字符串。以点开头的文件名（`.env`）把点后面的部分当作扩展名。 */
 export function extensionOf(name: string): string {
-  const base = name.slice(name.lastIndexOf('/') + 1).toLowerCase()
+  const base = baseName(name)
   const dot = base.lastIndexOf('.')
   return dot < 0 ? '' : base.slice(dot + 1)
 }
@@ -162,7 +168,7 @@ export function previewKind(source: KindSource): PreviewKind {
   if (MARKDOWN_EXT.has(ext)) return 'markdown'
   if (JSON_EXT.has(ext)) return 'json'
   if (TEXT_EXT.has(ext)) return 'text'
-  if (ext === '' && TEXT_NAMES.has(source.name.toLowerCase())) return 'text'
+  if (ext === '' && TEXT_NAMES.has(baseName(source.name))) return 'text'
   if (type.startsWith('image/') && !UNSUPPORTED_IMAGE_TYPES.has(type)) return 'image'
   if (type.startsWith('video/')) return 'video'
   if (type.startsWith('audio/')) return 'audio'
@@ -212,17 +218,32 @@ function checkText(text: string): string {
   return text
 }
 
+/** 按 UTF-8 字节上限截断文本，不在多字节字符或 UTF-16 代理对中间切断。 */
+function truncateText(
+  input: string,
+  limit: number,
+): { readonly text: string; readonly truncated: boolean; readonly total: number } {
+  const bytes = new TextEncoder().encode(input)
+  if (bytes.length <= limit) return { text: input, truncated: false, total: bytes.length }
+  let text = decode(bytes.subarray(0, limit))
+  if (text.length > 0) {
+    const last = text.charCodeAt(text.length - 1)
+    if (last >= 0xd800 && last <= 0xdbff) text = text.slice(0, -1)
+  }
+  return { text, truncated: true, total: bytes.length }
+}
+
 /** 读取开头 TEXT_LIMIT 字节：Blob 只切出这一段；地址用流读取，读够就停止下载。 */
 export async function readText(
   source: { readonly content?: string; readonly file?: Blob; readonly src?: string },
   signal: AbortSignal,
 ): Promise<TextResult> {
   if (source.content !== undefined) {
-    const truncated = source.content.length > TEXT_LIMIT
+    const cut = truncateText(source.content, TEXT_LIMIT)
     return {
-      text: truncated ? source.content.slice(0, TEXT_LIMIT) : source.content,
-      truncated,
-      total: new TextEncoder().encode(source.content).length,
+      text: cut.text,
+      truncated: cut.truncated,
+      total: cut.total,
     }
   }
   if (source.file) {
@@ -240,11 +261,11 @@ export async function readText(
   const length = Number(response.headers.get('content-length'))
   const total = Number.isFinite(length) && length > 0 ? length : undefined
   if (!response.body) {
-    const text = await response.text()
+    const cut = truncateText(await response.text(), TEXT_LIMIT)
     return {
-      text: checkText(text.slice(0, TEXT_LIMIT)),
-      truncated: text.length > TEXT_LIMIT,
-      total,
+      text: checkText(cut.text),
+      truncated: cut.truncated,
+      total: total ?? cut.total,
     }
   }
   const reader = response.body.getReader()
@@ -254,13 +275,25 @@ export async function readText(
   while (received < TEXT_LIMIT) {
     const { done, value } = await reader.read()
     if (done) break
-    chunks.push(value)
-    received += value.length
+    if (value && value.length > 0) {
+      chunks.push(value)
+      received += value.length
+    }
   }
   if (received >= TEXT_LIMIT) {
-    // 恰好读到上限时看看后面还有没有内容
-    const rest = received > TEXT_LIMIT ? null : await reader.read()
-    truncated = received > TEXT_LIMIT || (rest !== null && !rest.done)
+    if (received > TEXT_LIMIT) {
+      truncated = true
+    } else {
+      // 恰好读到上限时看看后面还有没有非空内容（跳过零长度块）
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (value && value.length > 0) {
+          truncated = true
+          break
+        }
+      }
+    }
     await reader.cancel().catch(() => {})
   }
   const bytes = new Uint8Array(Math.min(received, TEXT_LIMIT))

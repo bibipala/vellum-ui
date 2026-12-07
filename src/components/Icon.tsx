@@ -74,7 +74,14 @@ export function AnyIcon({
   icon,
   ...options
 }: GlyphOptions & { readonly icon: IconName | IconComponent }) {
-  return <Glyph icon={typeof icon === 'string' ? registry[icon] : icon} {...options} />
+  if (typeof icon === 'string') {
+    return Object.hasOwn(registry, icon) ? (
+      <Glyph icon={registry[icon]} {...options} />
+    ) : (
+      <Blank {...options} />
+    )
+  }
+  return <Glyph icon={icon} {...options} />
 }
 
 /**
@@ -93,6 +100,10 @@ export function AnyIcon({
  */
 export function Icon({ name, icon, ...options }: IconProps) {
   if (icon) return <Glyph icon={icon} {...options} />
-  // 两者都没给时留出空位，不返回 null：返回类型与原来相同
-  return name ? <Glyph icon={registry[name]} {...options} /> : <Blank {...options} />
+  // 两者都没给或名称未登记时留出空位，不返回 null：返回类型与原来相同
+  return name && Object.hasOwn(registry, name) ? (
+    <Glyph icon={registry[name]} {...options} />
+  ) : (
+    <Blank {...options} />
+  )
 }

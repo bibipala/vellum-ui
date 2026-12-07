@@ -53,4 +53,14 @@ describe('图片原始尺寸的缓存', () => {
     )
     expect(naturalSizes.has('https://example.com/photos/0.jpg')).toBe(false)
   })
+
+  it('delete 移除指定地址（加载失败时清理过期缓存）', () => {
+    const cache = createSizeCache(3)
+    cache.set('a.png', size(1))
+    cache.set('b.png', size(2))
+    cache.delete('a.png')
+    expect(cache.has('a.png')).toBe(false)
+    expect(cache.get('a.png')).toBeUndefined()
+    expect(cache.size).toBe(1)
+  })
 })

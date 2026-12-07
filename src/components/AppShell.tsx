@@ -31,6 +31,7 @@ import {
 } from './appShellContext.ts'
 import { IconButton } from './Extras.tsx'
 import { FocusScope } from './FocusScope.tsx'
+import { FOCUS_CANDIDATE, isTabbable } from './focus.ts'
 import { useCollapseMotion } from './useCollapseMotion.ts'
 import { useExitTransition } from './useExitTransition.ts'
 
@@ -165,12 +166,16 @@ function AppShellToggle(props: AppShellToggleProps) {
   )
 }
 
+const hasSlot = (node: ReactNode) =>
+  node !== undefined && node !== null && typeof node !== 'boolean'
+
 /** 抽屉打开时首先聚焦的元素：当前页的导航项，没有时是第一个可聚焦的元素。 */
 function initialFocus(root: HTMLElement): HTMLElement | null {
-  return (
-    root.querySelector<HTMLElement>('[aria-current="page"]:not([aria-disabled="true"])') ??
-    root.querySelector<HTMLElement>('a[href], button:not(:disabled), [tabindex="0"]')
+  const current = root.querySelector<HTMLElement>(
+    '[aria-current="page"]:not(:disabled):not([aria-disabled="true"])',
   )
+  if (current && isTabbable(current)) return current
+  return [...root.querySelectorAll<HTMLElement>(FOCUS_CANDIDATE)].find(isTabbable) ?? null
 }
 
 function AppShellRoot(props: AppShellProps) {
@@ -181,6 +186,8 @@ function AppShellRoot(props: AppShellProps) {
   const sidebarId = `${generatedId}-sidebar`
   const rootRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
+  const skipRef = useRef<HTMLAnchorElement>(null)
+  const headerRef = useRef<HTMLElement>(null)
   const sidebarRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLElement>(null)
 
@@ -188,8 +195,13 @@ function AppShellRoot(props: AppShellProps) {
   const collapsed = props.collapsed ?? innerCollapsed
   const [narrow, setNarrow] = useState(false)
   const [overlayOpen, setOverlayOpen] = useState(false)
-  const hasSidebar = props.sidebar !== undefined && props.sidebar !== null
+  const hasHeader = hasSlot(props.header)
+  const hasSidebar = hasSlot(props.sidebar)
   const open = narrow && overlayOpen && hasSidebar
+  const narrowRef = useRef(narrow)
+  narrowRef.current = narrow
+  const openerRef = useRef<HTMLElement | null>(null)
+  const wasOpen = useRef(false)
   // 窄布局抽屉的遮罩：打开时挂载，关闭后保留到淡出的过渡结束再卸载（「减少动态效果」时立即卸载）；淡出途中再打开，
   // 遮罩从当前的透明度折返
   const scrimRef = useRef<HTMLDivElement>(null)
@@ -200,10 +212,13 @@ function AppShellRoot(props: AppShellProps) {
   useIsoLayoutEffect(() => {
     const root = rootRef.current
     if (!root) return
-    const measure = () => setNarrow(root.clientWidth < APP_SHELL_NARROW_BELOW)
+    const measure = (entry?: ResizeObserverEntry) => {
+      const width = entry?.contentBoxSize?.[0]?.inlineSize ?? root.getBoundingClientRect().width
+      setNarrow(width < APP_SHELL_NARROW_BELOW)
+    }
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver((entries) => measure(entries[0]))
     observer.observe(root)
     return () => observer.disconnect()
   }, [])
@@ -223,12 +238,36 @@ function AppShellRoot(props: AppShellProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open])
 
-  // 抽屉打开：焦点移到当前页的导航项（FocusScope 在子组件中先把焦点放到抽屉上，并在关闭后还给切换按钮）
-  useEffect(() => {
-    if (!open) return
-    const sidebar = sidebarRef.current
-    if (sidebar) initialFocus(sidebar)?.focus({ preventScroll: true })
-  }, [open])
+  // 抽屉开关时的 inert 与焦点管理：必须在设 inert 之前捕获触发元素（否则浏览器立刻失焦，导致关闭后无处还焦点）；
+  // 窄布局变宽导致抽屉关闭时不抢回焦点
+  useIsoLayoutEffect(() => {
+    const setInert = (value: boolean) => {
+      if (skipRef.current) skipRef.current.inert = value
+      if (headerRef.current) headerRef.current.inert = value
+      if (mainRef.current) mainRef.current.inert = value
+    }
+    if (open && !wasOpen.current) {
+      wasOpen.current = true
+      const active = document.activeElement
+      openerRef.current =
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        !sidebarRef.current?.contains(active)
+          ? active
+          : null
+      setInert(true)
+      const sidebar = sidebarRef.current
+      if (sidebar) initialFocus(sidebar)?.focus({ preventScroll: true })
+    } else if (!open && wasOpen.current) {
+      wasOpen.current = false
+      setInert(false)
+      const opener = openerRef.current
+      openerRef.current = null
+      if (narrowRef.current && opener?.isConnected) opener.focus({ preventScroll: true })
+    } else {
+      setInert(open)
+    }
+  }, [open, hasHeader])
 
   const { onCollapsedChange } = props
   const controlled = props.collapsed !== undefined
@@ -259,7 +298,7 @@ function AppShellRoot(props: AppShellProps) {
   // 跳转链接不改地址（用哈希路由的应用会把 #id 当成一个页面），直接把焦点移到主内容区
   const skip = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault()
-    document.getElementById(mainId)?.focus()
+    mainRef.current?.focus()
   }
 
   return (
@@ -270,7 +309,7 @@ function AppShellRoot(props: AppShellProps) {
         data-testid={props.testId}
         data-contained={props.contained || undefined}
       >
-        <a className={styles.skip} href={`#${mainId}`} onClick={skip}>
+        <a ref={skipRef} className={styles.skip} href={`#${mainId}`} onClick={skip}>
           {t('appShell.skipToContent')}
         </a>
         <div
@@ -282,8 +321,8 @@ function AppShellRoot(props: AppShellProps) {
           data-width={props.sidebarWidth ?? 'sm'}
           data-open={open || undefined}
         >
-          {props.header !== undefined && props.header !== null && (
-            <header className={styles.header} inert={open || undefined}>
+          {hasHeader && (
+            <header ref={headerRef} className={styles.header}>
               {props.header}
             </header>
           )}
@@ -307,7 +346,7 @@ function AppShellRoot(props: AppShellProps) {
                   ? { role: 'dialog', 'aria-modal': true, 'aria-label': t('appShell.navigation') }
                   : {})}
               >
-                {open && <FocusScope active restoreFocus />}
+                {open && <FocusScope active />}
                 <SidebarContext.Provider value={sidebarState}>
                   {props.sidebar}
                 </SidebarContext.Provider>
@@ -322,7 +361,6 @@ function AppShellRoot(props: AppShellProps) {
             data-flush={props.flush || undefined}
             // 页面切换只认一个 vl-main：嵌套的 AppShell（如文档中的示例）不设置
             data-transition={outer ? undefined : ''}
-            inert={open || undefined}
           >
             {props.children}
           </main>

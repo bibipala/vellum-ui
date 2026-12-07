@@ -6,6 +6,9 @@
  *
  * 只引用令牌变量。
  */
+/* 显式声明级联层顺序，防止加载顺序不同导致 antd 与 vellum-defaults 层反转 */
+@layer vellum-defaults, antd;
+
 :root {
   color-scheme: light;
   -webkit-font-smoothing: antialiased;
@@ -123,11 +126,17 @@ h4 {
   }
 }
 
-/* 「减少动态效果」：页面切换不做动画（动效时长变量本身在 base.css 中归零） */
+/* 「减少动态效果」：页面切换不做动画（用 :root 提高优先级覆盖 vl-main，无需 !important；动效时长变量在 base.css 中归零） */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+  :root::view-transition-group(*),
+  :root::view-transition-old(*),
+  :root::view-transition-new(*) {
+    animation: none;
   }
+}
+
+:root[data-vl-reduced-motion="true"]::view-transition-group(*),
+:root[data-vl-reduced-motion="true"]::view-transition-old(*),
+:root[data-vl-reduced-motion="true"]::view-transition-new(*) {
+  animation: none;
 }

@@ -16,6 +16,7 @@ export interface SizeCache {
   get(src: string): NaturalSize | undefined
   has(src: string): boolean
   set(src: string, size: NaturalSize): void
+  delete(src: string): void
   /** 当前的条目数。 */
   readonly size: number
 }
@@ -48,6 +49,9 @@ export function createSizeCache(limit: number): SizeCache {
         if (oldest.done) break
         entries.delete(oldest.value)
       }
+    },
+    delete(src) {
+      entries.delete(src)
     },
     get size() {
       return entries.size

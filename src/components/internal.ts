@@ -2,6 +2,12 @@
  * 组件库内部共用的类型与工具，不从入口导出。
  * 统一尺寸换算、原生属性边界、运行时类名合并与错误报告。
  */
+import { useEffect, useLayoutEffect } from 'react'
+
+/** 同构 layout effect：客户端用 useLayoutEffect，服务端退回 useEffect（避免 SSR 警告）。 */
+export const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
+const EMPTY: readonly never[] = Object.freeze([])
 
 /** antd 的尺寸名称。本库对外统一用 `sm` / `md` / `lg`（ADR 0021），在这里换算。 */
 type AntSize = 'small' | 'middle' | 'large'
@@ -17,9 +23,9 @@ export function toAntSize(size: 'sm' | 'md' | 'lg' | undefined): AntSize | undef
  */
 export type NativeProps<Attrs, Own> = Omit<Attrs, 'className' | 'style' | keyof Own>
 
-/** null 是受控的空选择；多选交给 antd 空数组，只有 undefined 表示非受控。 */
+/** null 是受控的空选择；多选交给 antd 稳定的冻结空数组，只有 undefined 表示非受控。 */
 export function normalizeSelectionValue<T>(value: T | null | undefined, multiple?: boolean) {
-  return value === null && multiple ? [] : value
+  return value === null && multiple ? EMPTY : value
 }
 
 /**

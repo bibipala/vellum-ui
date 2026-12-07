@@ -124,6 +124,21 @@ export interface ButtonProps
 
 const preventClick = (e: MouseEvent) => e.preventDefault()
 
+/** 带 disabledReason 改用 aria-disabled 时，屏蔽调用方的交互事件，但保留悬停与焦点事件供提示气泡使用。 */
+const BLOCKED_HANDLERS = {
+  onClick: preventClick,
+  onDoubleClick: undefined,
+  onAuxClick: undefined,
+  onMouseDown: undefined,
+  onMouseUp: undefined,
+  onPointerDown: undefined,
+  onPointerUp: undefined,
+  onKeyDown: undefined,
+  onKeyUp: undefined,
+  onTouchStart: undefined,
+  onTouchEnd: undefined,
+} as const
+
 /**
  * Buttons trigger an action. Use `variant="primary"` for the primary action (at most one per area), add
  * `tone="danger"` for destructive actions, and use the default style for secondary actions. For accent-colored
@@ -181,16 +196,18 @@ export function ButtonBase(
   } = props
   const reasonId = useId()
   // 有图标的按钮加载时，antd 把图标换成加载指示，指示的大小取按钮字号（1em，14px），比图标窄，按钮随之变窄：
-  // 让加载指示与图标一样大
+  // 让加载指示与图标一样大；同时保留 Dropdown / Tooltip 等运行时注入的 style
+  const injectedStyle = (rest as { style?: CSSProperties }).style
   const style =
     iconSize === undefined
-      ? undefined
-      : ({ '--button-icon-size': `${iconSize}px` } as CSSProperties)
+      ? injectedStyle
+      : ({ ...injectedStyle, '--button-icon-size': `${iconSize}px` } as CSSProperties)
   // 没有图标的按钮加载时，antd 会在文字前插入加载指示、按钮变宽；改为文字透明占位、指示居中
   const className = withInjected(
     rest.icon ? (iconSize === undefined ? undefined : styles.iconSized) : styles.textButton,
     rest,
   )
+  const blocked = Boolean(rest.disabled && disabledReason)
   const common = {
     ...rest,
     // 危险的次要按钮：浅红底配红字、不描边，与中性填充的次要按钮同一种形态（antd 默认是红色描边）
@@ -201,26 +218,27 @@ export function ButtonBase(
     htmlType: type,
     loading,
     // antd 的类型没有 download，它把多余的属性原样交给 <a>
-    ...(download === undefined ? {} : ({ download } as object)),
-    rel: rest.href
-      ? (rel ?? (rest.target === '_blank' ? 'noopener noreferrer' : undefined))
-      : undefined,
+    ...(download === undefined || !rest.href || blocked ? {} : ({ download } as object)),
+    rel:
+      rest.href && !blocked
+        ? (rel ?? (rest.target === '_blank' ? 'noopener noreferrer' : undefined))
+        : undefined,
   }
-  if (!rest.disabled || !disabledReason)
-    return <AntButton {...common} className={className} style={style} />
+  if (!blocked) return <AntButton {...common} className={className} style={style} />
   // 原生 disabled 的按钮不能聚焦、也收不到鼠标事件，原因无从显示：改用 aria-disabled，外观沿用 antd 的禁用样式，
   // 并拦截点击。preventDefault 同时阻止表单提交（含输入框里按回车的隐式提交）与链接跳转
   return (
-    <DisabledReasonTooltip id={reasonId} reason={disabledReason}>
+    <DisabledReasonTooltip id={reasonId} reason={disabledReason ?? ''}>
       <AntButton
         {...common}
         disabled={false}
         href={undefined}
+        target={undefined}
         aria-disabled
         aria-describedby={cx(rest['aria-describedby'], reasonId)}
         className={cx(className, 'ant-btn-disabled')}
         style={style}
-        onClick={preventClick}
+        {...BLOCKED_HANDLERS}
       />
     </DisabledReasonTooltip>
   )

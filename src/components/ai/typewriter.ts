@@ -33,6 +33,8 @@ export interface Pacer {
   arrive(length: number, now: number): void
   /** 推进到时刻 `now`，返回已经放出的字数。 */
   advance(now: number): number
+  /** 把已放出长度向前对齐到字素簇边界，避免多码元 emoji 之后停顿或下段突增。 */
+  sync(shown: number): void
   /** 立即全部放出（流结束、文字被替换），并忘掉之前的节奏。 */
   reset(length: number): void
 }
@@ -81,6 +83,10 @@ export function createPacer(initialLength: number): Pacer {
       if (shown < target) shown = Math.min(target, shown + rate * dt)
       return Math.floor(shown)
     },
+    sync(length) {
+      const aligned = clamp(length, 0, target)
+      if (aligned > shown) shown = aligned
+    },
     reset(length) {
       shown = length
       target = length
@@ -95,6 +101,29 @@ let segmenter: Intl.Segmenter | null | undefined
 
 /** 字素簇最长按这个窗口查找（一般的 emoji 序列远短于它）。 */
 const CLUSTER_WINDOW = 32
+const COMBINING_MARK = /^\p{M}$/u
+const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff
+const isLowSurrogate = (code: number) => code >= 0xdc00 && code <= 0xdfff
+const isRegionalIndicator = (cp: number) => cp >= 0x1f1e6 && cp <= 0x1f1ff
+
+/** 可能附着在相邻码位上的扩展/连接字符（ZWJ、变体选择符、肤色修饰、标签、组合记号）。 */
+function isGraphemeContinuation(cp: number): boolean {
+  if (cp === 0x200d || cp === 0x200c) return true
+  if (cp >= 0x0300 && cp <= 0x036f) return true
+  if (cp >= 0xfe00 && cp <= 0xfe0f) return true
+  if (cp >= 0x1f3fb && cp <= 0x1f3ff) return true
+  if (cp >= 0xe0020 && cp <= 0xe007f) return true
+  if (cp >= 0xe0100 && cp <= 0xe01ef) return true
+  if (cp < 0x0300) return false
+  return COMBINING_MARK.test(String.fromCodePoint(cp))
+}
+
+function prevCodePointStart(text: string, index: number): number {
+  const i = index - 1
+  if (i > 0 && isLowSurrogate(text.charCodeAt(i)) && isHighSurrogate(text.charCodeAt(i - 1)))
+    return i - 1
+  return i
+}
 
 /**
  * 把截断位置向后移到字素簇的边界：不显示半个 emoji、国旗或带附加符号的字母。
@@ -110,10 +139,53 @@ export function alignToGrapheme(text: string, length: number): number {
         : null
   if (!segmenter) {
     const code = text.charCodeAt(length - 1)
-    return code >= 0xd800 && code <= 0xdbff ? length + 1 : length
+    return isHighSurrogate(code) ? length + 1 : length
   }
-  const start = Math.max(0, length - CLUSTER_WINDOW)
-  const end = Math.min(text.length, length + CLUSTER_WINDOW)
+  // 把窗口两端退/进到真正的字素簇边界（跨过代理对、ZWJ、变体选择符、组合记号与连续国旗区域指示符）
+  let start = Math.max(0, length - CLUSTER_WINDOW)
+  if (
+    start > 0 &&
+    isLowSurrogate(text.charCodeAt(start)) &&
+    isHighSurrogate(text.charCodeAt(start - 1))
+  )
+    start--
+  while (start > 0) {
+    const cp = text.codePointAt(start) ?? 0
+    const prevIdx = prevCodePointStart(text, start)
+    const prevCp = text.codePointAt(prevIdx) ?? 0
+    if (
+      isGraphemeContinuation(cp) ||
+      isRegionalIndicator(cp) ||
+      prevCp === 0x200d ||
+      (cp === 0x0a && prevCp === 0x0d)
+    ) {
+      start = prevIdx
+    } else {
+      break
+    }
+  }
+  let end = Math.min(text.length, length + CLUSTER_WINDOW)
+  if (
+    end > 0 &&
+    end < text.length &&
+    isLowSurrogate(text.charCodeAt(end)) &&
+    isHighSurrogate(text.charCodeAt(end - 1))
+  )
+    end++
+  while (end < text.length) {
+    const cp = text.codePointAt(end) ?? 0
+    const prevCp = end > 0 ? (text.codePointAt(prevCodePointStart(text, end)) ?? 0) : 0
+    if (
+      isGraphemeContinuation(cp) ||
+      isRegionalIndicator(cp) ||
+      prevCp === 0x200d ||
+      (cp === 0x0a && prevCp === 0x0d)
+    ) {
+      end += cp > 0xffff ? 2 : 1
+    } else {
+      break
+    }
+  }
   for (const { index, segment } of segmenter.segment(text.slice(start, end))) {
     const from = start + index
     const to = from + segment.length
@@ -128,17 +200,27 @@ export function alignToGrapheme(text: string, length: number): number {
  * 服务端与第一次渲染返回全文（挂载时已有的文字立即显示），所以注水时两边一致。
  */
 export function useTypewriter(text: string, active: boolean): string {
-  const [shown, setShown] = useState(text.length)
-  const pacer = useRef<Pacer | null>(null)
-  pacer.current ??= createPacer(text.length)
+  const [pacer] = useState(() => createPacer(text.length))
+  const [state, setState] = useState(() => ({ shown: text.length, text, active }))
   const frame = useRef<number | null>(null)
   const latest = useRef(text)
   const shownRef = useRef(text.length)
   const wasActive = useRef(active)
 
+  // 渲染期间先同步 active 切换与整段替换，避免在 useEffect 运行前闪现一帧空白、回退或半个代理对
+  let displayShown = state.shown
+  if (!active) {
+    if (state.active) setState({ shown: text.length, text, active: false })
+  } else {
+    const displayed = state.text.slice(0, Math.min(state.shown, state.text.length))
+    const replaced = !text.startsWith(displayed)
+    if (!state.active || replaced) {
+      displayShown = text.length
+      setState({ shown: text.length, text, active: true })
+    }
+  }
+
   useEffect(() => {
-    const p = pacer.current
-    if (!p) return
     const previous = latest.current
     latest.current = text
     const stop = () => {
@@ -147,15 +229,19 @@ export function useTypewriter(text: string, active: boolean): string {
     }
     const showAll = () => {
       stop()
-      p.reset(text.length)
+      pacer.reset(text.length)
       shownRef.current = text.length
-      setShown(text.length)
+      setState((s) =>
+        s.shown === text.length && s.text === text && s.active === active
+          ? s
+          : { shown: text.length, text, active },
+      )
     }
     if (!active) {
       // 不活动时返回值就是全文，不需要为每个片段多渲染一次：只同步模型，状态等重新活动时再设
       wasActive.current = false
       stop()
-      p.reset(text.length)
+      pacer.reset(text.length)
       shownRef.current = text.length
       return
     }
@@ -166,21 +252,23 @@ export function useTypewriter(text: string, active: boolean): string {
       showAll()
       return
     }
-    if (text.length === p.target) return
-    p.arrive(text.length, performance.now())
+    if (text.length === pacer.target) return
+    pacer.arrive(text.length, performance.now())
     if (frame.current !== null) return
     const tick = (now: number) => {
       frame.current = null
       const value = latest.current
-      const next = alignToGrapheme(value, p.advance(now))
+      const raw = pacer.advance(now)
+      const next = alignToGrapheme(value, raw)
+      if (next > raw) pacer.sync(next)
       if (next !== shownRef.current) {
         shownRef.current = next
-        setShown(next)
+        setState({ shown: next, text: value, active: true })
       }
       if (next < value.length) frame.current = requestAnimationFrame(tick)
     }
     frame.current = requestAnimationFrame(tick)
-  }, [text, active])
+  }, [text, active, pacer])
 
   useEffect(
     () => () => {
@@ -191,5 +279,6 @@ export function useTypewriter(text: string, active: boolean): string {
   )
 
   if (!active) return text
-  return shown >= text.length ? text : text.slice(0, shown)
+  const safeShown = displayShown >= text.length ? text.length : alignToGrapheme(text, displayShown)
+  return safeShown >= text.length ? text : text.slice(0, safeShown)
 }

@@ -11,6 +11,13 @@
 /** 视图坐标的范围（横纵都是 0–100）。 */
 export const SPARK_VIEW = 100
 
+/** 迷你图上的一个点（在原数组中的下标与视图坐标）。 */
+export interface SparklinePoint {
+  readonly index: number
+  readonly x: number
+  readonly y: number
+}
+
 /** 迷你图的几何与摘要。 */
 export interface SparklineGeometry {
   /** 折线路径（每段至少两个连续的非空值一条子路径）；没有时为空字符串。 */
@@ -18,9 +25,9 @@ export interface SparklineGeometry {
   /** 面积路径（每段至少两个点的连续值，从线围到底边）；没有时为空字符串。 */
   readonly area: string
   /** 前后都是空值的孤立值的位置（视图坐标），画成小圆点。 */
-  readonly isolated: readonly { readonly x: number; readonly y: number }[]
+  readonly isolated: readonly SparklinePoint[]
   /** 最后一个非空值的位置（视图坐标），用于末端圆点；没有非空值时为 null。 */
-  readonly end: { readonly x: number; readonly y: number } | null
+  readonly end: SparklinePoint | null
   /** 非空值的个数。 */
   readonly count: number
   /** 第一个与最后一个非空值、最小值与最大值；没有非空值时为 null。 */
@@ -59,14 +66,20 @@ export function sparklineGeometry(data: readonly (number | null)[]): SparklineGe
 
   // 只有一个位置时放在右端：它就是「当前值」
   const x = (i: number) => r2(n === 1 ? SPARK_VIEW : (i / (n - 1)) * SPARK_VIEW)
-  const y = (v: number) =>
-    r2(max === min ? SPARK_VIEW / 2 : (1 - (v - min) / (max - min)) * SPARK_VIEW)
+  const span = max - min
+  const halfSpan = max / 2 - min / 2
+  const y = (v: number) => {
+    if (max === min) return r2(SPARK_VIEW / 2)
+    // 极大正负值相减溢出 Infinity 时，各项先折半再求比例
+    const ratio = Number.isFinite(span) ? (v - min) / span : (v / 2 - min / 2) / halfSpan
+    return r2((1 - ratio) * SPARK_VIEW)
+  }
 
   const line: string[] = []
   const area: string[] = []
-  const isolated: { x: number; y: number }[] = []
-  let run: { x: number; y: number }[] = []
-  let end: { x: number; y: number } | null = null
+  const isolated: SparklinePoint[] = []
+  let run: SparklinePoint[] = []
+  let end: SparklinePoint | null = null
   const flush = () => {
     const first = run[0]
     const tail = run[run.length - 1]
@@ -80,16 +93,13 @@ export function sparklineGeometry(data: readonly (number | null)[]): SparklineGe
     }
     run = []
   }
-  data.forEach((v, i) => {
-    if (!isValue(v)) flush()
-    else run.push({ x: x(i), y: y(v) })
-  })
-  // 末端圆点画在最后一个非空值上
-  for (let i = n - 1; i >= 0; i--) {
+  for (let i = 0; i < n; i++) {
     const v = data[i]
-    if (isValue(v)) {
-      end = { x: x(i), y: y(v) }
-      break
+    if (!isValue(v)) flush()
+    else {
+      const pt: SparklinePoint = { index: i, x: x(i), y: y(v) }
+      run.push(pt)
+      end = pt
     }
   }
   flush()

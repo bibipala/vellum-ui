@@ -206,6 +206,12 @@ function ItemView({ item, current, collapsed, onChoose }: ItemViewProps) {
         {content}
       </button>
     )
+  const trigger =
+    collapsed && item.disabled && !item.href ? (
+      <span className={styles.disabledTrigger}>{element}</span>
+    ) : (
+      element
+    )
   return (
     <li className={styles.entry}>
       {collapsed ? (
@@ -223,7 +229,7 @@ function ItemView({ item, current, collapsed, onChoose }: ItemViewProps) {
           }
           placement="right"
         >
-          {element}
+          {trigger}
         </Tooltip>
       ) : (
         element
@@ -342,7 +348,10 @@ export function Nav(props: NavProps) {
     flush()
     const headingId = `${baseId}-group-${index}`
     blocks.push(
-      <div key={entry.key ?? entry.label} className={styles.group}>
+      <div
+        key={entry.key ? `group-${entry.key}` : `group-${index}-${entry.label}`}
+        className={styles.group}
+      >
         <div id={headingId} className={styles.heading}>
           {entry.label}
         </div>

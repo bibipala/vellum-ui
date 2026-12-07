@@ -24,6 +24,8 @@ export interface TableViewportOptions<T> {
   readonly virtual: boolean
   /** 表格区域的高度（服务端与注水的第一次渲染按它计算第一屏）。 */
   readonly height: number | undefined
+  /** 可见列及列宽的摘要键：变化时重新测量行高（换行可能改变行高）。 */
+  readonly layoutKey?: string
   /** 滚动时调用（关闭截断提示）。身份应当不变。 */
   readonly onScroll: () => void
 }
@@ -41,16 +43,45 @@ export interface TableViewport {
 }
 
 export function useTableViewport<T>(o: TableViewportOptions<T>): TableViewport {
-  const { rows, rowKey, virtual, onScroll } = o
+  const { rows, rowKey, virtual, layoutKey, onScroll } = o
   const scroller = useRef<HTMLDivElement>(null)
   const thead = useRef<HTMLTableSectionElement>(null)
   const [headHeight, setHeadHeight] = useState<number>(ROW_ESTIMATE)
   const [edges, setEdges] = useState({ start: false, end: false, overflow: false })
 
+  // 行的键：数据变化（排序、换页）时取键函数随之换新，虚拟列表重新取键；rowKey 常是内联函数，不跟着它换新，
+  // 否则每次渲染都要为全部行重新计算位置
+  const getItemKey = useItemKey(rows, rowKey)
+  // 焦点所在的行：虚拟滚动时它滚出可见区域也保持挂载，否则行被卸载、焦点丢到 body 上（键盘用户失去位置）
+  const retained = useRetainedFocus(rows, rowKey, o.indexOf)
+  const rangeExtractor = useRetainedRange(virtual ? retained.index : -1)
+  const onBodyFocus = (e: FocusEvent<HTMLTableSectionElement>) => {
+    const raw: EventTarget | null = e.target
+    const target = raw instanceof Element ? raw : raw instanceof Node ? raw.parentElement : null
+    const tr = target?.closest('tr[data-index]')
+    retained.enter(tr ? Number(tr.getAttribute('data-index')) : -1)
+  }
+  const virtualizer = useVirtualizer({
+    count: virtual ? rows.length : 0,
+    enabled: virtual,
+    rangeExtractor,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => ROW_ESTIMATE,
+    overscan: OVERSCAN,
+    scrollMargin: headHeight,
+    getItemKey,
+    // 服务端与注水的第一次渲染没有滚动容器：两边都按这个尺寸渲染第一屏，结果一致
+    initialRect: { width: 0, height: o.height ?? 480 },
+  })
+  const virtualRef = useRef({ virtual, virtualizer })
+  virtualRef.current = { virtual, virtualizer }
+
   useLayoutEffect(() => {
     const el = scroller.current
     const head = thead.current
     if (!el) return
+    let lastScrollLeft = el.scrollLeft
+    let lastClientWidth = el.clientWidth
     // 内容是否滚到了固定列下面（从右到左的页面中 scrollLeft 为负）
     const updateEdges = () => {
       const max = el.scrollWidth - el.clientWidth
@@ -65,12 +96,23 @@ export function useTableViewport<T>(o: TableViewportOptions<T>): TableViewport {
       )
     }
     const measure = () => {
+      lastScrollLeft = el.scrollLeft
       updateEdges()
       if (head) setHeadHeight(head.offsetHeight)
+      const width = el.clientWidth
+      if (width > 0 && width !== lastClientWidth) {
+        lastClientWidth = width
+        if (virtualRef.current.virtual) virtualRef.current.virtualizer.measure()
+      }
     }
     measure()
     const handleScroll = () => {
-      updateEdges()
+      // 仅纵向滚动时跳过 scrollWidth / clientWidth 读取，避免每帧触发布局计算
+      const left = el.scrollLeft
+      if (left !== lastScrollLeft) {
+        lastScrollLeft = left
+        updateEdges()
+      }
       onScroll()
     }
     el.addEventListener('scroll', handleScroll, { passive: true })
@@ -86,28 +128,13 @@ export function useTableViewport<T>(o: TableViewportOptions<T>): TableViewport {
     }
   }, [onScroll])
 
-  // 行的键：数据变化（排序、换页）时取键函数随之换新，虚拟列表重新取键；rowKey 常是内联函数，不跟着它换新，
-  // 否则每次渲染都要为全部行重新计算位置
-  const getItemKey = useItemKey(rows, rowKey)
-  // 焦点所在的行：虚拟滚动时它滚出可见区域也保持挂载，否则行被卸载、焦点丢到 body 上（键盘用户失去位置）
-  const retained = useRetainedFocus(rows, rowKey, o.indexOf)
-  const rangeExtractor = useRetainedRange(virtual ? retained.index : -1)
-  const onBodyFocus = (e: FocusEvent<HTMLTableSectionElement>) => {
-    const tr = (e.target as Element).closest('tr[data-index]')
-    retained.enter(tr ? Number(tr.getAttribute('data-index')) : -1)
-  }
-  const virtualizer = useVirtualizer({
-    count: virtual ? rows.length : 0,
-    enabled: virtual,
-    rangeExtractor,
-    getScrollElement: () => scroller.current,
-    estimateSize: () => ROW_ESTIMATE,
-    overscan: OVERSCAN,
-    scrollMargin: headHeight,
-    getItemKey,
-    // 服务端与注水的第一次渲染没有滚动容器：两边都按这个尺寸渲染第一屏，结果一致
-    initialRect: { width: 0, height: o.height ?? 480 },
-  })
+  // 列宽或可见列变化时单元格换行可能改变行高，通知虚拟器重新测量
+  const prevLayoutKey = useRef(layoutKey)
+  useLayoutEffect(() => {
+    if (prevLayoutKey.current === layoutKey) return
+    prevLayoutKey.current = layoutKey
+    if (virtual) virtualizer.measure()
+  }, [virtual, layoutKey, virtualizer])
 
   return {
     scroller,

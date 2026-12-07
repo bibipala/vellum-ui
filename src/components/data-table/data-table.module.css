@@ -158,6 +158,10 @@
   width: var(--vl-data-table-selection-width);
 }
 
+.fillerInsetCol {
+  width: var(--data-table-inset);
+}
+
 .cell {
   position: relative;
   z-index: 0;
@@ -175,11 +179,11 @@
   text-align: center;
 }
 
-.cell:first-child {
+.cell:not(.filler):first-child {
   padding-inline-start: calc(var(--data-table-inset) + var(--vl-table-cell-padding-x));
 }
 
-.cell:last-child {
+.cell:not(.filler):last-child {
   padding-inline-end: calc(var(--data-table-inset) + var(--vl-table-cell-padding-x));
 }
 
@@ -240,6 +244,7 @@
 }
 
 .td:last-child::before,
+.td[data-tail][data-pin="end"]::before,
 .root[data-overflow] .td[data-tail]::before {
   border-start-end-radius: var(--vl-radius-md);
   border-end-end-radius: var(--vl-radius-md);
@@ -258,12 +263,16 @@
 
 @media (hover: hover) {
   .row:hover > .td::before {
-    background: var(--vl-color-fill-hover);
+    background-color: var(--vl-color-fill-hover);
+  }
+
+  .row[data-selected]:hover > .td::before {
+    background-image: linear-gradient(var(--vl-color-fill-hover), var(--vl-color-fill-hover));
   }
 }
 
 .row[data-selected] > .td::before {
-  background: var(--vl-color-fill-selected);
+  background-color: var(--vl-color-fill-selected);
 }
 
 .row[data-clickable] {
@@ -315,6 +324,8 @@
 /* 选择列（总是第一列）：整个单元格都是复选框的点击区域，复选框居中（扣除开头的内缩） */
 .selectCell {
   padding-block: 0;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .selectCell[data-pin] {
@@ -445,6 +456,17 @@
   transition:
     opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
     background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+}
+
+/* 固定到结尾的列：手柄放在开头（内侧）边缘，便于向内拉宽 */
+.th[data-pin="end"] > .resizer {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+}
+
+.th[data-pin="end"] > .resizer::after {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
 }
 
 @media (hover: hover) {

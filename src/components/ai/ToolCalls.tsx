@@ -89,13 +89,137 @@ const STATUS: Record<
   cancelled: { icon: Ban, tone: 'tertiary', text: 'toolCalls.cancelled' },
 }
 
-/** 详情的文字：字符串原样显示，其他值写成带缩进的 JSON（无法序列化时用 String）。 */
-export function detailText(value: unknown): string {
-  if (typeof value === 'string') return value
+/** 单项详情最多输出的字符数（超过后提前停止序列化并截断，避免数 MB 对象卡死主线程）。 */
+const MAX_DETAIL_CHARS = 200_000
+const TRUNCATED_SUFFIX = '\n…'
+
+function resolveToJson(value: unknown, key: string): unknown {
+  if (
+    value !== null &&
+    (typeof value === 'object' || typeof value === 'function') &&
+    typeof (value as { toJSON?: unknown }).toJSON === 'function'
+  ) {
+    return (value as { toJSON: (k: string) => unknown }).toJSON(key)
+  }
+  return value
+}
+
+function isJsonOmitted(value: unknown): boolean {
+  return value === undefined || typeof value === 'function' || typeof value === 'symbol'
+}
+
+interface BoundedJsonState {
+  readonly chunks: string[]
+  len: number
+  truncated: boolean
+  readonly seen: Set<object>
+}
+
+function emitBounded(state: BoundedJsonState, text: string, limit: number): void {
+  if (state.truncated || text.length === 0) return
+  if (state.len + text.length > limit) {
+    state.chunks.push(text.slice(0, limit - state.len))
+    state.len = limit
+    state.truncated = true
+    return
+  }
+  state.chunks.push(text)
+  state.len += text.length
+}
+
+function writeResolvedJson(
+  value: unknown,
+  depth: number,
+  state: BoundedJsonState,
+  limit: number,
+): void {
+  if (state.truncated) return
+  if (value === null) {
+    emitBounded(state, 'null', limit)
+    return
+  }
+  const type = typeof value
+  if (type === 'boolean') {
+    emitBounded(state, value ? 'true' : 'false', limit)
+    return
+  }
+  if (type === 'number') {
+    emitBounded(state, Number.isFinite(value) ? String(value) : 'null', limit)
+    return
+  }
+  if (type === 'string') {
+    const s = value as string
+    // 单个超大字符串先按剩余额度裁剪再转义，避免 JSON.stringify 分配几十 MB 的临时字符串
+    const remaining = limit - state.len
+    if (s.length > remaining) {
+      emitBounded(state, JSON.stringify(s.slice(0, remaining + 2)), limit)
+      return
+    }
+    emitBounded(state, JSON.stringify(s), limit)
+    return
+  }
+  if (type === 'bigint') throw new TypeError('Do not know how to serialize a BigInt')
+  if (value instanceof Number || value instanceof String || value instanceof Boolean) {
+    writeResolvedJson(value.valueOf(), depth, state, limit)
+    return
+  }
+  const obj = value as object
+  if (state.seen.has(obj)) throw new TypeError('Converting circular structure to JSON')
+  state.seen.add(obj)
   try {
-    return JSON.stringify(value, null, 2) ?? String(value)
+    const indent = '  '.repeat(depth + 1)
+    if (Array.isArray(obj)) {
+      if (obj.length === 0) {
+        emitBounded(state, '[]', limit)
+        return
+      }
+      emitBounded(state, '[\n', limit)
+      for (let i = 0; i < obj.length && !state.truncated; i++) {
+        if (i > 0) emitBounded(state, ',\n', limit)
+        emitBounded(state, indent, limit)
+        const el = resolveToJson(obj[i], String(i))
+        if (isJsonOmitted(el)) emitBounded(state, 'null', limit)
+        else writeResolvedJson(el, depth + 1, state, limit)
+      }
+      if (!state.truncated) emitBounded(state, `\n${'  '.repeat(depth)}]`, limit)
+      return
+    }
+    const keys = Object.keys(obj)
+    let wrote = 0
+    for (const k of keys) {
+      if (state.truncated) break
+      const v = resolveToJson((obj as Record<string, unknown>)[k], k)
+      if (isJsonOmitted(v)) continue
+      emitBounded(state, wrote === 0 ? '{\n' : ',\n', limit)
+      wrote++
+      emitBounded(state, `${indent}${JSON.stringify(k)}: `, limit)
+      writeResolvedJson(v, depth + 1, state, limit)
+    }
+    if (!state.truncated) emitBounded(state, wrote === 0 ? '{}' : `\n${'  '.repeat(depth)}}`, limit)
+  } finally {
+    state.seen.delete(obj)
+  }
+}
+
+/** 详情的文字：字符串原样显示，其他值写成带缩进的 JSON（超长时安全截断，无法序列化时用 String）。 */
+export function detailText(value: unknown): string {
+  if (typeof value === 'string') {
+    return value.length > MAX_DETAIL_CHARS
+      ? `${value.slice(0, MAX_DETAIL_CHARS)}${TRUNCATED_SUFFIX}`
+      : value
+  }
+  try {
+    const root = resolveToJson(value, '')
+    if (isJsonOmitted(root)) return String(value)
+    const state: BoundedJsonState = { chunks: [], len: 0, truncated: false, seen: new Set() }
+    writeResolvedJson(root, 0, state, MAX_DETAIL_CHARS)
+    const out = state.chunks.join('')
+    return state.truncated ? `${out}${TRUNCATED_SUFFIX}` : out
   } catch {
-    return String(value)
+    const raw = String(value)
+    return raw.length > MAX_DETAIL_CHARS
+      ? `${raw.slice(0, MAX_DETAIL_CHARS)}${TRUNCATED_SUFFIX}`
+      : raw
   }
 }
 
@@ -170,16 +294,21 @@ export function ToolCalls(props: ToolCallsProps) {
   const t = useT()
   const base = useId()
   const [expandedKeys, setExpandedKeys] = useState<readonly string[]>([])
-  const toggle = (key: string) =>
+  const [openedKeys, setOpenedKeys] = useState<readonly string[]>([])
+  const toggle = (key: string) => {
+    const expanding = !expandedKeys.includes(key)
     setExpandedKeys((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]))
+    if (expanding) setOpenedKeys((opened) => (opened.includes(key) ? opened : [...opened, key]))
+  }
   return (
     <div className={styles.root} data-testid={props.testId}>
       <ol className={styles.list}>
-        {props.items.map((item, index) => {
+        {props.items.map((item) => {
           const status = STATUS[item.status]
           const collapsible = item.input !== undefined || item.output !== undefined
-          const contentId = `${base}-${index}`
+          const contentId = `${base}-${encodeURIComponent(item.key)}`
           const expanded = collapsible && expandedKeys.includes(item.key)
+          const opened = openedKeys.includes(item.key)
           const heading = (
             <>
               <span className={styles.title}>{item.title}</span>
@@ -240,8 +369,9 @@ export function ToolCalls(props: ToolCallsProps) {
                     id={contentId}
                     className={collapse.collapse}
                     data-expanded={expanded || undefined}
+                    data-opened={opened || undefined}
                   >
-                    <div className={collapse.clip}>
+                    <div className={collapse.clip} inert={!expanded || undefined}>
                       <div className={styles.content}>
                         <ToolDetails input={item.input} output={item.output} open={expanded} />
                       </div>

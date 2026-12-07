@@ -26,6 +26,7 @@ import {
   useState,
 } from 'react'
 import { FocusScope } from './FocusScope.tsx'
+import { FieldLabelContext } from './fieldLabel.ts'
 import { FOCUS_CANDIDATE, isTabbable } from './focus.ts'
 import { Glyph, type IconComponent } from './glyph.tsx'
 import { AnyIcon } from './Icon.tsx'
@@ -190,8 +191,10 @@ export function Modal(props: ModalProps) {
       // 关闭按钮的图标与抽屉相同（组件库的图标，而不是 antd 的细线图标）
       closeIcon={<Glyph icon={X} size={18} />}
     >
-      {children}
-      <FocusScope active={Boolean(open)} />
+      <FieldLabelContext.Provider value={null}>
+        {children}
+        <FocusScope active={Boolean(open)} />
+      </FieldLabelContext.Provider>
     </AntModal>
   )
 }
@@ -290,8 +293,10 @@ export function Drawer(props: DrawerProps) {
       maskMotion={reducedMotion ? noMotion : drawerMaskMotion}
       {...(testId === undefined ? {} : { 'data-testid': testId })}
     >
-      {contentMounted && children}
-      <FocusScope active={Boolean(open)} />
+      <FieldLabelContext.Provider value={null}>
+        {contentMounted && children}
+        <FocusScope active={Boolean(open)} />
+      </FieldLabelContext.Provider>
     </AntDrawer>
   )
 }
@@ -441,14 +446,19 @@ export interface DropdownProps extends DropdownOwnProps {}
  * 焦点留在被点击的元素上。放到下一帧再判断：按 Enter 选择菜单项时，同一次按键的后续事件会落到当前焦点上，
  * 立即把焦点移到触发按钮会让它被「按下」而重新打开；在别处点击时，鼠标按下后焦点才移到被点击的元素上。
  */
-export function returnFocusLater(trigger: unknown, inPopup: (el: Element) => boolean) {
-  if (!(trigger instanceof HTMLElement) || trigger === document.body) return
-  requestAnimationFrame(() => {
+export function returnFocusLater(trigger: unknown, inPopup: (el: Element) => boolean): () => void {
+  if (
+    !(trigger instanceof HTMLElement || trigger instanceof SVGElement) ||
+    trigger === document.body
+  )
+    return () => {}
+  const frame = requestAnimationFrame(() => {
     const active = document.activeElement
     if (!trigger.isConnected) return
     if (!active || active === document.body || inPopup(active))
       trigger.focus({ preventScroll: true })
   })
+  return () => cancelAnimationFrame(frame)
 }
 
 const isMenuDivider = (item: DropdownMenuItem): item is DropdownMenuDivider =>
@@ -489,7 +499,8 @@ export function Dropdown(props: DropdownProps) {
   const { menu, trigger = ['hover'], placement, open: openProp, onOpenChange, children } = props
   const [innerOpen, setInnerOpen] = useState(false)
   const open = openProp ?? innerOpen
-  const opener = useRef<Element | null>(null)
+  // 焦点恢复统一交给 usePopupFocus：受控关闭、卸载及具体弹层归属一并处理
+  usePopupFocus(open, false, '.ant-dropdown')
   return (
     <TooltipSuppressedContext.Provider value={open}>
       <AntDropdown
@@ -505,13 +516,7 @@ export function Dropdown(props: DropdownProps) {
           selectedKeys: menu.selectedKeys ? [...menu.selectedKeys] : undefined,
         }}
         onOpenChange={(next) => {
-          setInnerOpen(next)
-          if (next) opener.current = document.activeElement
-          else {
-            // antd 关闭菜单后不会把焦点还给触发元素（rc-dropdown 拿不到触发元素的引用），焦点随菜单隐藏而丢失
-            returnFocusLater(opener.current, (el) => el.closest('.ant-dropdown') !== null)
-            opener.current = null
-          }
+          if (openProp === undefined) setInnerOpen(next)
           onOpenChange?.(next)
         }}
       >
@@ -530,6 +535,15 @@ function popupTooltips(content: ReactNode) {
   if (content == null || typeof content === 'boolean' || content === '') return content
   return (
     <TooltipSuppressedContext.Provider value={false}>{content}</TooltipSuppressedContext.Provider>
+  )
+}
+
+function popupBody(content: ReactNode) {
+  if (content == null || typeof content === 'boolean' || content === '') return content
+  return (
+    <FieldLabelContext.Provider value={null}>
+      <TooltipSuppressedContext.Provider value={false}>{content}</TooltipSuppressedContext.Provider>
+    </FieldLabelContext.Provider>
   )
 }
 
@@ -629,6 +643,8 @@ export function Tooltip({
   children,
 }: TooltipProps) {
   const suppressed = useContext(TooltipSuppressedContext)
+  const suppressedRef = useRef(suppressed)
+  suppressedRef.current = suppressed
   const [open, setOpen] = useState(false)
   const hover = typeof trigger === 'string' ? trigger === 'hover' : trigger.includes('hover')
   const noTitle = !title && title !== 0
@@ -640,7 +656,8 @@ export function Tooltip({
     tooltipState.current = me
     return () => {
       if (tooltipState.current === me) tooltipState.current = null
-      tooltipState.closedAt = Date.now()
+      // 因打开弹层而被抑制关闭时，不把提示标为「热」，避免紧接着悬停其他按钮时跳过延迟
+      if (!suppressedRef.current) tooltipState.closedAt = Date.now()
     }
   }, [open, suppressed])
   useEffect(() => {
@@ -793,75 +810,147 @@ function describedPopup(trigger: Element): HTMLElement | null {
  */
 export function Popconfirm(props: PopconfirmProps) {
   const { title, description, okText, okTone, onConfirm, onCancel, children } = props
+  const [open, setOpen] = useState(false)
   const inner = useRef<TooltipRef | null>(null)
   const popup = useRef<HTMLElement | null>(null)
+  const openFrame = useRef<number | null>(null)
+  const cancelReturn = useRef<(() => void) | null>(null)
+  useEffect(
+    () => () => {
+      if (openFrame.current !== null) {
+        cancelAnimationFrame(openFrame.current)
+        openFrame.current = null
+      }
+      const el = popup.current
+      if (el) {
+        popup.current = null
+        returnFocusLater(inner.current?.nativeElement, (active) => el.contains(active))
+      }
+    },
+    [],
+  )
   return (
-    <AntPopconfirm
-      ref={inner}
-      title={title}
-      description={description}
-      okText={okText}
-      okButtonProps={okTone === 'danger' ? { danger: true } : undefined}
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-      onOpenChange={(open) => {
-        const trigger = inner.current?.nativeElement
-        if (open)
-          // 气泡在本次渲染中挂载，触发元素随之带上指向气泡的 aria-describedby：下一帧把焦点移到第一个按钮（取消）上
-          requestAnimationFrame(() => {
-            popup.current = trigger ? describedPopup(trigger) : null
-            popup.current?.querySelector<HTMLElement>('button')?.focus()
-          })
-        else {
-          // antd 关闭气泡后焦点随气泡隐藏而丢失：还给触发元素
-          const el = popup.current
-          popup.current = null
-          returnFocusLater(trigger, (active) => Boolean(el?.contains(active)))
-        }
-      }}
-    >
-      {children}
-    </AntPopconfirm>
+    <TooltipSuppressedContext.Provider value={open}>
+      <AntPopconfirm
+        ref={inner}
+        title={popupTooltips(title)}
+        description={popupTooltips(description)}
+        okText={okText}
+        okButtonProps={okTone === 'danger' ? { danger: true } : undefined}
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+        onOpenChange={(next) => {
+          setOpen(next)
+          const trigger = inner.current?.nativeElement
+          if (openFrame.current !== null) {
+            cancelAnimationFrame(openFrame.current)
+            openFrame.current = null
+          }
+          if (next) {
+            cancelReturn.current?.()
+            cancelReturn.current = null
+            // 气泡在本次渲染中挂载，触发元素随之带上指向气泡的 aria-describedby：下一帧把焦点移到操作区的第一个按钮（取消）上
+            openFrame.current = requestAnimationFrame(() => {
+              openFrame.current = null
+              popup.current = trigger ? describedPopup(trigger) : null
+              ;(
+                popup.current?.querySelector<HTMLElement>('.ant-popconfirm-buttons button') ??
+                popup.current?.querySelector<HTMLElement>('button')
+              )?.focus()
+            })
+          } else {
+            // antd 关闭气泡后焦点随气泡隐藏而丢失：还给触发元素
+            const el = popup.current
+            popup.current = null
+            cancelReturn.current = returnFocusLater(trigger, (active) =>
+              el ? el.contains(active) : active.closest('.ant-popconfirm') !== null,
+            )
+          }
+        }}
+      >
+        {children}
+      </AntPopconfirm>
+    </TooltipSuppressedContext.Provider>
   )
 }
 
 // —— Popover ——
 
 /**
- * 组件库内部：点击打开的弹层（Popover、ColorPicker）的焦点。不从入口导出。
+ * 组件库内部：点击打开的弹层（Popover、ColorPicker、Dropdown）的焦点。不从入口导出。
  *
  * - 打开时记下触发元素；`moveFocus` 时下一帧把焦点移到弹层中第一个可聚焦的元素上（没有就移到弹层本身），
  *   键盘用户才能操作弹层的内容；悬停、聚焦触发的弹层不移动焦点。
- * - 关闭后（`Esc`、点击触发元素、选择完成）把焦点还给触发元素；在页面别处点击关闭时焦点留在被点击的元素上。
+ * - 关闭后（`Esc`、点击触发元素、选择完成、受控关闭或卸载）把焦点还给触发元素；在页面别处点击关闭时焦点留在被点击的元素上。
  *
- * 弹层元素由触发元素的 `aria-describedby` 找到（antd 的气泡打开时设置），`popupSelector` 用来判断焦点是否在弹层中。
+ * 弹层元素由触发元素的 `aria-describedby`（或打开后当前焦点所在的对应容器）定位，`popupSelector` 用作未捕获具体节点时的兜底。
  */
 export function usePopupFocus(open: boolean, moveFocus: boolean, popupSelector: string) {
   const opener = useRef<Element | null>(null)
+  const popupRef = useRef<HTMLElement | null>(null)
   const wasOpen = useRef(false)
+  const cancelReturn = useRef<(() => void) | null>(null)
+  const opts = useRef({ moveFocus, popupSelector })
+  opts.current = { moveFocus, popupSelector }
+
+  // 在本次提交之前读取焦点元素：子组件（如 Dropdown autoFocus 或 Popover 内带 autoFocus 的输入框）可能在提交期就移走焦点
+  const captured =
+    open && !wasOpen.current && typeof document !== 'undefined' ? document.activeElement : null
+  const capturedRef = useRef<Element | null>(null)
+  if (captured !== null) capturedRef.current = captured
+
   useEffect(() => {
     if (open) {
+      cancelReturn.current?.()
+      cancelReturn.current = null
+      if (wasOpen.current) return
       wasOpen.current = true
-      const trigger = document.activeElement
+      const trigger = capturedRef.current ?? document.activeElement
+      capturedRef.current = null
       opener.current = trigger
-      if (!moveFocus || !trigger || trigger === document.body) return
       const frame = requestAnimationFrame(() => {
-        const popup = describedPopup(trigger)
-        if (!popup) return
-        const target = [...popup.querySelectorAll<HTMLElement>(FOCUS_CANDIDATE)].find(isTabbable)
+        const { moveFocus: shouldMove, popupSelector: selector } = opts.current
+        const byAria = trigger && trigger !== document.body ? describedPopup(trigger) : null
+        const byFocus = document.activeElement?.closest<HTMLElement>(selector) ?? null
+        popupRef.current = byAria ?? byFocus
+        if (!shouldMove || !byAria) return
+        const target = [...byAria.querySelectorAll<HTMLElement>(FOCUS_CANDIDATE)].find(isTabbable)
         if (target) target.focus()
         else {
-          if (!popup.hasAttribute('tabindex')) popup.tabIndex = -1
-          popup.focus({ preventScroll: true })
+          if (!byAria.hasAttribute('tabindex')) byAria.tabIndex = -1
+          byAria.focus({ preventScroll: true })
         }
       })
       return () => cancelAnimationFrame(frame)
     }
+    capturedRef.current = null
     if (!wasOpen.current) return
     wasOpen.current = false
-    returnFocusLater(opener.current, (el) => el.closest(popupSelector) !== null)
+    const trigger = opener.current
+    const el = popupRef.current
+    const selector = opts.current.popupSelector
     opener.current = null
-  }, [open, moveFocus, popupSelector])
+    popupRef.current = null
+    cancelReturn.current = returnFocusLater(trigger, (active) =>
+      el ? el.contains(active) : active.closest(selector) !== null,
+    )
+  }, [open])
+
+  useEffect(
+    () => () => {
+      if (!wasOpen.current) return
+      wasOpen.current = false
+      const trigger = opener.current
+      const el = popupRef.current
+      const selector = opts.current.popupSelector
+      opener.current = null
+      popupRef.current = null
+      cancelReturn.current = returnFocusLater(trigger, (active) =>
+        el ? el.contains(active) : active.closest(selector) !== null,
+      )
+    },
+    [],
+  )
 }
 
 /** Popover 自有的属性。 */
@@ -964,12 +1053,12 @@ export function Popover(props: PopoverProps) {
     <TooltipSuppressedContext.Provider value={open}>
       <AntPopover
         title={popupTooltips(title)}
-        content={popupTooltips(content)}
+        content={popupBody(content)}
         trigger={toTriggers(trigger)}
         placement={placement}
         open={open}
         onOpenChange={(next) => {
-          setInnerOpen(next)
+          if (openProp === undefined) setInnerOpen(next)
           onOpenChange?.(next)
         }}
       >

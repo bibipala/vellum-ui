@@ -2,7 +2,7 @@
  * 文件预览中图片以外的内容：文本（代码、JSON、Markdown）、视频、音频，以及不能预览时的文件卡片。
  * 弹出式与嵌入式共用；外观差别（弹出时放在一张「纸」上）由外层的 data-mode 决定。
  */
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n/index.ts'
 import { Button } from '../basic.tsx'
 import { CopyButton } from '../CopyButton.tsx'
@@ -34,10 +34,16 @@ export interface ContentItem {
 export function useItemUrl(item: ContentItem): string | undefined {
   const [made, setMade] = useState<{ readonly file: Blob; readonly url: string } | null>(null)
   useEffect(() => {
-    if (item.src || !item.file) return
+    if (item.src || !item.file) {
+      setMade(null)
+      return
+    }
     const url = URL.createObjectURL(item.file)
     setMade({ file: item.file, url })
-    return () => URL.revokeObjectURL(url)
+    return () => {
+      URL.revokeObjectURL(url)
+      setMade((prev) => (prev?.url === url ? null : prev))
+    }
   }, [item.src, item.file])
   return item.src || (made && made.file === item.file ? made.url : undefined)
 }
@@ -90,20 +96,42 @@ type TextState =
 export function TextContent(props: {
   readonly item: ContentItem
   readonly kind: 'markdown' | 'json' | 'text'
+  readonly active?: boolean
   readonly onDownload?: () => void
   readonly renderMarkdown?: (text: string) => ReactNode
 }) {
   const t = useT()
-  const { item, kind } = props
+  const { item, kind, active = true } = props
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<TextState>({ status: 'loading' })
-  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt 是重试的触发条件
+  const loaded = useRef<{
+    readonly content: string | undefined
+    readonly file: Blob | undefined
+    readonly src: string | undefined
+    readonly attempt: number
+  } | null>(null)
+  const { content, file, src } = item
   useEffect(() => {
+    const prev = loaded.current
+    const same =
+      prev !== null &&
+      prev.content === content &&
+      prev.file === file &&
+      prev.src === src &&
+      prev.attempt === attempt
+    if (same) return
+    if (!active) {
+      setState({ status: 'loading' })
+      return
+    }
     const controller = new AbortController()
     setState({ status: 'loading' })
-    readText(item, controller.signal).then(
+    readText({ content, file, src }, controller.signal).then(
       (result) => {
-        if (!controller.signal.aborted) setState({ status: 'done', result })
+        if (!controller.signal.aborted) {
+          loaded.current = { content, file, src, attempt }
+          setState({ status: 'done', result })
+        }
       },
       (error: unknown) => {
         if (!controller.signal.aborted)
@@ -111,7 +139,17 @@ export function TextContent(props: {
       },
     )
     return () => controller.abort()
-  }, [item.content, item.file, item.src, attempt])
+  }, [active, content, file, src, attempt])
+
+  const shown = useMemo(
+    () =>
+      state.status === 'done'
+        ? kind === 'json' && !state.result.truncated
+          ? formatJson(state.result.text)
+          : state.result.text
+        : '',
+    [state, kind],
+  )
 
   if (state.status === 'loading')
     return (
@@ -129,8 +167,7 @@ export function TextContent(props: {
         onDownload={props.onDownload}
       />
     )
-  const { text, truncated, total } = state.result
-  const shown = kind === 'json' && !truncated ? formatJson(text) : text
+  const { truncated, total } = state.result
   return (
     <div className={styles.text} data-kind={kind}>
       {truncated && (

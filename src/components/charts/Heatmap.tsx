@@ -104,7 +104,8 @@ export function Heatmap(props: HeatmapProps) {
   const locale = t('format.locale')
   const missing = t('format.missing')
   const scale = props.scale ?? 'sequential'
-  const midpoint = props.midpoint ?? 0
+  const midpoint =
+    props.midpoint !== undefined && Number.isFinite(props.midpoint) ? props.midpoint : 0
   const format = props.format ?? 'auto'
   const fmt = useFormatValue(format)
   const { xCategories, yCategories, data, xLabel, yLabel, valueLabel } = props

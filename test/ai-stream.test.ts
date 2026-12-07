@@ -113,6 +113,23 @@ describe('SSE 解析（WHATWG 9.2）', () => {
       ])
     }
   })
+
+  it('空片段不破坏跨段 CRLF；独立的 retry 块保留到下一事件，溢出数字被忽略', () => {
+    expect(parse('data: a\r', '', '\ndata: b\n\n')).toEqual([
+      { event: 'message', data: 'a\nb', id: '' },
+    ])
+    expect(parse('retry: 2500\n\ndata: hi\n\n')).toEqual([
+      { event: 'message', data: 'hi', id: '', retry: 2500 },
+    ])
+    expect(parse(`retry: ${'9'.repeat(400)}\ndata: hi\n\n`)).toEqual([
+      { event: 'message', data: 'hi', id: '' },
+    ])
+    // 长行按单字符分片仍为线性扫描
+    const p = createSseParser()
+    expect(p.push('data: ')).toEqual([])
+    for (let i = 0; i < 10_000; i++) expect(p.push('x')).toEqual([])
+    expect(p.push('\n\n')).toEqual([{ event: 'message', data: 'x'.repeat(10_000), id: '' }])
+  })
 })
 
 describe('readTextStream', () => {
@@ -168,11 +185,27 @@ describe('readTextStream', () => {
     expect((error as DOMException).name).toBe('AbortError')
   })
 
-  it('提前结束迭代（break）时取消底层的流', async () => {
+  it('提前结束迭代（break）时取消底层的流；正常读完不取消；跨 realm 的类 Response 对象同样支持', async () => {
     const src = manualStream()
     src.push('a')
     for await (const _ of readTextStream(src.stream)) break
     expect(src.state.cancelled).toBe(true)
+
+    const normal = byteStream(['ok'])
+    expect(await collect(readTextStream(normal.stream))).toEqual(['ok'])
+    expect(normal.state.cancelled).toBe(false)
+
+    const duckOk = {
+      ok: true,
+      status: 200,
+      body: byteStream(['cross']).stream,
+    } as unknown as Response
+    expect(await collect(readTextStream(duckOk))).toEqual(['cross'])
+
+    const duckFail = { ok: false, status: 502, body: null } as unknown as Response
+    const err = await collect(readTextStream(duckFail)).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(StreamResponseError)
+    expect((err as StreamResponseError).status).toBe(502)
   })
 })
 
@@ -343,5 +376,62 @@ describe('useStream 的运行器', () => {
     await tick()
     t.runFlushes()
     expect(t.snapshots).toHaveLength(count)
+  })
+
+  it('onDone 抛出异常时不把状态改回 error、不调用 onError', async () => {
+    const boom = new Error('done callback failed')
+    const onError = vi.fn()
+    const report =
+      typeof globalThis.reportError === 'function'
+        ? vi.spyOn(globalThis, 'reportError').mockImplementation(() => {})
+        : vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const t = setup({
+        request: () => chunks(['ok']),
+        initial: '',
+        reduce: (text: string, piece: string) => text + piece,
+        onDone: () => {
+          throw boom
+        },
+        onError,
+      })
+      t.runner.start()
+      for (let i = 0; i < 4; i++) await tick()
+      expect(t.last()).toEqual({ value: 'ok', status: 'done', error: undefined })
+      expect(onError).not.toHaveBeenCalled()
+      expect(report).toHaveBeenCalledWith(boom)
+    } finally {
+      report.mockRestore()
+    }
+  })
+
+  it('request 尚未返回时就被 stop：resolve 后不再进入 for await', async () => {
+    let resolveReq!: (it: AsyncIterable<string>) => void
+    const iteratorSpy = vi.fn()
+    const iterable: AsyncIterable<string> = {
+      [Symbol.asyncIterator]() {
+        iteratorSpy()
+        return {
+          async next() {
+            return { done: true, value: undefined }
+          },
+        }
+      },
+    }
+    const t = setup({
+      request: () =>
+        new Promise<AsyncIterable<string>>((r) => {
+          resolveReq = r
+        }),
+      initial: '',
+      reduce: (text: string, piece: string) => text + piece,
+    })
+    t.runner.start()
+    t.runner.stop()
+    resolveReq(iterable)
+    await tick()
+    await tick()
+    expect(iteratorSpy).not.toHaveBeenCalled()
+    expect(t.last()?.status).toBe('stopped')
   })
 })

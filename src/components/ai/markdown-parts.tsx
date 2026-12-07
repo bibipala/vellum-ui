@@ -41,6 +41,9 @@ export const MarkdownSettingsContext = createContext<MarkdownSettings>({
   t: (key) => key,
 })
 
+/** 链接内部上下文：避免在 `<a>` 中嵌套渲染 `Citation`（其本身是 `<a>` 或 `<button>`）。 */
+const MarkdownLinkContext = createContext(false)
+
 /** 自定义组件收到的是清洗后 HTML 的原始属性（`href`、`src`、`data-*` 等，均为字符串）。 */
 function attr(props: ComponentProps, name: string): string | undefined {
   const value = (props as Readonly<Record<string, unknown>>)[name]
@@ -74,7 +77,7 @@ function MarkdownLink(props: ComponentProps) {
       rel={link.external ? 'noopener noreferrer' : undefined}
       data-markdown-link={link.external ? 'external' : 'internal'}
     >
-      {props.children}
+      <MarkdownLinkContext.Provider value={true}>{props.children}</MarkdownLinkContext.Provider>
       {link.external && <span className={hidden.hidden}> ({t('markdown.newTab')})</span>}
     </a>
   )
@@ -176,12 +179,15 @@ function MarkdownTable(props: ComponentProps) {
   )
 }
 
-/** 引用标记 `[n]`：有第 n 个来源时渲染为 Citation，没有时原样显示文字。 */
+/** 引用标记 `[n]` / `[^n]`：有第 n 个来源且不在链接内部时渲染为 Citation，否则原样显示文字。 */
 function MarkdownCitation(props: ComponentProps) {
   const { sources } = useContext(MarkdownSettingsContext)
+  const inLink = useContext(MarkdownLinkContext)
+  const raw = attr(props, 'data-raw') ?? `[${attr(props, 'data-index') ?? ''}]`
+  if (inLink) return <>{raw}</>
   const index = Number(attr(props, 'data-index'))
   const source = Number.isInteger(index) && index > 0 ? sources?.[index - 1] : undefined
-  if (!source) return <>[{attr(props, 'data-index')}]</>
+  if (!source) return <>{raw}</>
   return <Citation index={index} source={source} />
 }
 

@@ -323,6 +323,39 @@ describe('消息条状态机', () => {
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
+  it('onClose 抛错时先通知订阅者并上报错误，不影响其余回调；maxCount 下限为 1', () => {
+    const reported: unknown[] = []
+    vi.stubGlobal('reportError', (e: unknown) => reported.push(e))
+    try {
+      const store = createMessageStore<string>({ maxCount: 0 })
+      const listener = vi.fn()
+      store.subscribe(listener)
+      const secondClose = vi.fn()
+      store.open({
+        key: 'a',
+        kind: 'info',
+        content: 'a',
+        durationMs: 0,
+        onClose: () => {
+          throw new Error('boom')
+        },
+      })
+      store.open({ key: 'b', kind: 'info', content: 'b', durationMs: 0, onClose: secondClose })
+      expect(
+        store
+          .getSnapshot()
+          .filter((m) => !m.leaving)
+          .map((m) => m.content),
+      ).toEqual(['b'])
+      expect(reported).toHaveLength(1)
+      expect(listener).toHaveBeenCalledTimes(2)
+      store.close()
+      expect(secondClose).toHaveBeenCalledOnce()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('dispose：清除全部消息与定时器，之后不再回调', () => {
     const { api, store } = setup()
     const onClose = vi.fn()

@@ -13,12 +13,12 @@ import {
   type ReactNode,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
+import { useIsoLayoutEffect } from './internal.ts'
 import {
   comboId,
   detectPlatform,
@@ -29,8 +29,8 @@ import {
   parseCombo,
 } from './keys.ts'
 
-// 打包工具会把 process.env.NODE_ENV 替换为常量（antd 与 React 同样依赖这一点）；这里只声明用到的部分
-declare const process: { readonly env: { readonly NODE_ENV?: string } }
+// 打包工具会把 process.env.NODE_ENV 替换为常量（antd 与 React 同样依赖这一点）；浏览器 ESM 下可能没有 process
+declare const process: { readonly env?: { readonly NODE_ENV?: string } } | undefined
 
 /**
  * Options of useHotkeys.
@@ -131,16 +131,95 @@ interface HotkeyRegistry {
   snapshot(): readonly RegisteredHotkey[]
 }
 
+interface InternalRegistry extends HotkeyRegistry {
+  depth: number
+  readonly seq: number
+  dispatch(event: KeyboardEvent): void
+}
+
 const EMPTY: readonly RegisteredHotkey[] = Object.freeze([])
 
 /**
- * 监听的位置：页面共用的注册表在 window 上；HotkeysProvider 的注册表在 document 上。按键冒泡时先到 document、后到
- * window，所以 Provider 里的快捷键先处理；处理了（preventDefault）之后，外面的不再触发。
+ * WebKitGTK 的 IME 确认候选词时会先派发 compositionend 再立即派发一次 Enter keydown（isComposing 已为 false）。
+ * 监听全局 compositionend，50ms 内相同 isTrusted 的 Enter 不当作快捷键。
+ */
+let imeEnded: { readonly at: number; readonly trusted: boolean } | null = null
+let imeRefs = 0
+
+const onCompositionStart = () => {
+  imeEnded = null
+}
+const onCompositionEnd = (event: Event) => {
+  imeEnded = { at: performance.now(), trusted: event.isTrusted }
+}
+
+function attachIme() {
+  if (typeof document === 'undefined') return
+  if (imeRefs++ === 0) {
+    document.addEventListener('compositionstart', onCompositionStart, true)
+    document.addEventListener('compositionend', onCompositionEnd, true)
+  }
+}
+
+function detachIme() {
+  if (typeof document === 'undefined' || imeRefs === 0) return
+  if (--imeRefs === 0) {
+    document.removeEventListener('compositionstart', onCompositionStart, true)
+    document.removeEventListener('compositionend', onCompositionEnd, true)
+    imeEnded = null
+  }
+}
+
+function isImeKeyDown(event: KeyboardEvent): boolean {
+  if (isComposing(event)) return true
+  if (
+    event.key === 'Enter' &&
+    imeEnded !== null &&
+    event.isTrusted === imeEnded.trusted &&
+    performance.now() - imeEnded.at < 50
+  ) {
+    imeEnded = null
+    return true
+  }
+  return false
+}
+
+/** 活跃中的 HotkeysProvider 注册表（在 document 上按深度从内到外、同层按挂载 LIFO 分发）。 */
+const activeProviders: InternalRegistry[] = []
+let providerSeq = 0
+let documentAttached = false
+
+function onDocumentKeyDown(event: KeyboardEvent) {
+  if (event.defaultPrevented || isImeKeyDown(event)) return
+  const ordered = [...activeProviders].sort((a, b) => b.depth - a.depth || b.seq - a.seq)
+  for (const reg of ordered) {
+    if (event.defaultPrevented) return
+    reg.dispatch(event)
+  }
+}
+
+function syncDocumentListener() {
+  if (typeof document === 'undefined') return
+  if (activeProviders.length > 0 && !documentAttached) {
+    document.addEventListener('keydown', onDocumentKeyDown)
+    attachIme()
+    documentAttached = true
+  } else if (activeProviders.length === 0 && documentAttached) {
+    document.removeEventListener('keydown', onDocumentKeyDown)
+    detachIme()
+    documentAttached = false
+  }
+}
+
+/**
+ * 监听的位置：页面共用的注册表在 window 上；HotkeysProvider 的注册表共用 document 上的层级栈分发，
+ * 按键冒泡时先到 document（由内向外）、后到 window。
  */
 type ListenOn = 'window' | 'document'
 
-function createRegistry(listenOn: ListenOn): HotkeyRegistry {
+function createRegistry(listenOn: ListenOn, depth = 0): InternalRegistry {
   let nextId = 1
+  const seq = ++providerSeq
   const entries: Entry[] = []
   const listeners = new Set<() => void>()
   let list: readonly RegisteredHotkey[] = EMPTY
@@ -150,6 +229,7 @@ function createRegistry(listenOn: ListenOn): HotkeyRegistry {
     list = Object.freeze(
       entries
         .filter((e) => e.description)
+        .sort((a, b) => a.id - b.id)
         .map((e) => ({
           id: String(e.id),
           keys: e.keys,
@@ -162,7 +242,11 @@ function createRegistry(listenOn: ListenOn): HotkeyRegistry {
   }
 
   const warnDuplicates = (entry: Entry) => {
-    if (process.env.NODE_ENV === 'production' || !entry.enabled) return
+    if (
+      (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') ||
+      !entry.enabled
+    )
+      return
     const platform = detectPlatform()
     const mine = new Set(entry.combos.map((c) => comboId(c, platform)))
     for (const other of entries) {
@@ -175,8 +259,8 @@ function createRegistry(listenOn: ListenOn): HotkeyRegistry {
     }
   }
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || isComposing(event)) return
+  const dispatch = (event: KeyboardEvent) => {
+    if (event.defaultPrevented) return
     const platform = detectPlatform()
     const typing = isTypingTarget(event.composedPath?.()[0] ?? event.target)
     for (let i = entries.length - 1; i >= 0; i--) {
@@ -192,16 +276,15 @@ function createRegistry(listenOn: ListenOn): HotkeyRegistry {
     }
   }
 
-  const sync = () => {
-    if (typeof window === 'undefined') return
-    const target: Window | Document = listenOn === 'document' ? document : window
-    if (entries.length && !attached) target.addEventListener('keydown', onKeyDown as EventListener)
-    else if (!entries.length && attached)
-      target.removeEventListener('keydown', onKeyDown as EventListener)
-    attached = entries.length > 0
+  const onWindowKeyDown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || isImeKeyDown(event)) return
+    dispatch(event)
   }
 
-  return {
+  const registry: InternalRegistry = {
+    depth,
+    seq,
+    dispatch,
     register(init) {
       const entry: Entry = { ...init, id: nextId++ }
       entries.push(entry)
@@ -222,7 +305,15 @@ function createRegistry(listenOn: ListenOn): HotkeyRegistry {
       const enabling = patch.enabled && !entry.enabled
       entry.enabled = patch.enabled
       entry.description = patch.description
-      if (enabling) warnDuplicates(entry)
+      if (enabling) {
+        // 重新启用时移到队尾，保持后启用优先（LIFO，如 CommandPalette 重新打开时优先处理 Esc）
+        const i = entries.indexOf(entry)
+        if (i >= 0 && i !== entries.length - 1) {
+          entries.splice(i, 1)
+          entries.push(entry)
+        }
+        warnDuplicates(entry)
+      }
       publish()
     },
     subscribe(listener) {
@@ -231,16 +322,45 @@ function createRegistry(listenOn: ListenOn): HotkeyRegistry {
     },
     snapshot: () => list,
   }
+
+  const sync = () => {
+    if (typeof window === 'undefined') return
+    if (listenOn === 'document') {
+      const hasEntries = entries.length > 0
+      if (hasEntries && !attached) {
+        activeProviders.push(registry)
+        attached = true
+        syncDocumentListener()
+      } else if (!hasEntries && attached) {
+        const i = activeProviders.indexOf(registry)
+        if (i >= 0) activeProviders.splice(i, 1)
+        attached = false
+        syncDocumentListener()
+      }
+      return
+    }
+    if (entries.length && !attached) {
+      window.addEventListener('keydown', onWindowKeyDown)
+      attachIme()
+      attached = true
+    } else if (!entries.length && attached) {
+      window.removeEventListener('keydown', onWindowKeyDown)
+      detachIme()
+      attached = false
+    }
+  }
+
+  return registry
 }
 
 /** 没有 HotkeysProvider 时使用的注册表：第一次用到时才创建（创建本身不访问浏览器对象）。 */
-let globalRegistry: HotkeyRegistry | undefined
+let globalRegistry: InternalRegistry | undefined
 const defaultRegistry = () => {
-  globalRegistry ??= createRegistry('window')
+  globalRegistry ??= createRegistry('window', 0)
   return globalRegistry
 }
 
-const RegistryContext = createContext<HotkeyRegistry | null>(null)
+const RegistryContext = createContext<InternalRegistry | null>(null)
 const useRegistry = () => useContext(RegistryContext) ?? defaultRegistry()
 
 /**
@@ -269,7 +389,10 @@ export interface HotkeysProviderProps {
  * @group Keyboard shortcuts
  */
 export function HotkeysProvider(props: HotkeysProviderProps) {
-  const [registry] = useState(() => createRegistry('document'))
+  const parent = useContext(RegistryContext)
+  const depth = (parent?.depth ?? 0) + 1
+  const [registry] = useState(() => createRegistry('document', depth))
+  registry.depth = depth
   return <RegistryContext.Provider value={registry}>{props.children}</RegistryContext.Provider>
 }
 
@@ -304,10 +427,11 @@ export function useHotkeys(
 ): void {
   const registry = useRegistry()
   const latest = useRef({ handler, options })
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     latest.current = { handler, options }
   })
-  const signature = (typeof keys === 'string' ? [keys] : keys).join('\n')
+  const rawList = typeof keys === 'string' ? [keys] : keys
+  const signature = rawList.filter((k) => k === ' ' || k.trim() !== '').join('\n')
   const scope = options.scope ?? 'global'
   const enabled = options.enabled ?? true
   const description = options.description
@@ -315,10 +439,13 @@ export function useHotkeys(
   // 注册只依赖组合与作用域；处理函数与选项每次渲染更新到 latest，按键时读取最新的，不需要重新注册
   // biome-ignore lint/correctness/useExhaustiveDependencies: enabled、description 的初值在注册时读取，之后的变化由下一个 effect 更新
   useEffect(() => {
+    if (signature === '') return
     const list = signature.split('\n')
+    const combos = list.map(parseCombo).filter((c) => c.key !== '')
+    if (combos.length === 0) return
     const registered = registry.register({
       keys: list,
-      combos: list.map(parseCombo),
+      combos,
       scope,
       enabled,
       description,

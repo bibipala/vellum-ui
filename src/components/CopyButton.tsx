@@ -95,6 +95,7 @@ export function CopyButton(props: CopyButtonProps) {
   const [status, setStatus] = useState<CopyStatus>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const alive = useRef(true)
+  const seq = useRef(0)
   useEffect(() => {
     alive.current = true
     return () => {
@@ -108,14 +109,16 @@ export function CopyButton(props: CopyButtonProps) {
     setStatus(next)
     timer.current = setTimeout(() => setStatus('idle'), next === 'failed' ? FAILED_MS : COPIED_MS)
   }
-  const fail = (error: unknown) => {
-    if (alive.current) show('failed')
-    // 调用方没有提供 onError 时，异常交给全局的错误处理，不能被悄悄吞掉
-    if (props.onError) props.onError(error)
-    else reportError(error)
-  }
   const copy = () => {
-    const { text, onCopy } = props
+    const id = ++seq.current
+    const { text, onCopy, onError } = props
+    const fail = (error: unknown) => {
+      if (seq.current !== id || !alive.current) return
+      show('failed')
+      // 调用方没有提供 onError 时，异常交给全局的错误处理，不能被悄悄吞掉
+      if (onError) onError(error)
+      else reportError(error)
+    }
     const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard
     if (typeof clipboard?.writeText !== 'function') {
       fail(new Error('The Clipboard API is not available; it requires a secure context (HTTPS).'))
@@ -129,11 +132,14 @@ export function CopyButton(props: CopyButtonProps) {
       return
     }
     written.then(() => {
-      if (alive.current) show('copied')
+      if (seq.current !== id || !alive.current) return
+      show('copied')
       onCopy?.(text)
     }, fail)
   }
 
+  const size = props.size ?? 'md'
+  const iconSize = size === 'sm' ? 14 : 16
   const label = props.label ?? t('copy.copy')
   const statusText =
     status === 'copied' ? t('copy.copied') : status === 'failed' ? t('copy.failed') : ''
@@ -146,10 +152,12 @@ export function CopyButton(props: CopyButtonProps) {
     >
       {props.showLabel ? (
         <ButtonBase
-          iconSize={16}
+          size={size}
+          iconSize={iconSize}
           icon={
             <Glyph
               icon={STATUS_ICON[status]}
+              size={iconSize}
               tone={status === 'copied' ? 'success' : status === 'failed' ? 'danger' : 'inherit'}
             />
           }
@@ -164,7 +172,7 @@ export function CopyButton(props: CopyButtonProps) {
           // 提示显示结果；读屏名称保持「复制」不变，结果由下面的播报区读出
           label={statusText || label}
           aria-label={label}
-          size={props.size ?? 'md'}
+          size={size}
           disabled={props.disabled}
           onClick={copy}
         />

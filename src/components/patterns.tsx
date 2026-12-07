@@ -3,7 +3,7 @@
  * 使用方把内容填进插槽，不写布局与外观样式（参考 Compose 的 Scaffold）。
  */
 import { ArrowLeft } from 'lucide-react'
-import type { MouseEvent, ReactNode, Ref } from 'react'
+import { type MouseEvent, type ReactNode, type Ref, useId } from 'react'
 import { Heading } from './basic.tsx'
 import { Glyph } from './glyph.tsx'
 import type { BaseProps, SpaceStep } from './layout.tsx'
@@ -11,6 +11,8 @@ import { Tooltip } from './overlays.tsx'
 import styles from './patterns.module.css'
 
 const space = (s: SpaceStep | undefined) => (s === undefined ? undefined : `var(--vl-space-${s})`)
+const hasSlot = (node: ReactNode) =>
+  node !== undefined && node !== null && typeof node !== 'boolean'
 const base = (p: BaseProps) => ({
   'data-testid': p.testId,
   'aria-label': p['aria-label'],
@@ -341,17 +343,31 @@ export interface PanelProps extends BaseProps {
  * @usageZh 卡片；包裹表格或列表；页面中的一块独立内容；主从分栏的一侧
  */
 export function Panel(props: PanelProps) {
-  const hasHead = props.title !== undefined || props.actions !== undefined
+  const id = useId()
+  const hasTitle = hasSlot(props.title)
+  const hasActions = hasSlot(props.actions)
+  const hasHead = hasTitle || hasActions
+  const titleId = hasTitle && !props['aria-label'] ? `${id}-title` : undefined
   return (
-    <section {...base(props)} className={styles.panel} data-fill={props.fill || undefined}>
+    <section
+      {...base(props)}
+      aria-labelledby={titleId}
+      className={styles.panel}
+      data-fill={props.fill || undefined}
+      data-flush={props.flush || undefined}
+    >
       {hasHead && (
         <div
           className={styles.panelHead}
           // 标题与内容左对齐：非 flush 时取内容的内边距；flush 时用样式中与表格文字对齐的默认值
           style={{ paddingInline: props.flush ? undefined : space(props.padding ?? 5) }}
         >
-          <div className={styles.panelTitle}>{props.title}</div>
-          {props.actions && <div className={styles.headerActions}>{props.actions}</div>}
+          {hasTitle && (
+            <div id={titleId} className={styles.panelTitle}>
+              {props.title}
+            </div>
+          )}
+          {hasActions && <div className={styles.headerActions}>{props.actions}</div>}
         </div>
       )}
       <div
@@ -414,11 +430,21 @@ export interface SectionProps extends BaseProps {
  * @usageZh 设置页的分组、详情页的信息分段、抽屉内的表单分组
  */
 export function Section(props: SectionProps) {
+  const id = useId()
+  const hasTitle = hasSlot(props.title)
+  const titleId = hasTitle && !props['aria-label'] ? `${id}-title` : undefined
   return (
-    <section {...base(props)} className={styles.section} style={{ gap: space(props.gap ?? 3) }}>
+    <section
+      {...base(props)}
+      aria-labelledby={titleId}
+      className={styles.section}
+      style={{ gap: space(props.gap ?? 3) }}
+    >
       <div className={styles.sectionHead}>
         <div className={styles.headerText}>
-          <Heading level={props.level ?? 2}>{props.title}</Heading>
+          <div id={titleId}>
+            <Heading level={props.level ?? 2}>{props.title}</Heading>
+          </div>
           {props.description && <p className={styles.subtitle}>{props.description}</p>}
         </div>
         {props.actions && <div className={styles.headerActions}>{props.actions}</div>}

@@ -90,14 +90,28 @@ describe('useDelayedPending 的防闪状态机', () => {
     expect(changes).toEqual([true])
   })
 
-  it('可以自定义延迟与最短显示时长', () => {
+  it('可以自定义延迟与最短显示时长（delay <= 0 同步显示）', () => {
     const changes: boolean[] = []
     const machine = createDelayedPending((show) => changes.push(show))
     machine.update(true, 0, 1000)
-    vi.advanceTimersByTime(0)
     expect(changes).toEqual([true])
     machine.update(false, 0, 1000)
     vi.advanceTimersByTime(999)
+    expect(changes).toEqual([true])
+    vi.advanceTimersByTime(1)
+    expect(changes).toEqual([true, false])
+  })
+
+  it('只修改 minDuration 不重启延迟定时器；非有限参数回退默认值', () => {
+    const changes: boolean[] = []
+    const machine = createDelayedPending((show) => changes.push(show))
+    machine.update(true, 200, 400)
+    vi.advanceTimersByTime(150)
+    machine.update(true, 200, 800)
+    vi.advanceTimersByTime(50)
+    expect(changes).toEqual([true])
+    machine.update(false, Number.NaN, Number.POSITIVE_INFINITY)
+    vi.advanceTimersByTime(399)
     expect(changes).toEqual([true])
     vi.advanceTimersByTime(1)
     expect(changes).toEqual([true, false])

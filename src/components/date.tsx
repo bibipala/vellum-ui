@@ -4,7 +4,7 @@
  */
 import { DatePicker as AntDatePicker, TimePicker as AntTimePicker } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
-import type { JSX } from 'react'
+import { type JSX, useMemo } from 'react'
 import type { ControlSize } from './basic.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
 import styles from './inputs.module.css'
@@ -145,11 +145,29 @@ function dateFormat(picker: DateFieldProps['picker'], showTime: boolean | undefi
   return picker === 'month' ? 'YYYY-MM' : picker === 'year' ? 'YYYY' : 'YYYY-MM-DD'
 }
 
+const parseDayjs = (raw: string): Dayjs | null => {
+  const d = dayjs(raw)
+  return d.isValid() ? d : null
+}
+
 const toDayjs = (value: string | null | undefined) =>
-  value === undefined ? undefined : value === null || value === '' ? null : dayjs(value)
+  value === undefined ? undefined : value === null || value === '' ? null : parseDayjs(value)
 
 const fromDayjs = (value: Dayjs | null | undefined, format: string | null) =>
   value ? (format === null ? value.format() : value.format(format)) : null
+
+function useRangeMemo(
+  value: readonly [string, string] | null | undefined,
+  parse: (pair: readonly [string, string]) => readonly [Dayjs | null, Dayjs | null] | null,
+): readonly [Dayjs | null, Dayjs | null] | null | undefined {
+  const kind = value === undefined ? 0 : value === null ? 1 : 2
+  const start = value?.[0] ?? ''
+  const end = value?.[1] ?? ''
+  return useMemo(
+    () => (kind === 0 ? undefined : kind === 1 ? null : parse([start, end])),
+    [kind, start, end, parse],
+  )
+}
 
 /**
  * 范围选择的测试定位：antd 把 data-* 放在两个输入框上（同一个测试定位出现两次），改为包住两个输入框、不生成盒子的
@@ -185,6 +203,8 @@ function DatePickerRoot(props: DatePickerProps) {
   const { value, defaultValue, onChange, ...fields } = props
   const { rest, testId, format, common } = dateProps(fields)
   const label = useFieldLabel(rest)
+  const parsedValue = useMemo(() => toDayjs(value), [value])
+  const parsedDefault = useMemo(() => toDayjs(defaultValue), [defaultValue])
   return (
     <AntDatePicker
       {...(rest as Loose)}
@@ -192,19 +212,18 @@ function DatePickerRoot(props: DatePickerProps) {
       {...common}
       // antd 把 data-* 放在输入框上
       data-testid={testId}
-      value={toDayjs(value)}
-      defaultValue={toDayjs(defaultValue)}
+      value={parsedValue}
+      defaultValue={parsedDefault}
       onChange={onChange ? (d: Dayjs | null) => onChange(fromDayjs(d, format)) : undefined}
     />
   )
 }
 
 /** 范围的一端：空字符串与单个日期一样表示「没有值」（否则 dayjs('') 显示为 Invalid Date）。 */
-const toEnd = (value: string) => (value === '' ? null : dayjs(value))
+const toEnd = (value: string) => (value === '' ? null : parseDayjs(value))
 
-const toRange = (value: readonly [string, string] | null | undefined) => {
-  if (value === undefined) return undefined
-  if (value === null || (value[0] === '' && value[1] === '')) return null
+const parseDateRange = (value: readonly [string, string]) => {
+  if (value[0] === '' && value[1] === '') return null
   return [toEnd(value[0]), toEnd(value[1])] as const
 }
 
@@ -212,6 +231,8 @@ function RangePicker(props: RangePickerProps) {
   const { value, defaultValue, onChange, placeholder, ...fields } = props
   const { rest, testId, format, common } = dateProps(fields)
   const label = useFieldLabel(rest)
+  const parsedValue = useRangeMemo(value, parseDateRange)
+  const parsedDefault = useRangeMemo(defaultValue, parseDateRange)
   return withRangeTestId(
     testId,
     <AntDatePicker.RangePicker
@@ -219,8 +240,8 @@ function RangePicker(props: RangePickerProps) {
       {...label}
       {...common}
       placeholder={placeholder as [string, string] | undefined}
-      value={toRange(value) as [Dayjs, Dayjs] | null | undefined}
-      defaultValue={(toRange(defaultValue) ?? undefined) as [Dayjs, Dayjs] | undefined}
+      value={parsedValue as [Dayjs, Dayjs] | null | undefined}
+      defaultValue={(parsedDefault ?? undefined) as [Dayjs, Dayjs] | undefined}
       onChange={
         onChange
           ? (range: [Dayjs | null, Dayjs | null] | null) =>
@@ -348,12 +369,20 @@ interface TimeRangePickerOwnProps extends TimeFieldProps {
  */
 export interface TimeRangePickerProps extends TimeRangePickerOwnProps {}
 
-/** 显示格式不含秒时，值也不含秒。 */
-const timeFormat = (format: string | undefined) =>
-  format !== undefined && !format.replace(/\[[^\]]*]/g, '').includes('s') ? 'HH:mm' : 'HH:mm:ss'
+/** 显示格式不含秒（s、S、LTS）时，值也不含秒。 */
+const timeFormat = (format: string | undefined) => {
+  if (format === undefined) return 'HH:mm:ss'
+  const tokens = format.replace(/\[[^\]]*]/g, '')
+  return /s|S|LTS/.test(tokens) ? 'HH:mm:ss' : 'HH:mm'
+}
 
 const toTime = (value: string | null | undefined) =>
-  value === undefined ? undefined : value ? dayjs(`1970-01-01T${value}`) : null
+  value === undefined ? undefined : value ? parseDayjs(`1970-01-01T${value}`) : null
+
+const parseTimeRange = (v: readonly [string, string]) => {
+  if (v[0] === '' && v[1] === '') return null
+  return [toTime(v[0]) ?? null, toTime(v[1]) ?? null] as const
+}
 
 function timeProps(props: TimeFieldProps) {
   const { size, block, testId, ...rest } = props
@@ -372,14 +401,16 @@ function TimePickerRoot(props: TimePickerProps) {
   const { value, defaultValue, onChange, ...fields } = props
   const { rest, testId, format, common } = timeProps(fields)
   const label = useFieldLabel(rest)
+  const parsedValue = useMemo(() => toTime(value), [value])
+  const parsedDefault = useMemo(() => toTime(defaultValue), [defaultValue])
   return (
     <AntTimePicker
       {...(rest as Loose)}
       {...label}
       {...common}
       data-testid={testId}
-      value={toTime(value)}
-      defaultValue={toTime(defaultValue)}
+      value={parsedValue}
+      defaultValue={parsedDefault}
       onChange={onChange ? (d: Dayjs | null) => onChange(d ? d.format(format) : null) : undefined}
     />
   )
@@ -389,8 +420,8 @@ function TimeRangePicker(props: TimeRangePickerProps) {
   const { value, defaultValue, onChange, placeholder, ...fields } = props
   const { rest, testId, format, common } = timeProps(fields)
   const label = useFieldLabel(rest)
-  const toTimes = (v: readonly [string, string] | null | undefined) =>
-    v === undefined ? undefined : v === null ? null : [toTime(v[0]), toTime(v[1])]
+  const parsedValue = useRangeMemo(value, parseTimeRange)
+  const parsedDefault = useRangeMemo(defaultValue, parseTimeRange)
   return withRangeTestId(
     testId,
     <AntTimePicker.RangePicker
@@ -398,8 +429,8 @@ function TimeRangePicker(props: TimeRangePickerProps) {
       {...label}
       {...common}
       placeholder={placeholder as [string, string] | undefined}
-      value={toTimes(value) as [Dayjs, Dayjs] | null | undefined}
-      defaultValue={(toTimes(defaultValue) ?? undefined) as [Dayjs, Dayjs] | undefined}
+      value={parsedValue as [Dayjs, Dayjs] | null | undefined}
+      defaultValue={(parsedDefault ?? undefined) as [Dayjs, Dayjs] | undefined}
       onChange={
         onChange
           ? (range: [Dayjs | null, Dayjs | null] | null) =>

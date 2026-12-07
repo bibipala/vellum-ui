@@ -59,10 +59,13 @@ export interface CodeBlockProps extends Pick<BaseProps, 'testId' | 'id'> {
  */
 export function CodeBlock(props: CodeBlockProps) {
   const header = Boolean(props.language)
+  const framed = header || Boolean(props.copyable)
   const block = (
     <pre
-      data-testid={header ? undefined : props.testId}
-      id={header ? undefined : props.id}
+      data-testid={framed ? undefined : props.testId}
+      id={framed ? undefined : props.id}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: 可滚动代码块需要键盘 Tab 聚焦以用方向键滚动（WebKitGTK 不自动聚焦滚动容器）
+      tabIndex={0}
       className={code.code}
       data-max-height={props.maxHeight ?? 'md'}
       data-wrap={props.wrap || undefined}
@@ -84,7 +87,7 @@ export function CodeBlock(props: CodeBlockProps) {
   if (!props.copyable) return block
   // 按钮放在 pre 之外：pre 的文字内容仍然只有代码（测试、复制选区都依赖这一点），按钮也不随代码横向滚动
   return (
-    <div className={code.frame}>
+    <div className={code.frame} data-testid={props.testId} id={props.id}>
       {block}
       <span className={code.copy}>
         <CopyButton text={props.code} size="sm" />

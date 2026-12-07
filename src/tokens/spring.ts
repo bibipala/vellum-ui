@@ -48,6 +48,8 @@ export interface SpringEasing {
 const SETTLE = 0.002
 /** 采样后简化折线时允许的最大偏差（进度的比例） */
 const TOLERANCE = 0.0015
+/** 落定搜索的时间上限（秒），避免极低阻尼或极大 response 时无限或过长搜索 */
+const MAX_HORIZON = 10
 
 /** 弹簧在时刻 t（秒）的进度，从 0 出发、初速度为 0，终点为 1 */
 function position(spring: MotionSpring): (t: number) => number {
@@ -107,22 +109,35 @@ const round = (n: number, digits: number) => {
  * ```
  */
 export function springEasing(spring: MotionSpring): SpringEasing {
-  if (!(spring.response > 0) || !(spring.damping > 0)) {
-    throw new RangeError('springEasing: response and damping must be greater than 0')
+  if (
+    !Number.isFinite(spring.response) ||
+    !Number.isFinite(spring.damping) ||
+    !(spring.response > 0) ||
+    !(spring.damping > 0)
+  ) {
+    throw new RangeError('springEasing: response and damping must be finite numbers greater than 0')
   }
   const s = { response: spring.response, damping: Math.min(spring.damping, 1) }
   const x = position(s)
-  // 落定时刻：之后进度与终点之差始终小于 SETTLE（按 1ms 的步长从后往前找最后一个超出的时刻）
-  const horizon = (s.response / 1000) * 6
+  const w = (2 * Math.PI) / (s.response / 1000)
+  const z = s.damping
+  // 按阻尼包络解析估算落定上界，并设上限避免极低阻尼截断或超大 response 卡死：
+  // 欠阻尼有包络 exp(-z*w*t)/sqrt(1-z^2)，任意阻尼也满足 exp(-z*w*t)*(1+z*w*t) <= SETTLE（取更紧的上界）
+  const critBound = -Math.log(SETTLE) + 4
+  const envelope = z < 1 ? Math.min(-Math.log(SETTLE * Math.sqrt(1 - z * z)), critBound) : critBound
+  const horizon = Math.min(MAX_HORIZON, envelope / (z * w))
+  // 步长随 horizon 缩放，常用范围保持 1ms，大 horizon 上限 10_000 步
+  const step = Math.max(0.001, horizon / 10_000)
+  // 落定时刻：之后进度与终点之差始终小于 SETTLE（从后往前找最后一个超出的时刻）
   let settle = 0
-  for (let t = horizon; t > 0; t -= 0.001) {
+  for (let t = horizon; t > 0; t -= step) {
     if (Math.abs(x(t) - 1) > SETTLE) {
       settle = t
       break
     }
   }
   const duration = Math.max(1, Math.ceil(settle * 1000))
-  const samples = 200
+  const samples = Math.min(1000, Math.max(200, Math.ceil((duration / s.response) * 40)))
   const points: [number, number][] = []
   for (let i = 0; i <= samples; i++) {
     const p = i / samples

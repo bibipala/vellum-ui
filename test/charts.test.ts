@@ -18,7 +18,7 @@ import {
   barTicks,
   barTooltip,
 } from '../src/components/charts/bar.ts'
-import { cartesianData, cartesianTable } from '../src/components/charts/cartesian.ts'
+import { cartesianData, cartesianTable, categoryLabel } from '../src/components/charts/cartesian.ts'
 import {
   formatHex,
   liftColor,
@@ -27,7 +27,7 @@ import {
   rampColor,
   toHexColor,
 } from '../src/components/charts/color.ts'
-import type { PlotEnv } from '../src/components/charts/engine.tsx'
+import { type ChartNav, type PlotEnv, seek } from '../src/components/charts/engine.tsx'
 import {
   CELL_GAP,
   cellRenderer,
@@ -110,6 +110,22 @@ describe('颜色换算', () => {
     expect(parseColor('rebeccapurple')).toBeNull()
     expect(parseColor('color-mix(in oklab, red, blue)')).toBeNull()
     expect(formatHex({ r: 255, g: 0, b: 0, a: 0.5 })).toBe('#ff000080')
+    // CSS Color 4 color(srgb ...)（WebKitGTK 常见输出）
+    expect(parseColor('color(srgb 1 0 0)')).toEqual({ r: 255, g: 0, b: 0, a: 1 })
+    expect(parseColor('color(srgb 0.2 0.4 0.6 / 0.5)')).toEqual({
+      r: 51,
+      g: 102,
+      b: 153,
+      a: 0.5,
+    })
+    expect(parseColor('color(srgb 100% 50% 0% / 50%)')).toEqual({
+      r: 255,
+      g: 127.5,
+      b: 0,
+      a: 0.5,
+    })
+    expect(parseColor('color(srgb none 0 1)')).toEqual({ r: 0, g: 0, b: 255, a: 1 })
+    expect(toHexColor('color(srgb 1 0 0)')).toBe('#ff0000')
   })
 
   it('OKLab 插值：两端等于原色，中点在两者之间；色阶按位置插值', () => {
@@ -190,6 +206,30 @@ describe('数值轴的刻度', () => {
     expect(tickCount(200)).toBe(4)
     expect(tickCount(10)).toBe(2)
     expect(tickCount(2000)).toBe(8)
+  })
+
+  it('极小（< 1e-19）与极大（1e308）范围不溢出、不截成 0；非法刻度间隔不死循环', () => {
+    const tiny = niceTicks(0, 1e-25, 4, { zero: true })
+    expect(tiny.step).toBeGreaterThan(0)
+    expect(Number.isFinite(tiny.step)).toBe(true)
+    expect(tiny.max).toBeGreaterThanOrEqual(1e-25)
+    expect(tickValues(tiny).length).toBeGreaterThanOrEqual(2)
+
+    const huge = niceTicks(-1e308, 1e308, 4)
+    expect(Number.isFinite(huge.min)).toBe(true)
+    expect(Number.isFinite(huge.max)).toBe(true)
+    expect(Number.isFinite(huge.step)).toBe(true)
+    expect(huge.step).toBeGreaterThan(0)
+    expect(tickValues(huge)).toEqual([-1e308, -5e307, 0, 5e307, 1e308])
+
+    const nearMax = niceTicks(0, 1.7e308, 4)
+    expect(Number.isFinite(nearMax.max)).toBe(true)
+    expect(nearMax.max).toBeGreaterThanOrEqual(1.7e308)
+
+    expect(tickValues({ min: 0, max: 10, step: 0 })).toEqual([])
+    expect(tickValues({ min: 0, max: 10, step: -2 })).toEqual([])
+    expect(tickValues({ min: 0, max: 10, step: Number.NaN })).toEqual([])
+    expect(tickValues({ min: 0, max: 10, step: Number.POSITIVE_INFINITY })).toEqual([])
   })
 })
 
@@ -444,6 +484,43 @@ describe('折线图与面积图的选项', () => {
       ],
     })
   })
+
+  it('无效日期不抛 RangeError；被缺失值隔开的孤立点显示圆点', () => {
+    expect(categoryLabel(new Date('invalid'))).toBe('')
+    expect(categoryLabel(new Date('2025-03-15T00:00:00Z'))).toBe('2025-03-15')
+    const isolatedRows = [
+      { x: 'A', v: 10 },
+      { x: 'B', v: null },
+      { x: 'C', v: 20 },
+      { x: 'D', v: null },
+      { x: 'E', v: 30 },
+    ]
+    const s = [{ key: 'v', name: 'V' }]
+    const [isolatedSeries] = seriesOf(
+      lineOption(
+        lineModel({ data: cartesianData(isolatedRows, 'x', s), series: seriesModels(s) }),
+        env(),
+      ),
+    )
+    expect(isolatedSeries?.showSymbol).toBe(true)
+    expect(isolatedSeries?.showAllSymbol).toBe(true)
+    const mixedRows = [
+      { x: 'A', v: 10 },
+      { x: 'B', v: 15 },
+      { x: 'C', v: null },
+      { x: 'D', v: 25 },
+    ]
+    const [mixedSeries] = seriesOf(
+      lineOption(
+        lineModel({ data: cartesianData(mixedRows, 'x', s), series: seriesModels(s) }),
+        env(),
+      ),
+    )
+    expect(mixedSeries?.showSymbol).toBe(true)
+    const mixedData = mixedSeries?.data as unknown[]
+    expect(mixedData[0]).toMatchObject({ value: 10, itemStyle: { opacity: 0 } })
+    expect(mixedData[3]).toBe(25)
+  })
 })
 
 const quarters = [
@@ -620,6 +697,65 @@ describe('柱状图的选项', () => {
       rows: [{ color: p.categorical[1], value: '300', name: 'B' }],
     })
   })
+
+  it('全负堆叠柱端标注不向正轴扩展；堆叠中段命中区不越过间隙；宽字符标注留足宽度', () => {
+    const negRows = [
+      { q: 'Q1', a: -0.1, b: -0.2 },
+      { q: 'Q2', a: -0.2, b: -0.1 },
+    ]
+    const negSeries = [
+      { key: 'a', name: 'A' },
+      { key: 'b', name: 'B' },
+    ]
+    const negModel = barModel({
+      data: cartesianData(negRows, 'q', negSeries),
+      series: seriesModels(negSeries),
+      stacked: true,
+      showValues: true,
+    })
+    const negSegs = barSegments(negModel)
+    const negTicks = barTicks(negModel, negSegs, 200, 12)
+    expect(negTicks.max).toBe(0)
+    expect(String(negTicks.min)).not.toMatch(/\.\d{7,}/)
+
+    // 堆叠中段（gapAfter: true）不加 HIT_OVERSHOOT，顶段（gapAfter: false）加 4px
+    const p = themePalette()
+    const stacked = barModel({ stacked: true })
+    const sSegs = barSegments(stacked)
+    type Child = { shape: Rect }
+    const lowerGroup = barRenderer(
+      stacked,
+      sSegs[0] ?? [],
+      0,
+      3,
+      '#336699',
+      p,
+    )({ dataIndex: 0 }, fakeApi('vertical', 100)) as unknown as {
+      children: readonly [Child, Child]
+    }
+    const upperGroup = barRenderer(
+      stacked,
+      sSegs[1] ?? [],
+      1,
+      3,
+      '#336699',
+      p,
+    )({ dataIndex: 0 }, fakeApi('vertical', 100)) as unknown as {
+      children: readonly [Child, Child]
+    }
+    expect(lowerGroup.children[0].shape.height).toBe(lowerGroup.children[1].shape.height)
+    expect(upperGroup.children[0].shape.height).toBe(upperGroup.children[1].shape.height + 4)
+
+    // 宽字符（CJK）标注在横向柱图中留出比等长 ASCII 更大的空间
+    const hModel = barModel({ orientation: 'horizontal', showValues: true })
+    const base = barSegments(hModel)[0]?.[0]
+    if (!base) throw new Error('缺少柱段')
+    const wideLabel = String.fromCodePoint(0x4e07).repeat(8)
+    const asciiLabel = '1'.repeat(8)
+    const wideTicks = barTicks(hModel, [[{ ...base, label: wideLabel }]], 180, 12)
+    const asciiTicks = barTicks(hModel, [[{ ...base, label: asciiLabel }]], 180, 12)
+    expect(wideTicks.max).toBeGreaterThanOrEqual(asciiTicks.max)
+  })
 })
 
 const sources = [
@@ -678,6 +814,20 @@ describe('饼图与环形图的选项', () => {
       value: 12 - i,
     }))
     expect(pieSlices(many, 20, 'Other')).toHaveLength(8)
+    // 非有限 maxSlices 回退到默认值（6）
+    expect(pieSlices(many, Number.NaN, 'Other')).toHaveLength(6)
+    expect(pieSlices(many, Number.POSITIVE_INFINITY, 'Other')).toHaveLength(6)
+    // 原始序号 ≥ 8 的保留扇区不会与「其他」撞成弱化灰
+    const lateHeavy = Array.from({ length: 12 }, (_, i) => ({
+      key: `k${i}`,
+      name: `K${i}`,
+      value: i >= 8 ? (i + 1) * 100 : i + 1,
+    }))
+    const keptLate = pieSlices(lateHeavy, 6, 'Other')
+    const nonOther = keptLate.filter((s) => s.key !== OTHER_KEY)
+    expect(nonOther.every((s) => s.color !== 'muted')).toBe(true)
+    expect(new Set(nonOther.map((s) => s.color)).size).toBe(nonOther.length)
+    expect(keptLate.at(-1)?.color).toBe('muted')
   })
 
   it('相邻扇区之间 2px 表面色间隙；不写标签、不放大，悬停提亮；从 12 点方向顺时针', () => {
@@ -893,6 +1043,40 @@ describe('热力图的选项', () => {
       { x: 'c', y: 'r1', value: '30' },
       { x: 'b', y: 'r2', value: '-10' },
     ])
+  })
+
+  it('非有限 midpoint 回退到 0；密集格子的宽高保底 1px 不被间隙吞掉', () => {
+    const m = heatModel({ scale: 'diverging', midpoint: Number.NaN })
+    expect(heatmapDomain(m, placeCells(m))).toEqual({ min: -30, max: 30, mid: 0 })
+    const p = themePalette()
+    const render = cellRenderer(placeCells(heatModel()), ['#112233'], p)
+    const dense = render({ dataIndex: 0 }, { coord: () => [10, 10], size: () => [2, 2] }) as {
+      shape: { width: number; height: number }
+    }
+    expect(dense.shape.width).toBe(1.5)
+    expect(dense.shape.height).toBe(1.5)
+  })
+
+  it('稀疏二维网格导航：同行/同列为空时回退扫描邻近行/列，对角格子均可达', () => {
+    const nav: ChartNav = {
+      cols: 3,
+      rows: 3,
+      keys: {
+        colNext: 'ArrowRight',
+        colPrev: 'ArrowLeft',
+        rowNext: 'ArrowDown',
+        rowPrev: 'ArrowUp',
+      },
+      target: (col, row) =>
+        col === row
+          ? { seriesIndex: 0, dataIndex: col, highlight: true, text: `${col},${row}` }
+          : null,
+    }
+    expect(seek(nav, { col: 1, row: 0 }, 1, 0)).toEqual({ col: 1, row: 1 })
+    expect(seek(nav, { col: 2, row: 1 }, 1, 0)).toEqual({ col: 2, row: 2 })
+    expect(seek(nav, { col: 1, row: 2 }, -1, 0)).toEqual({ col: 1, row: 1 })
+    expect(seek(nav, { col: 0, row: 1 }, 0, 1)).toEqual({ col: 1, row: 1 })
+    expect(seek(nav, { col: 2, row: 1 }, 0, -1)).toEqual({ col: 1, row: 1 })
   })
 })
 

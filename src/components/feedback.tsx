@@ -4,7 +4,14 @@
  */
 import { Input, Skeleton, Spin } from 'antd'
 import { CircleAlert } from 'lucide-react'
-import { type ReactNode, useContext, useId, useState } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useContext,
+  useId,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { useT } from '../i18n/index.ts'
 import { ModalApiContext } from './appModal.ts'
 import { Button } from './basic.tsx'
@@ -200,17 +207,17 @@ const pendingClass = (own: string | undefined, immediate: boolean | undefined) =
  */
 export function Loading(props: LoadingProps) {
   const t = useT()
-  const label = props.label ?? t('spin.loading')
+  const label = props['aria-label'] ?? props.label ?? t('spin.loading')
   return (
     <div
-      {...base(props)}
-      role="status"
-      aria-label={label}
+      {...base({ ...props, 'aria-label': label })}
+      role={props.role ?? 'status'}
+      aria-busy="true"
       className={pendingClass(styles.loading, props.immediate)}
       data-fill={props.fill || undefined}
       data-immediate={props.immediate || undefined}
     >
-      <Spin />
+      <Spin aria-hidden="true" />
     </div>
   )
 }
@@ -253,9 +260,8 @@ export function PageSkeleton(props: PageSkeletonProps) {
   const variant = props.variant ?? 'list'
   return (
     <div
-      {...base(props)}
-      role="status"
-      aria-label={t('spin.loading')}
+      {...base({ ...props, 'aria-label': props['aria-label'] ?? t('spin.loading') })}
+      role={props.role ?? 'status'}
       aria-busy="true"
       className={pendingClass(styles.skeleton, props.immediate)}
       data-variant={variant}
@@ -304,13 +310,16 @@ export interface ConfirmDangerOptions {
   readonly okText?: string
 }
 
-function ConfirmInput(props: { expected: string; onMatch: (ok: boolean) => void }) {
-  const t = useT()
+function ConfirmInput(props: {
+  readonly expected: string
+  readonly promptLabel: string
+  readonly onMatch: (ok: boolean) => void
+}) {
   const id = useId()
   const [value, setValue] = useState('')
   return (
     <div className={styles.confirmInput}>
-      <label htmlFor={id}>{t('confirm.typeToConfirm', { name: props.expected })}</label>
+      <label htmlFor={id}>{props.promptLabel}</label>
       <Input
         id={id}
         autoFocus
@@ -323,6 +332,14 @@ function ConfirmInput(props: { expected: string; onMatch: (ok: boolean) => void 
       />
     </div>
   )
+}
+
+function ConfirmFocusScope(props: {
+  readonly subscribe: (listener: () => void) => () => void
+  readonly getSnapshot: () => boolean
+}) {
+  const active = useSyncExternalStore(props.subscribe, props.getSnapshot, props.getSnapshot)
+  return <FocusScope active={active} />
 }
 
 /**
@@ -346,34 +363,64 @@ export function useConfirmDanger(): (options: ConfirmDangerOptions) => Promise<b
   // 对话框由最外层 App 的容器渲染（嵌套的 App、门户中的组件都用它），继承当前的主题与语言
   const modal = useContext(ModalApiContext)
   const t = useT()
-  return (o) =>
-    new Promise<boolean>((resolve) => {
-      if (!modal)
-        throw new Error(
-          'useConfirmDanger() must be used inside the <App> of vellum-ui: wrap the root of the application (or a standalone page, test or example) in <App>',
+  return useCallback(
+    (o: ConfirmDangerOptions) => {
+      if (!modal) {
+        return Promise.reject(
+          new Error(
+            'useConfirmDanger() must be used inside the <App> of vellum-ui: wrap the root of the application (or a standalone page, test or example) in <App>',
+          ),
         )
-      const needText = Boolean(o.confirmText)
-      const m = modal.confirm({
-        title: o.title,
-        content: (
-          <div className={styles.confirmBody}>
-            <div>{o.description}</div>
-            {o.confirmText && (
-              <ConfirmInput
-                expected={o.confirmText}
-                onMatch={(ok) => m.update({ okButtonProps: { danger: true, disabled: !ok } })}
-              />
-            )}
-            <FocusScope active />
-          </div>
-        ),
-        okText: o.okText ?? t('confirm.ok'),
-        cancelText: t('confirm.cancel'),
-        // 危险确认的默认焦点在「取消」上（antd 默认在「确认」上）；要求输入名称时焦点在输入框中（autoFocus）
-        focusable: { autoFocusButton: needText ? null : 'cancel' },
-        okButtonProps: { danger: true, disabled: needText },
-        onOk: () => resolve(true),
-        onCancel: () => resolve(false),
+      }
+      return new Promise<boolean>((resolve) => {
+        const needText = Boolean(o.confirmText)
+        const promptLabel = o.confirmText ? t('confirm.typeToConfirm', { name: o.confirmText }) : ''
+        let active = true
+        const listeners = new Set<() => void>()
+        const deactivate = () => {
+          if (!active) return
+          active = false
+          for (const listener of listeners) listener()
+        }
+        const subscribe = (listener: () => void) => {
+          listeners.add(listener)
+          return () => {
+            listeners.delete(listener)
+          }
+        }
+        const getSnapshot = () => active
+        let settled = false
+        const finish = (ok: boolean) => {
+          if (settled) return
+          settled = true
+          deactivate()
+          resolve(ok)
+        }
+        const m = modal.confirm({
+          title: o.title,
+          content: (
+            <div className={styles.confirmBody}>
+              <div>{o.description}</div>
+              {o.confirmText && (
+                <ConfirmInput
+                  expected={o.confirmText}
+                  promptLabel={promptLabel}
+                  onMatch={(ok) => m.update({ okButtonProps: { danger: true, disabled: !ok } })}
+                />
+              )}
+              <ConfirmFocusScope subscribe={subscribe} getSnapshot={getSnapshot} />
+            </div>
+          ),
+          okText: o.okText ?? t('confirm.ok'),
+          cancelText: t('confirm.cancel'),
+          // 危险确认的默认焦点在「取消」上（antd 默认在「确认」上）；要求输入名称时焦点在输入框中（autoFocus）
+          focusable: { autoFocusButton: needText ? null : 'cancel' },
+          okButtonProps: { danger: true, disabled: needText },
+          onOk: () => finish(true),
+          onCancel: () => finish(false),
+        })
       })
-    })
+    },
+    [modal, t],
+  )
 }

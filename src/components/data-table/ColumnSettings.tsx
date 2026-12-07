@@ -18,11 +18,11 @@ import {
   canHide,
   canMove,
   type DataTablePin,
-  isHidden,
   type ModelColumn,
   moveColumn,
   orderedColumns,
   pinOf,
+  visibleColumns,
 } from './model.ts'
 
 export interface ColumnSettingsProps<C extends ModelColumn> {
@@ -38,8 +38,9 @@ function SettingsPanel<C extends ModelColumn>(props: ColumnSettingsProps<C>) {
   const baseId = useId()
   const { columns, state, onChange } = props
   const list = orderedColumns(columns, state)
-  const shownCount = list.filter((c) => !isHidden(c, state)).length
-  const buttons = useRef(new Map<string, HTMLButtonElement | null>())
+  const shownKeys = new Set(visibleColumns(columns, state).map((c) => c.key))
+  const shownCount = shownKeys.size
+  const buttons = useRef(new Map<string, HTMLButtonElement>())
   const pending = useRef<{ key: string; delta: -1 | 1 } | null>(null)
 
   // 移到分组边上后，按下的按钮变为禁用、失去焦点：把焦点移到另一个方向的按钮
@@ -59,21 +60,37 @@ function SettingsPanel<C extends ModelColumn>(props: ColumnSettingsProps<C>) {
     pending.current = { key, delta }
     onChange(next)
   }
-  const setPin = (key: string, pin: DataTablePin | null) =>
-    onChange({ ...state, pin: { ...state.pin, [key]: pin } })
+  const setPin = (col: C, pin: DataTablePin | null) => {
+    const nextPin = Object.assign(
+      Object.create(null) as Record<string, DataTablePin | null>,
+      state.pin,
+    )
+    // 回到列定义的默认固定方式时不写多余覆盖项
+    if (pin === (col.pin ?? null)) delete nextPin[col.key]
+    else nextPin[col.key] = pin
+    onChange({ ...state, pin: nextPin })
+  }
+  const setHidden = (col: C, hidden: boolean) => {
+    const nextHidden = Object.assign(Object.create(null) as Record<string, boolean>, state.hidden)
+    if (hidden === (col.defaultHidden === true)) delete nextHidden[col.key]
+    else nextHidden[col.key] = hidden
+    onChange({ ...state, hidden: nextHidden })
+  }
 
   return (
     <div className={styles.settings}>
       <ul className={styles.settingsList} aria-label={t('dataTable.columns.list')}>
-        {list.map((c) => {
+        {list.map((c, index) => {
           const label = props.labelOf(c)
-          const shown = !isHidden(c, state)
+          const shown = shownKeys.has(c.key)
           const locked = !canHide(c)
           const last = shown && shownCount === 1
-          const hintId = `${baseId}-${c.key}-hint`
+          const hintId = `${baseId}-col-${index}-hint`
           const pin = pinOf(c, state)
           const ref = (delta: -1 | 1) => (el: HTMLButtonElement | null) => {
-            buttons.current.set(`${c.key}:${delta}`, el)
+            const k = `${c.key}:${delta}`
+            if (el) buttons.current.set(k, el)
+            else buttons.current.delete(k)
           }
           return (
             <li key={c.key} className={styles.settingsItem}>
@@ -81,9 +98,7 @@ function SettingsPanel<C extends ModelColumn>(props: ColumnSettingsProps<C>) {
                 checked={shown}
                 disabled={locked || last}
                 aria-describedby={locked || last ? hintId : undefined}
-                onChange={(e) =>
-                  onChange({ ...state, hidden: { ...state.hidden, [c.key]: !e.target.checked } })
-                }
+                onChange={(e) => setHidden(c, !e.target.checked)}
               >
                 <span className={styles.settingsLabel}>{label}</span>
               </Checkbox>
@@ -115,7 +130,7 @@ function SettingsPanel<C extends ModelColumn>(props: ColumnSettingsProps<C>) {
                   data-pin-toggle=""
                   active={pin === 'start'}
                   label={t('dataTable.columns.pinStart', { column: label })}
-                  onClick={() => setPin(c.key, pin === 'start' ? null : 'start')}
+                  onClick={() => setPin(c, pin === 'start' ? null : 'start')}
                 />
                 <IconButton
                   size="sm"
@@ -123,7 +138,7 @@ function SettingsPanel<C extends ModelColumn>(props: ColumnSettingsProps<C>) {
                   data-pin-toggle=""
                   active={pin === 'end'}
                   label={t('dataTable.columns.pinEnd', { column: label })}
-                  onClick={() => setPin(c.key, pin === 'end' ? null : 'end')}
+                  onClick={() => setPin(c, pin === 'end' ? null : 'end')}
                 />
               </span>
             </li>

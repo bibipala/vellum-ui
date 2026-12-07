@@ -22,6 +22,21 @@ function parse(text: string): Decimal | null {
   return { negative: m[1] === '-' && Boolean(int || frac), int, frac }
 }
 
+/** 精确展开科学计数法字符串（避免 toLocaleString 在 1e-20 以下截断为 "0"）。 */
+function expandScientific(plain: string): string {
+  const m = /^([+-]?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(plain)
+  if (!m) return plain
+  const sign = m[1] === '-' ? '-' : ''
+  const intPart = m[2] ?? ''
+  const fracPart = m[3] ?? ''
+  const exp = Number(m[4])
+  const digits = intPart + fracPart
+  const point = intPart.length + exp
+  if (point <= 0) return `${sign}0.${'0'.repeat(-point)}${digits}`
+  if (point >= digits.length) return `${sign}${digits}${'0'.repeat(point - digits.length)}`
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`
+}
+
 /**
  * 把取值写成十进制字符串：字符串原样（去掉首尾空白，不是合法的十进制数时为 null）；数字写成不带指数的形式
  * （`1e21` → `"1000000000000000000000"`），非有限数为 null。
@@ -31,9 +46,7 @@ export function toDecimalText(value: string | number | null | undefined): string
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) return null
     const plain = String(value)
-    return /e/i.test(plain)
-      ? value.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 })
-      : plain
+    return /e/i.test(plain) ? expandScientific(plain) : plain
   }
   const text = value.trim()
   return parse(text) ? text : null
@@ -79,13 +92,22 @@ const formatters = new Map<string, Intl.NumberFormat>()
 export function formatDecimal(text: string, locale: string, precision?: number): string {
   const normalized = normalizeDecimal(text)
   if (normalized === null) return text
-  const key = `${locale}|${precision ?? ''}`
+  const digits =
+    precision !== undefined && Number.isFinite(precision)
+      ? Math.min(20, Math.max(0, Math.trunc(precision)))
+      : undefined
+  const key = `${locale}|${digits ?? ''}`
   let f = formatters.get(key)
   if (!f) {
-    f = new Intl.NumberFormat(locale, {
-      minimumFractionDigits: precision ?? 0,
-      maximumFractionDigits: precision ?? 20,
-    })
+    const opts: Intl.NumberFormatOptions = {
+      minimumFractionDigits: digits ?? 0,
+      maximumFractionDigits: digits ?? 20,
+    }
+    try {
+      f = new Intl.NumberFormat(locale, opts)
+    } catch {
+      f = new Intl.NumberFormat('en-US', opts)
+    }
     formatters.set(key, f)
   }
   return f.format(normalized as Intl.StringNumericLiteral)

@@ -16,19 +16,21 @@ export type DeltaGoodWhen = 'up' | 'down' | 'none'
 export const MINUS_SIGN = '−'
 
 /**
- * 增减方向。按格式化后的文字判断「没有变化」：0.0004 按百分比写成「0%」时算持平，不显示「+0%」与上升箭头。
+ * 增减方向。非有限数（NaN / Infinity）表示不可用，返回 null；按格式化后的文字判断「没有变化」：
+ * 0.0004 按百分比写成「0%」时算持平，不显示「+0%」与上升箭头。
  * @param value 增减值
  * @param shown 绝对值格式化后的文字
  * @param zero 0 格式化后的文字
  */
-export function deltaDirection(value: number, shown: string, zero: string): DeltaDirection {
-  if (!Number.isFinite(value) || value === 0 || shown === zero) return 'flat'
+export function deltaDirection(value: number, shown: string, zero: string): DeltaDirection | null {
+  if (!Number.isFinite(value)) return null
+  if (value === 0 || shown === zero) return 'flat'
   return value > 0 ? 'up' : 'down'
 }
 
 /** 增减的语气：方向 × 哪个方向是好的。 */
-export function deltaTone(direction: DeltaDirection, goodWhen: DeltaGoodWhen): DeltaTone {
-  if (direction === 'flat' || goodWhen === 'none') return 'neutral'
+export function deltaTone(direction: DeltaDirection | null, goodWhen: DeltaGoodWhen): DeltaTone {
+  if (direction === null || direction === 'flat' || goodWhen === 'none') return 'neutral'
   return direction === goodWhen ? 'good' : 'bad'
 }
 

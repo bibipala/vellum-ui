@@ -227,7 +227,7 @@ export function Breadcrumb({ items, 'aria-label': ariaLabel }: BreadcrumbProps) 
         </span>
       }
       items={items.map(({ title, href, onClick, menu }, index): AntBreadcrumbItem => {
-        if (index === last) return { title, 'aria-current': 'page' } as AntBreadcrumbItem
+        const current = index === last ? ('page' as const) : undefined
         // 带菜单的项：antd 的触发元素是不可聚焦的 span、悬停打开，改为按钮 + Dropdown（点击打开，焦点进出与 Dropdown 一致）
         if (menu)
           return {
@@ -237,6 +237,7 @@ export function Breadcrumb({ items, 'aria-label': ariaLabel }: BreadcrumbProps) 
                   type="button"
                   className={styles.crumbButton}
                   data-vl-state=""
+                  aria-current={current}
                   onClick={onClick}
                 >
                   {title}
@@ -247,6 +248,7 @@ export function Breadcrumb({ items, 'aria-label': ariaLabel }: BreadcrumbProps) 
               </Dropdown>
             ),
           }
+        if (current) return { title, 'aria-current': current } as AntBreadcrumbItem
         // 只有点击事件、没有链接的项：antd 渲染为不可聚焦的 span，改为真正的按钮，键盘才能操作
         if (onClick && href === undefined)
           return {

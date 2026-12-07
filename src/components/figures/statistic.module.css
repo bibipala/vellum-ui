@@ -16,6 +16,7 @@
 }
 
 .value {
+  min-width: 0;
   color: var(--vl-color-text-primary);
   font-family: var(--vl-font-family-body);
   font-size: var(--vl-font-size-2xl);
@@ -23,7 +24,7 @@
   font-variant-numeric: normal;
   letter-spacing: var(--vl-letter-spacing-heading);
   line-height: var(--vl-line-height-heading);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .root[data-size="lg"] .label {

@@ -3,6 +3,7 @@
  * 「命令：……分词匹配」（外壳的匹配逻辑迁入组件库时一并迁来，断言不变）；其余是模糊匹配与排序。
  */
 import { describe, expect, it } from 'vitest'
+import { matchPreparedCommands, prepareCommands } from '../src/components/commandMatch.ts'
 import { matchCommands } from '../src/index.ts'
 
 /** 与外壳测试中 buildCommands 生成的条目相同（超级管理员、一个笔记插件）。 */
@@ -63,5 +64,55 @@ describe('matchCommands：模糊匹配与排序', () => {
 
   it('中文同样按顺序模糊匹配', () => {
     expect(matchCommands(shellCommands, '全笔记').map((c) => c.title)).toEqual(['笔记 / 全部笔记'])
+  })
+
+  it('关键词多处出现时取最优匹配：精确/词首命中排在中间命中之前', () => {
+    const list = [
+      { title: 'Alpha', keywords: ['preview'] },
+      { title: 'Beta', keywords: ['preview', 'viewpoint'] },
+      { title: 'Gamma', keywords: ['preview', 'view'] },
+    ]
+    expect(matchCommands(list, 'view').map((c) => c.title)).toEqual(['Gamma', 'Beta', 'Alpha'])
+  })
+
+  it('驼峰标题按词界计分：词首驼峰排在普通词中之前', () => {
+    const list = [
+      { title: 'Abuse report' },
+      { title: 'getUserById' },
+      { title: 'Metadata' },
+      { title: 'parseJSONData' },
+    ]
+    expect(matchCommands(list, 'user').map((c) => c.title)).toEqual(['getUserById', 'Abuse report'])
+    expect(matchCommands(list, 'use').map((c) => c.title)).toEqual(['getUserById', 'Abuse report'])
+    expect(matchCommands(list, 'data').map((c) => c.title)).toEqual(['parseJSONData', 'Metadata'])
+  })
+
+  it('中文全角标点视为词界', () => {
+    const list = [
+      { title: '关于设置项说明' },
+      { title: '系统（设置）' },
+      { title: '文件：设置' },
+      { title: '偏好、设置' },
+    ]
+    expect(matchCommands(list, '设置').map((c) => c.title)).toEqual([
+      '系统（设置）',
+      '文件：设置',
+      '偏好、设置',
+      '关于设置项说明',
+    ])
+  })
+
+  it('模糊匹配按紧密度排序：跨度更紧的命中排在前面', () => {
+    const list = [{ title: 'Default value check' }, { title: 'Dev Center' }]
+    expect(matchCommands(list, 'dvc').map((c) => c.title)).toEqual([
+      'Dev Center',
+      'Default value check',
+    ])
+  })
+
+  it('prepareCommands 与 matchPreparedCommands 结果与 matchCommands 一致', () => {
+    const prepared = prepareCommands(items)
+    for (const q of ['', 'set', 'team set', 'dvc', 'api'])
+      expect(matchPreparedCommands(prepared, q)).toEqual(matchCommands(items, q))
   })
 })

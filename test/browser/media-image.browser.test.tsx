@@ -91,7 +91,7 @@ describe('Image', () => {
 
     await userEvent.keyboard('{Enter}')
     const dialog = () => document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]')
-    await expect.poll(() => dialog() !== null && dialog()?.contains(focused())).toBe(true)
+    await expect.poll(() => dialog()?.contains(focused()) ?? false).toBe(true)
     expect(dialog()?.getAttribute('aria-label')).toBe('Image viewer')
     // 预览中的大图就是这张图片，替代文字相同
     expect(dialog()?.querySelector('[data-current] img[data-full]')?.getAttribute('alt')).toBe(
@@ -154,8 +154,13 @@ describe('Image', () => {
       expect(frame.querySelector('img[data-full]')?.getAttribute('src')).toBe(big)
       expect(onOpenChange).toHaveBeenLastCalledWith(true)
 
+      const centerOf = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
+      const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+        Math.hypot(a.x - b.x, a.y - b.y)
       flying.at(0.5)
-      // 受控：open={false} 时关闭
+      const midDist = dist(centerOf(frame.getBoundingClientRect()), centerOf(box))
+      expect(midDist).toBeGreaterThan(20)
+      // 受控：open={false} 时从当前飞入位置折返飞回缩略图
       const closing = await pauseTransition(imageFrame, 'transform', () =>
         rerender(
           <Image
@@ -167,6 +172,18 @@ describe('Image', () => {
           />,
         ),
       )
+      expect(document.querySelector<HTMLElement>('[role="dialog"]')?.dataset.leaving).toBe('fly')
+      expect(trigger.style.opacity).toBe('0')
+      closing.at(0)
+      const startDist = dist(centerOf(frame.getBoundingClientRect()), centerOf(box))
+      expect(Math.abs(startDist - midDist)).toBeLessThan(8)
+      closing.at(0.5)
+      const halfDist = dist(centerOf(frame.getBoundingClientRect()), centerOf(box))
+      expect(halfDist).toBeLessThan(startDist)
+      closing.at(0.99)
+      const endRect = frame.getBoundingClientRect()
+      expect(dist(centerOf(endRect), centerOf(box))).toBeLessThan(8)
+      expect(Math.abs(endRect.width - box.width)).toBeLessThan(8)
       closing.play()
       await expect
         .poll(() => document.querySelector('[role="dialog"]'), { timeout: 3000 })

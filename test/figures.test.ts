@@ -23,7 +23,7 @@ describe('迷你图的几何', () => {
   it('横向按位置均分，纵向按最小、最大值拉满（SVG 的 y 向下）', () => {
     const g = sparklineGeometry([0, 5, 10])
     expect(g.line).toBe('M0 100L50 50L100 0')
-    expect(g.end).toEqual({ x: 100, y: 0 })
+    expect(g.end).toEqual({ index: 2, x: 100, y: 0 })
     expect(g.count).toBe(3)
     expect(g.summary).toEqual({ start: 0, end: 10, min: 0, max: 10 })
   })
@@ -51,12 +51,12 @@ describe('迷你图的几何', () => {
     expect(g.line).toBe('')
     expect(g.area).toBe('')
     expect(g.isolated).toEqual([
-      { x: 0, y: 100 },
-      { x: 50, y: 0 },
-      { x: 100, y: 50 },
+      { index: 0, x: 0, y: 100 },
+      { index: 2, x: 50, y: 0 },
+      { index: 4, x: 100, y: 50 },
     ])
     // 与线相连的值不算孤立
-    expect(sparklineGeometry([1, 2, null, 3]).isolated).toEqual([{ x: 100, y: 0 }])
+    expect(sparklineGeometry([1, 2, null, 3]).isolated).toEqual([{ index: 3, x: 100, y: 0 }])
     expect(sparklineGeometry([1, 2, 3]).isolated).toEqual([])
   })
 
@@ -74,9 +74,25 @@ describe('迷你图的几何', () => {
 
   it('只有一个值：放在右端中线', () => {
     const g = sparklineGeometry([42])
-    expect(g.end).toEqual({ x: 100, y: 50 })
+    expect(g.end).toEqual({ index: 0, x: 100, y: 50 })
     expect(g.count).toBe(1)
     expect(g.area).toBe('')
+  })
+
+  it('极大正负值使 max - min 溢出 Infinity 时不产生 NaN', () => {
+    const g = sparklineGeometry([-1e308, 0, 1e308])
+    expect(g.line).toBe('M0 100L50 50L100 0')
+    expect(g.end).toEqual({ index: 2, x: 100, y: 0 })
+  })
+
+  it('点数超过 10000 时孤立点仍按数组下标区分', () => {
+    const data: (number | null)[] = new Array(10_005).fill(null)
+    data[0] = 1
+    data[2] = 1
+    data[10_004] = 2
+    const g = sparklineGeometry(data)
+    expect(g.isolated.map((p) => p.index)).toEqual([0, 2, 10_004])
+    expect(g.end?.index).toBe(10_004)
   })
 
   it('空数组或全是空值：什么也不画，不报错', () => {
@@ -94,17 +110,18 @@ describe('迷你图的几何', () => {
 })
 
 describe('指标卡的增减', () => {
-  it('方向：正为上升、负为下降；0、非有限数、格式化后等于 0 的都算持平', () => {
+  it('方向：正为上升、负为下降；0 或格式化后等于 0 算持平；非有限数返回 null（不可用）', () => {
     expect(deltaDirection(0.125, '12.5%', '0%')).toBe('up')
     expect(deltaDirection(-0.032, '3.2%', '0%')).toBe('down')
     expect(deltaDirection(0, '0%', '0%')).toBe('flat')
-    expect(deltaDirection(Number.NaN, '—', '0%')).toBe('flat')
+    expect(deltaDirection(Number.NaN, '—', '0%')).toBeNull()
+    expect(deltaDirection(Number.POSITIVE_INFINITY, '—', '0%')).toBeNull()
     // 0.0004 按百分比写成 0%：不显示「+0%」与上升箭头
     expect(deltaDirection(0.0004, '0%', '0%')).toBe('flat')
     expect(deltaDirection(-0.0004, '0%', '0%')).toBe('flat')
   })
 
-  it('颜色 = 方向 × 哪个方向是好的；不评价或持平为中性', () => {
+  it('颜色 = 方向 × 哪个方向是好的；不评价、持平或不可用为中性', () => {
     expect(deltaTone('up', 'up')).toBe('good')
     expect(deltaTone('down', 'up')).toBe('bad')
     expect(deltaTone('up', 'down')).toBe('bad')
@@ -113,6 +130,7 @@ describe('指标卡的增减', () => {
     expect(deltaTone('down', 'none')).toBe('neutral')
     expect(deltaTone('flat', 'up')).toBe('neutral')
     expect(deltaTone('flat', 'down')).toBe('neutral')
+    expect(deltaTone(null, 'up')).toBe('neutral')
   })
 
   it('显示文字带正负号（减号是 U+2212），持平不带符号', () => {
@@ -174,6 +192,20 @@ describe('分段条的布局', () => {
     // 值为 0 的部分不计入
     const withZeros = [...items.slice(0, 6), item('z1', 0), item('z2', 0)]
     expect(layoutSegments(withZeros, 'Other').segments.some((s) => s.other)).toBe(false)
+    // 前 8 项为 0、索引 >= 8 的项未指定 slot 时不与「其他」撞弱化色
+    const tailOnly = [
+      ...Array.from({ length: 8 }, (_, i) => item(`z${i}`, 0)),
+      item('k1', 40),
+      item('k2', 30),
+      item('k3', 20),
+      item('k4', 10),
+    ]
+    const folded = layoutSegments(tailOnly, 'Other', 3)
+    expect(folded.segments.map((s) => s.key)).toEqual(['k1', 'k2', OTHER_KEY])
+    expect(folded.segments[0]?.color).not.toBe('color-chart-muted')
+    expect(folded.segments[1]?.color).not.toBe('color-chart-muted')
+    expect(folded.segments[0]?.color).not.toBe(folded.segments[1]?.color)
+    expect(folded.segments[2]?.color).toBe('color-chart-muted')
   })
 
   it('maxItems 限制在 2–8：分类色只有 8 个', () => {

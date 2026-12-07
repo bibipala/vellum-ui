@@ -132,6 +132,8 @@ function Suggestion(props: {
  */
 export function PromptSuggestions(props: PromptSuggestionsProps) {
   const t = useT()
+  // biome-ignore lint/complexity/noUselessFragments: 空列表时不输出空的 <ul> 地标，返回空 Fragment 以保持公开返回类型 JSX.Element 不变
+  if (props.items.length === 0) return <></>
   return (
     <ul
       className={styles.list}

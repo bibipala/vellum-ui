@@ -2,7 +2,7 @@
  * 列表与信息展示组件：列表行、计数徽标、状态圆点、设置行。
  * 统一列表行、计数徽标与设置行的写法。成员卡片等依赖具体业务数据的组件不在本库。
  */
-import { type MouseEvent, type ReactNode, useId } from 'react'
+import { type MouseEvent, type ReactNode, useId, useMemo } from 'react'
 import { useT } from '../i18n/index.ts'
 import { FieldLabelContext } from './fieldLabel.ts'
 import styles from './items.module.css'
@@ -118,9 +118,14 @@ export function ListItem(props: ListItemProps) {
     </>
   )
   const interactive = Boolean(props.href || props.onClick)
+  const rootProps = base({
+    testId: props.testId,
+    id: props.id,
+    'aria-label': !interactive || props.role ? props['aria-label'] : undefined,
+  })
   return (
     <div
-      {...base(props)}
+      {...rootProps}
       role={props.role}
       className={styles.item}
       data-density={props.density ?? 'comfortable'}
@@ -134,6 +139,7 @@ export function ListItem(props: ListItemProps) {
         <a
           href={props.href}
           className={styles.hit}
+          aria-label={props['aria-label']}
           aria-current={props.current ? 'page' : undefined}
           onClick={props.onClick}
         >
@@ -143,6 +149,7 @@ export function ListItem(props: ListItemProps) {
         <button
           type="button"
           className={styles.hit}
+          aria-label={props['aria-label']}
           aria-pressed={props.selected}
           aria-current={props.current || undefined}
           onClick={props.onClick}
@@ -296,6 +303,10 @@ export function SettingRow(props: SettingRowProps) {
   const id = useId()
   const titleId = `${id}-title`
   const descId = props.description ? `${id}-description` : undefined
+  const fieldLabel = useMemo(
+    () => ({ labelledBy: titleId, describedBy: descId }),
+    [titleId, descId],
+  )
   return (
     <div {...base(props)} role={props.role} className={styles.setting}>
       <div className={styles.settingMain}>
@@ -311,7 +322,7 @@ export function SettingRow(props: SettingRowProps) {
         </div>
         {props.control && (
           <div className={styles.settingControl}>
-            <FieldLabelContext.Provider value={{ labelledBy: titleId, describedBy: descId }}>
+            <FieldLabelContext.Provider value={fieldLabel}>
               {props.control}
             </FieldLabelContext.Provider>
           </div>

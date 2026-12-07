@@ -12,12 +12,12 @@ import type { DataTableColumn } from './DataTable.tsx'
 import {
   type ColumnState,
   clampWidth,
+  DEFAULT_COLUMN_WIDTH,
   EMPTY_COLUMN_STATE,
-  isHidden,
   layoutColumns,
-  orderedColumns,
   parseStoredState,
   serializeState,
+  visibleColumns,
 } from './model.ts'
 
 /** 读取保存的列状态；存储不可用（隐私模式、被禁用）时视为没有保存。 */
@@ -98,7 +98,7 @@ export function useColumnPreferences<T>(
   const reset = useCallback(() => apply(EMPTY_COLUMN_STATE, true), [apply])
 
   const layout = useMemo(() => {
-    const visible = orderedColumns(columns, state).filter((c) => !isHidden(c, state))
+    const visible = visibleColumns(columns, state)
     return layoutColumns(visible, state)
   }, [columns, state])
 
@@ -121,7 +121,12 @@ export function useColumnPreferences<T>(
         for (const entry of entries) {
           const key = (entry.target as HTMLElement).dataset.key
           if (!key) continue
-          const w = Math.round(entry.target.getBoundingClientRect().width)
+          const inline = entry.borderBoxSize?.[0]?.inlineSize
+          const w = Math.round(
+            inline !== undefined && inline > 0
+              ? inline
+              : entry.target.getBoundingClientRect().width,
+          )
           if (!Object.hasOwn(prev, key) || prev[key] !== w) {
             next ??= Object.assign(Object.create(null) as Record<string, number>, prev)
             next[key] = w
@@ -147,14 +152,25 @@ export function useColumnPreferences<T>(
     if (saved !== undefined) return saved
     const own = layoutRef.current.columns.find((c) => c.column.key === key)?.width
     if (own !== null && own !== undefined) return own
-    return Math.round(headerCells.current.get(key)?.getBoundingClientRect().width ?? 0)
+    const measuredWidth = headerCells.current.get(key)?.getBoundingClientRect().width ?? 0
+    return measuredWidth > 0 ? Math.round(measuredWidth) : DEFAULT_COLUMN_WIDTH
   }, [])
   const resizeTo = useCallback(
     (column: DataTableColumn<T>, width: number) => {
       const s = stateRef.current
       const w = clampWidth(column, width)
-      if (s.width[column.key] === w) return
-      apply({ ...s, width: { ...s.width, [column.key]: w } }, false)
+      // 与列定义的默认宽度一致时不写多余覆盖项
+      if (column.width !== undefined && w === clampWidth(column, column.width)) {
+        if (!Object.hasOwn(s.width, column.key)) return
+        const nextWidth = Object.assign(Object.create(null) as Record<string, number>, s.width)
+        delete nextWidth[column.key]
+        apply({ ...s, width: nextWidth }, false)
+        return
+      }
+      if (Object.hasOwn(s.width, column.key) && s.width[column.key] === w) return
+      const nextWidth = Object.assign(Object.create(null) as Record<string, number>, s.width)
+      nextWidth[column.key] = w
+      apply({ ...s, width: nextWidth }, false)
     },
     [apply],
   )
@@ -163,7 +179,8 @@ export function useColumnPreferences<T>(
     (key: string) => {
       const s = stateRef.current
       if (!Object.hasOwn(s.width, key)) return
-      const { [key]: _removed, ...rest } = s.width
+      const rest = Object.assign(Object.create(null) as Record<string, number>, s.width)
+      delete rest[key]
       apply({ ...s, width: rest }, true)
     },
     [apply],

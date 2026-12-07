@@ -134,10 +134,10 @@ export function Sparkline(props: SparklineProps) {
           {geometry.line && <path className={styles.line} d={geometry.line} />}
         </svg>
         {geometry.isolated.map((p) =>
-          // 末端的孤立值由末端圆点表示
-          dot && p.x === dot.x && p.y === dot.y ? null : (
+          // 末端的孤立值由末端圆点表示；按下标比较并作为 key，点很多（n > 10000）时坐标四舍五入后也不会重复
+          dot && p.index === dot.index ? null : (
             <span
-              key={`${p.x} ${p.y}`}
+              key={p.index}
               className={styles.point}
               data-sparkline-point=""
               style={{ left: `${p.x}%`, top: `${p.y}%` }}

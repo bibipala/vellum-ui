@@ -34,6 +34,17 @@ describe('OKLCH', () => {
     expect(toHex(oklch(0.628, 0.2577, 29.23))).toBe('#ff0000')
   })
 
+  it('非有限数、负彩度、越界不透明度不会产出非法 CSS 或色相翻转的十六进制', () => {
+    expect(formatOklch(oklch(0.5, -0.2, 30, -0.5))).toBe('oklch(50% 0 none / 0)')
+    expect(formatOklch(oklch(Number.NaN, Number.NaN, Number.NaN, Number.NaN))).toBe(
+      'oklch(0% 0 none / 0)',
+    )
+    expect(formatOklch(oklch(0.5, 0.1, 200, 0.9999))).toBe('oklch(50% 0.1 200)')
+    expect(toHex(oklch(0.628, -0.2577, 29.23))).toBe(toHex(oklch(0.628, 0, 29.23)))
+    expect(toHex(oklch(0.5, 0.1, 200, 0.9999))).toMatch(/^#[0-9a-f]{6}$/)
+    expect(toHex(oklch(Number.NaN, 0.1, Number.NaN, Number.NaN))).toBe('#00000000')
+  })
+
   it('浅色模式：悬停变亮、按下变暗，色相不变', () => {
     const base = oklch(0.56, 0.18, 32)
     const s = deriveStates(base, 'light')
@@ -397,12 +408,21 @@ describe('弹簧动效', () => {
     expect(springEasing(defaultSpringBounce).duration).toBeLessThan(380)
   })
 
-  it('参数不大于 0 时抛出错误；阻尼大于 1 按 1 处理', () => {
+  it('参数不大于 0 或非有限数时抛出错误；阻尼大于 1 按 1 处理；极低阻尼不提前截断', () => {
     expect(() => springEasing({ response: 0, damping: 0.9 })).toThrow(RangeError)
     expect(() => springEasing({ response: 260, damping: 0 })).toThrow(RangeError)
+    expect(() => springEasing({ response: Number.POSITIVE_INFINITY, damping: 0.9 })).toThrow(
+      RangeError,
+    )
+    expect(() => springEasing({ response: 260, damping: Number.NaN })).toThrow(RangeError)
     expect(springEasing({ response: 260, damping: 2 })).toEqual(
       springEasing({ response: 260, damping: 1 }),
     )
+    const lowDamping = springEasing({ response: 260, damping: 0.1 })
+    expect(lowDamping.duration).toBeGreaterThan(2000)
+    expect(lowDamping.duration).toBeLessThanOrEqual(10_000)
+    const lastInner = stops(lowDamping.easing).at(-2)
+    expect(Math.abs((lastInner?.value ?? 0) - 1)).toBeLessThan(0.02)
   })
 
   it('主题的 scale 可以替换弹簧；编译出四个弹簧令牌', () => {

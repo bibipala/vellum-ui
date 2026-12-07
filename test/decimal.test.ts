@@ -57,6 +57,8 @@ describe('toDecimalText', () => {
     expect(toDecimalText(12.5)).toBe('12.5')
     expect(toDecimalText(1e21)).toBe('1000000000000000000000')
     expect(toDecimalText(1e-7)).toBe('0.0000001')
+    expect(toDecimalText(1e-25)).toBe('0.0000000000000000000000001')
+    expect(toDecimalText(-1.25e-21)).toBe('-0.00000000000000000000125')
     expect(toDecimalText(null)).toBeNull()
     expect(toDecimalText(undefined)).toBeNull()
     expect(toDecimalText(Number.NaN)).toBeNull()
@@ -78,7 +80,11 @@ describe('formatDecimal', () => {
     expect(formatDecimal('0.1234567890123456789', 'en-US')).toBe('0.1234567890123456789')
   })
 
-  it('不是十进制数时原样返回', () => {
+  it('不是十进制数时原样返回；越界 precision 与非法 locale 不抛错', () => {
     expect(formatDecimal('n/a', 'en-US')).toBe('n/a')
+    expect(formatDecimal('12.5', 'en-US', -2)).toBe('13')
+    expect(formatDecimal('12.5', 'en-US', 99)).toBe('12.50000000000000000000')
+    expect(formatDecimal('12.5', 'en-US', Number.NaN)).toBe('12.5')
+    expect(formatDecimal('1250.5', 'not_a_valid_locale!!!', 2)).toBe('1,250.50')
   })
 })

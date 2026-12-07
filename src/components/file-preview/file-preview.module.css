@@ -99,6 +99,7 @@
 /* 停留不动时淡出（键盘焦点在其中时保留） */
 .root[data-idle] [data-fp-chrome]:not(:has(:focus-visible)) {
   opacity: 0;
+  pointer-events: none;
   transition-duration: var(--vl-motion-duration-slow);
 }
 
@@ -392,6 +393,7 @@
 
 /* 缩略图先占位，大图加载完成后盖上去 */
 .picture[data-full] {
+  object-fit: contain;
   transition: opacity var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
 }
 

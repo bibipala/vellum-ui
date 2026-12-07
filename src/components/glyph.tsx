@@ -104,7 +104,7 @@ export function glyphAttributes({
     size,
     // 线宽按屏幕像素给出，换算成 24 × 24 视图框中的单位，大小图标的线一样粗。与 Lucide 的 absoluteStrokeWidth
     // 算法相同（先乘后除，结果逐位一致），但不把这个 Lucide 专有的属性传给使用方的组件
-    strokeWidth: (strokeWidth * 24) / size,
+    strokeWidth: size > 0 ? (strokeWidth * 24) / size : strokeWidth,
     color: TONE[tone] ?? 'currentColor',
     'aria-hidden': label ? undefined : true,
     'aria-label': label,

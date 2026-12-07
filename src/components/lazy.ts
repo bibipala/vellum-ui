@@ -21,23 +21,27 @@ export interface Lazy<T> {
 /** 由加载函数（通常是 `() => import('./x.ts')`）创建按需加载的模块。在模块顶层创建，引用保持不变。 */
 export function lazy<T>(loader: () => Promise<T>): Lazy<T> {
   let value: T | null = null
+  let loaded = false
   let promise: Promise<T> | null = null
   const listeners = new Set<() => void>()
   return {
     current: () => value,
     load() {
-      if (value !== null) return Promise.resolve(value)
-      promise ??= loader().then(
-        (v) => {
-          value = v
-          for (const notify of listeners) notify()
-          return v
-        },
-        (error: unknown) => {
-          promise = null
-          throw error
-        },
-      )
+      if (loaded) return Promise.resolve(value as T)
+      promise ??= Promise.resolve()
+        .then(loader)
+        .then(
+          (v) => {
+            value = v
+            loaded = true
+            for (const notify of listeners) notify()
+            return v
+          },
+          (error: unknown) => {
+            promise = null
+            throw error
+          },
+        )
       return promise
     },
     subscribe(onChange) {
@@ -68,8 +72,9 @@ export interface LazyState<T> {
  */
 export function useLazy<T>(module: Lazy<T>, what: string): LazyState<T> {
   const value = useSyncExternalStore(module.subscribe, module.current, serverSnapshot)
-  const [failed, setFailed] = useState(false)
+  const [failedModule, setFailedModule] = useState<Lazy<T> | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const failed = value === null && failedModule === module
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt 是重试的触发条件
   useEffect(() => {
     if (value !== null) return
@@ -77,15 +82,15 @@ export function useLazy<T>(module: Lazy<T>, what: string): LazyState<T> {
     module.load().catch((error: unknown) => {
       // 不吞掉：使用方在控制台看到原因（多为网络或部署问题），组件显示自己的兜底内容
       console.error(`[vellum-ui] Failed to load ${what}.`, error)
-      if (alive) setFailed(true)
+      if (alive) setFailedModule(module)
     })
     return () => {
       alive = false
     }
   }, [module, value, what, attempt])
   const retry = useCallback(() => {
-    setFailed(false)
+    setFailedModule(null)
     setAttempt((n) => n + 1)
   }, [])
-  return { value, failed: value === null && failed, retry }
+  return { value, failed, retry }
 }

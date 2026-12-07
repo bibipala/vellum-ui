@@ -4,7 +4,14 @@
  */
 import { Checkbox } from 'antd'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
-import { type CSSProperties, type MouseEvent, memo, type ReactNode, type RefObject } from 'react'
+import {
+  type CSSProperties,
+  Fragment,
+  type MouseEvent,
+  memo,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { useT } from '../../i18n/index.ts'
 import { Glyph } from '../glyph.tsx'
 import type { DataTableColumn } from './DataTable.tsx'
@@ -52,6 +59,8 @@ export interface HeadProps<T> {
   readonly selectable: boolean
   readonly hasStartPins: boolean
   readonly filler: boolean
+  /** 全定宽且有固定到结尾的列时，在普通列与结尾固定列之间插入弹性空列吸收多余宽度。 */
+  readonly midFiller: boolean
   readonly virtual: boolean
   readonly sortKey: string | undefined
   readonly sortDirection: DataTableSortDirection | undefined
@@ -73,6 +82,7 @@ export interface HeadProps<T> {
 
 function HeadInner<T>(p: HeadProps<T>) {
   const t = useT()
+  const firstEndIndex = p.midFiller ? p.columns.findIndex((c) => c.pin === 'end') : -1
   return (
     <thead ref={p.theadRef}>
       <tr aria-rowindex={p.virtual ? 1 : undefined}>
@@ -92,7 +102,7 @@ function HeadInner<T>(p: HeadProps<T>) {
             />
           </th>
         )}
-        {p.columns.map((c) => {
+        {p.columns.map((c, i) => {
           const col = c.column
           const sortable = Boolean(col.sortable || col.compare)
           const direction = p.sortKey === col.key ? p.sortDirection : undefined
@@ -104,66 +114,77 @@ function HeadInner<T>(p: HeadProps<T>) {
             </span>
           )
           return (
-            <th
-              key={col.key}
-              ref={(el) => p.headerCell(col.key, el)}
-              scope="col"
-              // 表头的读屏名称只是列名：否则其中列宽手柄的名称（「调整……的列宽」）也会算进去，
-              // 读屏在每个单元格前读出的列名就变成了「名称 调整名称的列宽」
-              aria-label={label}
-              data-key={col.key}
-              className={`${styles.cell} ${styles.th}`}
-              data-align={col.align}
-              data-pin={c.pin ?? undefined}
-              data-edge={c.edge ?? undefined}
-              style={stickyStyle(c, p.selectable, p.filler)}
-              aria-sort={
-                direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined
-              }
-            >
-              {sortable ? (
-                <button
-                  type="button"
-                  className={styles.sort}
-                  data-vl-state=""
-                  data-sorted={direction}
-                  onClick={() => p.onSort(col.key)}
-                >
-                  {title}
-                  <span className={styles.sortIcon} aria-hidden="true">
-                    <Glyph
-                      icon={
-                        direction === 'asc'
-                          ? ArrowUp
-                          : direction === 'desc'
-                            ? ArrowDown
-                            : ArrowUpDown
-                      }
-                      size={14}
-                    />
-                  </span>
-                </button>
-              ) : (
-                title
+            <Fragment key={col.key}>
+              {i === firstEndIndex && (
+                // biome-ignore lint/a11y/noAriaHiddenOnFocusable: 吸收多余宽度的空列不可聚焦、没有内容，对读屏隐藏
+                <th aria-hidden="true" className={`${styles.cell} ${styles.th} ${styles.filler}`} />
               )}
-              {col.resizable !== false && (
-                <ResizeHandle
-                  label={t('dataTable.resize', { column: label })}
-                  width={
-                    c.width ??
-                    (Object.hasOwn(p.measured, col.key) ? p.measured[col.key] : null) ??
-                    null
-                  }
-                  min={bounds.min}
-                  max={bounds.max}
-                  onStart={() => p.widthNow(col.key)}
-                  onChange={(w) => p.onResize(col, w)}
-                  onCommit={p.onResizeCommit}
-                  onReset={() => p.onResizeReset(col.key)}
-                  onDragChange={p.onResizeDrag}
-                />
-              )}
-            </th>
+              <th
+                ref={(el) => p.headerCell(col.key, el)}
+                scope="col"
+                // 表头的读屏名称只是列名：否则其中列宽手柄的名称（「调整……的列宽」）也会算进去，
+                // 读屏在每个单元格前读出的列名就变成了「名称 调整名称的列宽」
+                aria-label={label}
+                data-key={col.key}
+                className={`${styles.cell} ${styles.th}`}
+                data-align={col.align}
+                data-pin={c.pin ?? undefined}
+                data-edge={c.edge ?? undefined}
+                style={stickyStyle(c, p.selectable, p.filler)}
+                aria-sort={
+                  direction === 'asc'
+                    ? 'ascending'
+                    : direction === 'desc'
+                      ? 'descending'
+                      : undefined
+                }
+              >
+                {sortable ? (
+                  <button
+                    type="button"
+                    className={styles.sort}
+                    aria-label={typeof col.title === 'string' ? undefined : label}
+                    data-vl-state=""
+                    data-sorted={direction}
+                    onClick={() => p.onSort(col.key)}
+                  >
+                    {title}
+                    <span className={styles.sortIcon} aria-hidden="true">
+                      <Glyph
+                        icon={
+                          direction === 'asc'
+                            ? ArrowUp
+                            : direction === 'desc'
+                              ? ArrowDown
+                              : ArrowUpDown
+                        }
+                        size={14}
+                      />
+                    </span>
+                  </button>
+                ) : (
+                  title
+                )}
+                {col.resizable !== false && (
+                  <ResizeHandle
+                    label={t('dataTable.resize', { column: label })}
+                    width={
+                      c.width ??
+                      (Object.hasOwn(p.measured, col.key) ? p.measured[col.key] : null) ??
+                      null
+                    }
+                    min={bounds.min}
+                    max={bounds.max}
+                    edge={c.pin === 'end' ? 'start' : 'end'}
+                    onStart={() => p.widthNow(col.key)}
+                    onChange={(w) => p.onResize(col, w)}
+                    onCommit={p.onResizeCommit}
+                    onReset={() => p.onResizeReset(col.key)}
+                    onDragChange={p.onResizeDrag}
+                  />
+                )}
+              </th>
+            </Fragment>
           )
         })}
         {p.filler && (
@@ -193,6 +214,7 @@ export interface RowProps<T> {
   readonly labelledBy: string
   readonly firstCellId: string
   readonly filler: boolean
+  readonly midFiller: boolean
   readonly edgeOnSelection: boolean
   readonly ariaRowIndex: number | undefined
   readonly clickable: boolean
@@ -202,6 +224,7 @@ export interface RowProps<T> {
 }
 
 function RowInner<T>(p: RowProps<T>) {
+  const firstEndIndex = p.midFiller ? p.columns.findIndex((c) => c.pin === 'end') : -1
   return (
     <tr
       ref={p.measure}
@@ -233,24 +256,28 @@ function RowInner<T>(p: RowProps<T>) {
         const col = c.column
         const content = col.render ? col.render(p.row, p.index) : cellText(p.row, col.key)
         return (
-          <td
-            key={col.key}
-            id={i === 0 ? p.firstCellId : undefined}
-            className={`${styles.cell} ${styles.td}`}
-            data-tail={p.filler && i === p.columns.length - 1 ? '' : undefined}
-            data-align={col.align}
-            data-pin={c.pin ?? undefined}
-            data-edge={c.edge ?? undefined}
-            style={stickyStyle(c, p.selectable, p.filler)}
-          >
-            {col.truncate ? (
-              <span className={styles.truncate} data-vl-truncate="">
-                {content}
-              </span>
-            ) : (
-              content
+          <Fragment key={col.key}>
+            {i === firstEndIndex && (
+              <td aria-hidden="true" className={`${styles.cell} ${styles.td} ${styles.filler}`} />
             )}
-          </td>
+            <td
+              id={i === 0 ? p.firstCellId : undefined}
+              className={`${styles.cell} ${styles.td}`}
+              data-tail={p.filler && i === p.columns.length - 1 ? '' : undefined}
+              data-align={col.align}
+              data-pin={c.pin ?? undefined}
+              data-edge={c.edge ?? undefined}
+              style={stickyStyle(c, p.selectable, p.filler)}
+            >
+              {col.truncate ? (
+                <span className={styles.truncate} data-vl-truncate="">
+                  {content}
+                </span>
+              ) : (
+                content
+              )}
+            </td>
+          </Fragment>
         )
       })}
       {p.filler && (

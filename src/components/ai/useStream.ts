@@ -3,6 +3,7 @@
  * 收到的片段很密集时（每秒数百个），界面按动画帧合并更新，每帧最多重新渲染一次。
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { reportError } from '../internal.ts'
 
 /**
  * State of a stream: not started, receiving, finished, failed, or stopped by the user.
@@ -163,8 +164,10 @@ export function createStreamRunner<T, V, A extends readonly unknown[]>(
         if (id === run) onChange({ value, status: 'streaming', error: undefined })
       }
       void (async () => {
+        let completed = false
         try {
           const chunks = await options().request(ctrl.signal, ...args)
+          if (id !== run) return
           for await (const chunk of chunks) {
             if (id !== run) return
             value = options().reduce(value, chunk)
@@ -172,12 +175,19 @@ export function createStreamRunner<T, V, A extends readonly unknown[]>(
           }
           if (id !== run) return
           finish('done')
-          options().onDone?.(value)
+          completed = true
         } catch (error) {
           // 停止、重新开始、卸载时编号已经变了：中止引起的 AbortError 在这里被忽略
           if (id !== run) return
           finish('error', error)
           options().onError?.(error, value)
+        }
+        if (completed) {
+          try {
+            options().onDone?.(value)
+          } catch (error) {
+            reportError(error)
+          }
         }
       })()
     },
@@ -232,14 +242,15 @@ export function useStream<T, V, A extends readonly unknown[] = []>(
     status: 'idle',
     error: undefined,
   }))
-  const runner = useRef<StreamRunner<A> | null>(null)
-  runner.current ??= createStreamRunner(() => latest.current, setSnapshot)
-  const controls = useRef<Pick<StreamState<V, A>, 'start' | 'stop' | 'reset'> | null>(null)
-  controls.current ??= {
-    start: (...args) => runner.current?.start(...args),
-    stop: () => runner.current?.stop(),
-    reset: () => runner.current?.reset(),
-  }
-  useEffect(() => () => runner.current?.dispose(), [])
-  return { ...snapshot, ...controls.current }
+  const [{ runner, controls }] = useState(() => {
+    const instance = createStreamRunner(() => latest.current, setSnapshot)
+    const api: Pick<StreamState<V, A>, 'start' | 'stop' | 'reset'> = {
+      start: (...args) => instance.start(...args),
+      stop: () => instance.stop(),
+      reset: () => instance.reset(),
+    }
+    return { runner: instance, controls: api }
+  })
+  useEffect(() => () => runner.dispose(), [runner])
+  return { ...snapshot, ...controls }
 }

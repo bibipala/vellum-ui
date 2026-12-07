@@ -423,8 +423,9 @@ function InputSearch({
   showCount,
   ...rest
 }: InputSearchProps) {
-  // 输入法组字时的回车用于确认候选词，不是搜索（与 antd 的 Input.Search 一致，用组字事件判断）
+  // 输入法组字时的回车用于确认候选词，不是搜索；WebKitGTK 上确认候选词的 Enter 可能在 compositionend 后 50ms 内到达
   const composing = useRef(false)
+  const compositionEnded = useRef<{ readonly at: number; readonly trusted: boolean } | null>(null)
   const label = useFieldLabel(rest)
   const count = useCount(showCount, label['aria-describedby'] ?? rest['aria-describedby'])
   return (
@@ -450,21 +451,45 @@ function InputSearch({
       }
       onCompositionStart={(e) => {
         composing.current = true
+        compositionEnded.current = null
         onCompositionStart?.(e)
       }}
       onCompositionEnd={(e) => {
         composing.current = false
+        if (e?.nativeEvent) {
+          compositionEnded.current = {
+            at: performance.now(),
+            trusted: e.nativeEvent.isTrusted,
+          }
+        }
         onCompositionEnd?.(e)
       }}
       onPressEnter={(e) => {
-        if (composing.current || loading) return
+        const native = e?.nativeEvent
+        const ended = compositionEnded.current
+        const justEnded =
+          ended !== null &&
+          native !== undefined &&
+          native.isTrusted === ended.trusted &&
+          performance.now() - ended.at < 50
+        if (
+          composing.current ||
+          native?.isComposing ||
+          e?.keyCode === 229 ||
+          native?.keyCode === 229 ||
+          justEnded ||
+          loading
+        ) {
+          if (justEnded) compositionEnded.current = null
+          return
+        }
         onPressEnter?.(e)
         onSearch?.(e.currentTarget.value, { source: 'input' })
       }}
       onChange={(e) => {
-        // antd 的清除按钮以 click 事件调用 onChange，此时输入框的值已是空字符串
-        if (e.type === 'click') onSearch?.(e.target.value, { source: 'clear' })
         onChange?.(e)
+        // antd 的清除按钮以 click 事件调用 onChange，此时输入框的值已是空字符串
+        if (e.type === 'click' && !loading) onSearch?.(e.target.value, { source: 'clear' })
       }}
     />
   )
@@ -742,10 +767,12 @@ export type InputNumberProps = (InputNumberAsNumber | InputNumberAsDecimal) &
 export function InputNumber(props: InputNumberProps) {
   const { decimal, size, block, ...rest } = props
   const label = useFieldLabel(rest)
+  const hasSuffix =
+    rest.suffix !== undefined && rest.suffix !== null && rest.suffix !== false && rest.suffix !== ''
   const own = [
     styles.numeric,
     block ? styles.block : undefined,
-    rest.suffix !== undefined && rest.suffix !== null ? styles.numberAffix : undefined,
+    hasSuffix ? styles.numberAffix : undefined,
   ]
   return (
     <AntInputNumber

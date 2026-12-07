@@ -17,37 +17,120 @@ export interface CommandMatchable {
   readonly keywords?: string | readonly string[]
 }
 
-/** 词的分界：词的开头在这些字符之后（或在开头）。 */
-const BOUNDARY = /[\s/\\\-_.:,;()[\]·|]/
+/** 词的分界：词的开头在这些字符之后（或在开头），包含中文全角标点。 */
+const BOUNDARY = /[\s/\\\-_.:,;()[\]·|、（），：；]/
 
 const atBoundary = (text: string, i: number) => i === 0 || BOUNDARY.test(text.charAt(i - 1))
 
-/** `word` 的字符是否按顺序出现在 `text` 中（不必连续）。 */
-function subsequence(word: string, text: string): boolean {
+const isUpper = (ch: string) => ch !== ch.toLowerCase() && ch === ch.toUpperCase()
+const isLower = (ch: string) => ch !== ch.toUpperCase() && ch === ch.toLowerCase()
+
+/** 标题中的词界：支持分隔符与驼峰（如 `getUserById`、`parseJSONData`）。 */
+function atTitleBoundary(raw: string, lower: string, i: number): boolean {
+  if (i === 0) return true
+  if (raw.length !== lower.length) return atBoundary(lower, i)
+  const prev = raw.charAt(i - 1)
+  if (BOUNDARY.test(prev)) return true
+  const cur = raw.charAt(i)
+  if (isUpper(cur) && isLower(prev)) return true
+  if (isUpper(cur) && isUpper(prev) && i + 1 < raw.length && isLower(raw.charAt(i + 1))) return true
+  return false
+}
+
+/**
+ * `chars` 是否按顺序出现在 `text` 中（不必连续）。
+ * 返回紧密度比例（0 表示未命中，否则在 (0, 1] 之间，跨度越紧越接近 1）。
+ */
+function subsequence(chars: readonly string[], wordLen: number, text: string): number {
   let at = 0
-  for (const ch of word) {
+  for (const ch of chars) {
     at = text.indexOf(ch, at)
-    if (at < 0) return false
+    if (at < 0) return 0
     at += ch.length
   }
-  return true
+  const end = at
+  let pos = end
+  for (let i = chars.length - 1; i >= 0; i--) {
+    const ch = chars[i] as string
+    pos = text.lastIndexOf(ch, pos - ch.length)
+    if (pos < 0) return 0
+  }
+  const span = end - pos
+  return span > 0 ? wordLen / span : 0
 }
 
 /** 一个词的得分；0 表示没有命中。 */
-function scoreWord(word: string, title: string, keywords: string): number {
+function scoreWord(word: string, title: string, rawTitle: string, keywords: string): number {
   const inTitle = title.indexOf(word)
   if (inTitle === 0) return 100
   if (inTitle > 0) {
     // 标题中可能多处出现，取最好的一处
     for (let i = inTitle; i >= 0; i = title.indexOf(word, i + 1))
-      if (atBoundary(title, i)) return 80
+      if (atTitleBoundary(rawTitle, title, i)) return 80
     return 60
   }
   const inKeywords = keywords.indexOf(word)
-  if (inKeywords >= 0) return atBoundary(keywords, inKeywords) ? 50 : 40
+  if (inKeywords >= 0) {
+    let best = 40
+    for (let i = inKeywords; i >= 0; i = keywords.indexOf(word, i + 1)) {
+      if (atBoundary(keywords, i)) {
+        const end = i + word.length
+        if (end === keywords.length || BOUNDARY.test(keywords.charAt(end))) return 55
+        best = 50
+      }
+    }
+    return best
+  }
   // 只有一个字符时「按顺序出现」等于「出现」，上面已经判断过
-  if ([...word].length > 1 && subsequence(word, title)) return 20
+  const chars = [...word]
+  if (chars.length > 1) {
+    const compactness = subsequence(chars, word.length, title)
+    if (compactness > 0) return 20 + compactness * 10
+  }
   return 0
+}
+
+/** 组件库内部：预处理后的命令条目，避免每次键入重复转小写与拼接关键词。 */
+export interface PreparedCommand<T extends CommandMatchable> {
+  readonly item: T
+  readonly rawTitle: string
+  readonly title: string
+  readonly keywords: string
+}
+
+/** 组件库内部：预处理条目列表，配合 `matchPreparedCommands` 使用。 */
+export function prepareCommands<T extends CommandMatchable>(
+  items: readonly T[],
+): readonly PreparedCommand<T>[] {
+  return items.map((item) => {
+    const raw = item.keywords
+    return {
+      item,
+      rawTitle: item.title,
+      title: item.title.toLowerCase(),
+      keywords: (typeof raw === 'string' ? raw : (raw ?? []).join(' ')).toLowerCase(),
+    }
+  })
+}
+
+/** 组件库内部：对已预处理的条目按查询筛选并排序。 */
+export function matchPreparedCommands<T extends CommandMatchable>(
+  prepared: readonly PreparedCommand<T>[],
+  query: string,
+): T[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return prepared.map((entry) => entry.item)
+  const scored: { item: T; score: number; index: number }[] = []
+  prepared.forEach((entry, index) => {
+    let score = 0
+    for (const word of words) {
+      const s = scoreWord(word, entry.title, entry.rawTitle, entry.keywords)
+      if (!s) return
+      score += s
+    }
+    scored.push({ item: entry.item, score, index })
+  })
+  return scored.sort((a, b) => b.score - a.score || a.index - b.index).map((s) => s.item)
 }
 
 /**
@@ -69,20 +152,6 @@ function scoreWord(word: string, title: string, keywords: string): number {
  * @group Utilities
  */
 export function matchCommands<T extends CommandMatchable>(items: readonly T[], query: string): T[] {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  if (!words.length) return [...items]
-  const scored: { item: T; score: number; index: number }[] = []
-  items.forEach((item, index) => {
-    const title = item.title.toLowerCase()
-    const raw = item.keywords
-    const keywords = (typeof raw === 'string' ? raw : (raw ?? []).join(' ')).toLowerCase()
-    let score = 0
-    for (const word of words) {
-      const s = scoreWord(word, title, keywords)
-      if (!s) return
-      score += s
-    }
-    scored.push({ item, score, index })
-  })
-  return scored.sort((a, b) => b.score - a.score || a.index - b.index).map((s) => s.item)
+  if (!query.trim()) return [...items]
+  return matchPreparedCommands(prepareCommands(items), query)
 }

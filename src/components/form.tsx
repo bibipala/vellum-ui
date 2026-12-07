@@ -18,7 +18,7 @@ import {
   useState,
 } from 'react'
 import { FieldLabelContext } from './fieldLabel.ts'
-import { composeRefs } from './refs.ts'
+import { useComposedRefs } from './refs.ts'
 
 // antd 的属性类型与本库的声明在结构上兼容，但 antd 的泛型与重载让直接传递很繁琐：内部统一转成宽松的对象再交给 antd
 type Loose = Record<string, unknown>
@@ -329,9 +329,10 @@ const SCROLL_TO_FIRST_ERROR = { focus: true, block: 'center' } as const
 
 type AnyProps = Record<string, unknown>
 
-/** 把 Form.Item 注入的属性交给真正的控件：事件处理函数与控件自己的合并（先 Form.Item 的，再控件的），引用也合并。 */
-function mergeInjected(own: AnyProps, injected: AnyProps): AnyProps {
+/** 把 Form.Item 注入的属性交给真正的控件：事件处理函数与控件自己的合并（先 Form.Item 的，再控件的），保留控件自己的 id。 */
+function mergeInjected(own: AnyProps, injected: AnyProps, ref: Ref<unknown> | undefined): AnyProps {
   const out: AnyProps = { ...own, ...injected }
+  if (own.id !== undefined) out.id = own.id
   for (const [key, fn] of Object.entries(injected)) {
     const mine = own[key]
     if (key === 'ref' || typeof fn !== 'function' || typeof mine !== 'function') continue
@@ -340,8 +341,7 @@ function mergeInjected(own: AnyProps, injected: AnyProps): AnyProps {
       ;(mine as (...a: unknown[]) => void)(...args)
     }
   }
-  const refs = [injected.ref, own.ref].filter(Boolean) as Ref<unknown>[]
-  if (refs.length > 0) out.ref = composeRefs(...refs)
+  if (ref !== undefined) out.ref = ref
   return out
 }
 
@@ -359,12 +359,17 @@ function ErrorProbe({
   useEffect(() => {
     if (hasError) onError()
   }, [hasError, onError])
-  return cloneElement(control, mergeInjected(control.props, injected))
+  const ref = useComposedRefs(
+    injected.ref as Ref<unknown> | undefined,
+    control.props.ref as Ref<unknown> | undefined,
+  )
+  return cloneElement(control, mergeInjected(control.props, injected, ref))
 }
 
 function toAntRule(rule: FormRule): Loose {
-  const { validator, ...rest } = rule
-  if (!validator) return rest
+  const { validator, message, ...rest } = rule
+  if (!validator) return message === undefined ? rest : { ...rest, message }
+  // 自定义 validator 返回动态错误文案时，不传静态 message（否则 async-validator 会覆盖抛出的错误文案）
   return {
     ...rest,
     validator: async (_: unknown, value: unknown) => {

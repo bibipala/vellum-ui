@@ -76,6 +76,23 @@ export interface PieModel {
 
 const positive = (v: number) => Number.isFinite(v) && v > 0
 
+/** 给因原始序号 ≥ 8 而落入 `'muted'` 的保留扇区分配未占用的分类色，避免与「其他」的弱化灰撞色。 */
+function assignKeptColors(slices: readonly PieSlice[]): PieSlice[] {
+  if (!slices.some((s) => s.color === 'muted')) return [...slices]
+  const used = new Set<ChartColorSlot>()
+  for (const s of slices) {
+    if (s.color !== 'muted') used.add(s.color)
+  }
+  const free: ChartColorSlot[] = []
+  for (let slot = 1; slot <= CHART_SLOTS; slot++) {
+    if (!used.has(slot as ChartColorSlot)) free.push(slot as ChartColorSlot)
+  }
+  let next = 0
+  return slices.map((s) =>
+    s.color === 'muted' && next < free.length ? { ...s, color: free[next++] as ChartColorSlot } : s,
+  )
+}
+
 /**
  * 扇区：只取正数；超过 maxSlices 时保留最大的 maxSlices − 1 个（保持原来的顺序），其余合并为「其他」放在最后。
  * maxSlices 不超过分类色的数量（8）。
@@ -89,18 +106,23 @@ export function pieSlices(
   const items = data
     .map((d, i) => ({ d, color: colors[i]?.color ?? 'muted', i }))
     .filter((x) => positive(x.d.value))
-  const max = Math.max(1, Math.min(CHART_SLOTS, Math.floor(maxSlices)))
+  const limit = Number.isFinite(maxSlices) ? maxSlices : DEFAULT_MAX_SLICES
+  const max = Math.max(1, Math.min(CHART_SLOTS, Math.floor(limit)))
   if (items.length <= max)
-    return items.map(({ d, color }) => ({ key: d.key, name: d.name, value: d.value, color }))
+    return assignKeptColors(
+      items.map(({ d, color }) => ({ key: d.key, name: d.name, value: d.value, color })),
+    )
   const kept = new Set(
     [...items]
       .sort((a, b) => b.d.value - a.d.value || a.i - b.i)
       .slice(0, max - 1)
       .map((x) => x.i),
   )
-  const slices: PieSlice[] = items
-    .filter((x) => kept.has(x.i))
-    .map(({ d, color }) => ({ key: d.key, name: d.name, value: d.value, color }))
+  const slices = assignKeptColors(
+    items
+      .filter((x) => kept.has(x.i))
+      .map(({ d, color }) => ({ key: d.key, name: d.name, value: d.value, color })),
+  )
   const rest = items.filter((x) => !kept.has(x.i))
   slices.push({
     key: OTHER_KEY,

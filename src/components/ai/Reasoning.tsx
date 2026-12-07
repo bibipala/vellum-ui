@@ -91,7 +91,11 @@ export function Reasoning(props: ReasoningProps) {
     }
   }, [thinking])
 
-  const duration = props.duration ?? measured
+  const propDuration =
+    typeof props.duration === 'number' && Number.isFinite(props.duration)
+      ? props.duration
+      : undefined
+  const duration = propDuration ?? measured
   const label = thinking
     ? t('reasoning.thinking')
     : duration === undefined
@@ -123,8 +127,13 @@ export function Reasoning(props: ReasoningProps) {
           </span>
         </button>
       </div>
-      <div id={contentId} className={collapse.collapse} data-expanded={expanded || undefined}>
-        <div className={collapse.clip}>
+      <div
+        id={contentId}
+        className={collapse.collapse}
+        data-expanded={expanded || undefined}
+        data-opened={opened || undefined}
+      >
+        <div className={collapse.clip} inert={!expanded || undefined}>
           <div className={styles.content}>{opened && props.children}</div>
         </div>
       </div>

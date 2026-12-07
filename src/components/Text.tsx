@@ -99,9 +99,9 @@ export function Text(props: TextProps) {
       dateTime={El === 'time' ? props.dateTime : undefined}
       title={props.title}
       className={styles.text}
-      data-size={props.overline ? '2xs' : (props.size ?? 'md')}
-      data-weight={props.overline ? 'semibold' : (props.weight ?? 'regular')}
-      data-tone={props.overline ? 'tertiary' : (props.tone ?? 'primary')}
+      data-size={props.size ?? (props.overline ? '2xs' : 'md')}
+      data-weight={props.weight ?? (props.overline ? 'semibold' : 'regular')}
+      data-tone={props.tone ?? (props.overline ? 'tertiary' : 'primary')}
       data-mono={props.mono || undefined}
       data-numeric={props.numeric || undefined}
       data-overline={props.overline || undefined}

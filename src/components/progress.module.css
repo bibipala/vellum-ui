@@ -143,7 +143,8 @@
   stroke-linecap: round;
   transition:
     stroke-dashoffset var(--vl-motion-duration-slow) var(--vl-motion-ease-spring),
-    stroke var(--vl-motion-duration-base) var(--vl-motion-ease-standard);
+    stroke var(--vl-motion-duration-base) var(--vl-motion-ease-standard),
+    opacity var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
 }
 
 /* 0% 时不画：圆头端点会留下一个点 */

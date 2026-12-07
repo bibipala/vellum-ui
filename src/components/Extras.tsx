@@ -75,6 +75,21 @@ export interface IconButtonProps
 const preventClick = (e: MouseEvent) => e.preventDefault()
 const joinIds = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(' ') || undefined
 
+/** 带 disabledReason 改用 aria-disabled 时，屏蔽调用方的交互事件，但保留悬停与焦点事件供提示气泡使用。 */
+const BLOCKED_HANDLERS = {
+  onClick: preventClick,
+  onDoubleClick: undefined,
+  onAuxClick: undefined,
+  onMouseDown: undefined,
+  onMouseUp: undefined,
+  onPointerDown: undefined,
+  onPointerUp: undefined,
+  onKeyDown: undefined,
+  onKeyUp: undefined,
+  onTouchStart: undefined,
+  onTouchEnd: undefined,
+} as const
+
 /**
  * A square icon button with a transparent background, a tooltip and an accessible name.
  *
@@ -122,7 +137,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-describedby={
         blocked ? joinIds(rest['aria-describedby'], reasonId) : rest['aria-describedby']
       }
-      onClick={blocked ? preventClick : onClick}
+      {...(blocked ? BLOCKED_HANDLERS : { onClick })}
       className={withInjected(styles.iconButton, rest)}
       data-variant={variant}
       data-size={size}
@@ -221,7 +236,7 @@ export const LinkButton = forwardRef<HTMLButtonElement, LinkButtonProps>(functio
       aria-describedby={
         blocked ? joinIds(rest['aria-describedby'], reasonId) : rest['aria-describedby']
       }
-      onClick={blocked ? preventClick : onClick}
+      {...(blocked ? BLOCKED_HANDLERS : { onClick })}
       className={withInjected(styles.linkButton, rest)}
       data-tone={tone}
     >

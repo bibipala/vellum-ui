@@ -43,16 +43,43 @@ export function seriesColorToken(index: number, slot?: ChartColorSlot): string {
   return n >= 1 && n <= CHART_SLOTS ? `color-chart-${n}` : 'color-chart-muted'
 }
 
+type FormatKind = 'percent' | 'compact' | 'number'
+
+const FORMAT_OPTIONS: Readonly<Record<FormatKind, Intl.NumberFormatOptions>> = {
+  percent: { style: 'percent', maximumFractionDigits: 1 },
+  compact: { notation: 'compact', maximumFractionDigits: 1 },
+  number: { maximumFractionDigits: 2 },
+}
+
 const formatters = new Map<string, Intl.NumberFormat>()
 
-function numberFormat(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const key = `${locale}|${JSON.stringify(options)}`
+function numberFormat(locale: string, kind: FormatKind): Intl.NumberFormat {
+  const key = `${locale}|${kind}`
   let f = formatters.get(key)
   if (!f) {
-    f = new Intl.NumberFormat(locale, options)
+    const options = FORMAT_OPTIONS[kind]
+    try {
+      f = new Intl.NumberFormat(locale, options)
+    } catch {
+      f = new Intl.NumberFormat('en-US', options)
+    }
     formatters.set(key, f)
   }
   return f
+}
+
+function formatFinite(value: number, locale: string, kind: FormatKind): string {
+  const f = numberFormat(locale, kind)
+  const v = value === 0 ? 0 : value
+  if (v >= 0 || v <= -0.1) return f.format(v)
+  // 极小负数四舍五入后若等于 0，归为 0（避免 "-0" / "-0%"）
+  const withoutMinus = f
+    .formatToParts(v)
+    .filter((p) => p.type !== 'minusSign')
+    .map((p) => p.value)
+    .join('')
+  const zero = f.format(0)
+  return withoutMinus === zero ? zero : f.format(v)
 }
 
 /**
@@ -69,15 +96,13 @@ export function formatValue(
   if (typeof format === 'function') return format(value)
   switch (format) {
     case 'percent':
-      return numberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value)
+      return formatFinite(value, locale, 'percent')
     case 'compact':
-      return numberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+      return formatFinite(value, locale, 'compact')
     case 'number':
-      return numberFormat(locale, { maximumFractionDigits: 2 }).format(value)
+      return formatFinite(value, locale, 'number')
     default:
-      return Math.abs(value) < COMPACT_FROM
-        ? numberFormat(locale, { maximumFractionDigits: 2 }).format(value)
-        : numberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+      return formatFinite(value, locale, Math.abs(value) < COMPACT_FROM ? 'number' : 'compact')
   }
 }
 

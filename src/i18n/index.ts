@@ -61,9 +61,11 @@ export function formatMessage(
   key: MessageKey,
   params?: Readonly<Record<string, string | number>>,
 ): string {
-  const template = messages[key] ?? enUS[key] ?? key
+  const template = (Object.hasOwn(messages, key) ? messages[key] : undefined) ?? enUS[key] ?? key
   return params
-    ? template.replace(/\{(\w+)\}/g, (m, p: string) => String(params[p] ?? m))
+    ? template.replace(/\{(\w+)\}/g, (m, p: string) =>
+        Object.hasOwn(params, p) && params[p] !== undefined ? String(params[p]) : m,
+      )
     : template
 }
 

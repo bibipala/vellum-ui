@@ -2,7 +2,16 @@
  * 媒体网格：虚拟滚动，DOM 节点数与条目数量无关，一万张图片也能稳定滚动。
  */
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { type DragEvent, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  type DragEvent,
+  memo,
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useT } from '../i18n/index.ts'
 import { EmptyState } from './feedback.tsx'
 import styles from './ImageGrid.module.css'
@@ -106,14 +115,30 @@ function readPx(el: HTMLElement, name: string, fallback: number): number {
   return Number.isFinite(v) ? v : fallback
 }
 
-/** 列数与格子尺寸来自组件令牌 `image-grid-min-column` / `image-grid-gap`。 */
-function measure(el: HTMLElement): Layout {
+/** 已加载过的缩略图地址缓存（有上限）：虚拟滚动重新挂载已缓存的图片时立即显示，不停在透明态。 */
+const LOADED_CACHE_LIMIT = 500
+const loadedUrls = new Set<string>()
+function markLoaded(src: string) {
+  if (!src) return
+  loadedUrls.delete(src)
+  loadedUrls.add(src)
+  if (loadedUrls.size > LOADED_CACHE_LIMIT) {
+    const oldest = loadedUrls.values().next()
+    if (!oldest.done) loadedUrls.delete(oldest.value)
+  }
+}
+
+/** 列数与格子尺寸来自组件令牌 `image-grid-min-column` / `image-grid-gap`。容器隐藏（宽度为 0）时返回 null。 */
+function measure(el: HTMLElement): Layout | null {
   // 内容宽度 = clientWidth 减去左右内边距（容器可以留出边距，给悬停上浮与选中环留空间）
   const style = getComputedStyle(el)
-  const width =
+  const width = Math.max(
+    0,
     el.clientWidth -
-    (Number.parseFloat(style.paddingInlineStart) || 0) -
-    (Number.parseFloat(style.paddingInlineEnd) || 0)
+      (Number.parseFloat(style.paddingInlineStart) || 0) -
+      (Number.parseFloat(style.paddingInlineEnd) || 0),
+  )
+  if (width <= 0) return null
   const gap = readPx(el, '--vl-image-grid-gap', 8)
   const min = readPx(el, '--vl-image-grid-min-column', 200)
   const columns = Math.max(1, Math.floor((width + gap) / (min + gap)))
@@ -121,7 +146,20 @@ function measure(el: HTMLElement): Layout {
   return { columns, tile, gap }
 }
 
-function Tile({
+interface TileProps {
+  readonly index: number
+  readonly item: ImageGridItem
+  readonly onOpen?: (index: number, item: ImageGridItem) => void
+  readonly onHover?: (index: number, item: ImageGridItem) => void
+  readonly onFocus: (index: number, item: ImageGridItem) => void
+  readonly onDragStart?: (index: number, item: ImageGridItem, e: DragEvent) => void
+  readonly overlay: boolean
+  /** 网格没有选择（未传 `selectedIds`）时为 undefined：格子只用于打开，不是开关按钮。 */
+  readonly selected: boolean | undefined
+}
+
+const Tile = memo(function Tile({
+  index,
   item,
   onOpen,
   onHover,
@@ -129,22 +167,27 @@ function Tile({
   onDragStart,
   overlay,
   selected,
-}: {
-  item: ImageGridItem
-  onOpen?: () => void
-  onHover?: () => void
-  onFocus: () => void
-  onDragStart?: (e: DragEvent) => void
-  overlay: boolean
-  /** 网格没有选择（未传 `selectedIds`）时为 undefined：格子只用于打开，不是开关按钮。 */
-  selected: boolean | undefined
-}) {
-  // 地址变化时清除旧的加载结果；保留格子本身，更新缩略图不会丢失键盘焦点。
+}: TileProps) {
+  // 按地址记录加载结果：地址变化时无需在渲染中 setState，自动按新地址判断，保留格子本身不丢键盘焦点
   const [result, setResult] = useState<{ readonly src: string; readonly ok: boolean } | null>(null)
-  if (result !== null && result.src !== item.src) setResult(null)
-  const loaded = result?.src === item.src && result.ok
-  const failed = result?.src === item.src && !result.ok
+  const settled = result?.src === item.src ? result : null
+  const loaded = settled ? settled.ok : Boolean(item.src && loadedUrls.has(item.src))
+  const failed = settled !== null && !settled.ok
   const showFallback = item.fallback !== undefined && (!item.src || failed)
+  const imgRef = useCallback(
+    (el: HTMLImageElement | null) => {
+      if (!el || !item.src) return
+      if (el.complete && el.naturalWidth > 0) {
+        markLoaded(item.src)
+        setResult((prev) =>
+          prev?.src === item.src && prev.ok ? prev : { src: item.src, ok: true },
+        )
+      }
+    },
+    [item.src],
+  )
+  const label = item.alt ?? item.caption
+  const captionRedundant = !item.alt || item.alt === item.caption
   return (
     <div className={styles.cell} data-selected={selected || undefined}>
       <button
@@ -158,41 +201,56 @@ function Tile({
         // FilePreview / Lightbox 打开这一项时，图片从这个格子飞出，关闭时飞回
         data-vl-preview-id={item.id}
         style={item.placeholderColor ? { background: item.placeholderColor } : undefined}
-        onClick={onOpen}
-        onMouseEnter={onHover}
-        onFocus={onFocus}
+        onClick={onOpen ? () => onOpen(index, item) : undefined}
+        onMouseEnter={onHover ? () => onHover(index, item) : undefined}
+        onFocus={() => onFocus(index, item)}
         draggable={onDragStart ? true : undefined}
-        onDragStart={onDragStart}
-        aria-label={item.alt ?? item.caption}
+        onDragStart={onDragStart ? (e) => onDragStart(index, item, e) : undefined}
+        aria-label={label}
       >
         {showFallback ? (
           <span className={styles.fallback}>{item.fallback}</span>
         ) : (
           <img
+            ref={imgRef}
             className={loaded ? `${styles.image} ${styles.loaded}` : styles.image}
             src={item.src}
-            alt={item.alt ?? ''}
+            alt={label ? '' : (item.alt ?? '')}
             loading="lazy"
             decoding="async"
             draggable={false}
-            onLoad={() => setResult({ src: item.src, ok: true })}
-            onError={() => setResult({ src: item.src, ok: false })}
+            onLoad={() => {
+              markLoaded(item.src)
+              setResult((prev) =>
+                prev?.src === item.src && prev.ok ? prev : { src: item.src, ok: true },
+              )
+            }}
+            onError={() => {
+              loadedUrls.delete(item.src)
+              setResult((prev) =>
+                prev?.src === item.src && !prev.ok ? prev : { src: item.src, ok: false },
+              )
+            }}
           />
         )}
         {overlay && item.caption !== undefined && !showFallback && (
-          <span className={styles.overlay} title={item.caption}>
+          <span className={styles.overlay} title={item.caption} aria-hidden="true">
             {item.caption}
           </span>
         )}
       </button>
       {!overlay && item.caption !== undefined && (
-        <span className={styles.caption} title={item.caption}>
+        <span
+          className={styles.caption}
+          title={item.caption}
+          aria-hidden={captionRedundant || undefined}
+        >
           {item.caption}
         </span>
       )}
     </div>
   )
-}
+})
 
 /**
  * Virtualized media grid: shows images or other items as a grid of thumbnails; even with tens of thousands of
@@ -232,6 +290,7 @@ export function ImageGrid({
     if (!el) return
     const update = () => {
       const next = measure(el)
+      if (!next) return
       setLayout((prev) =>
         prev.columns === next.columns && prev.tile === next.tile && prev.gap === next.gap
           ? prev
@@ -239,6 +298,7 @@ export function ImageGrid({
       )
     }
     update()
+    if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(update)
     ro.observe(el)
     return () => ro.disconnect()
@@ -255,9 +315,8 @@ export function ImageGrid({
   const captionExtra = hasCaption ? layout.gap * 3 : 0
   // 焦点所在的格子：滚出可见区域也保持它所在的行（按当前的列数换算），焦点不丢
   const retained = useRetainedFocus(items, (item) => item.id)
-  const rangeExtractor = useRetainedRange(
-    retained.index < 0 ? -1 : Math.floor(retained.index / layout.columns),
-  )
+  const retainedRow = retained.index < 0 ? -1 : Math.floor(retained.index / layout.columns)
+  const rangeExtractor = useRetainedRange(retainedRow)
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollRef.current,
@@ -274,6 +333,7 @@ export function ImageGrid({
 
   // 格子换到另一行时（列数变化、前面插入了条目）在新的行中重新挂载，焦点随旧的元素一起丢失、落到 body 上：
   // 移到这一项新的格子上。焦点被移到别处时不动（那时 retained 已经清空，或者焦点不在 body 上）
+  // biome-ignore lint/correctness/useExhaustiveDependencies: retainedRow 变化表示焦点项换到了新的一行
   useLayoutEffect(() => {
     const key = retained.key
     const active = document.activeElement
@@ -285,7 +345,27 @@ export function ImageGrid({
         tile.focus({ preventScroll: true })
         break
       }
-  })
+  }, [retained.key, retainedRow])
+
+  const callbacksRef = useRef({ onOpen, onHover, onTileDragStart, enter: retained.enter })
+  callbacksRef.current = { onOpen, onHover, onTileDragStart, enter: retained.enter }
+  const handleOpen = useCallback(
+    (index: number, item: ImageGridItem) => callbacksRef.current.onOpen?.(index, item),
+    [],
+  )
+  const handleHover = useCallback(
+    (index: number, item: ImageGridItem) => callbacksRef.current.onHover?.(index, item),
+    [],
+  )
+  const handleFocus = useCallback((index: number, item: ImageGridItem) => {
+    callbacksRef.current.enter(index)
+    callbacksRef.current.onHover?.(index, item)
+  }, [])
+  const handleDragStart = useCallback(
+    (index: number, item: ImageGridItem, e: DragEvent) =>
+      callbacksRef.current.onTileDragStart?.(index, item, e),
+    [],
+  )
 
   return (
     <section
@@ -317,16 +397,12 @@ export function ImageGrid({
                 {rowItems.map((item, i) => (
                   <Tile
                     key={item.id}
+                    index={start + i}
                     item={item}
-                    onOpen={onOpen ? () => onOpen(start + i, item) : undefined}
-                    onHover={onHover ? () => onHover(start + i, item) : undefined}
-                    onFocus={() => {
-                      retained.enter(start + i)
-                      onHover?.(start + i, item)
-                    }}
-                    onDragStart={
-                      onTileDragStart ? (e) => onTileDragStart(start + i, item, e) : undefined
-                    }
+                    onOpen={onOpen ? handleOpen : undefined}
+                    onHover={onHover ? handleHover : undefined}
+                    onFocus={handleFocus}
+                    onDragStart={onTileDragStart ? handleDragStart : undefined}
                     overlay={overlay}
                     selected={selectedIds?.has(item.id)}
                   />

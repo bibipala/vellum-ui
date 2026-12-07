@@ -7,7 +7,7 @@
  * - 链接走协议白名单与 rel（safe-url.ts）；不自动加载远程网站图标（同样可以把数据带出去），图标只能由使用方传入。
  */
 import { ChevronRight, Link } from 'lucide-react'
-import { type KeyboardEvent, type ReactNode, useId, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from 'react'
 import { useT } from '../../i18n/index.ts'
 import { Glyph } from '../glyph.tsx'
 import type { BaseProps } from '../layout.tsx'
@@ -109,6 +109,8 @@ export function Sources(props: SourcesProps) {
   const t = useT()
   const listId = useId()
   const [expanded, setExpanded] = useState(props.defaultExpanded ?? false)
+  const [opened, setOpened] = useState(expanded)
+  if (expanded && !opened) setOpened(true)
   const count = props.items.length
   if (count === 0) return null
   return (
@@ -127,9 +129,13 @@ export function Sources(props: SourcesProps) {
           <Glyph icon={ChevronRight} size={14} />
         </span>
       </button>
-      {/* 展开、收起时高度沿弹簧过渡（网格行 0fr ↔ 1fr，可以中途折返）；收起后 visibility: hidden，读屏与 Tab 都跳过 */}
-      <div className={collapse.collapse} data-expanded={expanded || undefined}>
-        <div className={collapse.clip}>
+      {/* 展开、收起时高度沿弹簧过渡（网格行 0fr ↔ 1fr，可以中途折返）；收起时 inert 立即禁止 Tab 与点击 */}
+      <div
+        className={collapse.collapse}
+        data-expanded={expanded || undefined}
+        data-opened={opened || undefined}
+      >
+        <div className={collapse.clip} inert={!expanded || undefined}>
           <ol id={listId} className={styles.list}>
             {props.items.map((item, i) => {
               const host = hostOf(item.url)
@@ -171,12 +177,19 @@ export interface CitationProps {
   readonly source: SourceItem
 }
 
-/** 引用弹出的卡片：标题、域名、说明。 */
+/** 引用弹出的卡片：标题、域名、说明（相对地址没有域名时图标也随标题显示）。 */
 function CitationCard(props: { readonly source: SourceItem }) {
   const host = hostOf(props.source.url)
   return (
     <div className={styles.card} data-citation-card="">
-      <div className={styles.cardTitle}>{props.source.title}</div>
+      {!host && props.source.icon ? (
+        <div className={styles.cardHeader}>
+          <span className={styles.icon}>{props.source.icon}</span>
+          <div className={styles.cardTitle}>{props.source.title}</div>
+        </div>
+      ) : (
+        <div className={styles.cardTitle}>{props.source.title}</div>
+      )}
       {host && (
         <div className={styles.cardHost}>
           {props.source.icon && <span className={styles.icon}>{props.source.icon}</span>}
@@ -209,10 +222,21 @@ function CitationCard(props: { readonly source: SourceItem }) {
  */
 export function Citation(props: CitationProps) {
   const t = useT()
+  const externalId = useId()
   const [open, setOpen] = useState(false)
   const link = safeLink(props.source.url)
   const label = t('citation.label', { index: props.index, title: props.source.title })
-  // 悬停、聚焦出现的内容要能不移开指针就关掉（WCAG 1.4.13）：Esc 关闭
+  // 悬停、聚焦出现的内容要能不移开指针就关掉（WCAG 1.4.13）：打开期间全局监听 Esc
+  useEffect(() => {
+    if (!open) return
+    const onGlobalKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      setOpen(false)
+    }
+    document.addEventListener('keydown', onGlobalKeyDown, true)
+    return () => document.removeEventListener('keydown', onGlobalKeyDown, true)
+  }, [open])
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && open) {
       e.stopPropagation()
@@ -226,6 +250,7 @@ export function Citation(props: CitationProps) {
       target={link.external ? '_blank' : undefined}
       rel={link.external ? 'noopener noreferrer' : undefined}
       aria-label={label}
+      aria-describedby={link.external ? externalId : undefined}
       data-citation={props.index}
       onKeyDown={onKeyDown}
     >
@@ -253,6 +278,11 @@ export function Citation(props: CitationProps) {
       >
         {marker}
       </Popover>
+      {link?.external && (
+        <span id={externalId} className={hidden.hidden}>
+          {t('markdown.newTab')}
+        </span>
+      )}
     </sup>
   )
 }

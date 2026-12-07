@@ -199,6 +199,13 @@ a.title:focus-visible {
   line-height: var(--vl-line-height-body);
 }
 
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--vl-space-2);
+  min-width: 0;
+}
+
 .cardTitle {
   color: var(--vl-color-text-primary);
   font-weight: var(--vl-font-weight-medium);

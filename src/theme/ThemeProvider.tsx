@@ -10,7 +10,15 @@ import * as antdZhCNModule from 'antd/locale/zh_CN.js'
 import dayjs from 'dayjs'
 // 日期组件按语言格式化时需要 dayjs 的语言数据（en 内置）
 import 'dayjs/locale/zh-cn.js'
-import { type ReactNode, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useContext,
+  useEffect,
+  useInsertionEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import '../base.css'
 import { BuiltinEmpty } from '../components/basic.tsx'
 import {
@@ -142,19 +150,46 @@ function usePrefersDark(): boolean {
   return dark
 }
 
+/** 过滤值为 undefined 的条目，避免合并时抹掉回退文本。 */
+function definedMessages(source: Messages | undefined): Record<string, string> {
+  if (!source) return {}
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(source)) {
+    if (v !== undefined) out[k] = v
+  }
+  return out
+}
+
+function lookupPlatform(
+  locale: LocaleName | Messages | undefined,
+): (typeof PLATFORM_LOCALES)[LocaleName] {
+  if (typeof locale === 'string' && Object.hasOwn(PLATFORM_LOCALES, locale)) {
+    return PLATFORM_LOCALES[locale]
+  }
+  return PLATFORM_LOCALES['en-US']
+}
+
 /** 语言 → 合并后的文本表（en-US 补齐缺少的键，再叠加 `messages`）与对应的 antd、dayjs 语言。 */
 function useLocaleMessages(
-  locale: LocaleName | Messages = 'en-US',
+  locale: LocaleName | Messages | undefined,
   overrides: Messages | undefined,
+  base: Messages = enUS,
 ): { messages: Messages; platform: (typeof PLATFORM_LOCALES)[LocaleName] } {
-  const platform = PLATFORM_LOCALES[typeof locale === 'string' ? locale : 'en-US']
+  const platform = lookupPlatform(locale)
   const messages = useMemo<Messages>(
     () => ({
       ...enUS,
-      ...(typeof locale === 'string' ? builtinMessages[locale] : locale),
-      ...overrides,
+      ...definedMessages(base),
+      ...(locale === undefined
+        ? undefined
+        : typeof locale === 'string'
+          ? Object.hasOwn(builtinMessages, locale)
+            ? builtinMessages[locale]
+            : undefined
+          : definedMessages(locale)),
+      ...definedMessages(overrides),
     }),
-    [locale, overrides],
+    [base, locale, overrides],
   )
   return { messages, platform }
 }
@@ -296,11 +331,19 @@ export interface LocaleProviderProps {
  * @group Localization
  */
 export function LocaleProvider(props: LocaleProviderProps) {
-  const { messages, platform } = useLocaleMessages(props.locale, props.messages)
+  const parentMessages = useContext(MessagesContext)
+  const parentConfig = useContext(ConfigProvider.ConfigContext)
+  const inherited = props.locale === undefined
+  const { messages, platform } = useLocaleMessages(
+    props.locale,
+    props.messages,
+    inherited ? parentMessages : undefined,
+  )
+  const antdLocale = inherited ? (parentConfig.locale ?? platform.antd) : platform.antd
   // 嵌套的 ConfigProvider 只覆盖语言包，主题、variant、renderEmpty 等沿用外层 ThemeProvider 中的设置
   return (
     <MessagesContext.Provider value={messages}>
-      <ConfigProvider locale={platform.antd}>{props.children}</ConfigProvider>
+      <ConfigProvider locale={antdLocale}>{props.children}</ConfigProvider>
     </MessagesContext.Provider>
   )
 }

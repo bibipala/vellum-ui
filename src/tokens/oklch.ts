@@ -46,8 +46,13 @@ export function oklch(l: number, c: number, h: number, alpha?: number): Oklch {
   return alpha === undefined ? { l, c, h } : { l, c, h, alpha }
 }
 
-const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
-const round = (v: number, digits: number) => Number(v.toFixed(digits))
+const clamp = (v: number, min: number, max: number) =>
+  Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : v === Number.POSITIVE_INFINITY ? max : min
+const hue = (h: number) => (Number.isFinite(h) ? ((h % 360) + 360) % 360 : 0)
+const round = (v: number, digits: number) => {
+  const n = Number(v.toFixed(digits))
+  return n === 0 ? 0 : n
+}
 
 /**
  * Formats a color as a CSS `oklch()` string, such as `oklch(57% 0.215 263)` or `oklch(25% 0.03 263 / 0.1)` with
@@ -64,8 +69,9 @@ const round = (v: number, digits: number) => Number(v.toFixed(digits))
 export function formatOklch(color: Oklch): string {
   const l = round(clamp(color.l, 0, 1) * 100, 2)
   const c = round(clamp(color.c, 0, 0.4), 4)
-  const h = c === 0 ? 'none' : round(((color.h % 360) + 360) % 360, 2)
-  const a = color.alpha === undefined || color.alpha >= 1 ? '' : ` / ${round(color.alpha, 3)}`
+  const h = c === 0 ? 'none' : round(hue(color.h), 2)
+  const alpha = color.alpha === undefined ? 1 : round(clamp(color.alpha, 0, 1), 3)
+  const a = alpha >= 1 ? '' : ` / ${alpha}`
   return `oklch(${l}% ${c} ${h}${a})`
 }
 
@@ -117,20 +123,28 @@ export interface StateColors {
  */
 export function deriveStates(base: Oklch, mode: 'light' | 'dark'): StateColors {
   const dir = mode === 'light' ? 1 : -1
+  const l = clamp(base.l, 0, 1)
+  const c = clamp(base.c, 0, 0.4)
+  const h = Number.isFinite(base.h) ? base.h : 0
+  const alpha = base.alpha === undefined ? undefined : clamp(base.alpha, 0, 1)
   const shift = (dl: number, cScale = 1): Oklch =>
-    oklch(clamp(base.l + dl, 0, 1), clamp(base.c * cScale, 0, 0.4), base.h, base.alpha)
+    oklch(clamp(l + dl, 0, 1), clamp(c * cScale, 0, 0.4), h, alpha)
   return {
     base,
     hover: shift(0.06 * dir),
     active: shift(-0.08 * dir),
-    disabled: oklch(base.l, base.c * 0.3, base.h, 0.45),
-    subtle: oklch(mode === 'light' ? 0.95 : 0.3, base.c * 0.25, base.h),
+    disabled: oklch(l, clamp(c * 0.3, 0, 0.4), h, 0.45),
+    subtle: oklch(mode === 'light' ? 0.95 : 0.3, clamp(c * 0.25, 0, 0.4), h),
   }
 }
 
 /** 0–1 的 sRGB 分量（未裁剪前可能越界）。 */
-function oklchToLinearSrgb({ l, c, h }: Oklch): [number, number, number] {
-  const hr = (h * Math.PI) / 180
+function oklchToLinearSrgb(color: Oklch): [number, number, number] {
+  const l = clamp(color.l, 0, 1)
+  if (l === 0) return [0, 0, 0]
+  if (l === 1) return [1, 1, 1]
+  const c = clamp(color.c, 0, 0.4)
+  const hr = (hue(color.h) * Math.PI) / 180
   const a = c * Math.cos(hr)
   const b = c * Math.sin(hr)
   const l_ = l + 0.3963377774 * a + 0.2158037573 * b
@@ -161,8 +175,9 @@ export function toHex(color: Oklch): string {
   const channels = oklchToLinearSrgb(color).map((v) =>
     Math.round(clamp(gammaEncode(clamp(v, 0, 1)), 0, 1) * 255),
   )
-  if (color.alpha !== undefined && color.alpha < 1) {
-    channels.push(Math.round(clamp(color.alpha, 0, 1) * 255))
+  if (color.alpha !== undefined) {
+    const a = Math.round(clamp(color.alpha, 0, 1) * 255)
+    if (a < 255) channels.push(a)
   }
   return `#${channels.map((v) => v.toString(16).padStart(2, '0')).join('')}`
 }

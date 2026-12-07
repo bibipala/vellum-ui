@@ -99,11 +99,31 @@ export function normalizeKey(name: string): string {
   return ALIASES[lower] ?? lower
 }
 
-/** 把组合写法拆成各个键：`mod+k` → `['mod', 'k']`，`mod++` → `['mod', '+']`，`+` → `['+']`。 */
+/** 把组合写法拆成各个键：`mod+k` → `['mod', 'k']`，`mod++` → `['mod', '+']`，`+` → `['+']`，单个空格 → `[' ']`。 */
 export function splitCombo(text: string): string[] {
+  if (text === ' ') return [' ']
   const trimmed = text.trim()
+  if (trimmed === '') return []
   if (trimmed === '+') return ['+']
-  return trimmed.split(/\+(?!$)/).map((s) => (s === '' ? '+' : s))
+  const parts: string[] = []
+  let cur = ''
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i]
+    if (ch === '+') {
+      const token = cur.trim()
+      if (token === '' && i === trimmed.length - 1) {
+        parts.push('+')
+      } else if (token !== '') {
+        parts.push(token)
+        cur = ''
+      }
+    } else {
+      cur += ch
+    }
+  }
+  const tail = cur.trim()
+  if (tail !== '') parts.push(tail)
+  return parts
 }
 
 /** 解析组合写法，如 `mod+shift+k`。最后一个不是修饰键的部分是主键；只有修饰键时，最后一个修饰键本身是主键。 */
@@ -137,6 +157,7 @@ export type KeyEventLike = Pick<
  * - AltGr（Windows 上报告为 Ctrl+Alt）输入的字符不算按了 Ctrl / Alt。
  */
 export function matchesCombo(e: KeyEventLike, combo: KeyCombo, platform: KeyPlatform): boolean {
+  if (!combo.key) return false
   const altGraph = e.getModifierState?.('AltGraph') === true
   const ctrl = e.ctrlKey && !altGraph
   const alt = e.altKey && !altGraph
@@ -144,11 +165,15 @@ export function matchesCombo(e: KeyEventLike, combo: KeyCombo, platform: KeyPlat
   if (ctrl !== (combo.ctrl || (combo.mod && !mac))) return false
   if (e.metaKey !== (combo.meta || (combo.mod && mac))) return false
   if (alt !== combo.alt) return false
-  if (!isSymbol(combo.key) && e.shiftKey !== combo.shift) return false
+  // 符号键未显式声明 shift 时不看 e.shiftKey；显式声明了 shift（如 mod+shift+[）时要求按着 Shift
+  if (combo.shift ? !e.shiftKey : !isSymbol(combo.key) && e.shiftKey) return false
   const key = normalizeKey(e.key)
   if (key === combo.key) return true
-  if (/^[a-z]$/.test(combo.key)) return e.code === `Key${combo.key.toUpperCase()}`
-  if (/^[0-9]$/.test(combo.key)) return e.code === `Digit${combo.key}`
+  // 只有非 ASCII 字母数字键（非拉丁布局或 macOS Option 组合）才按物理键位 code 回退，避免破坏 QWERTZ/AZERTY/Dvorak/Colemak
+  if (!/^[a-z0-9]$/i.test(e.key)) {
+    if (/^[a-z]$/.test(combo.key)) return e.code === `Key${combo.key.toUpperCase()}`
+    if (/^[0-9]$/.test(combo.key)) return e.code === `Digit${combo.key}`
+  }
   return false
 }
 
@@ -158,7 +183,7 @@ export function comboId(combo: KeyCombo, platform: KeyPlatform): string {
   const parts = [
     (combo.ctrl || (combo.mod && !mac)) && 'ctrl',
     combo.alt && 'alt',
-    combo.shift && !isSymbol(combo.key) && 'shift',
+    combo.shift && 'shift',
     (combo.meta || (combo.mod && mac)) && 'meta',
     combo.key,
   ]
