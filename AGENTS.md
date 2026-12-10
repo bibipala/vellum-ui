@@ -11,12 +11,13 @@
 
 - React 19 组件库，部分组件基于 antd 6 实现，图表用 ECharts。TypeScript + CSS Modules。
 - 设计令牌在 `src/tokens/`，分原始 / 语义 / 组件三层，由 `src/theme/compile.ts` 编译成 `--vl-*` CSS 变量。
-- 三个入口：`vellum-ui`（核心）、`vellum-ui/charts`（图表，需要可选的 peer `echarts`）、`vellum-ui/ai`（AI 组件，
-  需要可选的 peer `@ant-design/x-markdown`）。核心入口不能引入 echarts 或 Markdown 解析器；三个入口共用同一份核心
-  （同一组 React context）。
+- 四个入口：`vellum-ui`（核心）、`vellum-ui/charts`（图表，需要可选的 peer `echarts`）、`vellum-ui/ai`（AI 组件，
+  需要可选的 peer `@ant-design/x-markdown`）、`vellum-ui/skins`（皮肤）。核心入口不能引入 echarts、Markdown 解析器
+  或皮肤代码；各入口共用同一份核心（同一组 React context）。
 - Node 24+，pnpm 版本以 `package.json` 的 `packageManager` 为准。
-- 主要使用方是 Tauri 2 桌面应用，在 Linux 上由 **WebKitGTK** 渲染，不是 Chromium。用到较新的 CSS / JS
-  特性时确认 WebKitGTK 支持，或者提供降级。只依赖 Chromium 的效果不要做。
+- 主要使用方是 Tauri 2 桌面应用，在 Linux 上由 **WebKitGTK** 渲染，不是 Chromium。核心和默认外观用到较新的
+  CSS / JS 特性时确认 WebKitGTK 支持，或者提供降级，不做只依赖 Chromium 的效果。皮肤可以面向某个引擎（如液态玻璃的
+  折射只在 Chromium 上有），但在其他引擎上要退化成完整可用的外观，并在文档里写明。
 - 使用方报告的界面问题，先确认是不是使用方的用法造成的（比如抽屉被条件挂载所以没有关闭动画），再决定是否改库。
 
 ## 分支与提交
@@ -57,6 +58,15 @@
 - 每个导出都要有 `@category`（组件、hook）或 `@group`（其他导出）。
 - 示例数据用英文的中性内容（项目名、人名、文件名），不用真实业务数据。示例里的注释用英文。
 
+## 皮肤
+
+- 风格变体做成皮肤：放在 `src/skins/<名称>/`，从 `vellum-ui/skins` 导出，由 ThemeProvider 的 `skin` 属性启用。
+  不开长期的风格分支，也不在组件样式里为某个皮肤写特例。
+- 皮肤只通过核心的扩展点生效：表面角色（`data-vl-surface` 与 `--vl-surface-*` 令牌）、皮肤的令牌、CSS 和运行时。
+  扩展点不够用时，先在核心补上（不设皮肤时外观不变），再写皮肤。
+- 下面的“视觉方向”和“动效”是默认外观的规则。皮肤可以有自己的材质、高光和圆角，但同样要精致，动效同样用弹簧令牌、
+  可中断、尊重“减少动态效果”。
+
 ## 视觉方向
 
 要的是精致、现代、有艺术感、交互友好的界面。不要“后台管理 / 小工具”式的朴素外观，也不要炫技特效。
@@ -68,7 +78,7 @@
   描边样式只作为可选项。
 - 控件不做小：舒适密度下 `md` 高 36px。精致感来自细节（凸起的实心按钮、凹陷的输入框），不是缩小尺寸。
 - 轨道里的小选中项（Segmented、按钮式 Radio）用 `--vl-shadow-thumb`，阴影不溢出轨道。
-- 不做玻璃、液态玻璃、折射之类的材质主题，除非维护者主动提出。
+- 默认外观不用玻璃、液态玻璃、折射之类的材质；这类材质只做成皮肤。
 - 外观改动有几种方案需要维护者选择时，先给出各方案的截图。其他样式改动不需要截图。
 
 ## 动效
