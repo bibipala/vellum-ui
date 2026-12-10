@@ -9,6 +9,8 @@ usually come in a new major version, but a minor version can contain them too: e
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-10
+
 ### Added
 
 - Skins: a material layer on top of the theme, passed to ThemeProvider's new `skin` prop (`SkinDefinition`). A skin sets tokens per color mode (on top of the theme, radii included for the Ant Design-based components), CSS in the new cascade layer `vellum-skin` (scoped to the part of the page that uses the skin) and an optional browser runtime. Nested ThemeProviders inherit the skin; `skin={null}` turns it off in that subtree and its overlays. See the new skins guide.
