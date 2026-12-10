@@ -3,8 +3,7 @@
 All notable changes to this project are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are based on
 [Semantic Versioning](https://semver.org/). Breaking changes to the public API (everything exported from the
-package entries, recorded in `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.md`, `etc/vellum-ui-ai.api.md` and
-`etc/vellum-ui-skins.api.md`)
+package entries, recorded in `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.md` and `etc/vellum-ui-ai.api.md`)
 usually come in a new major version, but a minor version can contain them too: every release lists them under
 "Breaking changes", and [MIGRATION.md](MIGRATION.md) explains how to upgrade. Read them before upgrading.
 
@@ -14,11 +13,6 @@ usually come in a new major version, but a minor version can contain them too: e
 
 - Skins: a material layer on top of the theme, passed to ThemeProvider's new `skin` prop (`SkinDefinition`). A skin sets tokens per color mode (on top of the theme, radii included for the Ant Design-based components), CSS in the new cascade layer `vellum-skin` (scoped to the part of the page that uses the skin) and an optional browser runtime. Nested ThemeProviders inherit the skin; `skin={null}` turns it off in that subtree and its overlays. See the new skins guide.
 - Surface roles: surfaces carry `data-vl-surface` (`canvas`, `card`, `floating`, `dialog`) and read the surface tokens `--vl-surface-<role>-bg`, `-shadow` and `-backdrop`. Controls have roles too: `control` (neutral buttons), `prominent` (primary and accent buttons), `field` (filled inputs), `track` (Segmented, button-style Radio.Group, Switch), `thumb` (the Segmented thumb, the checked Radio.Button) and `knob` (the Switch and Slider handles), with state tokens such as `-hover-bg`, `-active-bg`, `-focus-bg` and `-active-shadow`. The inner panels of the DatePicker and TreeSelect dropdowns no longer paint over the floating surface. Motion tokens let a skin animate the sliding Segmented thumb and Nav indicator with separate leading and trailing edges (`--vl-surface-thumb-lead-duration`, `-lead-ease`, `-trail-duration`, `-trail-ease`), widen the Switch knob while pressed (`--vl-surface-knob-press-stretch`) and scale buttons while pressed (`--vl-surface-control-press-scale`, `--vl-surface-prominent-press-scale`). The tokens are unset by default, so the default look does not change.
-- New entry `vellum-ui/skins` with `liquidGlassSkin`. In Chromium, menus, popovers, Select / DatePicker dropdowns, messages, dialogs, drawers, neutral buttons, inputs, selection thumbs (including the Nav indicator) and switch knobs become clear glass: barely blurred and lightly tinted, refracting the content beyond their edges into their rim, with a highlight that follows their shape. Sliding thumbs stretch as they move, switch knobs stretch while pressed and glass buttons grow slightly while pressed. Cards and tracks are translucent, primary buttons keep their solid color, the canvas stays clean, and corners are larger. WebKit (including WebKitGTK) and Firefox get frosted glass instead of refraction; with "reduce transparency" the surfaces return to their default backgrounds.
-
-### Changed
-
-- Documentation site (`site/`): the appearance menu switches between the default material and liquid glass; example previews and recipe stages show the skin's canvas.
 
 ### Fixed
 

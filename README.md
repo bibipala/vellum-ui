@@ -43,17 +43,16 @@ pnpm add echarts # only for the charts (vellum-ui/charts)
 pnpm add @ant-design/x-markdown # only for the AI components (vellum-ui/ai)
 ```
 
-The package has four entry points; each component page shows which one to import from:
+The package has three entry points; each component page shows which one to import from:
 
 | Entry | Contents | Also install |
 | --- | --- | --- |
 | `vellum-ui` | All other components and hooks, ThemeProvider, the tokens and the theme functions | — |
 | `vellum-ui/charts` | LineChart, AreaChart, BarChart, PieChart, DonutChart, ScatterChart, Heatmap, ChartContainer and their types | `echarts` |
 | `vellum-ui/ai` | MessageList, Message, MessageActions, PromptInput, PromptSuggestions, Reasoning, ToolCalls, Sources, Citation, StreamingText, Markdown, useStream, readSSE, readTextStream and their types | `@ant-design/x-markdown` |
-| `vellum-ui/skins` | Skins such as `liquidGlassSkin`, passed to ThemeProvider's `skin` (no extra stylesheet) | — |
 
 An application that imports only from `vellum-ui` installs neither ECharts nor the Markdown parser. Statistic,
-Sparkline and SegmentedBar draw without ECharts and are in `vellum-ui`. The entries share one copy of the
+Sparkline and SegmentedBar draw without ECharts and are in `vellum-ui`. The three entries share one copy of the
 core (the theme, the texts and the components that charts and AI use), so charts and AI components follow the
 `ThemeProvider` imported from `vellum-ui`.
 
@@ -309,8 +308,8 @@ pnpm api:update       # regenerate the API reports (etc/vellum-ui*.api.md) after
 pnpm check            # lint, typecheck, test (including the docs project) and api:check
 ```
 
-**API reports:** `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.md`, `etc/vellum-ui-ai.api.md` and
-`etc/vellum-ui-skins.api.md` (API Extractor) record the public API of each entry, so that changes show up in reviews
+**API reports:** `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.md` and `etc/vellum-ui-ai.api.md`
+(API Extractor) record the public API of each entry, so that changes show up in reviews
 and are listed in the changelog. `pnpm api:check` fails when any report is out of date, or when it imports
 a type from antd, `@ant-design/*`, `rc-*`, `@rc-component/*` or dayjs: the public API is declared by the library
 itself.
@@ -393,8 +392,8 @@ empty placeholder.
 
 | Path | Contents |
 | --- | --- |
-| `dist/index.js`, `dist/charts.js`, `dist/ai.js`, `dist/skins.js`, `dist/**/*.js` | ES modules, one per source module (Vite library mode, one build with the four entries, which share the modules); dependencies and peer dependencies stay external |
-| `dist/index.d.ts`, `dist/charts.d.ts`, `dist/ai.d.ts`, `dist/skins.d.ts`, `dist/**/*.d.ts` | Type declarations (`tsc`) |
+| `dist/index.js`, `dist/charts.js`, `dist/ai.js`, `dist/**/*.js` | ES modules, one per source module (Vite library mode, one build with the three entries, which share the modules); dependencies and peer dependencies stay external |
+| `dist/index.d.ts`, `dist/charts.d.ts`, `dist/ai.d.ts`, `dist/**/*.d.ts` | Type declarations (`tsc`) |
 | `dist/styles.css`, `dist/core.css`, `dist/charts.css`, `dist/ai.css` | Compiled CSS Modules and base styles: all of them, and per entry |
 | `dist/global.css`, `dist/fonts.css` | The optional stylesheets, copied as they are |
 

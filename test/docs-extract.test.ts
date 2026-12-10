@@ -365,7 +365,6 @@ const FILES: Readonly<Record<string, string>> = {
   'src/index.ts': INDEX,
   'src/charts.ts': CHARTS,
   'src/ai.ts': 'export {}\n',
-  'src/skins.ts': 'export {}\n',
   [`node_modules/${DEPENDENCY}/index.d.ts`]: NATIVE,
   ...Object.fromEntries(
     ['Press', 'Choice', 'Form', 'Picker', 'usePicker', 'Gauge'].map((n) => [

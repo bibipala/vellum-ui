@@ -262,9 +262,7 @@ describe('vellum-ui 的边界', () => {
  * 入口的依赖边界：核心入口 `vellum-ui`（src/index.ts）的模块图，含按需加载的 `import()`，不得引用图表与 AI 的模块
  * （src/components/charts、src/components/ai）和可选的 peer 依赖（echarts、@ant-design/x-markdown）：只装核心的使用方
  * 没有安装它们，打包器解析不了（按需加载的分块也要在构建时解析）。`vellum-ui/charts` 与 `vellum-ui/ai` 只引用各自需要
- * 的那一个可选依赖。核心入口也不引用皮肤（src/skins.ts、src/skins/）；`vellum-ui/skins` 按相对路径导入核心模块，
- * 不引用可选的 peer 依赖，也不引用图表与 AI 的模块。发布产物的同一边界由 scripts/build.ts（构建时）与
- * scripts/package-smoke.ts（使用方打包）检查。
+ * 的那一个可选依赖。发布产物的同一边界由 scripts/build.ts（构建时）与 scripts/package-smoke.ts（使用方打包）检查。
  */
 describe('入口的依赖边界', () => {
   const srcDir = path.join(pkgRoot, 'src')
@@ -305,11 +303,10 @@ describe('入口的依赖边界', () => {
     ])
   })
 
-  it('核心入口不引用图表、AI 与皮肤的模块，也不引用可选的 peer 依赖', () => {
+  it('核心入口不引用图表与 AI 的模块，也不引用可选的 peer 依赖', () => {
     const core = graph('index.ts')
     expect(core.modules.length).toBeGreaterThan(50)
     expect(core.modules.filter((m) => /^src\/components\/(charts|ai)\//.test(m))).toEqual([])
-    expect(core.modules.filter((m) => /^src\/skins(\.ts$|\/)/.test(m))).toEqual([])
     expect(core.bare.filter((b) => optional.includes(b))).toEqual([])
   })
 
@@ -320,12 +317,5 @@ describe('入口的依赖边界', () => {
     expect(ai.bare.filter((b) => optional.includes(b))).toEqual(['@ant-design/x-markdown'])
     expect(charts.modules.filter((m) => m.startsWith('src/components/ai/'))).toEqual([])
     expect(ai.modules.filter((m) => m.startsWith('src/components/charts/'))).toEqual([])
-  })
-
-  it('皮肤入口不引用可选的 peer 依赖，也不引用图表与 AI 的模块', () => {
-    const skins = graph('skins.ts')
-    expect(skins.modules).toContain('src/skins/liquid-glass/index.ts')
-    expect(skins.bare.filter((b) => optional.includes(b))).toEqual([])
-    expect(skins.modules.filter((m) => /^src\/components\/(charts|ai)\//.test(m))).toEqual([])
   })
 })

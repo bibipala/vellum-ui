@@ -38,7 +38,6 @@ const SOURCE_OF: Record<string, string> = {
   './dist/index.js': './src/index.ts',
   './dist/charts.js': './src/charts.ts',
   './dist/ai.js': './src/ai.ts',
-  './dist/skins.js': './src/skins.ts',
   './dist/styles.css': './src/styles.css',
   './dist/core.css': './src/styles.css',
   './dist/charts.css': './src/styles.css',
@@ -73,7 +72,6 @@ describe('包清单', () => {
     for (const [key, file] of [
       ['./charts', 'charts'],
       ['./ai', 'ai'],
-      ['./skins', 'skins'],
     ] as const) {
       const value = publish[key]
       expect(typeof value === 'object' && value.types, key).toBe(`./dist/${file}.d.ts`)

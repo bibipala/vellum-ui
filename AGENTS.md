@@ -11,9 +11,9 @@
 
 - React 19 组件库，部分组件基于 antd 6 实现，图表用 ECharts。TypeScript + CSS Modules。
 - 设计令牌在 `src/tokens/`，分原始 / 语义 / 组件三层，由 `src/theme/compile.ts` 编译成 `--vl-*` CSS 变量。
-- 四个入口：`vellum-ui`（核心）、`vellum-ui/charts`（图表，需要可选的 peer `echarts`）、`vellum-ui/ai`（AI 组件，
-  需要可选的 peer `@ant-design/x-markdown`）、`vellum-ui/skins`（皮肤）。核心入口不能引入 echarts、Markdown 解析器
-  或皮肤代码；各入口共用同一份核心（同一组 React context）。
+- 三个入口：`vellum-ui`（核心）、`vellum-ui/charts`（图表，需要可选的 peer `echarts`）、`vellum-ui/ai`（AI 组件，
+  需要可选的 peer `@ant-design/x-markdown`）。核心入口不能引入 echarts 或 Markdown 解析器；三个入口共用同一份核心
+  （同一组 React context）。
 - Node 24+，pnpm 版本以 `package.json` 的 `packageManager` 为准。
 - 主要使用方是 Tauri 2 桌面应用，在 Linux 上由 **WebKitGTK** 渲染，不是 Chromium。核心和默认外观用到较新的
   CSS / JS 特性时确认 WebKitGTK 支持，或者提供降级，不做只依赖 Chromium 的效果。皮肤可以面向某个引擎（如液态玻璃的
@@ -60,8 +60,9 @@
 
 ## 皮肤
 
-- 风格变体做成皮肤：放在 `src/skins/<名称>/`，从 `vellum-ui/skins` 导出，由 ThemeProvider 的 `skin` 属性启用。
-  不开长期的风格分支，也不在组件样式里为某个皮肤写特例。
+- 风格变体做成皮肤（`SkinDefinition`），由 ThemeProvider 的 `skin` 属性启用。组件库目前不内置皮肤；以后内置时
+  放在 `src/skins/<名称>/`，从单独的入口导出，核心入口不能引入皮肤代码。不开长期的风格分支，也不在组件样式里为某个
+  皮肤写特例。
 - 皮肤只通过核心的扩展点生效：表面角色（`data-vl-surface` 与 `--vl-surface-*` 令牌）、皮肤的令牌、CSS 和运行时。
   扩展点不够用时，先在核心补上（不设皮肤时外观不变），再写皮肤。
 - 下面的“视觉方向”和“动效”是默认外观的规则。皮肤可以有自己的材质、高光和圆角，但同样要精致，动效同样用弹簧令牌、

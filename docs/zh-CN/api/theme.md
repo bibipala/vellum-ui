@@ -6,19 +6,6 @@
 
 根组件、内置主题，以及创建主题、把主题编译为 CSS 变量的函数。
 
-## liquidGlassSkin
-
-液态玻璃皮肤。在 Chromium 中，浮在内容之上的表面是通透的折射玻璃：菜单、气泡卡片、Select 与 DatePicker 的下拉面板、消息条、对话框、抽屉、中性按钮、输入框、选中块（包括 Nav 的滑动选中块）与开关圆点。它们几乎不模糊、底色很淡，把边缘之外的内容折射进玻璃的边沿，并带着随形状与光照变化的高光，没有描边。卡片以及 Segmented、按钮式单选、Switch 的轨道是半透明的层，主按钮保持实心色，画布保持干净（要用自己的背景时设置 `surface-canvas-bg`）。圆角更大（`radius-lg` 16px、`radius-xl` 20px、`radius-2xl` 28px）。
-
-折射需要 Chromium（Chrome、Edge、WebView2、Electron）：WebKitGTK、Safari 等其他引擎不渲染 `backdrop-filter` 中的
-SVG 滤镜，玻璃在那里退回毛玻璃。操作系统开启“减少透明度”时，表面回到默认的底色。
-
-从 `vellum-ui/skins` 导入。
-
-```ts
-const liquidGlassSkin: SkinDefinition
-```
-
 ## CSS_VAR_PREFIX
 
 组件库全部 CSS 变量的前缀 `'--vl-'`：令牌 `color-accent` 即 CSS 变量 `--vl-color-accent`。
@@ -87,7 +74,7 @@ toCssText(vars: CssVars, selector?: string): string
 | 属性 | 类型 | 说明 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `theme` | `ThemeDefinition` | 主题，含浅色与深色两套颜色：默认为 `defaultTheme`，或用 extendTheme 生成的自定义主题。运行时更换会重新编译 CSS 变量。 | `defaultTheme` | 否 |
-| `skin` | `SkinDefinition \| null` | 皮肤：叠加在主题之上的材质层，如 `vellum-ui/skins` 中的 `liquidGlassSkin`。不设皮肤时组件保持默认外观。嵌套的 ThemeProvider 继承外层的皮肤；传 `null` 在这一部分页面中关闭皮肤。 | — | 否 |
+| `skin` | `SkinDefinition \| null` | 皮肤：叠加在主题之上的材质层，即自己编写的 SkinDefinition（见皮肤指南）。不设皮肤时组件保持默认外观。嵌套的 ThemeProvider 继承外层的皮肤；传 `null` 在这一部分页面中关闭皮肤。 | — | 否 |
 | `colorMode` | `ColorModePreference` | 明暗偏好（受控）：`light`、`dark` 或 `system`。偏好保存在别处（如用户设置）时与 `onColorModeChange` 一起使用；省略时由内部保存，初值为 `defaultColorMode`。 | — | 否 |
 | `defaultColorMode` | `ColorModePreference` | 初始的明暗偏好（非受控）；`system` 跟随操作系统。 | `'light'` | 否 |
 | `defaultViewerStage` | `'mid' \| 'dark' \| 'black'` | FilePreview 与 Lightbox 看图背景的初始档位：`mid`、`dark` 或 `black`。用户可以在它们的工具栏中切换，代码中用 `useTheme().setViewerStage` 切换。 | `'dark'` | 否 |
@@ -207,20 +194,6 @@ const viewerStageTokens: Readonly<Record<string, string>>
 
 上文用到的本库类型，用 `import type { … } from 'vellum-ui'` 引入。
 
-### SkinDefinition
-
-皮肤：叠加在主题之上的材质层，如 `vellum-ui/skins` 中的 `liquidGlassSkin`。主题决定颜色与尺寸；皮肤决定表面的材质（半透明、高光、背景滤镜），也可以调整圆角。传给 ThemeProvider 的 `skin`。皮肤通过组件库的扩展点生效：令牌（包括表面令牌 `--vl-surface-<角色>-bg`、`-shadow`、`-backdrop`，组件读取它们，默认不设置）、级联层
-`vellum-skin` 中的 CSS，以及可选的运行时。自己编写皮肤见皮肤指南。
-
-| 字段 | 类型 | 说明 | 默认值 | 必填 |
-| --- | --- | --- | --- | --- |
-| `id` | `string` | 皮肤 ID，如 `liquid-glass`；写到 `<html>` 的 `data-vl-skin` 上（嵌套的 ThemeProvider 写到局部作用域容器与弹层上）。同一 ID 的皮肤共用 CSS 与运行时。 | — | 是 |
-| `tokens` | `Readonly<Record<string, string>>` | 两种明暗模式共用的令牌，键是不含 `--vl-` 前缀的名称（如 `surface-floating-bg`、`radius-lg`）。叠加在主题之上，包括主题自己的 `tokens`；组件令牌不受影响。 | — | 否 |
-| `light` | `Readonly<Record<string, string>>` | 只用于浅色模式的令牌；在 `tokens` 之后叠加。 | — | 否 |
-| `dark` | `Readonly<Record<string, string>>` | 只用于深色模式的令牌；在 `tokens` 之后叠加。 | — | 否 |
-| `css` | `string` | 皮肤使用期间注入的 CSS，放在级联层 `vellum-skin` 中（在组件库的各层之后、你不在层里的样式之前），并用 `@scope` 限定在带 `data-vl-skin="<ID>"` 的元素之内（根 ThemeProvider 为 `<html>`），到换成其他皮肤或关闭皮肤的嵌套 ThemeProvider 为止。选择器匹配该元素的后代；该元素自身（如嵌套 ThemeProvider 的弹层）用 `:scope` 选中。组件样式不在级联层里，这些规则改不了组件的声明：只能设置自定义属性（如在 `[data-vl-surface]` 元素上设置表面令牌），或组件没有声明的属性。ID `none` 是保留的。 | — | 否 |
-| `setup` | `() => (() => void) \| undefined` | 皮肤的运行时，只在浏览器中运行：第一个使用该皮肤的 ThemeProvider 挂载后调用，它返回的函数在最后一个卸载后调用。用于 CSS 表达不了的效果，如为每个表面生成 SVG 滤镜。 | — | 否 |
-
 ### Theme
 
 由 resolveTheme 按一种明暗模式解析出的主题，是 compileTheme 的输入。`useTheme().theme` 是当前的主题。
@@ -277,6 +250,20 @@ type CssVars = Readonly<Record<string, string>>
 ```ts
 type ColorMode = 'light' | 'dark'
 ```
+
+### SkinDefinition
+
+皮肤：叠加在主题之上的材质层，如毛玻璃表面或另一套圆角。主题决定颜色与尺寸；皮肤决定表面的材质（半透明、高光、背景滤镜），也可以调整圆角。传给 ThemeProvider 的 `skin`。皮肤通过组件库的扩展点生效：令牌（包括表面令牌 `--vl-surface-<角色>-bg`、`-shadow`、`-backdrop`，组件读取它们，默认不设置）、级联层
+`vellum-skin` 中的 CSS，以及可选的运行时。自己编写皮肤见皮肤指南。
+
+| 字段 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | 皮肤 ID，如 `frosted`；写到 `<html>` 的 `data-vl-skin` 上（嵌套的 ThemeProvider 写到局部作用域容器与弹层上）。同一 ID 的皮肤共用 CSS 与运行时。 | — | 是 |
+| `tokens` | `Readonly<Record<string, string>>` | 两种明暗模式共用的令牌，键是不含 `--vl-` 前缀的名称（如 `surface-floating-bg`、`radius-lg`）。叠加在主题之上，包括主题自己的 `tokens`；组件令牌不受影响。 | — | 否 |
+| `light` | `Readonly<Record<string, string>>` | 只用于浅色模式的令牌；在 `tokens` 之后叠加。 | — | 否 |
+| `dark` | `Readonly<Record<string, string>>` | 只用于深色模式的令牌；在 `tokens` 之后叠加。 | — | 否 |
+| `css` | `string` | 皮肤使用期间注入的 CSS，放在级联层 `vellum-skin` 中（在组件库的各层之后、你不在层里的样式之前），并用 `@scope` 限定在带 `data-vl-skin="<ID>"` 的元素之内（根 ThemeProvider 为 `<html>`），到换成其他皮肤或关闭皮肤的嵌套 ThemeProvider 为止。选择器匹配该元素的后代；该元素自身（如嵌套 ThemeProvider 的弹层）用 `:scope` 选中。组件样式不在级联层里，这些规则改不了组件的声明：只能设置自定义属性（如在 `[data-vl-surface]` 元素上设置表面令牌），或组件没有声明的属性。ID `none` 是保留的。 | — | 否 |
+| `setup` | `() => (() => void) \| undefined` | 皮肤的运行时，只在浏览器中运行：第一个使用该皮肤的 ThemeProvider 挂载后调用，它返回的函数在最后一个卸载后调用。用于 CSS 表达不了的效果，如为每个表面生成 SVG 滤镜。 | — | 否 |
 
 ### ColorModePreference
 

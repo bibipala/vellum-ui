@@ -32,7 +32,7 @@ import { slugify } from '../site/routes.ts'
 
 // 组件文档从代码生成，必须完整、两种语言齐全且与代码同步；生成物只在本包内
 describe('组件文档', () => {
-  const { files, site, components, api, problems } = generate()
+  const { files, site, components, problems } = generate()
 
   /** 一段文档文字的英文、中文：都不能为空，英文中不得有 CJK 文字与全角标点，中文中必须有汉字。 */
   function bilingual(where: string, t: DocText): string[] {
@@ -278,19 +278,14 @@ describe('组件文档', () => {
         ? getSourceFile(f, lang, onError, create)
         : ts.createSourceFile(f, text, lang, true, ts.ScriptKind.TSX)
     }
-    // 片段按使用方的写法从各入口导入（`vellum-ui`、`vellum-ui/charts` 等），经 package.json 的 exports（源码模式指向
-    // src/index.ts、src/charts.ts 等）解析。有组件的入口都出现在示例中；没有组件的入口（`vellum-ui/skins`，导出在
-    // API 参考中）另加一段只转出它的片段，同样检查它经 exports 解析
+    // 片段按使用方的写法从三个入口导入（`vellum-ui`、`vellum-ui/charts`、`vellum-ui/ai`），经 package.json 的
+    // exports（源码模式指向 src/index.ts、src/charts.ts、src/ai.ts）解析
     const code = [...snippets.values()]
-    for (const entry of ENTRIES) {
-      const imported = code.some((s) => s.includes(`from '${entry.name}'`))
-      expect(imported || !components.some((c) => c.entry === entry.name), entry.name).toBe(true)
-      if (!imported)
-        snippets.set(
-          path.join(pkgRoot, 'examples', `.copy.entry.${entry.name.replace(/\W/g, '-')}.tsx`),
-          `export * from '${entry.name}'\n`,
-        )
-    }
+    for (const entry of ENTRIES)
+      expect(
+        code.some((s) => s.includes(`from '${entry.name}'`)),
+        entry.name,
+      ).toBe(true)
     const prog = ts.createProgram({
       rootNames: [...snippets.keys(), path.join(pkgRoot, 'src/css.d.ts')],
       options,
@@ -305,10 +300,8 @@ describe('组件文档', () => {
     expect(errors).toEqual([])
   }, 120_000)
 
-  it('每个组件与 API 参考的导出写明它的入口：页面的导入语句、components.json 的 entry；图表、AI 组件与皮肤不在核心入口', () => {
-    const entryOf = (name: string) =>
-      components.find((c) => c.name === name)?.entry ??
-      api.flatMap((g) => g.entries).find((e) => e.name === name)?.entry
+  it('每个组件写明它的入口：页面的导入语句、components.json 的 entry；图表与 AI 组件不在核心入口', () => {
+    const entryOf = (name: string) => components.find((c) => c.name === name)?.entry
     expect(entryOf('Button')).toBe('vellum-ui')
     expect(entryOf('FilePreview')).toBe('vellum-ui')
     // 不用 ECharts 的数字展示组件在核心入口
@@ -316,20 +309,6 @@ describe('组件文档', () => {
     expect(entryOf('LineChart')).toBe('vellum-ui/charts')
     expect(entryOf('Markdown')).toBe('vellum-ui/ai')
     expect(entryOf('useStream')).toBe('vellum-ui/ai')
-    expect(entryOf('liquidGlassSkin')).toBe('vellum-ui/skins')
-    for (const g of api)
-      for (const e of g.entries) {
-        expect(
-          ENTRIES.map((x) => x.name),
-          e.name,
-        ).toContain(e.entry)
-        // API 参考只为核心以外的入口写明导入位置
-        if (e.entry === 'vellum-ui') continue
-        const page = (dir: string) => files.get(`docs/${dir}/api/${g.slug}.md`) ?? ''
-        const section = (dir: string) => page(dir).split(`\n## ${e.name}\n`)[1]?.split('\n## ')[0]
-        for (const { dir } of LANGUAGES)
-          expect(section(dir), `${dir} ${e.name}`).toContain(`\`${e.entry}\``)
-      }
     for (const c of components) {
       expect(
         ENTRIES.map((e) => e.name),

@@ -1,9 +1,9 @@
 /**
  * 公共 API 报告（scripts/api-report.ts 生成，每个入口一份：etc/vellum-ui.api.md、etc/vellum-ui-charts.api.md、
- * etc/vellum-ui-ai.api.md、etc/vellum-ui-skins.api.md）要覆盖完整的公共契约：导出的类型继承或引用的
+ * etc/vellum-ui-ai.api.md）要覆盖完整的公共契约：导出的类型继承或引用的
  * 不导出声明（`<名称>OwnProps`、`NativeProps`、联合属性的各个模式、`IconName` 背后的图标表）也要写进报告，否则改动
- * 它们时报告不变，`pnpm api:check` 发现不了。图表、AI 与皮肤入口的报告也包含它们用到的核心声明（如 `BaseProps`、
- * `IconName`、`SkinDefinition`），核心声明的改动会同时出现在这些报告中。
+ * 它们时报告不变，`pnpm api:check` 发现不了。图表与 AI 入口的报告也包含它们用到的核心声明（如 `BaseProps`、`IconName`），
+ * 核心声明的改动会同时出现在这些报告中。
  */
 import { spawnSync } from 'node:child_process'
 import {
@@ -27,7 +27,6 @@ const REPORTS = {
   core: 'etc/vellum-ui.api.md',
   charts: 'etc/vellum-ui-charts.api.md',
   ai: 'etc/vellum-ui-ai.api.md',
-  skins: 'etc/vellum-ui-skins.api.md',
 } as const
 const REPORT = REPORTS.core
 const committedOf = (report: string) => readFileSync(path.join(pkgRoot, report), 'utf8')
@@ -148,22 +147,15 @@ describe('公共 API 报告', () => {
     const core = exported(REPORTS.core)
     const charts = exported(REPORTS.charts)
     const ai = exported(REPORTS.ai)
-    const skins = exported(REPORTS.skins)
     expect(committedOf(REPORTS.core)).toMatch(/^## API Report File for "vellum-ui"$/m)
     expect(committedOf(REPORTS.charts)).toMatch(/^## API Report File for "vellum-ui\/charts"$/m)
     expect(committedOf(REPORTS.ai)).toMatch(/^## API Report File for "vellum-ui\/ai"$/m)
-    expect(committedOf(REPORTS.skins)).toMatch(/^## API Report File for "vellum-ui\/skins"$/m)
     expect(charts).toContain('LineChart')
     expect(ai).toContain('Markdown')
-    expect(skins).toContain('liquidGlassSkin')
     expect(core).toContain('FilePreview')
-    // 皮肤的类型在核心入口
-    expect(core).toContain('SkinDefinition')
     // 一个导出只属于一个入口
     for (const name of charts) expect(core.has(name) || ai.has(name), name).toBe(false)
     for (const name of ai) expect(core.has(name), name).toBe(false)
-    for (const name of skins)
-      expect(core.has(name) || charts.has(name) || ai.has(name), name).toBe(false)
   })
 
   it('能发现报告用到却没有声明的名称', () => {

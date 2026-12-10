@@ -1,8 +1,7 @@
 /**
  * Public API reports: one API Extractor report per entry point, committed as `etc/vellum-ui.api.md` (`vellum-ui`),
- * `etc/vellum-ui-charts.api.md` (`vellum-ui/charts`), `etc/vellum-ui-ai.api.md` (`vellum-ui/ai`) and
- * `etc/vellum-ui-skins.api.md` (`vellum-ui/skins`), so that changes of the public API show up in reviews and follow
- * semantic versioning.
+ * `etc/vellum-ui-charts.api.md` (`vellum-ui/charts`) and `etc/vellum-ui-ai.api.md` (`vellum-ui/ai`), so that
+ * changes of the public API show up in reviews and follow semantic versioning.
  *
  *   pnpm api:update   regenerate the report (after an intended change of the public API)
  *   pnpm api:check    fail when the report is out of date (part of `pnpm check`)
@@ -14,9 +13,8 @@
  * The report also contains the unexported declarations that the public API refers to (shown without `export`):
  * the `<Name>OwnProps` interfaces, `NativeProps`, the mode interfaces behind union props, the icon names behind
  * `IconName`. They are part of the public contract although the entry point does not export them, so a change to
- * them must change the report too. The reports of `vellum-ui/charts`, `vellum-ui/ai` and `vellum-ui/skins` therefore
- * also show the declarations of the core entry that their API uses (such as `BaseProps`, `ValueFormat` or
- * `SkinDefinition`), without `export`.
+ * them must change the report too. The reports of `vellum-ui/charts` and `vellum-ui/ai` therefore also show the
+ * declarations of the core entry that their API uses (such as `BaseProps` or `ValueFormat`), without `export`.
  * test/api-report.test.ts checks that each report declares every name it uses.
  */
 import { spawnSync } from 'node:child_process'
@@ -37,7 +35,6 @@ const API_ENTRIES = [
   { dts: 'index.d.ts', name: 'vellum-ui', report: 'vellum-ui.api.md' },
   { dts: 'charts.d.ts', name: 'vellum-ui/charts', report: 'vellum-ui-charts.api.md' },
   { dts: 'ai.d.ts', name: 'vellum-ui/ai', report: 'vellum-ui-ai.api.md' },
-  { dts: 'skins.d.ts', name: 'vellum-ui/skins', report: 'vellum-ui-skins.api.md' },
 ] as const
 
 // 1. Declarations of src/ with the project's tsc

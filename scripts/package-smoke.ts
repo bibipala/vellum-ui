@@ -2,12 +2,10 @@
  * 消费指定的 pnpm tarball，不读取源码入口、不重新构建、不安装依赖。
  * 临时使用方只链接已安装的依赖；vellum-ui 本身始终来自传入的压缩包。
  *
- *   1. 发布产物：清单与文件（release.ts）、相对导入都能解析；四个入口共用一份核心模块（checkSharedContexts）；
- *      皮肤入口没有样式表。
- *   2. 只用核心入口（加上不需要可选依赖的皮肤入口）的使用方：只链接 dependencies 与必需的 peer 依赖，可选的 echarts、
- *      @ant-design/x-markdown 解析不到；类型检查与打包都通过，皮肤来自 tarball，打包结果不含图表与 AI 的模块。
- *      引用 `vellum-ui/charts` 时打包失败（可选依赖确实缺席）。
- *   3. 用全部入口的使用方：再链接可选的 peer 依赖，四个入口与按入口的样式一起类型检查、打包；图表引擎与 Markdown
+ *   1. 发布产物：清单与文件（release.ts）、相对导入都能解析；三个入口共用一份核心模块（checkSharedContexts）。
+ *   2. 只用核心入口的使用方：只链接 dependencies 与必需的 peer 依赖，可选的 echarts、@ant-design/x-markdown 解析不到；
+ *      类型检查与打包都通过，打包结果不含图表与 AI 的模块。引用 `vellum-ui/charts` 时打包失败（可选依赖确实缺席）。
+ *   3. 用全部入口的使用方：再链接可选的 peer 依赖，三个入口与按入口的样式一起类型检查、打包；图表引擎与 Markdown
  *      渲染器是按需加载的分块，打包结果中每个 React 上下文只创建一次。
  */
 import assert from 'node:assert/strict'
@@ -102,10 +100,9 @@ function reachable(dist: string, entry: string): Set<string> {
 }
 
 /**
- * 四个入口共用一份核心：每个 React 上下文只在一个模块中创建（没有被打包进入口的副本），入口文件只转出；
- * `vellum-ui/charts` 与 `vellum-ui/ai` 按相对路径导入核心的主题与文本上下文（与核心入口是同一个文件），
- * `vellum-ui/skins` 按相对路径导入核心的表面角色模块 `theme/surfaces.js`（没有副本）；
- * 其他入口可达的上下文要么是核心入口也可达的同一个模块，要么是它们自己目录中的内部上下文。
+ * 三个入口共用一份核心：每个 React 上下文只在一个模块中创建（没有被打包进入口的副本），入口文件只转出；
+ * `vellum-ui/charts` 与 `vellum-ui/ai` 按相对路径导入核心的主题与文本上下文（与核心入口是同一个文件）；
+ * 两个功能入口可达的上下文要么是核心入口也可达的同一个模块，要么是它们自己目录中的内部上下文。
  */
 function checkSharedContexts(dist: string): void {
   const defined = new Map<string, string[]>()
@@ -121,17 +118,17 @@ function checkSharedContexts(dist: string): void {
   assert.equal(at('ThemeBaseContext'), 'theme/context.js', '主题上下文不在 theme/context.js')
   assert.equal(at('MessagesContext'), 'i18n/index.js', '文本上下文不在 i18n/index.js')
   const contextFiles = new Set([...defined.values()].flat())
-  for (const entry of ['index.js', 'charts.js', 'ai.js', 'skins.js'])
+  for (const entry of ['index.js', 'charts.js', 'ai.js'])
     assert(!contextFiles.has(entry), `入口 ${entry} 自己创建了上下文`)
   const rel = (files: Set<string>) => new Set([...files].map((f) => path.relative(dist, f)))
   const core = rel(reachable(dist, 'index.js'))
-  for (const [entry, own, shared] of [
-    ['charts.js', 'components/charts/', ['theme/context.js', 'i18n/index.js']],
-    ['ai.js', 'components/ai/', ['theme/context.js', 'i18n/index.js']],
-    ['skins.js', 'skins/', ['theme/surfaces.js']],
+  for (const [entry, own] of [
+    ['charts.js', 'components/charts/'],
+    ['ai.js', 'components/ai/'],
   ] as const) {
     const feature = rel(reachable(dist, entry))
-    for (const file of shared) assert(feature.has(file), `${entry} 没有按相对路径导入 ${file}`)
+    for (const shared of ['theme/context.js', 'i18n/index.js'])
+      assert(feature.has(shared), `${entry} 没有按相对路径导入 ${shared}`)
     const foreign = [...feature].filter(
       (f) => contextFiles.has(f) && !core.has(f) && !f.startsWith(own),
     )
@@ -144,7 +141,7 @@ function checkSharedContexts(dist: string): void {
     )
   }
   console.log(
-    `共用一份核心：${defined.size} 个上下文各在一个模块中创建，charts 与 ai 按相对路径导入 theme/context.js 与 i18n/index.js，skins 按相对路径导入 theme/surfaces.js`,
+    `共用一份核心：${defined.size} 个上下文各在一个模块中创建，charts 与 ai 按相对路径导入 theme/context.js 与 i18n/index.js`,
   )
 }
 
@@ -279,8 +276,6 @@ try {
     'styles.css 应通过 @import 引用 core.css、charts.css、ai.css',
   )
   for (const name of ['core', 'charts', 'ai']) assert(css(name).length > 0, `${name}.css 不能为空`)
-  // 皮肤的 CSS 是字符串，由 ThemeProvider 注入：没有 skins.css
-  assert(!existsSync(distFile('skins.css')), '不应有 skins.css')
 
   // —— 只用核心入口：可选依赖不安装 ——
   const consumerRequire = createRequire(path.join(temp, 'package.json'))
@@ -302,7 +297,6 @@ import {
   type ButtonProps,
   type ValueFormat,
 } from 'vellum-ui'
-import { liquidGlassSkin } from 'vellum-ui/skins'
 import 'vellum-ui/core.css'
 
 const action: ButtonProps = { children: 'Open preview' }
@@ -310,7 +304,7 @@ const format: ValueFormat = 'compact'
 const container = document.createElement('div')
 document.body.appendChild(container)
 createRoot(container).render(
-  <ThemeProvider defaultColorMode="light" skin={liquidGlassSkin}>
+  <ThemeProvider defaultColorMode="light">
     <Button {...action} icon={Plus} />
     <IconButton icon="close" label="Close" />
     <Statistic label="Projects" value={1284} format={format} />
@@ -331,9 +325,6 @@ createRoot(container).render(
     [],
     '只用核心入口的打包结果含有图表或 AI 的模块',
   )
-  // 皮肤从 tarball 打包，导入的是核心的表面角色模块（dist/theme/surfaces.js，没有副本）
-  for (const file of ['skins/liquid-glass/index.js', 'theme/surfaces.js'])
-    assert(coreIds.includes(distFile(file)), `没有从 tarball 打包 ${file}`)
   assert(core.css > 0, '只用核心入口时没有输出样式')
   // 对照：没有安装 echarts 时引用图表入口，打包器报错（可选依赖确实缺席）
   writeFileSync(
@@ -346,7 +337,7 @@ createRoot(container).render(
     '没有 echarts 时图表入口也打包成功了',
   )
   console.log(
-    '只用核心入口（与皮肤）的使用方通过：没有 echarts 与 @ant-design/x-markdown，类型检查与打包通过',
+    '只用核心入口的使用方通过：没有 echarts 与 @ant-design/x-markdown，类型检查与打包通过',
   )
 
   // —— 全部入口：安装可选依赖 ——
@@ -357,7 +348,6 @@ createRoot(container).render(
 import { ThemeProvider, type ValueFormat } from 'vellum-ui'
 import { Markdown, MessageList, type SourceItem } from 'vellum-ui/ai'
 import { LineChart, type ChartSeries } from 'vellum-ui/charts'
-import { liquidGlassSkin } from 'vellum-ui/skins'
 import 'vellum-ui/core.css'
 import 'vellum-ui/charts.css'
 import 'vellum-ui/ai.css'
@@ -368,7 +358,7 @@ const sources: SourceItem[] = [{ title: 'Guide', url: 'https://example.com/guide
 const container = document.createElement('div')
 document.body.appendChild(container)
 createRoot(container).render(
-  <ThemeProvider defaultColorMode="light" skin={liquidGlassSkin}>
+  <ThemeProvider defaultColorMode="light">
     <LineChart
       title="Visits"
       data={[{ month: 'Jan', visits: 4200 }]}
@@ -406,7 +396,7 @@ createRoot(container).render(
     '没有从 tarball 打包 Markdown 的懒加载渲染器',
   )
   assert(lazyFrom('components/charts/engine-line.js'), '没有从 tarball 打包图表引擎的懒加载分块')
-  // 每个上下文在使用方的打包结果中只创建一次（核心与其他入口共用）
+  // 每个上下文在使用方的打包结果中只创建一次（核心与两个功能入口共用）
   const created = full.chunks.flatMap((chunk) =>
     [...chunk.code.matchAll(CONTEXT)].map((m) => (m[1] as string).replace(/\$\d+$/, '')),
   )

@@ -540,10 +540,9 @@
   background: var(--vl-color-bg-surface);
 }
 
-/* Example previews and recipe frames are canvas surfaces: a skin's canvas (such as the liquid glass aurora) shows here */
 .examplePreview {
   padding: var(--vl-space-6) var(--vl-space-5);
-  background: var(--vl-surface-canvas-bg, var(--vl-color-bg-canvas));
+  background: var(--vl-color-bg-canvas);
 }
 
 .exampleBar {
@@ -590,7 +589,7 @@
   overflow: auto;
   border: var(--vl-border-width) solid var(--vl-color-border);
   border-radius: var(--vl-radius-xl);
-  background: var(--vl-surface-canvas-bg, var(--vl-color-bg-canvas));
+  background: var(--vl-color-bg-canvas);
 }
 
 .inlineLink {

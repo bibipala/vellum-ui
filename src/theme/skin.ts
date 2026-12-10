@@ -12,13 +12,13 @@
 import type { Theme } from './compile.ts'
 
 /**
- * A skin: a material layer on top of the theme, such as `liquidGlassSkin` from `vellum-ui/skins`. The theme decides
- * colors and sizes; the skin decides the material of the surfaces (translucency, highlights, backdrop filters) and
+ * A skin: a material layer on top of the theme, such as frosted surfaces or another radius language. The theme
+ * decides colors and sizes; the skin decides the material of the surfaces (translucency, highlights, backdrop filters) and
  * may adjust radii. Pass it to ThemeProvider's `skin`. A skin works through the extension points of the library:
  * tokens (including the surface tokens `--vl-surface-<role>-bg`, `-shadow` and `-backdrop`, which the components
  * read and which are unset by default), CSS in the cascade layer `vellum-skin`, and an optional runtime. See the
  * skins guide for writing your own.
- * @zh 皮肤：叠加在主题之上的材质层，如 `vellum-ui/skins` 中的 `liquidGlassSkin`。主题决定颜色与尺寸；皮肤决定表面的
+ * @zh 皮肤：叠加在主题之上的材质层，如毛玻璃表面或另一套圆角。主题决定颜色与尺寸；皮肤决定表面的
  * 材质（半透明、高光、背景滤镜），也可以调整圆角。传给 ThemeProvider 的 `skin`。皮肤通过组件库的扩展点生效：令牌
  * （包括表面令牌 `--vl-surface-<角色>-bg`、`-shadow`、`-backdrop`，组件读取它们，默认不设置）、级联层
  * `vellum-skin` 中的 CSS，以及可选的运行时。自己编写皮肤见皮肤指南。
@@ -26,9 +26,9 @@ import type { Theme } from './compile.ts'
  */
 export interface SkinDefinition {
   /**
-   * Skin ID, such as `liquid-glass`; written to `data-vl-skin` on `<html>` (on the scope wrapper and overlays of a
+   * Skin ID, such as `frosted`; written to `data-vl-skin` on `<html>` (on the scope wrapper and overlays of a
    * nested ThemeProvider). Skins with the same ID share their CSS and runtime.
-   * @zh 皮肤 ID，如 `liquid-glass`；写到 `<html>` 的 `data-vl-skin` 上（嵌套的 ThemeProvider 写到局部作用域容器与
+   * @zh 皮肤 ID，如 `frosted`；写到 `<html>` 的 `data-vl-skin` 上（嵌套的 ThemeProvider 写到局部作用域容器与
    * 弹层上）。同一 ID 的皮肤共用 CSS 与运行时。
    */
   readonly id: string

@@ -26,7 +26,6 @@ import {
   ThemeProvider,
   useHotkeys,
 } from 'vellum-ui'
-import { liquidGlassSkin } from 'vellum-ui/skins'
 import pkg from '../package.json' with { type: 'json' }
 import {
   focusHeading,
@@ -94,9 +93,6 @@ function saveSetting(name: string, value: string) {
 }
 
 const COLOR_MODES: readonly ColorModePreference[] = ['light', 'dark', 'system']
-/** Skins in the appearance menu: the default look, or liquid glass from `vellum-ui/skins`. */
-const SKIN_IDS = ['default', 'liquid-glass'] as const
-type SkinId = (typeof SKIN_IDS)[number]
 const MODE_ICONS = { light: 'sun', dark: 'moon', system: 'monitor' } as const
 
 /** The language of a link without one: the saved choice, else the language of the browser. */
@@ -536,8 +532,6 @@ function Shell(props: {
   readonly onColorModeChange: (mode: ColorModePreference) => void
   readonly accent: AccentId
   readonly onAccentChange: (accent: AccentId) => void
-  readonly skin: SkinId
-  readonly onSkinChange: (skin: SkinId) => void
 }) {
   const { route } = props
   const { lang } = route
@@ -668,17 +662,9 @@ function Shell(props: {
                   label: preset.label[lang],
                   icon: preset.icon,
                 })),
-                { type: 'divider' },
-                { key: 'skin:default', label: t.skinDefault, icon: 'layers' },
-                { key: 'skin:liquid-glass', label: t.skinLiquidGlass, icon: 'sparkles' },
               ],
-              selectedKeys: [props.colorMode, `accent:${props.accent}`, `skin:${props.skin}`],
+              selectedKeys: [props.colorMode, `accent:${props.accent}`],
               onClick: ({ key }) => {
-                if (key.startsWith('skin:')) {
-                  const id = key.slice('skin:'.length) as SkinId
-                  if (SKIN_IDS.includes(id)) props.onSkinChange(id)
-                  return
-                }
                 if (key.startsWith('accent:')) {
                   const id = key.slice('accent:'.length) as AccentId
                   if (ACCENT_IDS.includes(id)) props.onAccentChange(id)
@@ -760,7 +746,6 @@ export function SiteRoot() {
     readSetting<ColorModePreference>('color-mode', COLOR_MODES, 'system'),
   )
   const [accent, setAccent] = useState(() => readSetting<AccentId>('accent', ACCENT_IDS, 'blue'))
-  const [skin, setSkin] = useState(() => readSetting<SkinId>('skin', SKIN_IDS, 'default'))
   const changeColorMode = (mode: ColorModePreference) => {
     setColorMode(mode)
     saveSetting('color-mode', mode)
@@ -769,14 +754,9 @@ export function SiteRoot() {
     setAccent(next)
     saveSetting('accent', next)
   }
-  const changeSkin = (next: SkinId) => {
-    setSkin(next)
-    saveSetting('skin', next)
-  }
   return (
     <ThemeProvider
       theme={themeOf(accent)}
-      skin={skin === 'liquid-glass' ? liquidGlassSkin : null}
       colorMode={colorMode}
       onColorModeChange={changeColorMode}
       locale={languageOf(route.lang).locale}
@@ -788,8 +768,6 @@ export function SiteRoot() {
           onColorModeChange={changeColorMode}
           accent={accent}
           onAccentChange={changeAccent}
-          skin={skin}
-          onSkinChange={changeSkin}
         />
       </App>
     </ThemeProvider>

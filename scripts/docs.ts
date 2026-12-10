@@ -24,7 +24,7 @@ import path from 'node:path'
 import { type Collected, collect as collectFrom } from './docs/collect.ts'
 import { compareFiles, GENERATED_DIRS } from './docs/files.ts'
 import { readGuides } from './docs/guides.ts'
-import type { ApiGroupDoc, ComponentDoc, DocsModel } from './docs/model.ts'
+import type { ComponentDoc, DocsModel } from './docs/model.ts'
 import { LANGUAGES } from './docs/model.ts'
 import { type DocsSource, diskSource } from './docs/program.ts'
 import { recipesOf } from './docs/recipes.ts'
@@ -83,8 +83,6 @@ export interface GenerateResult {
   /** 文档站的内部数据（`site/generated/`，不随包发布）：本包根目录相对路径 → 文件内容。 */
   site: Map<string, string>
   components: ComponentDoc[]
-  /** API 参考的各个分组（组件以外的导出）。 */
-  api: ApiGroupDoc[]
   /** 文档不完整之处（缺说明、缺某种语言、缺示例等），测试据此失败。 */
   problems: string[]
 }
@@ -154,7 +152,7 @@ export function generate(source: DocsSource = diskSource(pkgRoot)): GenerateResu
   const { model, problems } = buildModel(source)
   const files = renderDocs(model)
   const site = siteData(model, siteMarkdown(model, files))
-  return { files, site, components: model.components, api: model.api, problems }
+  return { files, site, components: model.components, problems }
 }
 
 /**

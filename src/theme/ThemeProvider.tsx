@@ -63,10 +63,10 @@ export interface ThemeProviderProps {
    */
   readonly theme?: ThemeDefinition
   /**
-   * Skin: a material layer on top of the theme, such as `liquidGlassSkin` from `vellum-ui/skins`. Without a skin the
-   * components keep their default look. A nested ThemeProvider inherits the skin of its parent; pass `null` to turn
+   * Skin: a material layer on top of the theme, a SkinDefinition of your own (see the skins guide). Without a skin
+   * the components keep their default look. A nested ThemeProvider inherits the skin of its parent; pass `null` to turn
    * it off in that part of the page.
-   * @zh 皮肤：叠加在主题之上的材质层，如 `vellum-ui/skins` 中的 `liquidGlassSkin`。不设皮肤时组件保持默认外观。嵌套的
+   * @zh 皮肤：叠加在主题之上的材质层，即自己编写的 SkinDefinition（见皮肤指南）。不设皮肤时组件保持默认外观。嵌套的
    * ThemeProvider 继承外层的皮肤；传 `null` 在这一部分页面中关闭皮肤。
    */
   readonly skin?: SkinDefinition | null

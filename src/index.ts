@@ -4,9 +4,8 @@
  * antd 只作为内部实现：使用方从本包导入组件，不直接导入 antd。
  *
  * 这是核心入口（`vellum-ui`）：图表与 AI 组件在各自的入口 `vellum-ui/charts`（src/charts.ts）与 `vellum-ui/ai`
- * （src/ai.ts），它们的依赖 echarts 与 @ant-design/x-markdown 是可选的 peer 依赖；皮肤在 `vellum-ui/skins`
- * （src/skins.ts）。本入口的模块图（含按需加载）不得引用 src/components/charts、src/components/ai 与 src/skins 中的
- * 模块（test/boundary.test.ts 检查）。
+ * （src/ai.ts），它们的依赖 echarts 与 @ant-design/x-markdown 是可选的 peer 依赖。本入口的模块图（含按需加载）
+ * 不得引用 src/components/charts 与 src/components/ai 中的模块（test/boundary.test.ts 检查）。
  */
 
 export {

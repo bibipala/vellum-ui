@@ -33,17 +33,16 @@ pnpm add echarts # 只在使用图表（vellum-ui/charts）时
 pnpm add @ant-design/x-markdown # 只在使用 AI 组件（vellum-ui/ai）时
 ```
 
-包有四个入口；每个组件页写明从哪个入口导入：
+包有三个入口；每个组件页写明从哪个入口导入：
 
 | 入口 | 内容 | 另需安装 |
 | --- | --- | --- |
 | `vellum-ui` | 其余全部组件与 hook、ThemeProvider、令牌与主题函数 | — |
 | `vellum-ui/charts` | LineChart、AreaChart、BarChart、PieChart、DonutChart、ScatterChart、Heatmap、ChartContainer 及其类型 | `echarts` |
 | `vellum-ui/ai` | MessageList、Message、MessageActions、PromptInput、PromptSuggestions、Reasoning、ToolCalls、Sources、Citation、StreamingText、Markdown、useStream、readSSE、readTextStream 及其类型 | `@ant-design/x-markdown` |
-| `vellum-ui/skins` | 皮肤，如 `liquidGlassSkin`，传给 ThemeProvider 的 `skin`（没有另外的样式表） | — |
 
 只从 `vellum-ui` 导入的应用既不安装 ECharts，也不安装 Markdown 解析器。Statistic、Sparkline 与 SegmentedBar 不用
-ECharts 绘制，在 `vellum-ui` 中。各入口共用一份核心（主题、文本，以及图表与 AI 用到的组件），所以图表与 AI 组件
+ECharts 绘制，在 `vellum-ui` 中。三个入口共用一份核心（主题、文本，以及图表与 AI 用到的组件），所以图表与 AI 组件
 跟随从 `vellum-ui` 导入的 `ThemeProvider`。
 
 使用本地构建时，在独立检出中生成 tarball，再安装到应用：
@@ -253,7 +252,7 @@ pnpm api:update       # 有意修改公共接口后，重新生成接口报告�
 pnpm check            # lint、typecheck、test（含 docs 项目）与 api:check
 ```
 
-**接口报告**：`etc/vellum-ui.api.md`、`etc/vellum-ui-charts.api.md`、`etc/vellum-ui-ai.api.md` 与 `etc/vellum-ui-skins.api.md`（API Extractor）分别记录四个入口的公共接口，使接口的变化在审查中可见，并列入更新日志。
+**接口报告**：`etc/vellum-ui.api.md`、`etc/vellum-ui-charts.api.md` 与 `etc/vellum-ui-ai.api.md`（API Extractor）分别记录三个入口的公共接口，使接口的变化在审查中可见，并列入更新日志。
 任一报告过期，或者其中导入了 antd、`@ant-design/*`、`rc-*`、`@rc-component/*`、dayjs 的类型时，`pnpm api:check` 失败：
 公共接口由组件库自己声明。
 
@@ -320,8 +319,8 @@ CSS，`vellum-ui/styles.css` 与按入口的样式表都解析为一个空的占
 
 | 路径 | 内容 |
 | --- | --- |
-| `dist/index.js`、`dist/charts.js`、`dist/ai.js`、`dist/skins.js`、`dist/**/*.js` | ES 模块，每个源码模块一个（Vite 库模式，四个入口一次构建、共用这些模块）；依赖与 peer 依赖不打包 |
-| `dist/index.d.ts`、`dist/charts.d.ts`、`dist/ai.d.ts`、`dist/skins.d.ts`、`dist/**/*.d.ts` | 类型声明（`tsc`） |
+| `dist/index.js`、`dist/charts.js`、`dist/ai.js`、`dist/**/*.js` | ES 模块，每个源码模块一个（Vite 库模式，三个入口一次构建、共用这些模块）；依赖与 peer 依赖不打包 |
+| `dist/index.d.ts`、`dist/charts.d.ts`、`dist/ai.d.ts`、`dist/**/*.d.ts` | 类型声明（`tsc`） |
 | `dist/styles.css`、`dist/core.css`、`dist/charts.css`、`dist/ai.css` | 编译后的 CSS Modules 与基础样式：全部的，以及按入口的 |
 | `dist/global.css`、`dist/fonts.css` | 可选的样式表，原样复制 |
 

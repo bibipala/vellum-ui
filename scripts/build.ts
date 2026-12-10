@@ -2,16 +2,13 @@
  * 构建发布产物 dist/（`pnpm build`）。本包在工作区内开发时不需要构建：package.json 的 `exports` 指向源码，
  * 打包发布时由 `publishConfig` 改为指向 dist。
  *
- *   1. Vite 库模式，四个入口（ENTRIES）一次构建：核心 `vellum-ui`（index）、`vellum-ui/charts`（charts）、
- *      `vellum-ui/ai`（ai）与 `vellum-ui/skins`（skins）。src 的每个模块输出为一个 ESM 文件（保留模块结构，使用方的
- *      打包器可以按导出 tree-shaking），四个入口共用这些文件：图表、AI 与皮肤按相对路径导入核心模块，主题上下文等每个
- *      模块只有一份。
+ *   1. Vite 库模式，三个入口（ENTRIES）一次构建：核心 `vellum-ui`（index）、`vellum-ui/charts`（charts）、
+ *      `vellum-ui/ai`（ai）。src 的每个模块输出为一个 ESM 文件（保留模块结构，使用方的打包器可以按导出 tree-shaking），
+ *      三个入口共用这些文件：图表与 AI 按相对路径导入核心模块，主题上下文等每个模块只有一份。
  *      dependencies 与 peerDependencies（含子路径，如 `antd/locale/…`、`react/jsx-runtime`）不打包；
  *      核心入口的模块图（含按需加载）不得引用可选的 peer 依赖（echarts、@ant-design/x-markdown），否则构建失败。
  *      CSS Modules 与必需的 base.css 编译后按入口合并（JS 中不引用 CSS，由使用方导入）：`core.css`（核心入口可达的
  *      样式）、`charts.css` 与 `ai.css`（各自入口可达、核心之外的样式），以及用 `@import` 汇总三者的 `styles.css`。
- *      皮肤入口没有样式表（皮肤的 CSS 是字符串，由 ThemeProvider 注入）：它可达的 CSS 只能是核心样式（已在 core.css
- *      中），否则构建失败。
  *      JS 产物输出 sourcemap 并去掉运行时双语 TSDoc（保留许可证与 `@__PURE__` 等 tree-shaking 标注）。
  *   2. 可选样式 global.css、fonts.css 原样复制（fonts.css 对字体包的 @import 交给使用方的打包器解析）。
  *   3. tsc 输出声明文件与 declarationMap（保留完整 TSDoc、不带 Node 类型，保证声明只依赖 DOM 与本包的依赖），再把声明中相对导入的扩展名
@@ -49,11 +46,8 @@ const optionalPeers = Object.entries(pkg.peerDependenciesMeta ?? {})
   .map(([name]) => name)
 
 /** 入口：输出文件名（不含扩展名）与源文件。 */
-const ENTRIES = { index: 'index.ts', charts: 'charts.ts', ai: 'ai.ts', skins: 'skins.ts' } as const
-/**
- * 按入口合并的样式：文件名与入口；核心以外的样式表只含核心之外的样式（使用方先导入 core.css）。没有列出的入口
- * （skins）没有样式表，只能引用核心样式。
- */
+const ENTRIES = { index: 'index.ts', charts: 'charts.ts', ai: 'ai.ts' } as const
+/** 按入口合并的样式：文件名与入口；核心以外的样式表只含核心之外的样式（使用方先导入 core.css）。 */
 const STYLESHEETS = [
   ['core.css', ['index']],
   ['charts.css', ['charts']],
@@ -109,13 +103,6 @@ function stylesheets(): Plugin {
         throw new Error(`核心入口引用了可选的 peer 依赖：\n  ${leaked.join('\n  ')}`)
       const coreCss = cssOf(core)
       const coreSet = new Set(coreCss)
-      // 没有样式表的入口（皮肤的 CSS 是字符串，由 ThemeProvider 注入）只能引用核心样式：使用方导入 core.css 就够了
-      const styled = new Set<string>(STYLESHEETS.flatMap(([, entries]) => entries))
-      for (const entry of Object.keys(ENTRIES).filter((e) => !styled.has(e))) {
-        const own = cssOf(reachable([entry])).filter((f) => !coreSet.has(f))
-        if (own.length)
-          throw new Error(`入口 ${entry} 没有样式表，却引用了核心之外的样式：${own.join(', ')}`)
-      }
       const files = new Map<string, readonly string[]>()
       for (const [file, entries] of STYLESHEETS) {
         const css = cssOf(reachable(entries))
@@ -128,7 +115,7 @@ function stylesheets(): Plugin {
       const used = new Set(Object.keys(bundle).filter((f) => f.endsWith('.css')))
       for (const [fileName, css] of files)
         this.emitFile({ type: 'asset', fileName, source: css.map(source).join('') })
-      // styles.css 通过相对 @import 汇总三个按入口的样式表，避免在发布包中重复打包全部 CSS
+      // styles.css 通过相对 @import 汇总三个入口样式表，避免在发布包中重复打包全部 CSS
       this.emitFile({
         type: 'asset',
         fileName: 'styles.css',
