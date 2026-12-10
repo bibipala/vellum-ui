@@ -250,6 +250,7 @@ export function MessageItem(props: {
     <div
       ref={ref}
       className={styles.message}
+      data-vl-surface="floating"
       data-id={entry.id}
       data-kind={entry.kind}
       data-leaving={entry.leaving || undefined}

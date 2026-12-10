@@ -97,13 +97,16 @@
   /*
    * 仍由 antd 渲染的选择类弹层（选择器、日期面板、级联选择、颜色选择面板）：实色表面 + 浮起阴影，不描边；
    * 深色模式的轮廓已包含在阴影令牌中。Modal、Drawer、Dropdown、Popover、Popconfirm、Tooltip 与消息条均已原生实现。
+   * 它们是 floating 表面，但 antd 渲染的元素加不上 data-vl-surface：这里直接读取 floating 角色的变量，未设置时取原来的
+   * 取值（选择器与 src/theme/surfaces.ts 的 ANTD_SURFACE_SELECTORS 一致）。
    */
   .ant-select-dropdown,
   .ant-picker-dropdown .ant-picker-panel-container,
   .ant-popover .ant-popover-container,
   .ant-cascader-dropdown {
-    background: var(--vl-color-bg-elevated);
-    box-shadow: var(--vl-shadow-float);
+    background: var(--vl-surface-floating-bg, var(--vl-color-bg-elevated));
+    box-shadow: var(--vl-surface-floating-shadow, var(--vl-shadow-float));
+    backdrop-filter: var(--vl-surface-floating-backdrop, none);
   }
 
   /*

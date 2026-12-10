@@ -554,6 +554,7 @@ export function ChartContainer(props: ChartContainerProps) {
     <figure
       className={styles.root}
       data-plain={props.plain || undefined}
+      data-vl-surface={props.plain ? undefined : 'card'}
       aria-labelledby={props.title ? titleId : undefined}
       aria-describedby={props.description ? descriptionId : undefined}
       aria-busy={loading || undefined}

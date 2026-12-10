@@ -694,6 +694,7 @@ export function MessageList<T>(props: MessageListProps<T>) {
         <div
           ref={loadingRef}
           className={styles.loadingStart}
+          data-vl-surface="floating"
           role="status"
           data-leaving={props.loadingStart ? undefined : ''}
           inert={!props.loadingStart}
@@ -709,6 +710,7 @@ export function MessageList<T>(props: MessageListProps<T>) {
           ref={jumpRef}
           type="button"
           className={styles.jump}
+          data-vl-surface="floating"
           data-vl-state=""
           data-leaving={jump.visible ? undefined : ''}
           inert={!jump.visible}

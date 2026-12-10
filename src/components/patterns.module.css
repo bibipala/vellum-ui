@@ -173,12 +173,16 @@
   min-height: 0;
   overflow: auto;
 }
-/* 卡片：层次靠底色与极淡的贴近阴影，不描边 */
+/*
+ * 卡片：层次靠底色与极淡的贴近阴影，不描边。卡片表面（data-vl-surface="card"）：皮肤设置的角色变量优先，
+ * 未设置时取原来的取值（见 src/theme/surfaces.ts）
+ */
 .split[data-variant="panel"] > .splitGrid > .splitAside,
 .split[data-variant="panel"] > .splitGrid > .splitMain {
   border-radius: var(--vl-radius-xl);
-  background: var(--vl-color-bg-surface);
-  box-shadow: var(--vl-shadow-near);
+  background: var(--vl-surface-card-bg, var(--vl-color-bg-surface));
+  box-shadow: var(--vl-surface-card-shadow, var(--vl-shadow-near));
+  backdrop-filter: var(--vl-surface-card-backdrop, none);
 }
 .split[data-variant="flush"] > .splitGrid > .splitAside {
   border-inline-end: var(--vl-border-width) solid var(--vl-color-border);
@@ -194,13 +198,15 @@
   }
 }
 
+/* 卡片表面（data-vl-surface="card"）：皮肤设置的角色变量优先，未设置时取表面色与贴近阴影 */
 .panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
   border-radius: var(--vl-radius-xl);
-  background: var(--vl-color-bg-surface);
-  box-shadow: var(--vl-shadow-near);
+  background: var(--vl-surface-card-bg, var(--vl-color-bg-surface));
+  box-shadow: var(--vl-surface-card-shadow, var(--vl-shadow-near));
+  backdrop-filter: var(--vl-surface-card-backdrop, none);
 }
 /* 贴边面板（表格、图片）按卡片圆角裁切；有内边距的面板不裁切，避免切掉控件焦点环 */
 .panel[data-flush] {

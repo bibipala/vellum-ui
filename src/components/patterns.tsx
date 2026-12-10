@@ -287,18 +287,27 @@ export interface SplitViewProps extends BaseProps {
  * @usageZh 团队列表 + 成员、角色列表 + 权限、会话列表 + 消息
  */
 export function SplitView(props: SplitViewProps) {
+  const variant = props.variant ?? 'panel'
+  // 卡片两栏是卡片表面；贴边（flush）时两栏没有自己的表面
+  const surface = variant === 'panel' ? 'card' : undefined
   return (
     <div
       {...base(props)}
       className={styles.split}
-      data-variant={props.variant ?? 'panel'}
+      data-variant={variant}
       data-aside-width={props.asideWidth ?? 'md'}
     >
       <div className={styles.splitGrid}>
-        <aside className={styles.splitAside} aria-label={props.asideLabel}>
+        <aside
+          className={styles.splitAside}
+          aria-label={props.asideLabel}
+          data-vl-surface={surface}
+        >
           {props.aside}
         </aside>
-        <section className={styles.splitMain}>{props.children}</section>
+        <section className={styles.splitMain} data-vl-surface={surface}>
+          {props.children}
+        </section>
       </div>
     </div>
   )
@@ -362,6 +371,7 @@ export function Panel(props: PanelProps) {
       {...base(props)}
       aria-labelledby={titleId}
       className={styles.panel}
+      data-vl-surface="card"
       data-fill={props.fill || undefined}
       data-flush={props.flush || undefined}
     >

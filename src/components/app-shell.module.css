@@ -3,12 +3,13 @@
  * split-aside-sm（240px），与 appShellContext.ts 中的 APP_SHELL_NARROW_BELOW 相同（媒体与容器查询中不能用变量）。
  */
 
+/* 画布表面（data-vl-surface="canvas"）：皮肤设置的角色变量优先，未设置时取画布色（见 src/theme/surfaces.ts） */
 .root {
   position: relative;
   container: vl-app-shell / inline-size;
   height: 100dvh;
   overflow: hidden;
-  background: var(--vl-color-bg-canvas);
+  background: var(--vl-surface-canvas-bg, var(--vl-color-bg-canvas));
   color: var(--vl-color-text-primary);
 }
 .root[data-contained] {
@@ -183,8 +184,10 @@
     width: var(--vl-split-aside-sm);
     max-width: calc(100% - var(--vl-space-8));
     padding-block-start: var(--vl-space-3);
-    background: var(--vl-color-bg-elevated);
-    box-shadow: var(--vl-shadow-pop);
+    /* 浮起的抽屉是 dialog 表面（宽布局中侧栏只是透明的一列，不读取角色变量） */
+    background: var(--vl-surface-dialog-bg, var(--vl-color-bg-elevated));
+    box-shadow: var(--vl-surface-dialog-shadow, var(--vl-shadow-pop));
+    backdrop-filter: var(--vl-surface-dialog-backdrop, none);
     visibility: hidden;
     transform: translateX(-100%);
     /* 关闭：用大面板的离场时长与离开曲线滑出，比打开快；滑出之后才隐藏（visibility 延迟到离场结束） */

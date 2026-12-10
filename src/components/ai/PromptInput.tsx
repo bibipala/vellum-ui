@@ -650,7 +650,7 @@ export function PromptInput(props: PromptInputProps) {
         addFiles(e.dataTransfer.files)
       }}
     >
-      <div className={styles.box}>
+      <div className={styles.box} data-vl-surface="card">
         {header}
         {/* biome-ignore lint/a11y/noStaticElementInteractions: 只把按下内边距转为聚焦其中的文本框，键盘直接聚焦文本框 */}
         <div className={styles.content} onMouseDown={onContentMouseDown}>

@@ -1,4 +1,8 @@
-/* 原生弹层组件样式（Modal、Drawer、Tooltip、Popover、Popconfirm、Dropdown、ContextMenu）：只引用令牌。 */
+/*
+ * 原生弹层组件样式（Modal、Drawer、Tooltip、Popover、Popconfirm、Dropdown、ContextMenu）：只引用令牌。
+ * 表面角色（见 src/theme/surfaces.ts）：对话框、抽屉是 dialog 表面，气泡卡片、菜单是 floating 表面，绘制表面的
+ * 底色、阴影与背景滤镜读取角色变量（皮肤设置），未设置时取原来的取值。Tooltip 是反色的提示，不是表面角色。
+ */
 
 /* —— 共用辅助 —— */
 
@@ -64,8 +68,9 @@
   max-width: calc(100vw - 2 * var(--vl-space-4));
   padding: var(--vl-space-5);
   border-radius: var(--vl-radius-2xl);
-  background: var(--vl-color-bg-elevated);
-  box-shadow: var(--vl-shadow-pop);
+  background: var(--vl-surface-dialog-bg, var(--vl-color-bg-elevated));
+  box-shadow: var(--vl-surface-dialog-shadow, var(--vl-shadow-pop));
+  backdrop-filter: var(--vl-surface-dialog-backdrop, none);
   color: var(--vl-color-text-primary);
   font-family: var(--vl-font-family-body);
   font-size: var(--vl-font-size-md);
@@ -230,8 +235,9 @@
   box-sizing: border-box;
   max-width: calc(100vw - 2 * var(--drawer-inset));
   border-radius: var(--vl-radius-xl);
-  background: var(--vl-color-bg-elevated);
-  box-shadow: var(--vl-shadow-pop);
+  background: var(--vl-surface-dialog-bg, var(--vl-color-bg-elevated));
+  box-shadow: var(--vl-surface-dialog-shadow, var(--vl-shadow-pop));
+  backdrop-filter: var(--vl-surface-dialog-backdrop, none);
   color: var(--vl-color-text-primary);
   font-family: var(--vl-font-family-body);
   font-size: var(--vl-font-size-md);
@@ -354,8 +360,9 @@
   max-width: calc(100vw - 2 * var(--vl-space-4));
   padding: var(--vl-space-3) var(--vl-space-4);
   border-radius: var(--vl-radius-lg);
-  background: var(--vl-color-bg-elevated);
-  box-shadow: var(--vl-shadow-float);
+  background: var(--vl-surface-floating-bg, var(--vl-color-bg-elevated));
+  box-shadow: var(--vl-surface-floating-shadow, var(--vl-shadow-float));
+  backdrop-filter: var(--vl-surface-floating-backdrop, none);
   color: var(--vl-color-text-primary);
   font-family: var(--vl-font-family-body);
   font-size: var(--vl-font-size-md);
@@ -442,8 +449,9 @@
   overflow: auto;
   padding: var(--vl-popup-padding);
   border-radius: var(--vl-radius-lg);
-  background: var(--vl-color-bg-elevated);
-  box-shadow: var(--vl-shadow-float);
+  background: var(--vl-surface-floating-bg, var(--vl-color-bg-elevated));
+  box-shadow: var(--vl-surface-floating-shadow, var(--vl-shadow-float));
+  backdrop-filter: var(--vl-surface-floating-backdrop, none);
   color: var(--vl-color-text-primary);
   font-family: var(--vl-font-family-body);
   font-size: var(--vl-font-size-md);

@@ -9,14 +9,19 @@
   margin-inline: auto;
 }
 
-/* 卡片：附件（有时）、文本框、底栏。透明的细边在聚焦、拖入文件时变为强调色，不改变尺寸 */
+/*
+ * 卡片：附件（有时）、文本框、底栏。透明的细边在聚焦、拖入文件时变为强调色，不改变尺寸。
+ * 卡片表面（data-vl-surface="card"）：皮肤设置的角色变量优先，未设置时取表面色与浮起阴影（见 src/theme/surfaces.ts）；
+ * 下面的聚焦、拖入、禁用状态仍用各自的底色与阴影，状态反馈不被皮肤盖住
+ */
 .root .box {
   position: relative;
   box-sizing: border-box;
   border: var(--vl-border-width) solid transparent;
   border-radius: var(--vl-radius-xl);
-  background: var(--vl-color-bg-surface);
-  box-shadow: var(--vl-shadow-float);
+  background: var(--vl-surface-card-bg, var(--vl-color-bg-surface));
+  box-shadow: var(--vl-surface-card-shadow, var(--vl-shadow-float));
+  backdrop-filter: var(--vl-surface-card-backdrop, none);
   transition:
     background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
     border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),

@@ -15,6 +15,8 @@
 /*
  * 消息条：底部居中，实色表面 + 浮起阴影，不描边；新的在下。只引用令牌。
  * 容器不接收指针事件，不挡住页面；只有消息本身可以悬停、点击。
+ * 消息是 floating 表面（data-vl-surface="floating"）：皮肤设置的角色变量优先，未设置时取原来的底色与阴影
+ * （见 src/theme/surfaces.ts）。
  */
 .region {
   position: fixed;
@@ -50,8 +52,9 @@
   min-height: var(--vl-control-height-lg);
   padding: var(--vl-space-2) var(--vl-space-4) var(--vl-space-2) var(--vl-space-3);
   border-radius: var(--vl-radius-lg);
-  background: var(--vl-color-bg-elevated);
-  box-shadow: var(--vl-shadow-float);
+  background: var(--vl-surface-floating-bg, var(--vl-color-bg-elevated));
+  box-shadow: var(--vl-surface-floating-shadow, var(--vl-shadow-float));
+  backdrop-filter: var(--vl-surface-floating-backdrop, none);
   color: var(--vl-color-text-primary);
   font-size: var(--vl-font-size-md);
   line-height: var(--vl-line-height-body);

@@ -306,6 +306,7 @@ function AppShellRoot(props: AppShellProps) {
       <div
         ref={rootRef}
         className={styles.root}
+        data-vl-surface="canvas"
         data-testid={props.testId}
         data-contained={props.contained || undefined}
       >
@@ -341,6 +342,8 @@ function AppShellRoot(props: AppShellProps) {
                 ref={sidebarRef}
                 id={sidebarId}
                 className={styles.sidebar}
+                // 表面角色：只有窄布局中浮起的抽屉读取 dialog 角色的变量（宽布局中侧栏是透明的一列）
+                data-vl-surface="dialog"
                 // 只在窄布局打开时是对话框；宽布局中只是一列，不是单独的区域
                 {...(open
                   ? { role: 'dialog', 'aria-modal': true, 'aria-label': t('appShell.navigation') }

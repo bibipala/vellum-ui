@@ -78,7 +78,10 @@
   max-width: var(--vl-chat-max-width);
 }
 
-/* 浮起的胶囊：水平居中（不用 transform，进出场的过渡会改写 transform） */
+/*
+ * 浮起的胶囊：水平居中（不用 transform，进出场的过渡会改写 transform）。floating 表面（data-vl-surface="floating"）：
+ * 皮肤设置的角色变量优先，未设置时取原来的底色与阴影（见 src/theme/surfaces.ts）
+ */
 .jump,
 .loadingStart {
   position: absolute;
@@ -92,8 +95,9 @@
   padding-inline: var(--vl-space-3);
   border: 0;
   border-radius: var(--vl-radius-full);
-  background: var(--vl-color-bg-elevated);
-  box-shadow: var(--vl-shadow-float);
+  background: var(--vl-surface-floating-bg, var(--vl-color-bg-elevated));
+  box-shadow: var(--vl-surface-floating-shadow, var(--vl-shadow-float));
+  backdrop-filter: var(--vl-surface-floating-backdrop, none);
   color: var(--vl-color-text-primary);
   font: inherit;
   font-size: var(--vl-font-size-sm);

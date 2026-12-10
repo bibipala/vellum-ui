@@ -25,9 +25,10 @@
   color-scheme: dark;
 }
 
+/* 画布表面（canvas）：皮肤可用 --vl-surface-canvas-bg 改写，未设置时取画布色（见 src/theme/surfaces.ts） */
 body {
   margin: 0;
-  background: var(--vl-color-bg-canvas);
+  background: var(--vl-surface-canvas-bg, var(--vl-color-bg-canvas));
   color: var(--vl-color-text-primary);
   font-family: var(--vl-font-family-body);
   font-size: var(--vl-font-size-md);

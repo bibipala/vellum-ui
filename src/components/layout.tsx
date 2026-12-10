@@ -3,6 +3,7 @@
  * 参数只接受令牌档位与有限的枚举值；不接受 style / className，这样整个应用的间距、对齐方式保持一致。
  */
 import type { AriaRole, JSX, ReactNode } from 'react'
+import type { SurfaceRole } from '../theme/surfaces.ts'
 import styles from './layout.module.css'
 
 /**
@@ -410,6 +411,13 @@ export interface BoxProps extends BaseProps {
   readonly children?: ReactNode
 }
 
+/** Box 的背景表面对应的表面角色（sunken 是凹陷区域，不是表面角色）。 */
+const BOX_SURFACE_ROLES: Partial<Record<NonNullable<BoxProps['surface']>, SurfaceRole>> = {
+  canvas: 'canvas',
+  surface: 'card',
+  elevated: 'card',
+}
+
 /**
  * A general-purpose container whose padding, surface, radius and border all come from tokens. Use it when you
  * need an area with a background that is not a full panel.
@@ -425,6 +433,7 @@ export function Box(props: BoxProps) {
       {...base(props)}
       className={styles.box}
       data-surface={props.surface ?? 'none'}
+      data-vl-surface={props.surface ? BOX_SURFACE_ROLES[props.surface] : undefined}
       data-border={props.border || undefined}
       data-grow={props.grow || undefined}
       data-scroll={props.scroll || undefined}

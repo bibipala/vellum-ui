@@ -438,6 +438,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
                 className={flush ? `${styles.modalPanel} ${styles.flush}` : styles.modalPanel}
                 style={{ width: panelWidth }}
                 data-vl-dialog-panel={dialogKind}
+                data-vl-surface="dialog"
                 data-open={isOpen ? '' : undefined}
                 data-leaving={isLeaving ? '' : undefined}
                 data-testid={testId}
@@ -683,6 +684,7 @@ export function Drawer(props: DrawerProps): JSX.Element {
               className={styles.drawerPanel}
               style={{ width: panelWidth }}
               data-vl-dialog-panel="drawer"
+              data-vl-surface="dialog"
               data-placement={placement}
               data-open={isOpen ? '' : undefined}
               data-leaving={isLeaving ? '' : undefined}
@@ -1075,6 +1077,7 @@ export function FloatingMenu(props: FloatingMenuProps) {
         className={styles.menuPopup}
         style={{ zIndex: `calc(var(--vl-z-overlay) + ${zOffset})` }}
         data-vl-floating={kind}
+        data-vl-surface="floating"
         data-open={isOpen ? '' : undefined}
         data-leaving={isLeaving ? '' : undefined}
         data-testid={testId}
@@ -1707,6 +1710,7 @@ export function Popconfirm(props: PopconfirmProps): JSX.Element {
               className={styles.popover}
               style={{ zIndex: `calc(var(--vl-z-overlay) + ${zOffset})` }}
               data-vl-floating="popconfirm"
+              data-vl-surface="floating"
               data-open={isOpen ? '' : undefined}
               data-leaving={isLeaving ? '' : undefined}
               data-testid={testId}
@@ -2099,6 +2103,7 @@ export function Popover(props: PopoverProps): JSX.Element {
               className={styles.popover}
               style={{ zIndex: `calc(var(--vl-z-overlay) + ${zOffset})` }}
               data-vl-floating="popover"
+              data-vl-surface="floating"
               data-open={isOpen ? '' : undefined}
               data-leaving={isLeaving ? '' : undefined}
               onMouseEnter={hasHover ? clearHoverTimer : undefined}
