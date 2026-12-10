@@ -16,7 +16,9 @@ import type {
   RefObject,
 } from 'react'
 import {
+  Children,
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -602,6 +604,7 @@ function RadioButton<V = string>({
       className={withInjected(styles.radioButton, rest)}
       style={injectedStyle}
       data-vl-radio-button=""
+      data-vl-surface={isChecked ? 'thumb' : undefined}
       data-size={size}
       data-mode={mode}
       data-checked={isChecked ? '' : undefined}
@@ -670,6 +673,14 @@ function RadioGroup<V = string>({
     () => (options ? options.map(normalizeChoiceOption) : undefined),
     [options],
   )
+  // 按钮组是 track 表面（见 src/theme/surfaces.ts）：variant="button"，或者以 Radio.Button 作为子元素（与样式中的
+  // `:has(> [data-vl-radio-button])` 相同）
+  const isTrack =
+    variant === 'button' ||
+    (!normalizedOptions &&
+      Children.toArray(children).some(
+        (child) => isValidElement(child) && child.type === RadioButton,
+      ))
   const injectedStyle = (rest as { style?: CSSProperties }).style
 
   return (
@@ -681,6 +692,7 @@ function RadioGroup<V = string>({
         className={withInjected(`${styles.choiceGroup} ${styles.radioGroup}`, rest)}
         style={injectedStyle}
         data-variant={variant}
+        data-vl-surface={isTrack ? 'track' : undefined}
         data-size={size}
       >
         {normalizedOptions
@@ -843,11 +855,17 @@ export function Switch({
       disabled={effectiveDisabled}
       className={withInjected(styles.switch, rest)}
       style={injectedStyle}
+      data-vl-surface="track"
       data-size={size}
       data-loading={loading ? '' : undefined}
       onClick={handleClick}
     >
-      <span className={styles.switchHandle} data-vl-switch-handle="" aria-hidden="true">
+      <span
+        className={styles.switchHandle}
+        data-vl-switch-handle=""
+        data-vl-surface="knob"
+        aria-hidden="true"
+      >
         {loading && (
           <span className={`${styles.switchSpin} ${loadingCss.spin}`} data-vl-spin="">
             <Glyph icon={LoaderCircle} size={size === 'sm' ? 10 : 12} />
@@ -1082,6 +1100,7 @@ export function Segmented<V extends string | number = string>({
       ref={composedRef}
       className={withInjected(styles.segmented, rest)}
       style={injectedStyle}
+      data-vl-surface="track"
       data-size={size}
       data-mode={mode}
       data-block={block ? '' : undefined}
@@ -1091,6 +1110,7 @@ export function Segmented<V extends string | number = string>({
         ref={thumbRef}
         className={styles.segmentedThumb}
         data-vl-segmented-thumb=""
+        data-vl-surface="thumb"
         aria-hidden="true"
       />
       {normalizedOptions.map((opt, index) => {

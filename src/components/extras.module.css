@@ -16,6 +16,7 @@
   cursor: pointer;
   transition:
     background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
     color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
 }
 
@@ -45,9 +46,15 @@
   color: var(--vl-color-accent-text);
 }
 
-/* 与次要按钮相同的半透明中性底色：放在画布、卡片与深色浮层上都看得见 */
+/*
+ * 与次要按钮相同的半透明中性底色：放在画布、卡片与深色浮层上都看得见。中性色调是 control 表面
+ * （data-vl-surface="control"）：皮肤设置的角色变量优先，未设置时取原来的取值（见 src/theme/surfaces.ts）；悬停、按下
+ * 由状态层表现，没有自己的底色，不读取 hover-bg / active-bg
+ */
 .iconButton[data-variant="soft"] {
-  background: var(--vl-color-fill-control);
+  background: var(--vl-surface-control-bg, var(--vl-color-fill-control));
+  box-shadow: var(--vl-surface-control-shadow, none);
+  backdrop-filter: var(--vl-surface-control-backdrop, none);
 }
 
 .iconButton[data-variant="accent"],
@@ -56,14 +63,31 @@
   color: var(--vl-color-text-on-accent);
 }
 
+/*
+ * 强调样式（两种色调）是 prominent 表面（data-vl-surface="prominent"）：阴影、按下时的阴影与背景滤镜读取角色变量，
+ * 未设置时没有阴影；按下立即生效（与 Button 相同），底色仍是色调本身
+ */
+.iconButton[data-variant="accent"] {
+  box-shadow: var(--vl-surface-prominent-shadow, none);
+  backdrop-filter: var(--vl-surface-prominent-backdrop, none);
+}
+
+.iconButton[data-variant="accent"]:active:not(:disabled, [aria-disabled="true"], [data-loading]) {
+  box-shadow: var(--vl-surface-prominent-active-shadow, none);
+  transition-duration: var(--vl-motion-duration-instant);
+}
+
 /* 危险色调：与 Button 的 tone="danger" 一致 */
 .iconButton[data-tone="danger"],
 .iconButton[data-tone="danger"]:hover:not(:disabled, [aria-disabled="true"], [data-loading]) {
   color: var(--vl-color-danger-text);
 }
 
+/* 危险色调的 soft 不是表面角色（不带 data-vl-surface）：阴影与背景滤镜不读取角色变量 */
 .iconButton[data-variant="soft"][data-tone="danger"] {
   background: var(--vl-color-danger-subtle);
+  box-shadow: none;
+  backdrop-filter: none;
   color: var(--vl-color-danger-text);
 }
 

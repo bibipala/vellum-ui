@@ -216,7 +216,10 @@
 }
 
 /* —— Radio.Button 与按钮式 Radio.Group —— */
-/* 与 Segmented 相同的轨道与选中项语言：中性填充轨道 + 表面色块 + 贴近阴影（不描边） */
+/*
+ * 与 Segmented 相同的轨道与选中项语言：中性填充轨道 + 表面色块 + 贴近阴影（不描边）。轨道是 track 表面、选中项是
+ * thumb 表面（data-vl-surface）：皮肤设置的角色变量优先，未设置时取原来的取值（见 src/theme/surfaces.ts）
+ */
 
 .radioGroup[data-variant="button"],
 .radioGroup:has(> [data-vl-radio-button]) {
@@ -226,7 +229,9 @@
   width: fit-content;
   padding: 2px;
   border-radius: var(--vl-radius-md);
-  background-color: var(--vl-color-fill);
+  background-color: var(--vl-surface-track-bg, var(--vl-color-fill));
+  box-shadow: var(--vl-surface-track-shadow, none);
+  backdrop-filter: var(--vl-surface-track-backdrop, none);
 }
 
 .radioGroup[data-size="sm"]:is([data-variant="button"], :has(> [data-vl-radio-button])) {
@@ -284,16 +289,20 @@
 }
 
 .radioButton[data-checked]:not([data-disabled]) {
-  background-color: var(--vl-color-bg-surface);
+  background-color: var(--vl-surface-thumb-bg, var(--vl-color-bg-surface));
   color: var(--vl-color-text-primary);
-  box-shadow: var(--vl-shadow-thumb);
+  box-shadow: var(--vl-surface-thumb-shadow, var(--vl-shadow-thumb));
+  backdrop-filter: var(--vl-surface-thumb-backdrop, none);
 }
 
-/* 深色模式无贴近阴影，选中项用较深的中性填充；优先看自身 data-mode 以支持嵌套明暗切换 */
+/*
+ * 深色模式无贴近阴影，选中项用较深的中性填充；优先看自身 data-mode 以支持嵌套明暗切换。皮肤的 thumb 底色同样优先
+ * （深色模式下皮肤为它设置深色的取值）
+ */
 .radioButton[data-checked][data-mode="dark"]:not([data-disabled]),
 :global([data-vl-mode="dark"])
   .radioButton[data-checked]:not([data-mode="light"], [data-disabled]) {
-  background-color: var(--vl-color-fill-strong);
+  background-color: var(--vl-surface-thumb-bg, var(--vl-color-fill-strong));
 }
 
 .radioButton[data-disabled] {
@@ -308,7 +317,11 @@
 }
 
 /* —— Switch —— */
-/* 手柄完全用合成线程的 transform 沿回弹弹簧滑动，几何尺寸严格取组件令牌 switch-* */
+/*
+ * 手柄完全用合成线程的 transform 沿回弹弹簧滑动，几何尺寸严格取组件令牌 switch-*。
+ * 轨道是 track 表面、手柄是 knob 表面（data-vl-surface）：静止的轨道与手柄读取角色变量，未设置时取原来的取值
+ * （见 src/theme/surfaces.ts）；打开时的强调色、悬停与禁用保持自己的规则
+ */
 
 .switch {
   --switch-handle: var(--vl-switch-handle-size);
@@ -329,7 +342,9 @@
   margin: 0;
   border: 0;
   border-radius: var(--vl-radius-full);
-  background-color: var(--vl-color-fill-strong);
+  background-color: var(--vl-surface-track-bg, var(--vl-color-fill-strong));
+  box-shadow: var(--vl-surface-track-shadow, none);
+  backdrop-filter: var(--vl-surface-track-backdrop, none);
   vertical-align: middle;
   cursor: pointer;
   user-select: none;
@@ -398,8 +413,9 @@
   width: var(--switch-handle);
   height: var(--switch-handle);
   border-radius: var(--vl-radius-full);
-  background-color: var(--vl-color-text-on-accent);
-  box-shadow: var(--vl-shadow-thumb);
+  background-color: var(--vl-surface-knob-bg, var(--vl-color-text-on-accent));
+  box-shadow: var(--vl-surface-knob-shadow, var(--vl-shadow-thumb));
+  backdrop-filter: var(--vl-surface-knob-backdrop, none);
   pointer-events: none;
   transition: transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce);
 }
@@ -421,6 +437,10 @@
 }
 
 /* —— Segmented —— */
+/*
+ * 轨道是 track 表面、滑动选中块是 thumb 表面（data-vl-surface）：皮肤设置的角色变量优先，未设置时取原来的取值
+ * （见 src/theme/surfaces.ts）
+ */
 
 .segmented {
   position: relative;
@@ -431,7 +451,9 @@
   gap: 2px;
   padding: 2px;
   border-radius: var(--vl-radius-md);
-  background-color: var(--vl-color-fill);
+  background-color: var(--vl-surface-track-bg, var(--vl-color-fill));
+  box-shadow: var(--vl-surface-track-shadow, none);
+  backdrop-filter: var(--vl-surface-track-backdrop, none);
   color: var(--vl-color-text-secondary);
   font-family: var(--vl-font-family-body);
   font-size: var(--vl-font-size-md);
@@ -456,8 +478,9 @@
   left: 0;
   z-index: 0;
   border-radius: var(--vl-radius-sm);
-  background-color: var(--vl-color-bg-surface);
-  box-shadow: var(--vl-shadow-thumb);
+  background-color: var(--vl-surface-thumb-bg, var(--vl-color-bg-surface));
+  box-shadow: var(--vl-surface-thumb-shadow, var(--vl-shadow-thumb));
+  backdrop-filter: var(--vl-surface-thumb-backdrop, none);
   pointer-events: none;
   opacity: 0;
   transition-property: transform, width;
@@ -544,12 +567,18 @@
   box-shadow: var(--vl-shadow-thumb);
 }
 
-/* 深色模式：轨道中的选中项使用较深的中性填充 */
+/*
+ * 深色模式：轨道中的选中项使用较深的中性填充（皮肤的 thumb 底色优先，深色模式下皮肤为它设置深色的取值）。
+ * 选中项自身只在滑块就位前（没有 data-thumb）填充：就位后由滑块负责底色，选中项不能盖住滑动中的滑块
+ */
 .segmented[data-mode="dark"] > .segmentedThumb,
-.segmented[data-mode="dark"] > .segmentedItem[data-selected]:not([data-disabled]),
-:global([data-vl-mode="dark"]) .segmented:not([data-mode="light"]) > .segmentedThumb,
+:global([data-vl-mode="dark"]) .segmented:not([data-mode="light"]) > .segmentedThumb {
+  background-color: var(--vl-surface-thumb-bg, var(--vl-color-fill-strong));
+}
+
+.segmented[data-mode="dark"]:not([data-thumb]) > .segmentedItem[data-selected]:not([data-disabled]),
 :global([data-vl-mode="dark"])
-  .segmented:not([data-mode="light"])
+  .segmented:not([data-mode="light"], [data-thumb])
   > .segmentedItem[data-selected]:not([data-disabled]) {
   background-color: var(--vl-color-fill-strong);
 }

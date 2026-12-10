@@ -14,6 +14,7 @@ import type {
 } from 'react'
 import { useId, useState } from 'react'
 import { useT } from '../i18n/index.ts'
+import type { SurfaceRole } from '../theme/surfaces.ts'
 import { AVATAR_TONE_COUNT } from '../tokens/semantic.ts'
 import styles from './extras.module.css'
 import type { IconComponent } from './glyph.tsx'
@@ -139,6 +140,19 @@ const BLOCKED_HANDLERS = {
 } as const
 
 /**
+ * 图标按钮的表面角色（见 src/theme/surfaces.ts）：中性色调的 soft 是 control，accent（两种色调）是 prominent；
+ * ghost 与危险色调的 soft 不是表面。
+ */
+function iconButtonSurface(
+  variant: IconButtonProps['variant'],
+  tone: IconButtonProps['tone'],
+): SurfaceRole | undefined {
+  if (variant === 'accent') return 'prominent'
+  if (variant === 'soft' && tone !== 'danger') return 'control'
+  return undefined
+}
+
+/**
  * A square icon button with a transparent background, a tooltip and an accessible name.
  *
  * **Interaction**: hover and press add the shared state layer (press darkens immediately and recovers 120 ms
@@ -185,6 +199,7 @@ export function IconButton({
   const dataAttrs = {
     'data-variant': variant,
     'data-tone': tone,
+    'data-vl-surface': iconButtonSurface(variant, tone),
     'data-size': size,
     'data-loading': loading ? '' : undefined,
     'data-vl-state': loading ? undefined : '',

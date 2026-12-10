@@ -10,12 +10,15 @@ The root component, the built-in theme, and the functions that build and compile
 
 The liquid glass skin: menus, popovers, messages, dialogs and drawers become glass that refracts the content
 behind it at its edges, cards become frosted glass, and the canvas becomes a soft aurora gradient that follows the
-accent color, so that the glass has something to refract. Corners are larger (`radius-lg` 16 px, `radius-xl`
-20 px, `radius-2xl` 28 px).
+accent color, so that the glass has something to refract. Controls are glass too: neutral buttons are raised
+glass, inputs and tracks are recessed glass, selection thumbs and switch knobs are brighter glass, and primary
+buttons keep their solid color with a glass highlight. Corners are larger (`radius-lg` 16 px, `radius-xl` 20 px,
+`radius-2xl` 28 px).
 
 The refraction needs Chromium (Chrome, Edge, WebView2, Electron): other engines, such as WebKitGTK and Safari,
 do not render SVG filters in `backdrop-filter`, so there the glass falls back to frosted glass. With "reduce
-transparency" turned on in the operating system, every surface is opaque.
+transparency" turned on in the operating system, every surface is opaque and controls return to their default
+fills.
 
 Import it from `vellum-ui/skins`.
 

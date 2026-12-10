@@ -57,6 +57,33 @@ describe('liquidGlassSkin', () => {
     expect(light).toContain('surface-canvas-bg')
   })
 
+  it('控件类角色：中性按钮带三种状态的底色，主按钮只换高光阴影，输入框带聚焦底色，轨道、选中块与开关圆点成套', () => {
+    const light = Object.keys(liquidGlassSkin.light ?? {})
+    for (const kind of ['bg', 'hover-bg', 'active-bg', 'shadow', 'backdrop'])
+      expect(light).toContain(`surface-control-${kind}`)
+    expect(light).toContain('surface-prominent-shadow')
+    expect(light).toContain('surface-prominent-active-shadow')
+    expect(light.some((k) => /^surface-prominent-.*bg$/.test(k))).toBe(false)
+    for (const kind of ['bg', 'hover-bg', 'focus-bg', 'shadow', 'backdrop'])
+      expect(light).toContain(`surface-field-${kind}`)
+    for (const role of ['track', 'thumb', 'knob'])
+      for (const kind of ['bg', 'shadow', 'backdrop'])
+        expect(light).toContain(`surface-${role}-${kind}`)
+  })
+
+  it('减少透明度时控件的半透明底色与背景滤镜重置为 initial（回到默认填充）', () => {
+    const css = liquidGlassSkin.css ?? ''
+    const reduce = css.slice(css.indexOf('prefers-reduced-transparency: reduce'))
+    for (const name of [
+      'control-bg',
+      'control-hover-bg',
+      'field-focus-bg',
+      'thumb-bg',
+      'knob-backdrop',
+    ])
+      expect(reduce).toContain(`--vl-surface-${name}: initial;`)
+  })
+
   it('减少透明度时全部表面不透明；折射只在带 data-vl-glass 的表面上接入', () => {
     const css = liquidGlassSkin.css ?? ''
     expect(css).toContain('@media (prefers-reduced-transparency: reduce)')

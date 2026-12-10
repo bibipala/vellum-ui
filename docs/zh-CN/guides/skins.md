@@ -25,15 +25,15 @@ export function Root() {
 
 ## 液态玻璃
 
-`liquidGlassSkin` 把功能层做成玻璃：菜单、气泡卡片、Select 与 DatePicker 的下拉面板、消息条、对话框与抽屉在边缘折射背后的内容，带一道亮边与柔和的投影。卡片属于内容层，是没有折射的毛玻璃。画布变成跟随强调色的柔和极光渐变，让玻璃有东西可以折射；圆角更大（`radius-lg` 16px、`radius-xl` 20px、`radius-2xl` 28px）。
+`liquidGlassSkin` 把功能层做成玻璃：菜单、气泡卡片、Select 与 DatePicker 的下拉面板、消息条、对话框与抽屉在边缘折射背后的内容，带一道亮边与柔和的投影。卡片属于内容层，是没有折射的毛玻璃。控件也是玻璃：中性按钮是浮起的玻璃，输入框以及 Segmented、按钮式单选、Switch 的轨道是凹下的玻璃，选中块与开关圆点是更亮的玻璃，主按钮为了文字对比度保持实心色，只加玻璃高光。画布变成跟随强调色的柔和极光渐变，让玻璃有东西可以折射；圆角更大（`radius-lg` 16px、`radius-xl` 20px、`radius-2xl` 28px）。
 
-| 环境 | 浮层与对话框 | 卡片 |
+| 环境 | 浮层与对话框 | 卡片与控件 |
 | --- | --- | --- |
 | Chromium：Chrome、Edge、WebView2（Windows 上的 Tauri）、Electron | 液态玻璃：边缘折射、轻度模糊 | 毛玻璃 |
 | WebKit：Safari、WebKitGTK（Linux 上的 Tauri），以及 Firefox | 毛玻璃 | 毛玻璃 |
-| 开启了“减少透明度” | 不透明 | 不透明 |
+| 开启了“减少透明度” | 不透明 | 不透明；控件用默认的填充色 |
 
-其他引擎能解析 `backdrop-filter` 中的 SVG 滤镜，却不渲染它，所以折射按引擎开启，不按特性检测。退化后的外观是完整的，不是坏掉的样子。在 Chromium 中，每个折射的表面按自己的尺寸与圆角得到一个带位移图的 SVG 滤镜；同样尺寸的表面共用一个，少量不再使用的滤镜保留下来，弹层再次打开时不必重新生成。卡片不折射，长页面的开销因此很小。
+其他引擎能解析 `backdrop-filter` 中的 SVG 滤镜，却不渲染它，所以折射按引擎开启，不按特性检测。退化后的外观是完整的，不是坏掉的样子。在 Chromium 中，每个折射的表面按自己的尺寸与圆角得到一个带位移图的 SVG 滤镜；同样尺寸的表面共用一个，少量不再使用的滤镜保留下来，弹层再次打开时不必重新生成。卡片与控件不折射，长页面的开销因此很小；选中块滑动时宽度也在变，按尺寸生成的滤镜跟不上。
 
 要换成自己的背景（如壁纸），替换两种模式的画布令牌：
 
@@ -60,8 +60,14 @@ export const wallpaperGlass: SkinDefinition = {
 | `card` | Panel、SplitView `variant="panel"`、ChartContainer、Box `surface="surface"` 与 `"elevated"`、PromptInput | `--vl-surface-card-bg`、`-shadow`、`-backdrop` |
 | `floating` | Popover、Dropdown、ContextMenu、消息条、Select、DatePicker 与 Cascader 的下拉面板 | `--vl-surface-floating-bg`、`-shadow`、`-backdrop` |
 | `dialog` | Modal、Drawer、窄布局 AppShell 的侧栏 | `--vl-surface-dialog-bg`、`-shadow`、`-backdrop` |
+| `control` | Button `variant="default"` 与 IconButton `variant="soft"`，`tone="danger"` 的除外 | `--vl-surface-control-bg`、`-hover-bg`、`-active-bg`、`-shadow`、`-backdrop` |
+| `prominent` | Button `variant="primary"`、IconButton `variant="accent"`、选择面板中的实心按钮 | `--vl-surface-prominent-shadow`、`-active-shadow`、`-backdrop` |
+| `field` | Input、InputNumber、Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker、ColorPicker 的触发块 | `--vl-surface-field-bg`、`-hover-bg`、`-focus-bg`、`-shadow`、`-backdrop` |
+| `track` | Segmented、按钮式 Radio.Group、Switch | `--vl-surface-track-bg`、`-shadow`、`-backdrop` |
+| `thumb` | Segmented 的滑动选中块、选中的 Radio.Button | `--vl-surface-thumb-bg`、`-shadow`、`-backdrop` |
+| `knob` | Switch 与 Slider 的手柄 | `--vl-surface-knob-bg`、`-shadow`、`-backdrop` |
 
-`bg` 是 `background` 的取值（可以是渐变），`shadow` 是 `box-shadow`，`backdrop` 是 `backdrop-filter`。提示是反色表面，没有角色；控件也没有。
+`bg` 是 `background` 的取值；卡片与弹层可以用渐变，控件只能用颜色。`hover-bg`、`active-bg`、`focus-bg` 是悬停、按下、聚焦时的底色，半透明的控件在每种状态下都保持半透明。`shadow` 是 `box-shadow`（按下时为 `active-shadow`），`backdrop` 是 `backdrop-filter`。禁用的控件、错误与警告状态的输入框保持自己的颜色。`prominent` 控件保持色调本身的实心色，文字对比度不变。`thumb` 压在文字下面，深色模式下保持深色；`knob` 始终是亮的。提示是反色表面，没有角色。
 
 ## 编写皮肤
 

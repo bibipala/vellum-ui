@@ -98,7 +98,8 @@
    * 仍由 antd 渲染的选择类弹层（选择器、日期面板、级联选择、颜色选择面板）：实色表面 + 浮起阴影，不描边；
    * 深色模式的轮廓已包含在阴影令牌中。Modal、Drawer、Dropdown、Popover、Popconfirm、Tooltip 与消息条均已原生实现。
    * 它们是 floating 表面，但 antd 渲染的元素加不上 data-vl-surface：这里直接读取 floating 角色的变量，未设置时取原来的
-   * 取值（选择器与 src/theme/surfaces.ts 的 ANTD_SURFACE_SELECTORS 一致）。
+   * 取值（选择器与 src/theme/surfaces.ts 的 ANTD_SURFACE_SELECTORS 一致）。下面填充式输入、颜色选择的触发块、实色按钮与
+   * 滑块手柄同样直接读取各自角色（field、prominent、knob）的变量。
    */
   .ant-select-dropdown,
   .ant-picker-dropdown .ant-picker-panel-container,
@@ -107,6 +108,15 @@
     background: var(--vl-surface-floating-bg, var(--vl-color-bg-elevated));
     box-shadow: var(--vl-surface-floating-shadow, var(--vl-shadow-float));
     backdrop-filter: var(--vl-surface-floating-backdrop, none);
+  }
+
+  /*
+   * 弹层里 antd 自己再铺一层底色的内层面板：日期面板（antd 的 colorBgContainer，容器内的规则已改为透明，这里保底）与
+   * 树选择的树（colorBgElevated）。与容器同色，但盖住容器读取的 floating 变量：改为透明，皮肤的表面透出来
+   */
+  .ant-picker-dropdown .ant-picker-panel,
+  .ant-select-dropdown .ant-select-tree {
+    background: transparent;
   }
 
   /*
@@ -234,8 +244,24 @@
   }
 
   /*
+   * 滑块手柄是 knob 表面（antd 渲染，加不上 data-vl-surface，选择器与 src/theme/surfaces.ts 的 ANTD_SURFACE_SELECTORS
+   * 一致）：圆点（::after）的底色与背景滤镜读取 knob 变量，未设置时取 antd 的 colorBgElevated；::after 的 box-shadow 是
+   * antd 画的强调色外圈（悬停、聚焦时加粗），保持不动，knob 的阴影画在手柄元素上、外圈之下。禁用时保持 antd 的样子
+   */
+  .ant-slider:not(.ant-slider-disabled) .ant-slider-handle:not(.ant-slider-handle-disabled) {
+    box-shadow: var(--vl-surface-knob-shadow, none);
+  }
+
+  .ant-slider:not(.ant-slider-disabled) .ant-slider-handle:not(.ant-slider-handle-disabled)::after {
+    background-color: var(--vl-surface-knob-bg, var(--vl-color-bg-elevated));
+    backdrop-filter: var(--vl-surface-knob-backdrop, none);
+  }
+
+  /*
    * 颜色选择的触发块：与输入框一致，不描边的凹槽（底色 fill-field、上沿内阴影），悬停时底色加深，打开时为强调色细边
    * 与光环。antd 给它 transition: all（200ms），焦点环会从文字色的粗线慢慢变过来：只过渡边框、阴影与底色。
+   * 可用的触发块是 field 表面（选择器与 ANTD_SURFACE_SELECTORS 一致）：底色、内阴影与背景滤镜读取 field 变量，打开时
+   * 读取 focus-bg；打开时的光环不变。禁用的触发块不读取变量
    */
   .ant-color-picker-trigger {
     border-color: transparent;
@@ -243,23 +269,26 @@
   }
 
   .ant-color-picker-trigger:not(.ant-color-picker-trigger-disabled) {
-    box-shadow: var(--vl-shadow-field);
+    background: var(--vl-surface-field-bg, var(--vl-color-fill-field));
+    box-shadow: var(--vl-surface-field-shadow, var(--vl-shadow-field));
+    backdrop-filter: var(--vl-surface-field-backdrop, none);
     transition-property: border-color, box-shadow, background-color;
     transition-duration: var(--vl-motion-duration-fast);
   }
 
   /* 打开时（-active）的样子不随悬停改变：悬停的规则不匹配打开的触发块 */
-  .ant-color-picker-trigger:not(
-    .ant-color-picker-trigger-disabled,
+  .ant-color-picker-trigger:not(.ant-color-picker-trigger-disabled):not(
     .ant-color-picker-trigger-active
   ):hover {
     border-color: transparent;
-    background: var(--vl-color-fill-field-hover);
+    background: var(--vl-surface-field-hover-bg, var(--vl-color-fill-field-hover));
   }
 
-  .ant-color-picker-trigger.ant-color-picker-trigger-active {
+  .ant-color-picker-trigger:not(
+    .ant-color-picker-trigger-disabled
+  ).ant-color-picker-trigger-active {
     border-color: var(--vl-color-accent);
-    background: var(--vl-color-fill-field-active);
+    background: var(--vl-surface-field-focus-bg, var(--vl-color-fill-field-active));
     box-shadow: 0 0 0 var(--vl-focus-halo-width) var(--vl-color-focus-halo);
   }
 
@@ -485,6 +514,84 @@
       box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
   }
 
+  /*
+   * 填充式输入是 field 表面：antd 渲染的元素加不上 data-vl-surface，这里直接读取 field 角色的变量（选择器与
+   * src/theme/surfaces.ts 的 ANTD_SURFACE_SELECTORS 一致）。底色原来由 antd 用十六进制的 colorFillTertiary、
+   * colorFillSecondary 与 activeBg 画（theme/antd.ts），回退是同一组颜色的 fill-field 变量；选择器类（Select、
+   * TreeSelect、Cascader、AutoComplete）聚焦时 antd 取的是表面色（colorBgContainer），深色模式下与 activeBg 不同，
+   * 回退保持表面色。悬停、聚焦依次写在静止之后：聚焦时悬停不改变底色（与 antd 相同）。错误、警告状态与禁用时不读取
+   * 变量，保持 antd 的底色；聚焦的细边与光环由下面的规则画，不受影响。
+   */
+  .ant-input-filled:not([class*="-status-error"], [class*="-status-warning"], [class*="-disabled"]),
+  .ant-input-number-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ),
+  .ant-select-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ),
+  .ant-picker-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ) {
+    background: var(--vl-surface-field-bg, var(--vl-color-fill-field));
+    box-shadow: var(--vl-surface-field-shadow, var(--vl-shadow-field));
+    backdrop-filter: var(--vl-surface-field-backdrop, none);
+  }
+
+  .ant-input-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ):hover,
+  .ant-input-number-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ):hover,
+  .ant-select-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ):hover,
+  .ant-picker-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ):hover {
+    background: var(--vl-surface-field-hover-bg, var(--vl-color-fill-field-hover));
+  }
+
+  .ant-input-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ):is(:focus, :focus-within),
+  .ant-input-number-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ):focus-within,
+  .ant-picker-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ):is(:focus, :focus-within) {
+    background: var(--vl-surface-field-focus-bg, var(--vl-color-fill-field-active));
+  }
+
+  .ant-select-filled:not(
+    [class*="-status-error"],
+    [class*="-status-warning"],
+    [class*="-disabled"]
+  ).ant-select-focused {
+    background: var(--vl-surface-field-focus-bg, var(--vl-color-bg-surface));
+  }
+
   :is(.ant-input-filled, .ant-input-number-filled, .ant-picker-filled)[class*="-status-"]:not(
     [class*="-disabled"]
   ),
@@ -588,13 +695,16 @@
   /*
    * 实色按钮（主按钮、危险主按钮）：平的填充色，不做渐变和上亮下暗的浮雕。一圈均匀的极细内缘光加一层很淡的发散
    * 阴影（shadow-raised）；按下时阴影收起，只靠填充色变深反馈。中性填充的次要按钮、文字按钮没有阴影。
+   * 可用的实色按钮是 prominent 表面（如日期面板的“确定”；选择器与 src/theme/surfaces.ts 的 ANTD_SURFACE_SELECTORS
+   * 一致）：阴影、按下时的阴影与背景滤镜读取 prominent 变量，底色仍是色调本身。
    */
   .ant-btn-variant-solid:not(:disabled, .ant-btn-disabled) {
-    box-shadow: var(--vl-shadow-raised);
+    box-shadow: var(--vl-surface-prominent-shadow, var(--vl-shadow-raised));
+    backdrop-filter: var(--vl-surface-prominent-backdrop, none);
   }
 
   .ant-btn-variant-solid:not(:disabled, .ant-btn-disabled):active {
-    box-shadow: var(--vl-shadow-raised-pressed);
+    box-shadow: var(--vl-surface-prominent-active-shadow, var(--vl-shadow-raised-pressed));
   }
 
   /*

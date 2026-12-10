@@ -13,6 +13,7 @@ import type {
   Ref,
 } from 'react'
 import { useId } from 'react'
+import type { SurfaceRole } from '../theme/surfaces.ts'
 import styles from './basic.module.css'
 import { useFormDisabled } from './formContext.ts'
 import type { IconComponent } from './glyph.tsx'
@@ -182,6 +183,19 @@ export function Button(props: ButtonProps) {
   )
 }
 
+/**
+ * 按钮的表面角色（见 src/theme/surfaces.ts）：中性填充的默认按钮是 control，主按钮（两种色调）是 prominent；危险色调的
+ * 默认按钮、虚线与文字按钮不是表面。
+ */
+function buttonSurface(
+  variant: ButtonProps['variant'],
+  tone: ButtonProps['tone'],
+): SurfaceRole | undefined {
+  if (variant === 'primary') return 'prominent'
+  if (variant === 'default' && tone !== 'danger') return 'control'
+  return undefined
+}
+
 /** 按钮中图标的大小，与 IconButton 的同档尺寸一致。 */
 const buttonIconSize = (size: ControlSize | undefined) =>
   size === 'lg' ? 18 : size === 'sm' ? 14 : 16
@@ -256,6 +270,7 @@ export function ButtonBase(
   const dataAttrs = {
     'data-variant': variant,
     'data-tone': tone,
+    'data-vl-surface': buttonSurface(variant, tone),
     'data-size': size,
     'data-block': block ? '' : undefined,
     'data-loading': loading ? '' : undefined,
