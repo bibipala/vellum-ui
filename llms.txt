@@ -4,7 +4,7 @@
 
 Usage conventions:
 
-- Import components, hooks and types from the three entries of the package only: `vellum-ui` (the core), `vellum-ui/charts` (LineChart, AreaChart, BarChart, PieChart, DonutChart, ScatterChart, Heatmap, ChartContainer; the application must install `echarts`) and `vellum-ui/ai` (MessageList, Message, PromptInput, Markdown, useStream and the other AI and streaming exports; Markdown needs `@ant-design/x-markdown` installed). Each component page shows its import. Do not import `antd` or `@ant-design/*` directly, even though the library uses them inside; Lucide icon components may be imported directly from `lucide-react` and passed to `icon={Plus}`.
+- Import components, hooks and types from the four entries of the package only: `vellum-ui` (the core), `vellum-ui/charts` (LineChart, AreaChart, BarChart, PieChart, DonutChart, ScatterChart, Heatmap, ChartContainer; the application must install `echarts`), `vellum-ui/ai` (MessageList, Message, PromptInput, Markdown, useStream and the other AI and streaming exports; Markdown needs `@ant-design/x-markdown` installed) and `vellum-ui/skins` (skins such as `liquidGlassSkin`, passed to ThemeProvider's `skin`; no extra stylesheet). Each component page shows its import. Do not import `antd` or `@ant-design/*` directly, even though the library uses them inside; Lucide icon components may be imported directly from `lucide-react` and passed to `icon={Plus}`.
 - Components accept no `style` or `className`; use their semantic props (`size` is `sm` / `md` / `lg`, semantic colors are `tone`, appearances are `variant`, spacing uses the steps `0`–`8`).
 - The props are the library's own, not Ant Design's: for example `<Button variant="primary">`, `<Select multiple>`, Form.Item `status`. Read [conventions](docs/en-US/guides/conventions.md) before writing code.
 - Text inputs (`Input`, `Input.Search`, `Input.Password`, `Input.TextArea`) call `onChange(event)`; read `event.target.value`. `Input.Search.onSearch(value)` receives a string. Value controls such as `Select` and `InputNumber` call `onChange(value)`; "no value" is `null`; dates and times are ISO strings; decimal amounts are strings. See each component page for its exact callback type.
@@ -19,6 +19,7 @@ Links are relative to this file. Installed documentation is available at `node_m
 - [Conventions](docs/en-US/guides/conventions.md): vellum-ui defines its own public API, including for components implemented with Ant Design. This guide describes shared prop names, value formats, callbacks, accessibility attributes and localization, with an Ant Design comparison for common APIs.
 - [Custom styles](docs/en-US/guides/custom-styles.md): Use custom CSS for product-specific visuals that existing components do not cover. This guide covers CSS Module boundaries, design tokens, interaction states, page transitions and image-viewing backgrounds to keep custom visuals consistent with the active theme.
 - [Motion](docs/en-US/guides/motion.md): Motion in the library aims to feel natural and responsive: elements appear from where they were triggered, move and settle along a spring, and can be interrupted at any time, turning back from where they are. This guide covers these principles, the motion of each component, the motion tokens, and how to keep the same feel in your own styles and themes.
+- [Skins](docs/en-US/guides/skins.md): A skin is a material layer on top of the theme, such as liquid glass: the theme decides colors and sizes, the skin decides the material of the surfaces. This guide covers using the built-in liquid glass skin, where it refracts and where it falls back, the surface roles that skins restyle, and writing a skin of your own.
 
 ## Recipes
 
@@ -188,7 +189,7 @@ Whole products from different fields, each with a look of its own: the component
 
 ## API reference
 
-- [Theme](docs/en-US/api/theme.md): `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
+- [Theme](docs/en-US/api/theme.md): `liquidGlassSkin`, `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
 - [Colors](docs/en-US/api/colors.md): `contrastRatio`, `formatOklch`, `oklch`, `relativeLuminance`, `toHex`, `CHART_CATEGORICAL_COUNT`, `CHART_RAMP_STEPS`
 - [Localization](docs/en-US/api/i18n.md): `builtinMessages`, `enUS`, `formatMessage`, `useT`, `zhCN`, `LocaleProvider`
 - [Keyboard shortcuts](docs/en-US/api/hotkeys.md): `HotkeysProvider`, `useRegisteredHotkeys`

@@ -199,6 +199,27 @@
           "浏览器支持"
         ]
       }
+    },
+    {
+      "slug": "skins",
+      "title": {
+        "en": "Skins",
+        "zh": "皮肤"
+      },
+      "headings": {
+        "en": [
+          "Using a skin",
+          "Liquid glass",
+          "Surface roles",
+          "Writing a skin"
+        ],
+        "zh": [
+          "使用皮肤",
+          "液态玻璃",
+          "表面角色",
+          "编写皮肤"
+        ]
+      }
     }
   ],
   "recipes": [
@@ -440,6 +461,7 @@
       },
       "headings": {
         "en": [
+          "liquidGlassSkin",
           "CSS_VAR_PREFIX",
           "compileTheme",
           "cssVar",
@@ -461,6 +483,7 @@
           "Types"
         ],
         "zh": [
+          "liquidGlassSkin",
           "CSS_VAR_PREFIX",
           "compileTheme",
           "cssVar",

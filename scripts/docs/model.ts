@@ -25,17 +25,18 @@ export type {
   DocText,
 }
 
-/** 导入组件的入口（包的子路径）。components.json 中是字符串（JSON 模块的值推断为 string）。 */
-export type DocEntry = 'vellum-ui' | 'vellum-ui/charts' | 'vellum-ui/ai'
+/** 导入组件或其他导出的入口（包的子路径）。components.json 中是字符串（JSON 模块的值推断为 string）。 */
+export type DocEntry = 'vellum-ui' | 'vellum-ui/charts' | 'vellum-ui/ai' | 'vellum-ui/skins'
 
 /**
- * 包的三个入口与它们的源文件：核心、图表（需要 echarts）、AI 与流式（Markdown 需要 @ant-design/x-markdown）。
- * 每个导出只属于一个入口，页面上的导入语句写它的入口。
+ * 包的四个入口与它们的源文件：核心、图表（需要 echarts）、AI 与流式（Markdown 需要 @ant-design/x-markdown）、
+ * 皮肤（没有组件，导出在 API 参考中）。每个导出只属于一个入口，页面上的导入语句写它的入口。
  */
 export const ENTRIES: readonly { name: DocEntry; file: string }[] = [
   { name: 'vellum-ui', file: 'src/index.ts' },
   { name: 'vellum-ui/charts', file: 'src/charts.ts' },
   { name: 'vellum-ui/ai', file: 'src/ai.ts' },
+  { name: 'vellum-ui/skins', file: 'src/skins.ts' },
 ]
 export const CORE_ENTRY: DocEntry = 'vellum-ui'
 

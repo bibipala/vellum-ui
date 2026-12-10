@@ -1,5 +1,5 @@
 /**
- * 从三个入口读取全部文档：带 `@category` 的组件与 hook（含示例），带 `@group` 的其他导出（API 参考），以及不推荐
+ * 从各入口读取全部文档：带 `@category` 的组件与 hook（含示例），带 `@group` 的其他导出（API 参考），以及不推荐
  * 使用的导出。来源（根目录或内存中的文件）由调用方给出。
  */
 import path from 'node:path'
@@ -121,7 +121,7 @@ export function collect(source: DocsSource): Collected {
   const prog = docsProgram(source)
   const checker = prog.getTypeChecker()
   const problems: string[] = []
-  // 三个入口的导出：名称 → 符号，以及每个符号所在的入口（一个导出只属于一个入口）
+  // 各入口的导出：名称 → 符号，以及每个符号所在的入口（一个导出只属于一个入口）
   const all: { name: string; sym: ts.Symbol; entry: DocEntry; from: string; order: number }[] = []
   for (const e of ENTRIES) {
     const file = prog.getSourceFile(sourcePath(source, e.file))
@@ -145,7 +145,7 @@ export function collect(source: DocsSource): Collected {
       all.push({ name: s.name, sym, entry: e.name, from, order: all.length })
     }
   }
-  // 按导出语句的模块路径合并三个入口（与格式化工具给入口文件的排序相同）：检查器第一次遇到字面量类型的先后决定联合
+  // 按导出语句的模块路径合并各入口（与格式化工具给入口文件的排序相同）：检查器第一次遇到字面量类型的先后决定联合
   // 类型成员与映射类型属性的顺序（如 IconName 的取值、Omit 后的属性），按同一顺序处理，生成的文档不随入口的拆分而变
   all.sort((a, b) => compareModulePaths(a.from, b.from) || a.order - b.order)
   const exports = new Map<string, ts.Symbol>()

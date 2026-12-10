@@ -12,6 +12,7 @@ const manifest = {
     '.': { types: './dist/index.d.ts', default: './dist/index.js' },
     './charts': { types: './dist/charts.d.ts', default: './dist/charts.js' },
     './ai': { types: './dist/ai.d.ts', default: './dist/ai.js' },
+    './skins': { types: './dist/skins.d.ts', default: './dist/skins.js' },
     './styles.css': './dist/styles.css',
     './core.css': './dist/core.css',
     './charts.css': './dist/charts.css',
@@ -30,6 +31,9 @@ const files = new Set([
   'dist/ai.js',
   'dist/ai.d.ts',
   'dist/ai.d.ts.map',
+  'dist/skins.js',
+  'dist/skins.d.ts',
+  'dist/skins.d.ts.map',
   'dist/components/basic.js.map',
   'dist/styles.css',
   'dist/core.css',
@@ -82,6 +86,7 @@ describe('release gates', () => {
     for (const changed of [
       { './charts': './src/charts.ts' },
       { './ai': { default: './dist/ai.js' } },
+      { './skins': './src/skins.ts' },
       { './core.css': './src/styles.css' },
     ])
       expect(() =>
@@ -98,6 +103,8 @@ describe('release gates', () => {
       'dist/components/basic.js.map',
       'dist/charts.d.ts',
       'dist/ai.js',
+      'dist/skins.js',
+      'dist/skins.d.ts',
       'dist/styles.css',
       'dist/core.css',
       'dist/ai.css',

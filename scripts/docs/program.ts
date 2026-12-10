@@ -104,7 +104,7 @@ export function filesIn(source: DocsSource, dir: string, suffix: string): string
     .map((f) => path.join(abs, f))
 }
 
-/** 包含三个入口、示例与配方的程序：组件、API 参考、示例与配方都从这一个程序中读取。 */
+/** 包含各入口、示例与配方的程序：组件、API 参考、示例与配方都从这一个程序中读取。 */
 export function docsProgram(source: DocsSource): ts.Program {
   return ts.createProgram({
     rootNames: [

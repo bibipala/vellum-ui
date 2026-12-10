@@ -6,6 +6,23 @@
 
 The root component, the built-in theme, and the functions that build and compile themes into CSS variables.
 
+## liquidGlassSkin
+
+The liquid glass skin: menus, popovers, messages, dialogs and drawers become glass that refracts the content
+behind it at its edges, cards become frosted glass, and the canvas becomes a soft aurora gradient that follows the
+accent color, so that the glass has something to refract. Corners are larger (`radius-lg` 16 px, `radius-xl`
+20 px, `radius-2xl` 28 px).
+
+The refraction needs Chromium (Chrome, Edge, WebView2, Electron): other engines, such as WebKitGTK and Safari,
+do not render SVG filters in `backdrop-filter`, so there the glass falls back to frosted glass. With "reduce
+transparency" turned on in the operating system, every surface is opaque.
+
+Import it from `vellum-ui/skins`.
+
+```ts
+const liquidGlassSkin: SkinDefinition
+```
+
 ## CSS_VAR_PREFIX
 
 Prefix of every CSS variable of the library, `'--vl-'`: the token `color-accent` is the CSS variable
@@ -231,6 +248,24 @@ const viewerStageTokens: Readonly<Record<string, string>>
 
 Types of this library used above. Import them with `import type { … } from 'vellum-ui'`.
 
+### SkinDefinition
+
+A skin: a material layer on top of the theme, such as `liquidGlassSkin` from `vellum-ui/skins`. The theme decides
+colors and sizes; the skin decides the material of the surfaces (translucency, highlights, backdrop filters) and
+may adjust radii. Pass it to ThemeProvider's `skin`. A skin works through the extension points of the library:
+tokens (including the surface tokens `--vl-surface-<role>-bg`, `-shadow` and `-backdrop`, which the components
+read and which are unset by default), CSS in the cascade layer `vellum-skin`, and an optional runtime. See the
+skins guide for writing your own.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | Skin ID, such as `liquid-glass`; written to `data-vl-skin` on `<html>` (on the scope wrapper and overlays of a nested ThemeProvider). Skins with the same ID share their CSS and runtime. | — | Yes |
+| `tokens` | `Readonly<Record<string, string>>` | Tokens for both color modes, by name without the `--vl-` prefix (such as `surface-floating-bg` or `radius-lg`). They are applied on top of the theme, including its own `tokens`; component tokens are not affected. | — | No |
+| `light` | `Readonly<Record<string, string>>` | Tokens for light mode only; applied after `tokens`. | — | No |
+| `dark` | `Readonly<Record<string, string>>` | Tokens for dark mode only; applied after `tokens`. | — | No |
+| `css` | `string` | CSS injected while the skin is in use, inside the cascade layer `vellum-skin` (after the library's layers, before your unlayered CSS) and scoped with `@scope` to the elements inside the one that carries `data-vl-skin="<id>"` (`<html>` for the root ThemeProvider), stopping at nested ThemeProviders with another skin or none. Selectors match descendants of that element; use `:scope` for the element itself, such as an overlay of a nested ThemeProvider. The rules cannot override the declarations of the components, whose styles are not layered: they set custom properties (such as surface tokens on `[data-vl-surface]` elements) or properties the components do not declare. The ID `none` is reserved. | — | No |
+| `setup` | `() => (() => void) \| undefined` | Runtime of the skin, in the browser only: called after the first ThemeProvider that uses the skin mounts; the function it returns is called after the last one unmounts. Use it for effects that CSS cannot express, such as generating SVG filters for each surface. | — | No |
+
 ### Theme
 
 A theme resolved for one color mode by resolveTheme, the input of compileTheme. `useTheme().theme` is the current
@@ -290,24 +325,6 @@ A resolved color mode: `light` or `dark`.
 ```ts
 type ColorMode = 'light' | 'dark'
 ```
-
-### SkinDefinition
-
-A skin: a material layer on top of the theme, such as `liquidGlassSkin` from `vellum-ui/skins`. The theme decides
-colors and sizes; the skin decides the material of the surfaces (translucency, highlights, backdrop filters) and
-may adjust radii. Pass it to ThemeProvider's `skin`. A skin works through the extension points of the library:
-tokens (including the surface tokens `--vl-surface-<role>-bg`, `-shadow` and `-backdrop`, which the components
-read and which are unset by default), CSS in the cascade layer `vellum-skin`, and an optional runtime. See the
-skins guide for writing your own.
-
-| Field | Type | Description | Default | Required |
-| --- | --- | --- | --- | --- |
-| `id` | `string` | Skin ID, such as `liquid-glass`; written to `data-vl-skin` on `<html>` (on the scope wrapper and overlays of a nested ThemeProvider). Skins with the same ID share their CSS and runtime. | — | Yes |
-| `tokens` | `Readonly<Record<string, string>>` | Tokens for both color modes, by name without the `--vl-` prefix (such as `surface-floating-bg` or `radius-lg`). They are applied on top of the theme, including its own `tokens`; component tokens are not affected. | — | No |
-| `light` | `Readonly<Record<string, string>>` | Tokens for light mode only; applied after `tokens`. | — | No |
-| `dark` | `Readonly<Record<string, string>>` | Tokens for dark mode only; applied after `tokens`. | — | No |
-| `css` | `string` | CSS injected while the skin is in use, inside the cascade layer `vellum-skin` (after the library's layers, before your unlayered CSS) and scoped with `@scope` to the elements inside the one that carries `data-vl-skin="<id>"` (`<html>` for the root ThemeProvider), stopping at nested ThemeProviders with another skin or none. Selectors match descendants of that element; use `:scope` for the element itself, such as an overlay of a nested ThemeProvider. The rules cannot override the declarations of the components, whose styles are not layered: they set custom properties (such as surface tokens on `[data-vl-surface]` elements) or properties the components do not declare. The ID `none` is reserved. | — | No |
-| `setup` | `() => (() => void) \| undefined` | Runtime of the skin, in the browser only: called after the first ThemeProvider that uses the skin mounts; the function it returns is called after the last one unmounts. Use it for effects that CSS cannot express, such as generating SVG filters for each surface. | — | No |
 
 ### ColorModePreference
 

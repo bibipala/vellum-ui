@@ -14,6 +14,7 @@ Component composition, API conventions and styling.
 - [Conventions](guides/conventions.md): vellum-ui defines its own public API, including for components implemented with Ant Design. This guide describes shared prop names, value formats, callbacks, accessibility attributes and localization, with an Ant Design comparison for common APIs.
 - [Custom styles](guides/custom-styles.md): Use custom CSS for product-specific visuals that existing components do not cover. This guide covers CSS Module boundaries, design tokens, interaction states, page transitions and image-viewing backgrounds to keep custom visuals consistent with the active theme.
 - [Motion](guides/motion.md): Motion in the library aims to feel natural and responsive: elements appear from where they were triggered, move and settle along a spring, and can be interrupted at any time, turning back from where they are. This guide covers these principles, the motion of each component, the motion tokens, and how to keep the same feel in your own styles and themes.
+- [Skins](guides/skins.md): A skin is a material layer on top of the theme, such as liquid glass: the theme decides colors and sizes, the skin decides the material of the surfaces. This guide covers using the built-in liquid glass skin, where it refracts and where it falls back, the surface roles that skins restyle, and writing a skin of your own.
 
 ## Recipes
 
@@ -201,7 +202,7 @@ Whole products from different fields, each with a look of its own: the component
 
 Exports other than components: theme, colors, localization, shortcuts, streaming and utilities.
 
-- [Theme](api/theme.md): `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
+- [Theme](api/theme.md): `liquidGlassSkin`, `CSS_VAR_PREFIX`, `compileTheme`, `cssVar`, `extendTheme`, `resolveTheme`, `toCssText`, `ThemeProvider`, `useTheme`, `defaultTheme`, `componentTokens`, `primitives`, `defaultScale`, `defaultSpring`, `defaultSpringBounce`, `fontStacks`, `springEasing`, `viewerStages`, `viewerStageTokens`
 - [Colors](api/colors.md): `contrastRatio`, `formatOklch`, `oklch`, `relativeLuminance`, `toHex`, `CHART_CATEGORICAL_COUNT`, `CHART_RAMP_STEPS`
 - [Localization](api/i18n.md): `builtinMessages`, `enUS`, `formatMessage`, `useT`, `zhCN`, `LocaleProvider`
 - [Keyboard shortcuts](api/hotkeys.md): `HotkeysProvider`, `useRegisteredHotkeys`

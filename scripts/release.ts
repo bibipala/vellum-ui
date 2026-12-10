@@ -36,8 +36,12 @@ export const PACKED_ENTRIES = [
   ['.', 'index'],
   ['./charts', 'charts'],
   ['./ai', 'ai'],
+  ['./skins', 'skins'],
 ] as const
-/** The stylesheets of the package: all components, per entry, and the optional ones. */
+/**
+ * The stylesheets of the package: all components, per entry, and the optional ones. `vellum-ui/skins` has none: the
+ * CSS of a skin is a string that ThemeProvider injects.
+ */
 export const PACKED_STYLES = ['styles', 'core', 'charts', 'ai', 'fonts', 'global'] as const
 
 /** Reject npm-packed source entries and incomplete tarballs before any credentials are made available. */

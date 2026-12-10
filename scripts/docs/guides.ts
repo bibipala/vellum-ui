@@ -8,7 +8,7 @@ import { type GuideDoc, LANGUAGES } from './model.ts'
 import type { DocsSource } from './program.ts'
 
 /** 指南在总览与 llms.txt 中的顺序；其余的按文件名排在后面。 */
-const GUIDE_ORDER = ['building-pages', 'conventions', 'custom-styles', 'motion']
+const GUIDE_ORDER = ['building-pages', 'conventions', 'custom-styles', 'motion', 'skins']
 
 /** 指南所在的目录（相对根目录）。 */
 export const guidesDir = (dir: string) => path.join('docs', dir, 'guides')

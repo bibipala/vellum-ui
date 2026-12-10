@@ -3,11 +3,18 @@
 All notable changes to this project are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are based on
 [Semantic Versioning](https://semver.org/). Breaking changes to the public API (everything exported from the
-package entries, recorded in `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.md` and `etc/vellum-ui-ai.api.md`)
+package entries, recorded in `etc/vellum-ui.api.md`, `etc/vellum-ui-charts.api.md`, `etc/vellum-ui-ai.api.md` and
+`etc/vellum-ui-skins.api.md`)
 usually come in a new major version, but a minor version can contain them too: every release lists them under
 "Breaking changes", and [MIGRATION.md](MIGRATION.md) explains how to upgrade. Read them before upgrading.
 
 ## [Unreleased]
+
+### Added
+
+- Skins: a material layer on top of the theme, passed to ThemeProvider's new `skin` prop (`SkinDefinition`). A skin sets tokens per color mode (on top of the theme, radii included for the Ant Design-based components), CSS in the new cascade layer `vellum-skin` (scoped to the part of the page that uses the skin) and an optional browser runtime. Nested ThemeProviders inherit the skin; `skin={null}` turns it off in that subtree and its overlays. See the new skins guide.
+- Surface roles: surfaces carry `data-vl-surface` (`canvas`, `card`, `floating`, `dialog`) and read the surface tokens `--vl-surface-<role>-bg`, `-shadow` and `-backdrop`. The tokens are unset by default, so the default look does not change.
+- New entry `vellum-ui/skins` with `liquidGlassSkin`: menus, popovers, Select / DatePicker dropdowns, messages, dialogs and drawers become glass that refracts at its edges in Chromium (frosted glass in WebKit, including WebKitGTK, and Firefox), cards become frosted glass, the canvas becomes an aurora gradient that follows the accent color, and corners are larger. Every surface is opaque with "reduce transparency".
 
 ### Changed
 

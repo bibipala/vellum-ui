@@ -38,6 +38,7 @@
     ".": "./src/index.ts",
     "./charts": "./src/charts.ts",
     "./ai": "./src/ai.ts",
+    "./skins": "./src/skins.ts",
     "./styles.css": "./src/styles.css",
     "./core.css": "./src/styles.css",
     "./charts.css": "./src/styles.css",
@@ -77,6 +78,10 @@
       "./ai": {
         "types": "./dist/ai.d.ts",
         "default": "./dist/ai.js"
+      },
+      "./skins": {
+        "types": "./dist/skins.d.ts",
+        "default": "./dist/skins.js"
       },
       "./styles.css": "./dist/styles.css",
       "./core.css": "./dist/core.css",

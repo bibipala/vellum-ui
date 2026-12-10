@@ -37,6 +37,9 @@
 - `ImageView` 在飞入/飞回阶段锁定 `box` 尺寸（测量结果落定后再收紧），避免变换 `scale` 与缩小后的框叠加造成画面骤缩。
 - `import type { ... }` 与值导入拆开写，不要混进 `import { type X, fn }`，否则 api-extractor 会把类型导入输出成值导入。
 - React 19 的 `<style href precedence>` 是不可变、只追加的提升资源，不能用于运行时切换主题变量；动态 `<style>` 仍在 `useInsertionEffect` 中更新并在卸载时清理。
+- 组件样式模块不在级联层里，层里的规则（皮肤 CSS、使用方的层）改不了组件的声明；要让外部改外观，组件 CSS 读带回退的自定义属性。
+- Chromium 的 `backdrop-filter: url(#svg) blur()`：`blur()` 在盒子边缘读取未经 SVG 滤镜处理的背景，留下一圈清晰条带；模糊要放进 SVG 滤镜内部。
+- `@scope (A)` 里的普通选择器隐含 `:scope` 后代组合，作用域根元素自身只有 `:scope` 能选中。
 - 组件导出依赖 TypeScript 推断 `JSX.Element` 时，不要在文件里从 `'react'` 导入 `JSX`（局部变量改用 `ReactElement`），否则 api-extractor 会把所有 `JSX.Element` 别名冲突输出为 `JSX`。
 
 ## WebKitGTK
