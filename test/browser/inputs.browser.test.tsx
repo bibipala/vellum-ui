@@ -369,6 +369,79 @@ describe('Select / TreeSelect / DatePicker 的焦点外观与搜索筛选', () =
     expect(onJsx).toHaveBeenLastCalledWith('eng')
   })
 
+  it('TreeSelect：自定义 filterOption 与远程搜索时，回车同样选中第一个匹配项；匹配的节点不另加强调色粗体', async () => {
+    const onCode = vi.fn()
+    const onRemote = vi.fn()
+    await render(
+      <>
+        <TreeSelect
+          aria-label="Code Tree"
+          showSearch
+          defaultExpandAll
+          onChange={onCode}
+          // 按编号筛选：显示的节点与标签文字无关
+          filterOption={(input, option) =>
+            String(option.value).toLowerCase().includes(input.toLowerCase())
+          }
+          options={[
+            {
+              value: 'ORG-1',
+              label: 'Northwind',
+              children: [
+                { value: 'DS-7', label: 'Design Systems' },
+                { value: 'ENG-42', label: 'Engineering' },
+              ],
+            },
+          ]}
+        />
+        <TreeSelect
+          aria-label="Remote Tree"
+          showSearch
+          filterOption={false}
+          onChange={onRemote}
+          options={[
+            { value: 'alpha', label: 'Alpha' },
+            { value: 'beta', label: 'Beta' },
+          ]}
+        />
+      </>,
+    )
+    await userEvent.click(
+      page.getByRole('combobox', { name: 'Code Tree' }).element().closest('.ant-select') as Element,
+    )
+    await userEvent.keyboard('42')
+    await expect
+      .poll(() => document.querySelector('.ant-select-tree-treenode-active')?.textContent)
+      .toBe('Engineering')
+    // 匹配的节点与它的父节点字重相同：antd 的 filter-node 强调样式已去掉
+    const titleOf = (text: string) =>
+      [...document.querySelectorAll('.ant-select-tree-title')].find(
+        (el) => el.textContent === text,
+      ) as Element
+    expect(css(titleOf('Engineering')).fontWeight).toBe(css(titleOf('Northwind')).fontWeight)
+    expect(sameColor(css(titleOf('Engineering')).color, token('color-accent'))).toBe(false)
+    await userEvent.keyboard('{Enter}')
+    expect(onCode).toHaveBeenLastCalledWith('ENG-42')
+
+    // 远程搜索（不在本地筛选）：服务端返回的第一项获得键盘焦点，标签不必包含输入的文字
+    await userEvent.click(
+      page
+        .getByRole('combobox', { name: 'Remote Tree' })
+        .element()
+        .closest('.ant-select') as Element,
+    )
+    await userEvent.keyboard('q')
+    await expect
+      .poll(() =>
+        [...document.querySelectorAll('.ant-select-tree-treenode-active')].map(
+          (el) => el.textContent,
+        ),
+      )
+      .toContain('Alpha')
+    await userEvent.keyboard('{Enter}')
+    expect(onRemote).toHaveBeenLastCalledWith('alpha')
+  })
+
   it('TreeSelect：使用 label 字段；默认 showSearch 支持 JSX label，自定义 filterOption 收到 TreeSelectOption', async () => {
     const onSearch = vi.fn()
     const seenLabels: string[] = []

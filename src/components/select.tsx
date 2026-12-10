@@ -4,7 +4,7 @@
  */
 import { Select as AntSelect, TreeSelect as AntTreeSelect } from 'antd'
 import type { FocusEvent, JSX, KeyboardEvent, ReactNode, Ref } from 'react'
-import { isValidElement, useMemo } from 'react'
+import { isValidElement, useMemo, useState } from 'react'
 import type { ControlSize } from './basic.tsx'
 import { treeSwitcherIcon } from './display.tsx'
 import { useFieldLabel } from './fieldLabel.ts'
@@ -671,26 +671,39 @@ const SHOW_CHECKED = { all: 'SHOW_ALL', parent: 'SHOW_PARENT', child: 'SHOW_CHIL
 interface AntTreeNode<V extends SelectValue> {
   readonly value: V
   readonly title: ReactNode
-  /** 文字形式的 label：rc-tree-select 用 `treeNodeFilterProp` 指向的字段决定搜索后键盘的第一个匹配项（回车选中它）。 */
-  readonly searchText: string
+  /**
+   * 搜索时 rc-tree-select 判断节点是否匹配的字段（`treeNodeFilterProp`）：本节点符合当前的筛选时为当前的搜索文字，
+   * 否则为空串。见 TreeSelect 中的说明。
+   */
+  readonly match: string
   readonly children?: AntTreeNode<V>[]
   readonly disabled?: boolean
   readonly selectable?: boolean
 }
 
+/** 判断选项是否符合搜索文字的函数；`null` 表示不在本地筛选（`filterOption={false}`，远程搜索）。 */
+type TreeMatcher<V extends SelectValue> =
+  | ((input: string, option: TreeSelectOption<V>) => boolean)
+  | null
+
 function mapTreeOptions<V extends SelectValue>(
   nodes: readonly TreeSelectOption<V>[],
   byValue: Map<V, TreeSelectOption<V>>,
+  search: string,
+  matches: TreeMatcher<V>,
 ): AntTreeNode<V>[] {
   return nodes.map((node) => {
     byValue.set(node.value, node)
     return {
       value: node.value,
       title: node.label,
-      searchText: extractNodeText(node.label),
+      // 没有本地筛选时（远程搜索）每个节点都算匹配：搜索后第一个可选的节点获得键盘焦点
+      match: search && (matches === null || matches(search, node)) ? search : '',
       disabled: node.disabled,
       selectable: node.selectable,
-      ...(node.children ? { children: mapTreeOptions(node.children, byValue) } : {}),
+      ...(node.children
+        ? { children: mapTreeOptions(node.children, byValue, search, matches) }
+        : {}),
     }
   })
 }
@@ -733,34 +746,45 @@ export function TreeSelect<V extends SelectValue = string>(props: TreeSelectProp
     onChange,
     testId,
     filterOption,
+    onSearch,
     ...rest
   } = props
   const label = useFieldLabel(rest)
   const change = onChange as ((value: V | readonly V[] | null) => void) | undefined
+  // 搜索后哪个节点获得键盘焦点（回车选中它）由 rc-tree-select 另行判断：它只看 `treeNodeFilterProp` 指向的字段是否
+  // 包含搜索文字（不区分大小写），与决定显示哪些节点的 filterTreeNode 无关。所以按当前的搜索文字给每个节点写上
+  // `match`：符合下面同一个筛选函数时是搜索文字本身，否则是空串，两处的判断因此总是一致（默认筛选、自定义
+  // filterOption 与远程搜索都是）。搜索文字从 onSearch 得到；rc-tree-select 自己清空搜索时不调用它，但那时它也不判断
+  const [search, setSearch] = useState('')
+  const matches = useMemo<TreeMatcher<V>>(
+    () =>
+      filterOption === false
+        ? null
+        : typeof filterOption === 'function'
+          ? filterOption
+          : (input, option) =>
+              extractNodeText(option.label).toLowerCase().includes(input.toLowerCase()),
+    [filterOption],
+  )
   const { treeData, byValue } = useMemo(() => {
     const map = new Map<V, TreeSelectOption<V>>()
-    return { treeData: mapTreeOptions(options, map), byValue: map }
-  }, [options])
+    return { treeData: mapTreeOptions(options, map, search, matches), byValue: map }
+  }, [options, search, matches])
   const antFilterTreeNode =
-    filterOption === false
+    matches === null
       ? false
-      : typeof filterOption === 'function'
-        ? (input: string, node: Loose) => {
-            const original = byValue.get(node.value as V)
-            return filterOption(
-              input,
-              original ?? {
-                value: node.value as V,
-                label: node.title as ReactNode,
-                disabled: node.disabled as boolean | undefined,
-                selectable: node.selectable as boolean | undefined,
-              },
-            )
-          }
-        : (input: string, node: Loose) =>
-            extractNodeText(node.title as ReactNode)
-              .toLowerCase()
-              .includes(input.toLowerCase())
+      : (input: string, node: Loose) => {
+          const original = byValue.get(node.value as V)
+          return matches(
+            input,
+            original ?? {
+              value: node.value as V,
+              label: node.title as ReactNode,
+              disabled: node.disabled as boolean | undefined,
+              selectable: node.selectable as boolean | undefined,
+            },
+          )
+        }
   return (
     // antd 的类型不含 null，但 rc-tree-select 把 null 当作受控的空选择（与 Select 一致）
     <AntTreeSelect<V | readonly V[] | null>
@@ -768,6 +792,10 @@ export function TreeSelect<V extends SelectValue = string>(props: TreeSelectProp
       {...label}
       data-testid={testId}
       onChange={change && ((v) => change(v ?? null))}
+      onSearch={(input: string) => {
+        setSearch(input)
+        onSearch?.(input)
+      }}
       value={normalizeSelectionValue(value, multiple || checkable)}
       defaultValue={normalizeSelectionValue(defaultValue, multiple || checkable)}
       treeData={treeData as unknown as Loose[]}
@@ -778,9 +806,7 @@ export function TreeSelect<V extends SelectValue = string>(props: TreeSelectProp
       // 静态成员（AntTreeSelect.SHOW_PARENT 等）的值就是这些字符串；不在模块顶层读取它们，以免打包工具保留整个 TreeSelect
       showCheckedStrategy={showChecked ? SHOW_CHECKED[showChecked] : undefined}
       filterTreeNode={antFilterTreeNode as never}
-      // 搜索后哪一项获得键盘焦点（回车选中）由 rc-tree-select 另行按这个字段判断，与上面决定显示哪些节点的
-      // filterTreeNode 无关；默认字段是 value，输入名称时没有匹配项，回车选不中任何节点。用 label 的文字与默认筛选一致
-      treeNodeFilterProp="searchText"
+      treeNodeFilterProp="match"
       size={toAntSize(size)}
       className={withInjected(block ? styles.block : undefined, rest)}
     />

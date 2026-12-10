@@ -153,6 +153,15 @@
   }
 
   /*
+   * 树选择搜索时，antd 把匹配的节点（filter-node）的标题标成强调色粗体。与 Select 一致，匹配的项不另加强调：
+   * 不匹配的节点已经被筛掉，留下的父节点只是层级上下文，键盘焦点落在第一个匹配项上
+   */
+  .ant-select-dropdown .ant-select-tree-treenode.filter-node .ant-select-tree-title {
+    color: inherit;
+    font-weight: inherit;
+  }
+
+  /*
    * 单选的选择器展开时，antd 把已选的文字淡化到 25%：本意是给搜索输入让位，但不可搜索的选择器里看起来像是
    * 值被清掉了或者控件被禁用了。不可搜索时保持原样；可搜索时淡化到 50%，仍然看得出当前值。
    */

@@ -23,6 +23,7 @@ usually come in a new major version, but a minor version can contain them too: e
 ### Fixed
 
 - Segmented in dark mode: the newly selected option no longer fills in at once while the selection thumb is still sliding to it.
+- TreeSelect: after a search, `Enter` also selects the first match with a custom `filterOption` (such as matching by code) and with remote search (`filterOption={false}`, the first result), not only with the default filter; matching nodes are no longer shown in bold accent color, as in Select (a side effect of 3.0.1).
 
 ## [3.0.1] - 2026-12-10
 
