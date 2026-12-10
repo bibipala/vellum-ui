@@ -75,15 +75,16 @@ toCssText(vars: CssVars, selector?: string): string
 
 Root component of the design system: wrap the application once, outside App (nested instances scope their CSS
 variables to their subtree without modifying `<html>`). The root instance compiles the theme into CSS variables
-(`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`, `data-vl-mode`
-and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design components from the same theme, and
+(`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`, `data-vl-mode`,
+`data-vl-reduced-motion` and, with a `skin`, `data-vl-skin` on `<html>`, configures the wrapped Ant Design components from the same theme, and
 provides the language of the built-in texts. Color mode, viewer background and language can be switched at
 runtime without reloading; useTheme reads and changes them. The styles of the components still have to be
 imported once (`vellum-ui/styles.css`).
 
-Styles are ordered in three explicit cascade layers (`vellum-defaults`, `antd`, `vellum`): Ant Design's runtime
-CSS goes into `antd`, Vellum's overrides into `vellum`, and your unlayered CSS takes precedence over all of them
-regardless of selector specificity or order; see the custom styles guide for using your own layers.
+Styles are ordered in four explicit cascade layers (`vellum-defaults`, `antd`, `vellum`, `vellum-skin`): Ant
+Design's runtime CSS goes into `antd`, Vellum's overrides into `vellum`, the CSS of a skin into `vellum-skin`, and
+your unlayered CSS takes precedence over all of them regardless of selector specificity or order; see the custom
+styles guide for using your own layers.
 
 ```ts
 <ThemeProvider {...props} />
@@ -92,6 +93,7 @@ regardless of selector specificity or order; see the custom styles guide for usi
 | Prop | Type | Description | Default | Required |
 | --- | --- | --- | --- | --- |
 | `theme` | `ThemeDefinition` | The theme, with its light and dark colors: `defaultTheme` by default, or your own created with extendTheme. Changing it at runtime recompiles the CSS variables. | `defaultTheme` | No |
+| `skin` | `SkinDefinition \| null` | Skin: a material layer on top of the theme, such as `liquidGlassSkin` from `vellum-ui/skins`. Without a skin the components keep their default look. A nested ThemeProvider inherits the skin of its parent; pass `null` to turn it off in that part of the page. | — | No |
 | `colorMode` | `ColorModePreference` | Color mode preference (controlled): `light`, `dark` or `system`. Use it with `onColorModeChange` when the preference is stored elsewhere, such as in the user settings; without it, the preference is kept inside and starts at `defaultColorMode`. | — | No |
 | `defaultColorMode` | `ColorModePreference` | Initial color mode preference (uncontrolled); `system` follows the operating system. | `'light'` | No |
 | `defaultViewerStage` | `'mid' \| 'dark' \| 'black'` | Initial viewer background of FilePreview and Lightbox: `mid`, `dark` or `black`. Users can switch it in their toolbar, and code with `useTheme().setViewerStage`. | `'dark'` | No |
@@ -288,6 +290,24 @@ A resolved color mode: `light` or `dark`.
 ```ts
 type ColorMode = 'light' | 'dark'
 ```
+
+### SkinDefinition
+
+A skin: a material layer on top of the theme, such as `liquidGlassSkin` from `vellum-ui/skins`. The theme decides
+colors and sizes; the skin decides the material of the surfaces (translucency, highlights, backdrop filters) and
+may adjust radii. Pass it to ThemeProvider's `skin`. A skin works through the extension points of the library:
+tokens (including the surface tokens `--vl-surface-<role>-bg`, `-shadow` and `-backdrop`, which the components
+read and which are unset by default), CSS in the cascade layer `vellum-skin`, and an optional runtime. See the
+skins guide for writing your own.
+
+| Field | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | Skin ID, such as `liquid-glass`; written to `data-vl-skin` on `<html>` (on the scope wrapper and overlays of a nested ThemeProvider). Skins with the same ID share their CSS and runtime. | — | Yes |
+| `tokens` | `Readonly<Record<string, string>>` | Tokens for both color modes, by name without the `--vl-` prefix (such as `surface-floating-bg` or `radius-lg`). They are applied on top of the theme, including its own `tokens`; component tokens are not affected. | — | No |
+| `light` | `Readonly<Record<string, string>>` | Tokens for light mode only; applied after `tokens`. | — | No |
+| `dark` | `Readonly<Record<string, string>>` | Tokens for dark mode only; applied after `tokens`. | — | No |
+| `css` | `string` | CSS injected while the skin is in use, inside the cascade layer `vellum-skin` (after the library's layers, before your unlayered CSS) and scoped with `@scope` to the elements inside the one that carries `data-vl-skin="<id>"` (`<html>` for the root ThemeProvider), stopping at nested ThemeProviders with another skin or none. Selectors match descendants of that element; use `:scope` for the element itself, such as an overlay of a nested ThemeProvider. The rules cannot override the declarations of the components, whose styles are not layered: they set custom properties (such as surface tokens on `[data-vl-surface]` elements) or properties the components do not declare. The ID `none` is reserved. | — | No |
+| `setup` | `() => (() => void) \| undefined` | Runtime of the skin, in the browser only: called after the first ThemeProvider that uses the skin mounts; the function it returns is called after the last one unmounts. Use it for effects that CSS cannot express, such as generating SVG filters for each surface. | — | No |
 
 ### ColorModePreference
 

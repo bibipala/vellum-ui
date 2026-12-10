@@ -15,3 +15,6 @@ fonts/*.ttf
 *.log
 .DS_Store
 .api-tmp/
+
+# Temporary git worktrees of coding agents
+.claude/worktrees/

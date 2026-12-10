@@ -5,13 +5,14 @@
  */
 
 /*
- * 显式声明三层级联顺序（优先级由低到高）：
+ * 显式声明四层级联顺序（优先级由低到高）：
  * - vellum-defaults：零侵入默认值（主题变量、App 正文样式、默认焦点环）；
  * - antd：Ant Design 运行时注入的样式（ThemeProvider 的 StyleProvider）；
- * - vellum：本库的状态层、antd 覆盖与「减少动态效果」。
- * 使用方不在层里的样式始终高于三者，与选择器优先级、加载顺序无关。
+ * - vellum：本库的状态层、antd 覆盖与「减少动态效果」；
+ * - vellum-skin：皮肤的 CSS（ThemeProvider 的 `skin` 注入）。
+ * 使用方不在层里的样式始终高于它们，与选择器优先级、加载顺序无关。
  */
-@layer vellum-defaults, antd, vellum;
+@layer vellum-defaults, antd, vellum, vellum-skin;
 
 /*
  * 组件的键盘焦点环：统一的强调色焦点环，只在键盘操作时出现（页面上其他元素的焦点环见 global.css）。

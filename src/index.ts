@@ -357,6 +357,7 @@ export {
   type ThemeOverrides,
   toCssText,
 } from './theme/compile.ts'
+export type { SkinDefinition } from './theme/skin.ts'
 export {
   LocaleProvider,
   type LocaleProviderProps,

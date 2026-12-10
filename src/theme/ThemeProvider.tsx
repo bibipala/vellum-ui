@@ -10,6 +10,7 @@ import * as antdZhCNModule from 'antd/locale/zh_CN.js'
 import type { CSSProperties, ReactNode } from 'react'
 import {
   useContext,
+  useEffect,
   useId,
   useInsertionEffect,
   useMemo,
@@ -35,6 +36,14 @@ import {
   ViewerStageContext,
 } from './context.ts'
 import { deriveColors } from './derive.ts'
+import type { SkinDefinition } from './skin.ts'
+import {
+  acquireSkinRuntime,
+  acquireSkinStyle,
+  applySkin,
+  NO_SKIN_ID,
+  skinTokenNames,
+} from './skin.ts'
 
 // 读取用的上下文与 hook 在 context.ts（只依赖 React）；这里保留原来的导出
 export type { ThemeContextValue } from './context.ts'
@@ -53,6 +62,14 @@ export interface ThemeProviderProps {
    * @default defaultTheme
    */
   readonly theme?: ThemeDefinition
+  /**
+   * Skin: a material layer on top of the theme, such as `liquidGlassSkin` from `vellum-ui/skins`. Without a skin the
+   * components keep their default look. A nested ThemeProvider inherits the skin of its parent; pass `null` to turn
+   * it off in that part of the page.
+   * @zh 皮肤：叠加在主题之上的材质层，如 `vellum-ui/skins` 中的 `liquidGlassSkin`。不设皮肤时组件保持默认外观。嵌套的
+   * ThemeProvider 继承外层的皮肤；传 `null` 在这一部分页面中关闭皮肤。
+   */
+  readonly skin?: SkinDefinition | null
   /**
    * Color mode preference (controlled): `light`, `dark` or `system`. Use it with `onColorModeChange` when the
    * preference is stored elsewhere, such as in the user settings; without it, the preference is kept inside and
@@ -123,9 +140,10 @@ const PLATFORM_LOCALES: Readonly<Record<LocaleName, Locale>> = {
 }
 
 const STYLE_ELEMENT_ID = 'vl-theme-vars'
-const LAYER_ORDER = '@layer vellum-defaults, antd, vellum;'
+const LAYER_ORDER = '@layer vellum-defaults, antd, vellum, vellum-skin;'
 const DARK_MODE_QUERY = '(prefers-color-scheme: dark)'
 const SCOPE_WRAPPER_STYLE: CSSProperties = { display: 'contents' }
+const NO_TOKEN_NAMES: ReadonlySet<string> = new Set()
 
 // antd ConfigProvider 的固定设置。放在模块中而不是每次渲染新建：ConfigProvider 逐项比较这些属性，都没有变化时
 // 不换新它的上下文，只切换看图背景等与 antd 无关的状态时，antd 的组件不重新渲染
@@ -204,23 +222,24 @@ function useLocaleMessages(
 /**
  * Root component of the design system: wrap the application once, outside App (nested instances scope their CSS
  * variables to their subtree without modifying `<html>`). The root instance compiles the theme into CSS variables
- * (`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`, `data-vl-mode`
- * and `data-vl-reduced-motion` on `<html>`, configures the wrapped Ant Design components from the same theme, and
+ * (`--vl-*`) in a `<style id="vl-theme-vars">` element in the document head, sets `data-vl-theme`, `data-vl-mode`,
+ * `data-vl-reduced-motion` and, with a `skin`, `data-vl-skin` on `<html>`, configures the wrapped Ant Design components from the same theme, and
  * provides the language of the built-in texts. Color mode, viewer background and language can be switched at
  * runtime without reloading; useTheme reads and changes them. The styles of the components still have to be
  * imported once (`vellum-ui/styles.css`).
  *
- * Styles are ordered in three explicit cascade layers (`vellum-defaults`, `antd`, `vellum`): Ant Design's runtime
- * CSS goes into `antd`, Vellum's overrides into `vellum`, and your unlayered CSS takes precedence over all of them
- * regardless of selector specificity or order; see the custom styles guide for using your own layers.
+ * Styles are ordered in four explicit cascade layers (`vellum-defaults`, `antd`, `vellum`, `vellum-skin`): Ant
+ * Design's runtime CSS goes into `antd`, Vellum's overrides into `vellum`, the CSS of a skin into `vellum-skin`, and
+ * your unlayered CSS takes precedence over all of them regardless of selector specificity or order; see the custom
+ * styles guide for using your own layers.
  * @zh 设计系统的根组件：在应用最外层、App 之外包一次（嵌套使用时自动将 CSS 变量限定在子树作用域内，不改写
  * `<html>`）。根实例把主题编译为 CSS 变量（`--vl-*`），写入文档头部的 `<style id="vl-theme-vars">` 元素；在
- * `<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-reduced-motion`；用同一个主题配置封装的 Ant Design
+ * `<html>` 上设置 `data-vl-theme`、`data-vl-mode`、`data-vl-reduced-motion`（设置了 `skin` 时还有 `data-vl-skin`）；用同一个主题配置封装的 Ant Design
  * 组件；并提供内置文本的语言。明暗模式、看图背景与语言都可以在运行时切换，无需刷新；用 useTheme 读取与切换。组件的
  * 样式仍需导入一次（`vellum-ui/styles.css`）。
  *
- * 样式按三个显式级联层排列（`vellum-defaults`、`antd`、`vellum`）：Ant Design 在运行时生成的样式放在 `antd` 层，
- * 组件库的覆盖放在 `vellum` 层，你不在层里的样式总是优先于它们，与选择器的优先级、先后顺序无关；使用自己的级联层时见
+ * 样式按四个显式级联层排列（`vellum-defaults`、`antd`、`vellum`、`vellum-skin`）：Ant Design 在运行时生成的样式放在
+ * `antd` 层，组件库的覆盖放在 `vellum` 层，皮肤的 CSS 放在 `vellum-skin` 层，你不在层里的样式总是优先于它们，与选择器的优先级、先后顺序无关；使用自己的级联层时见
  * 自定义样式指南。
  * @group Theme
  */
@@ -244,19 +263,37 @@ export function ThemeProvider(props: ThemeProviderProps) {
   const { onColorModeChange } = props
   const mode = colorMode === 'system' ? (prefersDark ? 'dark' : 'light') : colorMode
   const effectiveReducedMotion = props.reducedMotion ?? parentReducedMotion ?? false
+  const skin = props.skin !== undefined ? props.skin : (parentBase?.skin ?? null)
+  const skinId = skin?.id
+  // 嵌套实例总是写出 data-vl-skin（关闭皮肤时为 none）：它是外层皮肤 CSS 的作用域下边界，挂到 body 的弹层也带着它
+  const scopeSkinAttr = skinId ?? NO_SKIN_ID
+  const parentSkinTokenNames = parentBase?.skinTokenNames ?? NO_TOKEN_NAMES
+  const skinTokenNamesInScope = useMemo<ReadonlySet<string>>(() => {
+    const own = skinTokenNames(skin)
+    if (own.length === 0) return parentSkinTokenNames
+    return new Set([...parentSkinTokenNames, ...own])
+  }, [parentSkinTokenNames, skin])
 
   const rawScopeId = useId()
   const scopeId = rawScopeId.replace(/[^a-zA-Z0-9_-]/g, '') || 'scope'
 
-  const theme = useMemo(() => resolveTheme(definition, mode), [definition, mode])
+  const theme = useMemo(
+    () => applySkin(resolveTheme(definition, mode), skin),
+    [definition, mode, skin],
+  )
   const derived = useMemo(() => deriveColors(theme.colors, theme.mode), [theme])
   const cssVars = useMemo(() => compileThemeWithDerived(theme, derived), [theme, derived])
   const antdConfig = useMemo(() => toAntdTheme(theme, derived), [theme, derived])
-  const scopedCssText = useMemo(
-    () =>
-      `${LAYER_ORDER}@layer vellum-defaults{${toCssText(cssVars, isNested ? `[data-vl-scope="${scopeId}"]` : ':root')}}`,
-    [cssVars, isNested, scopeId],
-  )
+  const scopedCssText = useMemo(() => {
+    if (!isNested) return `${LAYER_ORDER}@layer vellum-defaults{${toCssText(cssVars, ':root')}}`
+    // 外层皮肤设置过、本实例没有编译出的令牌重置为 initial（var() 取回退值），不继承外层皮肤的取值
+    const vars: Record<string, string> = { ...cssVars }
+    for (const name of parentSkinTokenNames) {
+      const key = `--vl-${name}`
+      if (!(key in vars)) vars[key] = 'initial'
+    }
+    return `${LAYER_ORDER}@layer vellum-defaults{${toCssText(vars, `[data-vl-scope="${scopeId}"]`)}}`
+  }, [cssVars, isNested, scopeId, parentSkinTokenNames])
 
   const rootStyleRef = useRef<HTMLStyleElement | null>(null)
   const scopeStyleRef = useRef<HTMLStyleElement | null>(null)
@@ -268,6 +305,7 @@ export function ThemeProvider(props: ThemeProviderProps) {
     const prevTheme = root.dataset.vlTheme
     const prevMode = root.dataset.vlMode
     const prevReducedMotion = root.dataset.vlReducedMotion
+    const prevSkin = root.dataset.vlSkin
     const existing = document.getElementById(STYLE_ELEMENT_ID) as HTMLStyleElement | null
     const created = existing === null
     const el = existing ?? document.createElement('style')
@@ -285,6 +323,8 @@ export function ThemeProvider(props: ThemeProviderProps) {
       else root.dataset.vlMode = prevMode
       if (prevReducedMotion === undefined) delete root.dataset.vlReducedMotion
       else root.dataset.vlReducedMotion = prevReducedMotion
+      if (prevSkin === undefined) delete root.dataset.vlSkin
+      else root.dataset.vlSkin = prevSkin
     }
   }, [isNested])
 
@@ -297,7 +337,24 @@ export function ThemeProvider(props: ThemeProviderProps) {
     root.dataset.vlTheme = theme.id
     root.dataset.vlMode = theme.mode
     root.dataset.vlReducedMotion = String(effectiveReducedMotion)
-  }, [isNested, scopedCssText, theme.id, theme.mode, effectiveReducedMotion])
+    if (skinId === undefined) delete root.dataset.vlSkin
+    else root.dataset.vlSkin = skinId
+  }, [isNested, scopedCssText, theme.id, theme.mode, effectiveReducedMotion, skinId])
+
+  // 皮肤的 CSS 与运行时按 ID 引用计数（嵌套实例与根实例共用）：只在 ID 变化时换新，使用方每次渲染传入新的同 ID
+  // 对象时不重复注入
+  const skinRef = useRef(skin)
+  skinRef.current = skin
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 皮肤 ID 是触发条件，皮肤对象从 ref 读取
+  useInsertionEffect(() => {
+    const current = skinRef.current
+    return current ? acquireSkinStyle(current) : undefined
+  }, [skinId])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 同上
+  useEffect(() => {
+    const current = skinRef.current
+    return current ? acquireSkinRuntime(current) : undefined
+  }, [skinId])
 
   // 嵌套实例：使用独立的 <style data-vl-scope> 与局部容器，不修改 document.documentElement
   useInsertionEffect(() => {
@@ -331,8 +388,8 @@ export function ThemeProvider(props: ThemeProviderProps) {
   )
   // 各部分分别提供：只切换看图背景时，读取 CSS 变量的组件不重新渲染
   const base = useMemo<ThemeBase>(
-    () => ({ theme, colorMode, ...setters }),
-    [theme, colorMode, setters],
+    () => ({ theme, colorMode, skin, skinTokenNames: skinTokenNamesInScope, ...setters }),
+    [theme, colorMode, skin, skinTokenNamesInScope, setters],
   )
   const viewer = useMemo<ViewerStageState>(
     () => ({ stage: viewerStage, setStage: setViewerStage }),
@@ -346,9 +403,10 @@ export function ThemeProvider(props: ThemeProviderProps) {
             themeId: theme.id,
             mode: theme.mode,
             reducedMotion: effectiveReducedMotion,
+            skinId: scopeSkinAttr,
           }
         : null,
-    [isNested, scopeId, theme.id, theme.mode, effectiveReducedMotion],
+    [isNested, scopeId, theme.id, theme.mode, effectiveReducedMotion, scopeSkinAttr],
   )
 
   const inheritLocale = isNested && props.locale === undefined
@@ -378,6 +436,7 @@ export function ThemeProvider(props: ThemeProviderProps) {
           data-vl-theme={theme.id}
           data-vl-mode={theme.mode}
           data-vl-reduced-motion={String(effectiveReducedMotion)}
+          data-vl-skin={scopeSkinAttr}
           style={SCOPE_WRAPPER_STYLE}
         >
           {props.children}

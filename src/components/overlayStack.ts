@@ -36,6 +36,7 @@ export function usePortalScopeProps(): Record<string, string | undefined> {
             'data-vl-theme': scope.themeId,
             'data-vl-mode': scope.mode,
             'data-vl-reduced-motion': String(scope.reducedMotion),
+            'data-vl-skin': scope.skinId,
           }
         : {},
     [scope],

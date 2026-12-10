@@ -14,6 +14,7 @@ import { createContext, useContext, useMemo } from 'react'
 import type { ColorModePreference } from '../themes/index.ts'
 import type { ViewerStage } from '../tokens/viewer-stage.ts'
 import type { CssVars, Theme } from './compile.ts'
+import type { SkinDefinition } from './skin.ts'
 
 /**
  * The current theme and its setters, returned by useTheme.
@@ -63,6 +64,13 @@ export interface ThemeContextValue {
 export interface ThemeBase {
   readonly theme: Theme
   readonly colorMode: ColorModePreference
+  /** 生效的皮肤（嵌套的 ThemeProvider 默认继承），没有时为 null。 */
+  readonly skin: SkinDefinition | null
+  /**
+   * 本实例及外层各实例的皮肤设置过的令牌名（不含 `--vl-` 前缀）。嵌套实例把其中自己没有编译出的令牌重置为
+   * `initial`：表面令牌默认不编译，否则关闭或更换皮肤的局部作用域（及其弹层）会继承外层皮肤的取值。
+   */
+  readonly skinTokenNames: ReadonlySet<string>
   readonly setColorMode: (mode: ColorModePreference) => void
 }
 
@@ -78,6 +86,8 @@ export interface ThemeScope {
   readonly themeId: string
   readonly mode: Theme['mode']
   readonly reducedMotion: boolean
+  /** 生效皮肤的 ID；关闭皮肤时为 `none`（皮肤 CSS 的作用域下边界）。 */
+  readonly skinId: string
 }
 
 // 只由 ThemeProvider 提供；ThemeProvider 之外都是 null

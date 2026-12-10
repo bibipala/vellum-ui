@@ -100,9 +100,9 @@ describe('不引入 global.css 时，自研的可聚焦组件仍有键盘焦点�
 })
 
 describe('global.css：可选的宿主页面样式', () => {
-  it('显式声明三层级联顺序（base.css 与 global.css 一致）', () => {
-    expect(base).toContain('@layer vellum-defaults, antd, vellum;')
-    expect(global).toContain('@layer vellum-defaults, antd, vellum;')
+  it('显式声明四层级联顺序（base.css 与 global.css 一致）', () => {
+    expect(base).toContain('@layer vellum-defaults, antd, vellum, vellum-skin;')
+    expect(global).toContain('@layer vellum-defaults, antd, vellum, vellum-skin;')
   })
 
   it('包含 body、标题、选区、滚动条、页面切换与 color-scheme，且 body 不带色彩过渡', () => {

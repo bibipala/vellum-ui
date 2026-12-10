@@ -2285,6 +2285,16 @@ export interface SkeletonProps extends SkeletonOwnProps {
 }
 
 // @public
+export interface SkinDefinition {
+    readonly css?: string;
+    readonly dark?: Readonly<Record<string, string>>;
+    readonly id: string;
+    readonly light?: Readonly<Record<string, string>>;
+    readonly setup?: () => (() => void) | undefined;
+    readonly tokens?: Readonly<Record<string, string>>;
+}
+
+// @public
 export function Slider(props: SliderProps): JSX.Element;
 
 // @public
@@ -2595,6 +2605,7 @@ export interface ThemeProviderProps {
     readonly messages?: Messages;
     readonly onColorModeChange?: (mode: ColorModePreference) => void;
     readonly reducedMotion?: boolean;
+    readonly skin?: SkinDefinition | null;
     readonly theme?: ThemeDefinition;
 }
 

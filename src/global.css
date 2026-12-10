@@ -6,8 +6,8 @@
  *
  * 只引用令牌变量。
  */
-/* 显式声明三层级联顺序，防止加载顺序不同导致层序反转 */
-@layer vellum-defaults, antd, vellum;
+/* 显式声明四层级联顺序（与 base.css 相同），防止加载顺序不同导致层序反转 */
+@layer vellum-defaults, antd, vellum, vellum-skin;
 
 :root {
   color-scheme: light;
