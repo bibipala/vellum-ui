@@ -46,6 +46,8 @@
 - WebKitGTK 的文字比 Chromium 宽 1–2%：列宽、按钮宽度不要按 Chromium 下刚好放得下来定。
 - WebKitGTK 的布局开销约为 Chromium 的 5 倍：动画期间不要每帧改变布局（如 `grid-template-columns`）。
 - 无头 Chromium 隐藏滚动条、布局宽约 10 px；比较溢出要量 `scrollWidth` 和 `clientWidth`。
+- `webkit_web_view_get_snapshot` 截不到合成层效果（如 `backdrop-filter`）；看真实渲染要在 Xvfb 里用 `import -window root` 截屏。
+- WebKitGTK 不渲染 `backdrop-filter: url(#svg)`（`CSS.supports` 仍返回 true）；SVG 滤镜只在 `filter` 上生效，只作用于元素自身的内容。
 
 ## 发布
 
