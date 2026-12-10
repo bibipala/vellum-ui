@@ -18,6 +18,7 @@ usually come in a new major version, but a minor version can contain them too: e
 
 ### Changed
 
+- Documentation site (`site/`): the appearance menu switches between the default material and liquid glass; example previews and recipe stages show the skin's canvas.
 - Documentation site (`site/`): redesign in the editorial style of the `DocsArticle` recipe — unified centered three-column reading surface with a slim top bar, scroll-driven reading progress hairline, lightweight language dropdown, curated OKLCH accent presets in the appearance menu, breadcrumbs, hover section anchors (with monospace folio numbers on guides), "Back to top" / "View Markdown" / "View on GitHub" TOC actions, split multi-paragraph component summaries, unified example showcase blocks with lazy code copy, and an editorial home hero with a copyable install command.
 
 ## [3.0.0] - 2026-12-07
