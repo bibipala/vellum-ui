@@ -19,11 +19,20 @@ usually come in a new major version, but a minor version can contain them too: e
 ### Changed
 
 - Documentation site (`site/`): the appearance menu switches between the default material and liquid glass; example previews and recipe stages show the skin's canvas.
-- Documentation site (`site/`): redesign in the editorial style of the `DocsArticle` recipe — unified centered three-column reading surface with a slim top bar, scroll-driven reading progress hairline, lightweight language dropdown, curated OKLCH accent presets in the appearance menu, breadcrumbs, hover section anchors (with monospace folio numbers on guides), "Back to top" / "View Markdown" / "View on GitHub" TOC actions, split multi-paragraph component summaries, unified example showcase blocks with lazy code copy, and an editorial home hero with a copyable install command.
 
 ### Fixed
 
 - Segmented in dark mode: the newly selected option no longer fills in at once while the selection thumb is still sliding to it.
+
+## [3.0.1] - 2026-12-10
+
+### Fixed
+
+- TreeSelect: after typing a search, the first matching node gets the keyboard focus again and `Enter` selects it, for text and JSX labels alike. 3.0 looked the node up by its value instead of its label, so `Enter` selected nothing.
+
+### Changed
+
+- Documentation site (`site/`): redesign in the editorial style of the `DocsArticle` recipe — unified centered three-column reading surface with a slim top bar, scroll-driven reading progress hairline, lightweight language dropdown, curated OKLCH accent presets in the appearance menu, breadcrumbs, hover section anchors (with monospace folio numbers on guides), "Back to top" / "View Markdown" / "View on GitHub" TOC actions, split multi-paragraph component summaries, unified example showcase blocks with lazy code copy, and an editorial home hero with a copyable install command.
 
 ## [3.0.0] - 2026-12-07
 
