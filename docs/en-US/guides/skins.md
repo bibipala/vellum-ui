@@ -25,17 +25,19 @@ Without a skin the components keep their default look. A nested ThemeProvider in
 
 ## Liquid glass
 
-`liquidGlassSkin` makes the functional layer glass: menus, popovers, the dropdowns of Select and DatePicker, messages, dialogs and drawers refract the content behind them at their edges, with a bright rim and a soft shadow. Cards, part of the content layer, become frosted glass without refraction. Controls are glass too: neutral buttons are raised glass, inputs and the tracks of Segmented, radio buttons and Switch are recessed glass, selection thumbs and switch knobs are brighter glass, and primary buttons keep their solid color, for contrast, with a glass highlight. The canvas becomes a soft aurora gradient that follows the accent color, so that the glass has something to refract, and corners are larger (`radius-lg` 16 px, `radius-xl` 20 px, `radius-2xl` 28 px).
+`liquidGlassSkin` turns the surfaces that float above the content into clear glass: menus, popovers, the dropdowns of Select and DatePicker, messages, dialogs, drawers, neutral buttons, inputs, selection thumbs (including the sliding indicator of Nav) and switch knobs. They are barely blurred and lightly tinted, so the content behind stays visible; their rim bends the content just beyond the edge into the glass, and a highlight follows their shape and the light from the top left: a thin glint near the corner facing the light and a fainter one at the opposite corner, with no outline. Selections move like liquid: the leading edge of a sliding thumb arrives first and the trailing edge catches up, a switch knob stretches while pressed, and glass buttons grow slightly while pressed. Cards and the tracks of Segmented, radio buttons and Switch are translucent layers, and primary buttons keep their solid color, for contrast. The canvas stays clean, and corners are larger (`radius-lg` 16 px, `radius-xl` 20 px, `radius-2xl` 28 px).
 
-| Environment | Floating surfaces and dialogs | Cards and controls |
+| Environment | Floating surfaces, dialogs and controls | Cards and tracks |
 | --- | --- | --- |
-| Chromium: Chrome, Edge, WebView2 (Tauri on Windows), Electron | Liquid glass: refraction at the edges, light blur | Frosted glass |
-| WebKit: Safari, WebKitGTK (Tauri on Linux), and Firefox | Frosted glass | Frosted glass |
-| "Reduce transparency" turned on | Opaque | Opaque; controls use their default fills |
+| Chromium: Chrome, Edge, WebView2 (Tauri on Windows), Electron | Liquid glass: clear, refraction at the edges, shaped highlight | Translucent |
+| WebKit: Safari, WebKitGTK (Tauri on Linux), and Firefox | Frosted glass | Translucent |
+| "Reduce transparency" turned on | Default backgrounds | Default backgrounds |
 
-Other engines parse SVG filters in `backdrop-filter` but do not render them, so the refraction is switched on by engine, not by feature detection. The fallback is a complete look, not a broken one. In Chromium, each refracting surface gets an SVG filter with a displacement map made for its size and radius; surfaces of the same size share one, and a few unused ones are kept for overlays that open again. Cards and controls do not refract, which keeps long pages cheap; a selection thumb also changes width as it slides, which a size-specific filter cannot follow.
+Other engines parse SVG filters in `backdrop-filter` but do not render them, so the refraction is switched on by engine, not by feature detection; there the glass falls back to frosted glass, a complete look rather than a broken one. In Chromium, each glass surface gets an SVG filter with a displacement map and a highlight map made for its size and radius; surfaces of the same size share one, a few unused ones are kept for overlays that open again, and a thumb that changes width while sliding keeps its filter until it settles.
 
-To use your own backdrop, such as a wallpaper, replace the canvas token of both modes:
+Cards and tracks have no backdrop filter on purpose: in Chromium an element with a backdrop filter hides the page from the glass inside it, so a button in a card or a thumb in a track could no longer refract what is behind them. This also keeps scrolling cheap.
+
+The glass shows the most over content with detail. To put the application on a backdrop of your own, such as a wallpaper, set the canvas token of both modes:
 
 ```tsx
 import type { SkinDefinition } from 'vellum-ui'
@@ -60,14 +62,14 @@ Skins restyle the components through surface roles. Each surface element carries
 | `card` | Panel, SplitView `variant="panel"`, ChartContainer, Box `surface="surface"` and `"elevated"`, PromptInput | `--vl-surface-card-bg`, `-shadow`, `-backdrop` |
 | `floating` | Popover, Dropdown, ContextMenu, messages, the dropdowns of Select, DatePicker and Cascader | `--vl-surface-floating-bg`, `-shadow`, `-backdrop` |
 | `dialog` | Modal, Drawer, the sidebar of a narrow AppShell | `--vl-surface-dialog-bg`, `-shadow`, `-backdrop` |
-| `control` | Button `variant="default"` and IconButton `variant="soft"`, except with `tone="danger"` | `--vl-surface-control-bg`, `-hover-bg`, `-active-bg`, `-shadow`, `-backdrop` |
-| `prominent` | Button `variant="primary"`, IconButton `variant="accent"`, the solid buttons inside pickers | `--vl-surface-prominent-shadow`, `-active-shadow`, `-backdrop` |
+| `control` | Button `variant="default"` and IconButton `variant="soft"`, except with `tone="danger"` | `--vl-surface-control-bg`, `-hover-bg`, `-active-bg`, `-shadow`, `-backdrop`, `-press-scale` |
+| `prominent` | Button `variant="primary"`, IconButton `variant="accent"`, the solid buttons inside pickers | `--vl-surface-prominent-shadow`, `-active-shadow`, `-backdrop`, `-press-scale` |
 | `field` | Input, InputNumber, Select, TreeSelect, Cascader, AutoComplete, DatePicker, TimePicker, the trigger of ColorPicker | `--vl-surface-field-bg`, `-hover-bg`, `-focus-bg`, `-shadow`, `-backdrop` |
 | `track` | Segmented, Radio.Group with buttons, Switch | `--vl-surface-track-bg`, `-shadow`, `-backdrop` |
-| `thumb` | The sliding thumb of Segmented, the checked Radio.Button | `--vl-surface-thumb-bg`, `-shadow`, `-backdrop` |
-| `knob` | The handle of Switch and of Slider | `--vl-surface-knob-bg`, `-shadow`, `-backdrop` |
+| `thumb` | The sliding thumb of Segmented, the sliding indicator of Nav, the checked Radio.Button | `--vl-surface-thumb-bg`, `-shadow`, `-backdrop`, `-lead-duration`, `-lead-ease`, `-trail-duration`, `-trail-ease` |
+| `knob` | The handle of Switch and of Slider | `--vl-surface-knob-bg`, `-shadow`, `-backdrop`, `-press-stretch` |
 
-`bg` is a `background` value; for cards and overlays it may be a gradient, for controls it must be a color. `hover-bg`, `active-bg` and `focus-bg` are the backgrounds on hover, on press and with focus, so that a translucent control stays translucent in every state. `shadow` is a `box-shadow` (`active-shadow` while pressed) and `backdrop` a `backdrop-filter`. Disabled controls and fields with an error or a warning keep their own colors. A `prominent` control keeps the solid color of its tone, so that its text keeps its contrast. A `thumb` sits behind text and stays dark in dark mode; a `knob` is always light. Tooltips are an inverted surface and have no role.
+`bg` is a `background` value; for cards and overlays it may be a gradient, for controls it must be a color. `hover-bg`, `active-bg` and `focus-bg` are the backgrounds on hover, on press and with focus, so that a translucent control stays translucent in every state. `shadow` is a `box-shadow` (`active-shadow` while pressed) and `backdrop` a `backdrop-filter`. Disabled controls and fields with an error or a warning keep their own colors. A `prominent` control keeps the solid color of its tone, so that its text keeps its contrast. A `thumb` sits behind text and stays dark in dark mode; a `knob` is always light. The motion tokens default to the look without a skin: `press-scale` is the scale while pressed (`1`), `press-stretch` how much a knob widens while pressed (`0px`), and the `lead` and `trail` timings drive the edge of a sliding thumb that is ahead and the edge behind (both the smooth spring); a faster lead and a slower trail make the thumb stretch while it slides. Tooltips are an inverted surface and have no role.
 
 ## Writing a skin
 

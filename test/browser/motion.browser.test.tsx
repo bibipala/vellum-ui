@@ -431,7 +431,7 @@ describe('Nav 的选中滑块', () => {
     const start = top()
     const sliding = await pauseTransition(
       () => indicator,
-      'transform',
+      '--vl-nav-y0',
       () => userEvent.click(target),
     )
     const end = target.element().getBoundingClientRect().top

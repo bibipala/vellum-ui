@@ -17,7 +17,8 @@
   transition:
     background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
     box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    scale var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce);
 }
 
 .iconButton:focus-visible {
@@ -49,12 +50,21 @@
 /*
  * 与次要按钮相同的半透明中性底色：放在画布、卡片与深色浮层上都看得见。中性色调是 control 表面
  * （data-vl-surface="control"）：皮肤设置的角色变量优先，未设置时取原来的取值（见 src/theme/surfaces.ts）；悬停、按下
- * 由状态层表现，没有自己的底色，不读取 hover-bg / active-bg
+ * 由状态层表现，没有自己的底色，不读取 hover-bg / active-bg。按下时按 press-scale 缩放（未设置时为 none，不缩放），
+ * 沿回弹弹簧过渡，可以中途折返
  */
 .iconButton[data-variant="soft"] {
   background: var(--vl-surface-control-bg, var(--vl-color-fill-control));
   box-shadow: var(--vl-surface-control-shadow, none);
   backdrop-filter: var(--vl-surface-control-backdrop, none);
+}
+
+.iconButton[data-variant="soft"]:not([data-tone="danger"]):active:not(
+  :disabled,
+  [aria-disabled="true"],
+  [data-loading]
+) {
+  scale: var(--vl-surface-control-press-scale, none);
 }
 
 .iconButton[data-variant="accent"],
@@ -64,8 +74,8 @@
 }
 
 /*
- * 强调样式（两种色调）是 prominent 表面（data-vl-surface="prominent"）：阴影、按下时的阴影与背景滤镜读取角色变量，
- * 未设置时没有阴影；按下立即生效（与 Button 相同），底色仍是色调本身
+ * 强调样式（两种色调）是 prominent 表面（data-vl-surface="prominent"）：阴影、按下时的阴影与缩放、背景滤镜读取角色
+ * 变量，未设置时没有阴影、不缩放；按下立即生效（与 Button 相同），缩放沿回弹弹簧过渡；底色仍是色调本身
  */
 .iconButton[data-variant="accent"] {
   box-shadow: var(--vl-surface-prominent-shadow, none);
@@ -74,7 +84,10 @@
 
 .iconButton[data-variant="accent"]:active:not(:disabled, [aria-disabled="true"], [data-loading]) {
   box-shadow: var(--vl-surface-prominent-active-shadow, none);
-  transition-duration: var(--vl-motion-duration-instant);
+  scale: var(--vl-surface-prominent-press-scale, none);
+  transition-duration:
+    var(--vl-motion-duration-instant), var(--vl-motion-duration-instant),
+    var(--vl-motion-duration-instant), var(--vl-motion-duration-spring-bounce);
 }
 
 /* 危险色调：与 Button 的 tone="danger" 一致 */

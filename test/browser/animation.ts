@@ -55,6 +55,12 @@ export async function pauseTransition(
         animation.currentTime = duration * progress
       }
     },
+    /**
+     * 按绝对时间（毫秒）定位全部过渡：比较时长或缓动不同的几条过渡在同一时刻的进度（超过某条的时长时它停在终点）。
+     */
+    atTime(time: number) {
+      for (const animation of animations) animation.currentTime = time
+    },
     /** 从当前进度恢复播放，让真实的结束事件和组件状态机完成清理。 */
     play() {
       for (const animation of animations) animation.play()

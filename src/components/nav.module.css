@@ -13,20 +13,73 @@
 /*
  * 选中浅底的滑块：位置与尺寸由脚本量出当前项后写入（Nav.tsx 的 useIndicator），当前项变化时沿弹簧滑过去。
  * 在各项之下（各项是定位元素、排在它后面）；悬停、按下的状态层仍画在各项自己身上。
+ * 滑块是 thumb 表面（data-vl-surface="thumb"）：皮肤设置的角色变量优先，未设置时取选中浅底（见 src/theme/surfaces.ts）
+ *
+ * 几何是下面注册的长度属性：沿滑动方向（纵向）的上下两条边 y0、y1 分别过渡，横向的位置 x 与宽度 w 随默认弹簧过渡。
+ * 脚本在滑块上写 data-vl-direction：向下（forward）时下边领先、上边跟随，向上（backward）相反。领先边与跟随边的时长和
+ * 缓动读取 thumb 角色的 lead-* / trail-* 变量（皮肤设置），未设置时都是默认弹簧：两条边同步移动，与整体平移加尺寸过渡
+ * 完全相同
  */
+@property --vl-nav-y0 {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --vl-nav-y1 {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --vl-nav-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --vl-nav-w {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .indicator {
+  --nav-lead-duration: var(--vl-surface-thumb-lead-duration, var(--vl-motion-duration-spring));
+  --nav-lead-ease: var(--vl-surface-thumb-lead-ease, var(--vl-motion-ease-spring));
+  --nav-trail-duration: var(--vl-surface-thumb-trail-duration, var(--vl-motion-duration-spring));
+  --nav-trail-ease: var(--vl-surface-thumb-trail-ease, var(--vl-motion-ease-spring));
   position: absolute;
   top: 0;
   left: 0;
+  width: var(--vl-nav-w);
+  height: calc(var(--vl-nav-y1) - var(--vl-nav-y0));
+  transform: translate(var(--vl-nav-x), var(--vl-nav-y0));
   border-radius: var(--vl-radius-md);
-  background: var(--vl-color-fill-selected);
+  background: var(--vl-surface-thumb-bg, var(--vl-color-fill-selected));
+  box-shadow: var(--vl-surface-thumb-shadow, none);
+  backdrop-filter: var(--vl-surface-thumb-backdrop, none);
   pointer-events: none;
   /* 量好位置之前不显示（服务端渲染、第一帧由当前项自己的底色显示选中）；没有当前项时也不显示 */
   opacity: 0;
-  transition:
-    transform var(--vl-motion-duration-spring) var(--vl-motion-ease-spring),
-    width var(--vl-motion-duration-spring) var(--vl-motion-ease-spring),
-    height var(--vl-motion-duration-spring) var(--vl-motion-ease-spring);
+  transition-property: --vl-nav-y0, --vl-nav-y1, --vl-nav-x, --vl-nav-w;
+  /* 向下（以及还没有方向时）：上边 y0 跟随、下边 y1 领先 */
+  transition-duration:
+    var(--nav-trail-duration), var(--nav-lead-duration), var(--vl-motion-duration-spring),
+    var(--vl-motion-duration-spring);
+  transition-timing-function:
+    var(--nav-trail-ease), var(--nav-lead-ease), var(--vl-motion-ease-spring),
+    var(--vl-motion-ease-spring);
+}
+
+/* 向上：上边 y0 领先、下边 y1 跟随 */
+.indicator[data-vl-direction="backward"] {
+  transition-duration:
+    var(--nav-lead-duration), var(--nav-trail-duration), var(--vl-motion-duration-spring),
+    var(--vl-motion-duration-spring);
+  transition-timing-function:
+    var(--nav-lead-ease), var(--nav-trail-ease), var(--vl-motion-ease-spring),
+    var(--vl-motion-ease-spring);
 }
 
 .nav[data-indicator] > .indicator {

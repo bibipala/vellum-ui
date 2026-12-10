@@ -3,6 +3,7 @@
  * 不设置角色变量时底色、阴影与原来相同，没有背景滤镜；皮肤在根元素上设置角色变量后，底色、阴影与背景滤镜随之改变，
  * 只影响对应角色的表面。控件的悬停、按下、聚焦读取各自的状态变量；禁用、错误与警告状态不读取变量。
  */
+import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ChartContainer } from '../../src/charts.ts'
 import {
@@ -17,6 +18,7 @@ import {
   Input,
   InputNumber,
   Modal,
+  Nav,
   Panel,
   Popover,
   Radio,
@@ -29,16 +31,20 @@ import {
 } from '../../src/index.ts'
 import type { SurfaceKind, SurfaceRole } from '../../src/theme/surfaces.ts'
 import { surfaceSelector } from '../../src/theme/surfaces.ts'
+import { pauseTransition } from './animation.ts'
 import {
   css,
+  easingOf,
   inAct,
   isOpen,
+  ms,
   page,
   parkPointer,
   press,
   pseudo,
   render,
   sameColor,
+  sameEasing,
   token,
   transitionOf,
   userEvent,
@@ -738,5 +744,370 @@ describe('弹层里 antd 的内层面板', () => {
     expectSkinned(container, 'floating')
     expectSkinned(tree.closest('.ant-select-dropdown') as HTMLElement, 'floating')
     expect(css(panel).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  })
+})
+
+const navItems = [
+  { key: 'home', label: 'Home' },
+  { key: 'inbox', label: 'Inbox' },
+  { key: 'members', label: 'Members' },
+]
+
+/** 受控的侧栏导航：点击即切换当前项。 */
+function Navigation() {
+  const [value, setValue] = useState('home')
+  return (
+    <div style={{ width: 240 }}>
+      <Nav items={navItems} value={value} onSelect={setValue} />
+    </div>
+  )
+}
+
+/**
+ * 运动的变量（皮肤设置）：滑动选中块的领先边与跟随边、Switch 圆点按下时的加宽、按钮按下时的缩放。未设置时与默认动效
+ * 完全相同；设置后（便于量取，用线性缓动与较长的时长）按方向领先、按下加宽或缩放。
+ */
+describe('运动的变量', () => {
+  const MOTION = {
+    'thumb-lead-duration': '400ms',
+    'thumb-lead-ease': 'linear',
+    'thumb-trail-duration': '1600ms',
+    'thumb-trail-ease': 'linear',
+    'knob-press-stretch': '6px',
+    'control-press-scale': '1.05',
+    'prominent-press-scale': '1.03',
+  }
+  const applyMotion = () => {
+    for (const [name, value] of Object.entries(MOTION))
+      document.documentElement.style.setProperty(`--vl-surface-${name}`, value)
+  }
+  afterEach(() => {
+    for (const name of Object.keys(MOTION))
+      document.documentElement.style.removeProperty(`--vl-surface-${name}`)
+    document.documentElement.style.removeProperty('--vl-motion-duration-spring-bounce')
+  })
+
+  const rect = (el: Element) => el.getBoundingClientRect()
+  /** 两个矩形重合（0.5px 内）。 */
+  const sameBox = (a: DOMRect, b: DOMRect) =>
+    [a.left - b.left, a.top - b.top, a.width - b.width, a.height - b.height].every(
+      (d) => Math.abs(d) < 0.5,
+    )
+  /** 一条边从 from 走到 to 的进度。 */
+  const progress = (now: number, from: number, to: number) => (now - from) / (to - from)
+
+  describe('Segmented 的滑块', () => {
+    const thumb = () => document.querySelector('[data-vl-segmented-thumb]') as HTMLElement
+    const option = (name: string) =>
+      (page.getByRole('radio', { name }).element() as HTMLElement).closest('label') as HTMLElement
+    const EDGES = ['--vl-segmented-x0', '--vl-segmented-x1'] as const
+
+    it('未设置变量时：左右两条边与纵向位置同用默认弹簧，位置与宽度按同一进度变化，终点与选中项重合', async () => {
+      await render(<Segmented aria-label="View" options={['A', 'Longer label', 'B']} />)
+      await expect.poll(() => thumb().parentElement?.hasAttribute('data-thumb')).toBe(true)
+      const spring = ms(token('motion-duration-spring'))
+      const expectDefaultSpring = () => {
+        for (const property of [...EDGES, '--vl-segmented-y']) {
+          expect(transitionOf(thumb(), property), property).toBe(spring)
+          expect(sameEasing(easingOf(thumb(), property) ?? '', token('motion-ease-spring'))).toBe(
+            true,
+          )
+        }
+        // 高度不过渡（与原来相同）
+        expect(transitionOf(thumb(), '--vl-segmented-h')).toBeUndefined()
+      }
+      expectDefaultSpring()
+      const from = rect(option('A'))
+      expect(sameBox(rect(thumb()), from)).toBe(true)
+
+      const sliding = await pauseTransition(thumb, '--vl-segmented-x1', () =>
+        userEvent.click(option('Longer label')),
+      )
+      const to = rect(option('Longer label'))
+      expect(thumb().getAttribute('data-vl-direction')).toBe('forward')
+      for (const at of [0.15, 0.4, 0.7]) {
+        sliding.at(at)
+        const now = rect(thumb())
+        const moved = progress(now.left, from.left, to.left)
+        expect(moved, `${at}`).toBeGreaterThan(0)
+        // 与整体平移加宽度过渡相同：位置与宽度在同一进度
+        expect(progress(now.width, from.width, to.width), `${at}`).toBeCloseTo(moved, 2)
+      }
+      sliding.play()
+      await expect.poll(() => sameBox(rect(thumb()), to), { timeout: 5000 }).toBe(true)
+
+      await userEvent.click(option('A'))
+      expect(thumb().getAttribute('data-vl-direction')).toBe('backward')
+      expectDefaultSpring()
+      await expect.poll(() => sameBox(rect(thumb()), from), { timeout: 5000 }).toBe(true)
+    })
+
+    it('设置了领先边与跟随边时：向右终边领先、向左起边领先，滑动中比起点与终点都宽，最后与选中项重合', async () => {
+      applyMotion()
+      await render(<Segmented aria-label="View" options={['List', 'Grid', 'Board']} />)
+      await expect.poll(() => thumb().parentElement?.hasAttribute('data-thumb')).toBe(true)
+      const list = rect(option('List'))
+      const board = rect(option('Board'))
+      // 还没有方向时按向右排列：左边跟随、右边领先；纵向位置仍是默认弹簧
+      expect(transitionOf(thumb(), '--vl-segmented-x0')).toBe(1600)
+      expect(transitionOf(thumb(), '--vl-segmented-x1')).toBe(400)
+      expect(transitionOf(thumb(), '--vl-segmented-y')).toBe(ms(token('motion-duration-spring')))
+
+      const right = await pauseTransition(thumb, '--vl-segmented-x1', () =>
+        userEvent.click(option('Board')),
+      )
+      expect(thumb().getAttribute('data-vl-direction')).toBe('forward')
+      right.atTime(200)
+      let now = rect(thumb())
+      expect(progress(now.right, list.right, board.right)).toBeCloseTo(0.5, 1)
+      expect(progress(now.left, list.left, board.left)).toBeCloseTo(0.125, 1)
+      expect(now.width).toBeGreaterThan(Math.max(list.width, board.width) + 1)
+      right.play()
+      await expect.poll(() => sameBox(rect(thumb()), board), { timeout: 5000 }).toBe(true)
+
+      const left = await pauseTransition(thumb, '--vl-segmented-x0', () =>
+        userEvent.click(option('List')),
+      )
+      expect(thumb().getAttribute('data-vl-direction')).toBe('backward')
+      expect(transitionOf(thumb(), '--vl-segmented-x0')).toBe(400)
+      expect(transitionOf(thumb(), '--vl-segmented-x1')).toBe(1600)
+      left.atTime(200)
+      now = rect(thumb())
+      expect(progress(now.left, board.left, list.left)).toBeCloseTo(0.5, 1)
+      expect(progress(now.right, board.right, list.right)).toBeCloseTo(0.125, 1)
+      expect(now.width).toBeGreaterThan(Math.max(list.width, board.width) + 1)
+      left.play()
+      await expect.poll(() => sameBox(rect(thumb()), list), { timeout: 5000 }).toBe(true)
+    })
+
+    it('减少动态效果时：设置了变量也立即就位', async () => {
+      applyMotion()
+      // 皮肤的时长由动效令牌派生，“减少动态效果”时随之归零
+      document.documentElement.style.setProperty(
+        '--vl-surface-thumb-lead-duration',
+        'calc(var(--vl-motion-duration-spring) * 0.5)',
+      )
+      document.documentElement.style.setProperty(
+        '--vl-surface-thumb-trail-duration',
+        'calc(var(--vl-motion-duration-spring) * 2)',
+      )
+      await render(<Segmented aria-label="View" options={['List', 'Grid', 'Board']} />, {
+        reducedMotion: true,
+      })
+      await expect.poll(() => thumb().parentElement?.hasAttribute('data-thumb')).toBe(true)
+      await userEvent.click(option('Board'))
+      expect(sameBox(rect(thumb()), rect(option('Board')))).toBe(true)
+    })
+  })
+
+  describe('Nav 的滑动选中块', () => {
+    const indicator = () => document.querySelector('nav > [data-vl-surface="thumb"]') as HTMLElement
+    const item = (name: string) => page.getByRole('button', { name }).element() as HTMLElement
+
+    it('未设置变量时：上下两条边与横向位置、宽度同用默认弹簧，滑动中高度不变，终点与当前项重合', async () => {
+      await render(<Navigation />)
+      await expect.poll(() => sameBox(rect(indicator()), rect(item('Home')))).toBe(true)
+      const spring = ms(token('motion-duration-spring'))
+      for (const property of ['--vl-nav-y0', '--vl-nav-y1', '--vl-nav-x', '--vl-nav-w']) {
+        expect(transitionOf(indicator(), property), property).toBe(spring)
+        expect(sameEasing(easingOf(indicator(), property) ?? '', token('motion-ease-spring'))).toBe(
+          true,
+        )
+      }
+      const from = rect(item('Home'))
+      const to = rect(item('Members'))
+      const sliding = await pauseTransition(indicator, '--vl-nav-y0', () =>
+        userEvent.click(item('Members')),
+      )
+      expect(indicator().getAttribute('data-vl-direction')).toBe('forward')
+      for (const at of [0.15, 0.4, 0.7]) {
+        sliding.at(at)
+        const now = rect(indicator())
+        expect(progress(now.top, from.top, to.top), `${at}`).toBeGreaterThan(0)
+        expect(now.height, `${at}`).toBeCloseTo(from.height, 1)
+      }
+      sliding.play()
+      await expect.poll(() => sameBox(rect(indicator()), to), { timeout: 5000 }).toBe(true)
+    })
+
+    it('设置了领先边与跟随边时：向下下边领先、向上上边领先，滑动中比当前项高', async () => {
+      applyMotion()
+      await render(<Navigation />)
+      await expect.poll(() => sameBox(rect(indicator()), rect(item('Home')))).toBe(true)
+      const home = rect(item('Home'))
+      const members = rect(item('Members'))
+
+      const down = await pauseTransition(indicator, '--vl-nav-y1', () =>
+        userEvent.click(item('Members')),
+      )
+      expect(indicator().getAttribute('data-vl-direction')).toBe('forward')
+      down.atTime(200)
+      let now = rect(indicator())
+      expect(progress(now.bottom, home.bottom, members.bottom)).toBeCloseTo(0.5, 1)
+      expect(progress(now.top, home.top, members.top)).toBeCloseTo(0.125, 1)
+      expect(now.height).toBeGreaterThan(home.height + 1)
+      // 横向不变
+      expect(now.left).toBeCloseTo(home.left, 1)
+      expect(now.width).toBeCloseTo(home.width, 1)
+      down.play()
+      await expect.poll(() => sameBox(rect(indicator()), members), { timeout: 5000 }).toBe(true)
+
+      const up = await pauseTransition(indicator, '--vl-nav-y0', () =>
+        userEvent.click(item('Home')),
+      )
+      expect(indicator().getAttribute('data-vl-direction')).toBe('backward')
+      up.atTime(200)
+      now = rect(indicator())
+      expect(progress(now.top, members.top, home.top)).toBeCloseTo(0.5, 1)
+      expect(progress(now.bottom, members.bottom, home.bottom)).toBeCloseTo(0.125, 1)
+      expect(now.height).toBeGreaterThan(home.height + 1)
+      up.play()
+      await expect.poll(() => sameBox(rect(indicator()), home), { timeout: 5000 }).toBe(true)
+    })
+  })
+
+  describe('Switch 圆点按下时加宽', () => {
+    const switchOf = (name: string) => page.getByRole('switch', { name }).element() as HTMLElement
+    const handleOf = (name: string) =>
+      switchOf(name).querySelector('[data-vl-switch-handle]') as HTMLElement
+    /** 圆点的宽度与到轨道两端的距离（物理方向）。 */
+    const knob = (name: string) => {
+      const track = rect(switchOf(name))
+      const handle = rect(handleOf(name))
+      return {
+        width: handle.width,
+        left: handle.left - track.left,
+        right: track.right - handle.right,
+      }
+    }
+    const size = () => Number.parseFloat(token('switch-handle-size'))
+    const padding = () => Number.parseFloat(token('switch-track-padding'))
+
+    it('未设置变量时：按下不改变圆点的宽度与位置，也不产生过渡；宽度与平移同用回弹弹簧', async () => {
+      await render(
+        <>
+          <Switch aria-label="Off" />
+          <Switch aria-label="On" defaultChecked />
+        </>,
+      )
+      const handle = handleOf('Off')
+      expect(transitionOf(handle, 'width')).toBe(ms(token('motion-duration-spring-bounce')))
+      expect(sameEasing(easingOf(handle, 'width') ?? '', token('motion-ease-spring-bounce'))).toBe(
+        true,
+      )
+      for (const name of ['Off', 'On']) {
+        await expect.poll(() => handleOf(name).getAnimations().length).toBe(0)
+        const before = knob(name)
+        const release = await press(switchOf(name))
+        expect(knob(name), name).toEqual(before)
+        expect(knob(name).width).toBeCloseTo(size(), 1)
+        expect(handleOf(name).getAnimations(), name).toEqual([])
+        await release()
+      }
+    })
+
+    it('设置了 press-stretch 时：按下向轨道中间加宽，关闭时贴住起点、打开时贴住终点（RTL 镜像）；禁用时不变', async () => {
+      applyMotion()
+      await render(
+        <>
+          <Switch aria-label="Off" />
+          <Switch aria-label="On" defaultChecked />
+          <div dir="rtl">
+            <Switch aria-label="Mirrored" defaultChecked />
+          </div>
+          <Switch aria-label="Locked" disabled />
+        </>,
+        { reducedMotion: true },
+      )
+      const cases = [
+        { name: 'Off', anchor: 'left' },
+        { name: 'On', anchor: 'right' },
+        { name: 'Mirrored', anchor: 'left' },
+      ] as const
+      for (const { name, anchor } of cases) {
+        expect(knob(name).width, name).toBeCloseTo(size(), 1)
+        const release = await press(switchOf(name))
+        expect(knob(name).width, name).toBeCloseTo(size() + 6, 1)
+        expect(knob(name)[anchor], name).toBeCloseTo(padding(), 1)
+        await release()
+        await expect.poll(() => knob(name).width).toBeCloseTo(size(), 1)
+      }
+      const locked = knob('Locked')
+      const release = await press(switchOf('Locked'))
+      expect(knob('Locked')).toEqual(locked)
+      await release()
+    })
+  })
+
+  describe('按钮按下时缩放', () => {
+    const button = (name: string) => page.getByRole('button', { name }).element() as HTMLElement
+    const scaling = (el: Element) =>
+      el
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition && a.transitionProperty === 'scale')
+
+    it('未设置变量时不缩放、不产生过渡；缩放沿回弹弹簧过渡，按下时也是（可以中途折返）', async () => {
+      await render(<Buttons />)
+      const bounce = ms(token('motion-duration-spring-bounce'))
+      for (const name of ['Save', 'Publish', 'Delete', 'Add', 'Send', 'Erase']) {
+        expect(transitionOf(button(name), 'scale'), name).toBe(bounce)
+        const release = await press(button(name))
+        expect(css(button(name)).scale, name).toBe('none')
+        expect(scaling(button(name)), name).toEqual([])
+        expect(transitionOf(button(name), 'scale'), name).toBe(bounce)
+        await release()
+        await parkPointer()
+      }
+      // 按下时其余属性仍立即生效
+      const release = await press(button('Save'))
+      expect(transitionOf(button('Save'), 'background-color')).toBe(0)
+      await release()
+
+      // 设置后按下沿弹簧放大（放慢弹簧，在中途暂停取值），中途松开从当前大小折返
+      applyMotion()
+      document.documentElement.style.setProperty('--vl-motion-duration-spring-bounce', '2000ms')
+      const pressing = await press(button('Save'))
+      const [grow] = scaling(button('Save'))
+      expect(grow).toBeDefined()
+      grow?.pause()
+      if (grow) grow.currentTime = 1000
+      const mid = Number(css(button('Save')).scale)
+      expect(mid).toBeGreaterThan(1)
+      expect(mid).toBeLessThan(1.06)
+      await pressing()
+      const [shrink] = scaling(button('Save'))
+      expect(shrink).toBeDefined()
+      expect(shrink).not.toBe(grow)
+      shrink?.pause()
+      if (shrink) shrink.currentTime = 0
+      expect(Number(css(button('Save')).scale)).toBeCloseTo(mid, 3)
+    })
+
+    it('设置了 press-scale 时：control 与 prominent 按下时缩放，危险色调、虚线、文字、ghost 与禁用的按钮不缩放', async () => {
+      applyMotion()
+      await render(<Buttons />, { reducedMotion: true })
+      const expected: Record<string, string> = {
+        Save: '1.05',
+        Add: '1.05',
+        Publish: '1.03',
+        Delete: '1.03',
+        Send: '1.03',
+        Erase: '1.03',
+        Discard: 'none',
+        Remove: 'none',
+        'Add row': 'none',
+        Cancel: 'none',
+        Refresh: 'none',
+        Archive: 'none',
+      }
+      for (const [name, scale] of Object.entries(expected)) {
+        expect(css(button(name)).scale, name).toBe('none')
+        const release = await press(button(name))
+        expect(css(button(name)).scale, name).toBe(scale)
+        await release()
+        await parkPointer()
+        expect(css(button(name)).scale, name).toBe('none')
+      }
+    })
   })
 })

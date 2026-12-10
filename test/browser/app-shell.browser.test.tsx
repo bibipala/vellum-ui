@@ -82,10 +82,11 @@ describe('Nav', () => {
       const nav = container.querySelector('nav') as HTMLElement
       const indicator = nav.querySelector('span[aria-hidden="true"]') as HTMLElement
       const size = [nav.offsetWidth, nav.offsetHeight]
-      const oldTransform = indicator.style.transform
+      const top = () => indicator.style.getPropertyValue('--vl-nav-y0')
+      const oldTop = top()
       await rerender(<Nav items={after} value="b" />)
       expect([nav.offsetWidth, nav.offsetHeight]).toEqual(size)
-      expect(indicator.style.transform).not.toBe(oldTransform)
+      expect(top()).not.toBe(oldTop)
       const selected = nav.querySelector('[aria-current="page"]') as HTMLElement
       expect(indicator.getBoundingClientRect().top).toBe(selected.getBoundingClientRect().top)
       expect(indicator.getAnimations().filter((a) => a instanceof CSSTransition)).toHaveLength(0)
@@ -108,7 +109,7 @@ describe('Nav', () => {
     const end = page.getByRole('button', { name: 'Banana' }).element().getBoundingClientRect().top
     const sliding = await pauseTransition(
       () => indicator,
-      'transform',
+      '--vl-nav-y0',
       () => rerender(<Nav items={itemsFor()} value="b" />),
     )
     sliding.at(0.25)

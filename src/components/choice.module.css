@@ -410,22 +410,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--switch-handle);
+  width: calc(var(--switch-handle) + var(--switch-stretch, 0px));
   height: var(--switch-handle);
   border-radius: var(--vl-radius-full);
   background-color: var(--vl-surface-knob-bg, var(--vl-color-text-on-accent));
   box-shadow: var(--vl-surface-knob-shadow, var(--vl-shadow-thumb));
   backdrop-filter: var(--vl-surface-knob-backdrop, none);
   pointer-events: none;
-  transition: transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce);
+  transition:
+    transform var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce),
+    width var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce);
+}
+
+/*
+ * 按下时手柄向轨道中间拉宽 press-stretch（knob 角色的变量，皮肤设置；未设置时为 0，宽度与位置都不变），与平移一起沿
+ * 回弹弹簧过渡。关闭时手柄贴在起点，加宽自然朝向中间；打开时贴在终点，平移相应减去加宽的量
+ */
+.switch:not(:disabled, [data-loading]):active {
+  --switch-stretch: var(--vl-surface-knob-press-stretch, 0px);
 }
 
 .switch[aria-checked="true"] > .switchHandle {
-  transform: translateX(var(--switch-travel));
+  transform: translateX(calc(var(--switch-travel) - var(--switch-stretch, 0px)));
 }
 
 .switch[aria-checked="true"]:dir(rtl) > .switchHandle {
-  transform: translateX(calc(var(--switch-travel) * -1));
+  transform: translateX(calc((var(--switch-travel) - var(--switch-stretch, 0px)) * -1));
 }
 
 .switchSpin {
@@ -471,21 +481,77 @@
   width: 100%;
 }
 
-/* 滑动选中块：测量就位前保持隐藏（由当前项自己的底色兜底），就位后沿无回弹弹簧平滑滑动 */
+/*
+ * 滑动选中块：测量就位前保持隐藏（由当前项自己的底色兜底），就位后沿无回弹弹簧平滑滑动。
+ * 几何是下面注册的长度属性，由脚本写入（choice.tsx 的 useSegmentedThumb）：沿滑动方向（横向）的左右两条边 x0、x1
+ * 分别过渡，纵向的位置 y 随默认弹簧过渡，高度 h 不过渡。脚本在滑块上写 data-vl-direction：向右（forward）时右边领先、
+ * 左边跟随，向左（backward）相反。领先边与跟随边的时长和缓动读取 thumb 角色的 lead-* / trail-* 变量（皮肤设置，
+ * 见 src/theme/surfaces.ts），未设置时都是默认弹簧：两条边同步移动，与整体平移加宽度过渡完全相同
+ */
+@property --vl-segmented-x0 {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --vl-segmented-x1 {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --vl-segmented-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --vl-segmented-h {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .segmentedThumb {
+  --segmented-lead-duration: var(
+    --vl-surface-thumb-lead-duration,
+    var(--vl-motion-duration-spring)
+  );
+  --segmented-lead-ease: var(--vl-surface-thumb-lead-ease, var(--vl-motion-ease-spring));
+  --segmented-trail-duration: var(
+    --vl-surface-thumb-trail-duration,
+    var(--vl-motion-duration-spring)
+  );
+  --segmented-trail-ease: var(--vl-surface-thumb-trail-ease, var(--vl-motion-ease-spring));
   position: absolute;
   top: 0;
   left: 0;
   z-index: 0;
+  width: calc(var(--vl-segmented-x1) - var(--vl-segmented-x0));
+  height: var(--vl-segmented-h);
+  transform: translate(var(--vl-segmented-x0), var(--vl-segmented-y));
   border-radius: var(--vl-radius-sm);
   background-color: var(--vl-surface-thumb-bg, var(--vl-color-bg-surface));
   box-shadow: var(--vl-surface-thumb-shadow, var(--vl-shadow-thumb));
   backdrop-filter: var(--vl-surface-thumb-backdrop, none);
   pointer-events: none;
   opacity: 0;
-  transition-property: transform, width;
-  transition-duration: var(--vl-motion-duration-spring);
-  transition-timing-function: var(--vl-motion-ease-spring);
+  transition-property: --vl-segmented-x0, --vl-segmented-x1, --vl-segmented-y;
+  /* 向右（以及还没有方向时）：左边 x0 跟随、右边 x1 领先 */
+  transition-duration:
+    var(--segmented-trail-duration), var(--segmented-lead-duration),
+    var(--vl-motion-duration-spring);
+  transition-timing-function:
+    var(--segmented-trail-ease), var(--segmented-lead-ease), var(--vl-motion-ease-spring);
+}
+
+/* 向左：左边 x0 领先、右边 x1 跟随 */
+.segmentedThumb[data-vl-direction="backward"] {
+  transition-duration:
+    var(--segmented-lead-duration), var(--segmented-trail-duration),
+    var(--vl-motion-duration-spring);
+  transition-timing-function:
+    var(--segmented-lead-ease), var(--segmented-trail-ease), var(--vl-motion-ease-spring);
 }
 
 .segmented[data-size="sm"] > .segmentedThumb {

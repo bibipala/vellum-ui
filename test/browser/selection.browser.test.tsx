@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Checkbox, IconButton, ListItem, Radio, Segmented, Switch, Tabs } from '../../src/index.ts'
 import {
   css,
+  easingOf,
   expectFocusRing,
   expectNoFocusRing,
   focused,
@@ -170,7 +171,7 @@ describe('Segmented', () => {
     expect(onChange).toHaveBeenLastCalledWith('Grid')
   })
 
-  it('选中滑块在选项之间沿弹簧滑动（transform 与 width），选项宽度不变', async () => {
+  it('选中滑块在选项之间沿弹簧滑动（左右两条边与纵向位置），选项宽度不变', async () => {
     await render(<Segmented options={['List', 'Grid', 'Board']} />)
     const items = () =>
       [...document.querySelectorAll('[data-vl-segmented-item]')].map((el) =>
@@ -178,8 +179,9 @@ describe('Segmented', () => {
       )
     const widths = items()
     const thumb = document.querySelector<HTMLElement>('[data-vl-segmented-thumb]') as HTMLElement
-    expect(transitionOf(thumb, 'transform')).toBe(spring())
-    expect(transitionOf(thumb, 'width')).toBe(spring())
+    // 位置与宽度由左右两条边（注册的长度属性）算出，两条边和纵向位置都沿弹簧过渡
+    for (const edge of ['--vl-segmented-x0', '--vl-segmented-x1', '--vl-segmented-y'])
+      expect(transitionOf(thumb, edge), edge).toBe(spring())
     expect(css(thumb).transitionTimingFunction).toContain('linear(')
     await userEvent.click(page.getByText('Board'))
     const selected = document.querySelector<HTMLElement>(
@@ -297,7 +299,7 @@ describe('Switch', () => {
     await expect.element(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('手柄用 transform 滑动（合成线程），不过渡 inset 等布局属性；停在两端 2px 内边距处', async () => {
+  it('手柄用 transform 滑动（合成线程），不过渡 inset；停在两端 2px 内边距处', async () => {
     await render(
       <>
         <Switch aria-label="Off" />
@@ -317,10 +319,11 @@ describe('Switch', () => {
       }
     }
     const off = offsetOf('Off')
-    expect(css(off.handle).transitionProperty).toBe('transform')
+    // 宽度只在皮肤设置了按下加宽（surface-knob-press-stretch）时、按下期间变化，切换时只有 transform 在动
+    expect(css(off.handle).transitionProperty).toBe('transform, width')
     // 沿回弹的弹簧落到另一端
     expect(
-      sameEasing(css(off.handle).transitionTimingFunction, token('motion-ease-spring-bounce')),
+      sameEasing(easingOf(off.handle, 'transform') ?? '', token('motion-ease-spring-bounce')),
     ).toBe(true)
     expect(transitionOf(off.handle, 'transform')).toBe(ms(token('motion-duration-spring-bounce')))
     expect(css(off.sw).transitionProperty).toBe('background-color')

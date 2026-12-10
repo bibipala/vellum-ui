@@ -189,6 +189,15 @@ export function transitionOf(el: Element, property: string, from: CSSStyleDeclar
   return ms(durations[i % durations.length] ?? '')
 }
 
+/** transition-property 中某个属性对应的缓动（计算值，`linear()` 等函数内的逗号不拆）；没有该属性时为 undefined。 */
+export function easingOf(el: Element, property: string, from: CSSStyleDeclaration = css(el)) {
+  const props = from.transitionProperty.split(',').map((s) => s.trim())
+  const easings = from.transitionTimingFunction.split(/,(?![^(]*\))/).map((s) => s.trim())
+  const i = props.findIndex((p) => p === property || p === 'all')
+  if (i < 0) return undefined
+  return easings[i % easings.length]
+}
+
 /** 键盘焦点环：2px 实线、强调色（焦点环令牌），外扩 offset（px）。 */
 export function expectFocusRing(el: Element, offset: number) {
   const s = css(el)

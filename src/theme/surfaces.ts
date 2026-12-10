@@ -14,7 +14,7 @@
  * - prominent：实色按钮（Button `variant="primary"`、IconButton `variant="accent"`、antd 的实色按钮），底色保持色调本身；
  * - field：填充式输入（antd 渲染的 Input、InputNumber、Select 类、DatePicker 类与颜色选择的触发块）；
  * - track：轨道（Segmented、按钮式 Radio.Group、Switch）；
- * - thumb：轨道里压在文字下面的选中块（Segmented 的滑块、选中的 Radio.Button），深色模式下保持深色；
+ * - thumb：压在文字下面的选中块（Segmented 的滑块、选中的 Radio.Button、Nav 的滑动选中块），深色模式下保持深色；
  * - knob：始终明亮的圆点手柄（Switch 的圆点、antd Slider 的手柄）。
  *
  * 组件的 CSS Modules 不在级联层里、类名经过哈希，皮肤无法用自己的选择器覆盖它们，只能设置组件 CSS 读取的变量。
@@ -28,7 +28,22 @@
  *   --vl-surface-<角色>-active-shadow  → 按下时的 box-shadow（prominent）
  *   --vl-surface-<角色>-backdrop       → backdrop-filter，回退 none（canvas 没有）
  *
- * 各角色有哪些变量见 SURFACE_KINDS。禁用、错误与警告状态保持各自的颜色，不读取变量。
+ * 运动的变量（皮肤让选中块、圆点和按钮动得像液体；未设置时与默认动效完全相同）：
+ *
+ *   --vl-surface-thumb-lead-duration   → 滑动选中块领先边的过渡时长，回退 --vl-motion-duration-spring
+ *   --vl-surface-thumb-lead-ease       → 领先边的缓动，回退 --vl-motion-ease-spring
+ *   --vl-surface-thumb-trail-duration  → 跟随边的过渡时长，回退 --vl-motion-duration-spring
+ *   --vl-surface-thumb-trail-ease      → 跟随边的缓动，回退 --vl-motion-ease-spring
+ *   --vl-surface-knob-press-stretch    → Switch 按下时圆点向轨道中间加宽的长度（width 与 transform 的 calc），回退 0px
+ *   --vl-surface-<角色>-press-scale    → 按下时的 scale（control、prominent 的按钮），回退 none
+ *
+ * 滑动选中块（Segmented 的滑块、Nav 的滑动选中块）沿滑动方向的两条边分别过渡：脚本在元素上写 `data-vl-direction`
+ * （`forward` 朝坐标变大的方向），向前时终边领先、起边跟随，向后相反；交叉方向保持默认弹簧。时长与缓动经组件的
+ * 局部变量写进 transition。lead / trail 未设置时两条边同用默认弹簧，与原来的整体平移加尺寸过渡相同。皮肤设置的时长要
+ * 由 `--vl-motion-duration-*` 派生（如 `calc(var(--vl-motion-duration-spring) * 0.7)`），“减少动态效果”时才会归零。
+ * 选中的 Radio.Button 与 antd Slider 的手柄不移动，也不读取运动的变量；antd 渲染的元素都不读取运动的变量。
+ *
+ * 各角色有哪些变量见 SURFACE_KINDS。禁用、错误与警告状态保持各自的颜色，不读取变量；禁用与加载中的控件按下时不动。
  *
  * 这些变量默认不定义（不在令牌与 compile.ts 中），由皮肤设置。antd 渲染的元素加不上属性，base.css 对它们的选择器
  * 读取同样的变量（ANTD_SURFACE_SELECTORS，测试检查两处一致）。
@@ -70,19 +85,28 @@ export type SurfaceKind =
   | 'shadow'
   | 'active-shadow'
   | 'backdrop'
+  | 'lead-duration'
+  | 'lead-ease'
+  | 'trail-duration'
+  | 'trail-ease'
+  | 'press-stretch'
+  | 'press-scale'
 
-/** 每个角色有哪些变量：画布只有底色；实色按钮的底色是色调本身，没有 bg。 */
+/**
+ * 每个角色有哪些变量：画布只有底色；实色按钮的底色是色调本身，没有 bg。运动的变量：按钮按下时的缩放，选中块的领先边与
+ * 跟随边，圆点按下时的加宽。
+ */
 export const SURFACE_KINDS: Readonly<Record<SurfaceRole, readonly SurfaceKind[]>> = {
   canvas: ['bg'],
   card: ['bg', 'shadow', 'backdrop'],
   floating: ['bg', 'shadow', 'backdrop'],
   dialog: ['bg', 'shadow', 'backdrop'],
-  control: ['bg', 'hover-bg', 'active-bg', 'shadow', 'backdrop'],
-  prominent: ['shadow', 'active-shadow', 'backdrop'],
+  control: ['bg', 'hover-bg', 'active-bg', 'shadow', 'backdrop', 'press-scale'],
+  prominent: ['shadow', 'active-shadow', 'backdrop', 'press-scale'],
   field: ['bg', 'hover-bg', 'focus-bg', 'shadow', 'backdrop'],
   track: ['bg', 'shadow', 'backdrop'],
-  thumb: ['bg', 'shadow', 'backdrop'],
-  knob: ['bg', 'shadow', 'backdrop'],
+  thumb: ['bg', 'shadow', 'backdrop', 'lead-duration', 'lead-ease', 'trail-duration', 'trail-ease'],
+  knob: ['bg', 'shadow', 'backdrop', 'press-stretch'],
 }
 
 /** 填充式输入中不读取 field 变量的状态：错误、警告与禁用保持 antd 的颜色。 */

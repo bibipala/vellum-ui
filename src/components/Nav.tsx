@@ -21,6 +21,7 @@ import type { IconName } from './iconNames.ts'
 import { CountBadge } from './items.tsx'
 import styles from './nav.module.css'
 import { Tooltip } from './overlays.tsx'
+import { placeThumb } from './slidingThumb.ts'
 
 /**
  * An item of Nav: a page of the application.
@@ -373,16 +374,25 @@ export function Nav(props: NavProps) {
       data-collapsed={collapsed || undefined}
       onKeyDown={onKeyDown}
     >
-      <span ref={indicator} className={styles.indicator} aria-hidden="true" />
+      <span
+        ref={indicator}
+        className={styles.indicator}
+        data-vl-surface="thumb"
+        aria-hidden="true"
+      />
       {blocks}
     </nav>
   )
 }
 
+/** 导航项纵向排列：滑块沿 y 滑动，上下两条边分别过渡（见 nav.module.css 的 .indicator）。 */
+const NAV_INDICATOR_AXIS = { start: '--vl-nav-y0', end: '--vl-nav-y1' } as const
+
 /**
  * 选中浅底的滑块：量出当前项相对导航的位置与尺寸，写到滑块上。当前项变化时沿弹簧滑过去（CSS 过渡）；导航的尺寸变化时
  * （收起侧栏、窗口变化）不过渡，直接跟上，免得在侧栏收起的动画后面追赶。量好之前（服务端渲染、第一帧）由当前项自己的
- * 底色显示选中；导航上的 data-indicator 表示滑块已就位，此后当前项不再画底色。
+ * 底色显示选中；导航上的 data-indicator 表示滑块已就位，此后当前项不再画底色。几何写成滑块上的自定义属性，滑动方向
+ * 写在 `data-vl-direction`（见 slidingThumb.ts）。
  */
 function useIndicator(
   nav: RefObject<HTMLElement | null>,
@@ -403,17 +413,21 @@ function useIndicator(
       }
       const box = current.getBoundingClientRect()
       const area = root.getBoundingClientRect()
+      const x = box.left - area.left
+      const y = box.top - area.top
       // 第一次就位与尺寸变化时不过渡
       const instant = !animate || root.dataset.indicator === undefined
-      if (instant) el.style.transition = 'none'
-      el.style.transform = `translate(${box.left - area.left}px, ${box.top - area.top}px)`
-      el.style.width = `${box.width}px`
-      el.style.height = `${box.height}px`
-      if (instant) {
-        // 让「不过渡」的位置先生效，再恢复过渡
-        void el.offsetWidth
-        el.style.transition = ''
-      }
+      placeThumb(
+        el,
+        NAV_INDICATOR_AXIS,
+        {
+          '--vl-nav-y0': y,
+          '--vl-nav-y1': y + box.height,
+          '--vl-nav-x': x,
+          '--vl-nav-w': box.width,
+        },
+        instant,
+      )
       root.dataset.indicator = ''
     },
     [nav, indicator],

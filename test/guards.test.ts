@@ -48,16 +48,24 @@ describe('自研组件样式只引用令牌', () => {
     expect(offenders.map((f) => relative(pkgRoot, f))).toEqual([])
   })
 
-  // 按下立即变深，不缩放、不位移；悬停与按下统一用状态层（base.css 的 data-vl-state）
-  it('按下状态（:active）不改变 transform', () => {
+  // 按下立即变深，不缩放、不位移；悬停与按下统一用状态层（base.css 的 data-vl-state）。皮肤可以让按钮按下时缩放，
+  // 但只能通过 control / prominent 的 press-scale 变量，未设置时为 none（见 src/theme/surfaces.ts）
+  it('按下状态（:active）不改变 transform，不平移、旋转；缩放只来自回退 none 的 press-scale 变量', () => {
     const files = [
       ...walk(uiSrc, ['.css']),
       ...walk(join(pkgRoot, 'examples'), ['.css']),
       ...walk(join(pkgRoot, 'stories'), ['.css']),
     ]
+    const pressScale = /^(?:none|var\(--vl-surface-(?:control|prominent)-press-scale, none\))$/
     const offenders = files.flatMap((f) =>
       [...readFileSync(f, 'utf8').matchAll(/([^{}]*:active[^{}]*)\{([^}]*)\}/g)]
-        .filter((m) => /\btransform\s*:/.test(m[2] as string))
+        .filter((m) => {
+          const body = m[2] as string
+          if (/(?<![\w-])(?:transform|translate|rotate)\s*:/.test(body)) return true
+          return [...body.matchAll(/(?<![\w-])scale\s*:\s*([^;]+)/g)].some(
+            (d) => !pressScale.test((d[1] as string).trim()),
+          )
+        })
         .map((m) => `${relative(pkgRoot, f)}: ${(m[1] as string).trim()}`),
     )
     expect(offenders).toEqual([])

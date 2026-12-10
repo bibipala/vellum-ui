@@ -40,6 +40,7 @@ import type { NativeProps } from './internal.ts'
 import { useIsoLayoutEffect, withInjected } from './internal.ts'
 import loadingCss from './loading.module.css'
 import { useComposedRefs } from './refs.ts'
+import { placeThumb } from './slidingThumb.ts'
 import hidden from './visually-hidden.module.css'
 
 const EMPTY_VALUES: readonly never[] = Object.freeze([])
@@ -971,9 +972,13 @@ function hasVisibleLabel(label: ReactNode): boolean {
 
 const segmentedIconSize = (size: ControlSize) => (size === 'sm' ? 14 : size === 'lg' ? 18 : 16)
 
+/** 选项横向排列：滑块沿 x 滑动，起止两条边分别过渡（见 choice.module.css 的 .segmentedThumb）。 */
+const SEGMENTED_THUMB_AXIS = { start: '--vl-segmented-x0', end: '--vl-segmented-x1' } as const
+
 /**
  * 选中滑块的位置与尺寸：当前项变化时沿弹簧滑动，布局或尺寸变化时立即跟上。
  * 量好之前（服务端渲染、第一帧）由当前项自己的底色显示选中，滑块就位后在根节点加 `data-thumb`。
+ * 几何写成滑块上的自定义属性，滑动方向写在 `data-vl-direction`（见 slidingThumb.ts）。
  */
 function useSegmentedThumb(
   rootRef: RefObject<HTMLDivElement | null>,
@@ -1003,14 +1008,17 @@ function useSegmentedThumb(
       const w = box.width / (scaleX || 1)
       const h = box.height / (scaleY || 1)
       const instant = !animate || root.dataset.thumb === undefined
-      if (instant) thumb.style.transition = 'none'
-      thumb.style.transform = `translate(${x}px, ${y}px)`
-      thumb.style.width = `${w}px`
-      thumb.style.height = `${h}px`
-      if (instant) {
-        void thumb.offsetWidth
-        thumb.style.transition = ''
-      }
+      placeThumb(
+        thumb,
+        SEGMENTED_THUMB_AXIS,
+        {
+          '--vl-segmented-x0': x,
+          '--vl-segmented-x1': x + w,
+          '--vl-segmented-y': y,
+          '--vl-segmented-h': h,
+        },
+        instant,
+      )
       root.dataset.thumb = ''
     },
     [rootRef, thumbRef],

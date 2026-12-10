@@ -7,6 +7,10 @@
 风格变体做成皮肤，放在 `main` 里，从新入口 `vellum-ui/skins` 导出；不开长期风格分支。第一个皮肤是液态玻璃
 （Chromium 上有真折射，其他引擎退回毛玻璃）。
 
+### 液态玻璃 v2（维护者反馈：缺少通透感，很多组件没有真液态，侧栏选中与切换缺少液态感）
+
+- [ ] C. WebKitGTK 退化外观同步调整（更通透的毛玻璃），复测性能。
+
 ### 待办
 
 - [ ] 维护者验收液态玻璃的外观（截图已给出）。
@@ -36,7 +40,10 @@
 - 皮肤的 CSS 套在 `@scope ([data-vl-skin=ID]) to ([data-vl-skin]:not([data-vl-skin=ID]))` 里；嵌套实例关闭皮肤时
   写 `data-vl-skin="none"` 并把外层皮肤的令牌重置为 `initial`。
 - 液态玻璃的折射：模糊放在 SVG 滤镜内部、折射之前，不在 `url()` 后面接 CSS `blur()`（Chromium 会在斜面留下清晰
-  条带）。只有 floating、dialog 折射；卡片只用毛玻璃（内容层）。
+  条带）。边缘向外取样（滤镜区域外扩、外围铺中性色）。折射给 floating、dialog、control、field、thumb、knob；卡片与
+  轨道不加背景滤镜（Chromium 的背景根会挡住里面的玻璃）。
+- 液态玻璃不画白色描边：阴影只有投影；高光是左上角的细光斑加右下角的弱反光，强度按明暗模式（深色 0.28）。
+- 液态玻璃不改画布：保持默认的干净底色，背景由使用方用 `surface-canvas-bg` 设置。
 - AppShell 宽布局收起：列宽立即变化，主区域沿弹簧滑回。
 - Descriptions 用原生 `dl`，多列等宽。
 - FilePreview 用 `renderMarkdown` 渲染 Markdown，核心入口不含 Markdown 解析器。

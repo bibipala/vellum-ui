@@ -25,17 +25,19 @@ export function Root() {
 
 ## 液态玻璃
 
-`liquidGlassSkin` 把功能层做成玻璃：菜单、气泡卡片、Select 与 DatePicker 的下拉面板、消息条、对话框与抽屉在边缘折射背后的内容，带一道亮边与柔和的投影。卡片属于内容层，是没有折射的毛玻璃。控件也是玻璃：中性按钮是浮起的玻璃，输入框以及 Segmented、按钮式单选、Switch 的轨道是凹下的玻璃，选中块与开关圆点是更亮的玻璃，主按钮为了文字对比度保持实心色，只加玻璃高光。画布变成跟随强调色的柔和极光渐变，让玻璃有东西可以折射；圆角更大（`radius-lg` 16px、`radius-xl` 20px、`radius-2xl` 28px）。
+`liquidGlassSkin` 把浮在内容之上的表面做成通透的玻璃：菜单、气泡卡片、Select 与 DatePicker 的下拉面板、消息条、对话框、抽屉、中性按钮、输入框、选中块（包括 Nav 的滑动选中块）与开关圆点。它们几乎不模糊、底色很淡，背后的内容清楚可见；边沿把边缘之外的内容折射进玻璃，高光随形状和左上方的光线变化：朝向光源的一角附近有一道很细的亮光，对角有一道更弱的反光，没有描边。选中的切换像液体：滑动的选中块前沿先到、后沿跟上，开关圆点按住时拉宽，玻璃按钮按下时轻微放大。卡片以及 Segmented、按钮式单选、Switch 的轨道是半透明的层；主按钮为了文字对比度保持实心色。画布保持干净，圆角更大（`radius-lg` 16px、`radius-xl` 20px、`radius-2xl` 28px）。
 
-| 环境 | 浮层与对话框 | 卡片与控件 |
+| 环境 | 浮层、对话框与控件 | 卡片与轨道 |
 | --- | --- | --- |
-| Chromium：Chrome、Edge、WebView2（Windows 上的 Tauri）、Electron | 液态玻璃：边缘折射、轻度模糊 | 毛玻璃 |
-| WebKit：Safari、WebKitGTK（Linux 上的 Tauri），以及 Firefox | 毛玻璃 | 毛玻璃 |
-| 开启了“减少透明度” | 不透明 | 不透明；控件用默认的填充色 |
+| Chromium：Chrome、Edge、WebView2（Windows 上的 Tauri）、Electron | 液态玻璃：通透、边缘折射、随形状的高光 | 半透明 |
+| WebKit：Safari、WebKitGTK（Linux 上的 Tauri），以及 Firefox | 毛玻璃 | 半透明 |
+| 开启了“减少透明度” | 默认底色 | 默认底色 |
 
-其他引擎能解析 `backdrop-filter` 中的 SVG 滤镜，却不渲染它，所以折射按引擎开启，不按特性检测。退化后的外观是完整的，不是坏掉的样子。在 Chromium 中，每个折射的表面按自己的尺寸与圆角得到一个带位移图的 SVG 滤镜；同样尺寸的表面共用一个，少量不再使用的滤镜保留下来，弹层再次打开时不必重新生成。卡片与控件不折射，长页面的开销因此很小；选中块滑动时宽度也在变，按尺寸生成的滤镜跟不上。
+其他引擎能解析 `backdrop-filter` 中的 SVG 滤镜，却不渲染它，所以折射按引擎开启，不按特性检测；在那里玻璃退回毛玻璃，外观是完整的，不是坏掉的样子。在 Chromium 中，每个玻璃表面按自己的尺寸与圆角得到一个带位移图和高光图的 SVG 滤镜；同样尺寸的表面共用一个，少量不再使用的滤镜保留下来供弹层再次打开，滑动中改变宽度的选中块先沿用原来的滤镜，停下来再换。
 
-要换成自己的背景（如壁纸），替换两种模式的画布令牌：
+卡片与轨道特意不加背景滤镜：在 Chromium 中，带背景滤镜的元素会挡住它里面的玻璃看到页面，卡片里的按钮、轨道里的选中块就不能再折射背后的内容。这也让滚动的开销很小。
+
+玻璃在有细节的内容上最明显。要把应用放在自己的背景上（如壁纸），设置两种模式的画布令牌：
 
 ```tsx
 import type { SkinDefinition } from 'vellum-ui'
@@ -60,14 +62,14 @@ export const wallpaperGlass: SkinDefinition = {
 | `card` | Panel、SplitView `variant="panel"`、ChartContainer、Box `surface="surface"` 与 `"elevated"`、PromptInput | `--vl-surface-card-bg`、`-shadow`、`-backdrop` |
 | `floating` | Popover、Dropdown、ContextMenu、消息条、Select、DatePicker 与 Cascader 的下拉面板 | `--vl-surface-floating-bg`、`-shadow`、`-backdrop` |
 | `dialog` | Modal、Drawer、窄布局 AppShell 的侧栏 | `--vl-surface-dialog-bg`、`-shadow`、`-backdrop` |
-| `control` | Button `variant="default"` 与 IconButton `variant="soft"`，`tone="danger"` 的除外 | `--vl-surface-control-bg`、`-hover-bg`、`-active-bg`、`-shadow`、`-backdrop` |
-| `prominent` | Button `variant="primary"`、IconButton `variant="accent"`、选择面板中的实心按钮 | `--vl-surface-prominent-shadow`、`-active-shadow`、`-backdrop` |
+| `control` | Button `variant="default"` 与 IconButton `variant="soft"`，`tone="danger"` 的除外 | `--vl-surface-control-bg`、`-hover-bg`、`-active-bg`、`-shadow`、`-backdrop`、`-press-scale` |
+| `prominent` | Button `variant="primary"`、IconButton `variant="accent"`、选择面板中的实心按钮 | `--vl-surface-prominent-shadow`、`-active-shadow`、`-backdrop`、`-press-scale` |
 | `field` | Input、InputNumber、Select、TreeSelect、Cascader、AutoComplete、DatePicker、TimePicker、ColorPicker 的触发块 | `--vl-surface-field-bg`、`-hover-bg`、`-focus-bg`、`-shadow`、`-backdrop` |
 | `track` | Segmented、按钮式 Radio.Group、Switch | `--vl-surface-track-bg`、`-shadow`、`-backdrop` |
-| `thumb` | Segmented 的滑动选中块、选中的 Radio.Button | `--vl-surface-thumb-bg`、`-shadow`、`-backdrop` |
-| `knob` | Switch 与 Slider 的手柄 | `--vl-surface-knob-bg`、`-shadow`、`-backdrop` |
+| `thumb` | Segmented 的滑动选中块、Nav 的滑动选中块、选中的 Radio.Button | `--vl-surface-thumb-bg`、`-shadow`、`-backdrop`、`-lead-duration`、`-lead-ease`、`-trail-duration`、`-trail-ease` |
+| `knob` | Switch 与 Slider 的手柄 | `--vl-surface-knob-bg`、`-shadow`、`-backdrop`、`-press-stretch` |
 
-`bg` 是 `background` 的取值；卡片与弹层可以用渐变，控件只能用颜色。`hover-bg`、`active-bg`、`focus-bg` 是悬停、按下、聚焦时的底色，半透明的控件在每种状态下都保持半透明。`shadow` 是 `box-shadow`（按下时为 `active-shadow`），`backdrop` 是 `backdrop-filter`。禁用的控件、错误与警告状态的输入框保持自己的颜色。`prominent` 控件保持色调本身的实心色，文字对比度不变。`thumb` 压在文字下面，深色模式下保持深色；`knob` 始终是亮的。提示是反色表面，没有角色。
+`bg` 是 `background` 的取值；卡片与弹层可以用渐变，控件只能用颜色。`hover-bg`、`active-bg`、`focus-bg` 是悬停、按下、聚焦时的底色，半透明的控件在每种状态下都保持半透明。`shadow` 是 `box-shadow`（按下时为 `active-shadow`），`backdrop` 是 `backdrop-filter`。禁用的控件、错误与警告状态的输入框保持自己的颜色。`prominent` 控件保持色调本身的实心色，文字对比度不变。`thumb` 压在文字下面，深色模式下保持深色；`knob` 始终是亮的。运动令牌的默认值就是不设皮肤时的样子：`press-scale` 是按下时的缩放（`1`），`press-stretch` 是开关圆点按下时拉宽多少（`0px`），`lead` 与 `trail` 的时长和缓动驱动滑动选中块前方与后方的边缘（都是平滑弹簧）；前沿更快、后沿更慢时，选中块滑动中会拉长。提示是反色表面，没有角色。
 
 ## 编写皮肤
 

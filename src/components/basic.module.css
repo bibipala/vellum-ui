@@ -27,12 +27,19 @@
     background-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
     border-color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
     box-shadow var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
-    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard);
+    color var(--vl-motion-duration-fast) var(--vl-motion-ease-standard),
+    scale var(--vl-motion-duration-spring-bounce) var(--vl-motion-ease-spring-bounce);
 }
 
-/* 按下立即生效，松开后按 fast 时长恢复；不缩放、不位移 */
+/*
+ * 按下立即生效，松开后按 fast 时长恢复；默认不缩放、不位移。control 与 prominent 表面按下时按角色的 press-scale 缩放
+ * （皮肤设置，未设置时为 none，不缩放），按下与松开都沿回弹弹簧过渡，可以中途折返
+ */
 .button:not(:disabled, [aria-disabled="true"], [data-loading]):active {
-  transition-duration: var(--vl-motion-duration-instant);
+  transition-duration:
+    var(--vl-motion-duration-instant), var(--vl-motion-duration-instant),
+    var(--vl-motion-duration-instant), var(--vl-motion-duration-instant),
+    var(--vl-motion-duration-spring-bounce);
 }
 
 .button:not(:disabled):focus-visible {
@@ -64,7 +71,7 @@
 
 /*
  * 中性色调是 control 表面（data-vl-surface="control"）：皮肤设置的角色变量优先，未设置时取原来的取值（见
- * src/theme/surfaces.ts）。悬停与打开了菜单时读取 hover-bg，按下读取 active-bg；禁用时保持自己的底色
+ * src/theme/surfaces.ts）。悬停与打开了菜单时读取 hover-bg，按下读取 active-bg 与 press-scale；禁用时保持自己的底色
  */
 .button[data-variant="default"] {
   background-color: var(--vl-surface-control-bg, var(--vl-color-fill-control));
@@ -88,9 +95,13 @@
 
 .button[data-variant="default"]:not(:disabled, [aria-disabled="true"], [data-loading]):active {
   background-color: var(--vl-surface-control-active-bg, var(--vl-color-fill-control-active));
+  scale: var(--vl-surface-control-press-scale, none);
 }
 
-/* 危险色调不是表面角色（不带 data-vl-surface）：各状态的底色由下面的规则改写，阴影与背景滤镜也不读取角色变量 */
+/*
+ * 危险色调不是表面角色（不带 data-vl-surface）：各状态的底色由下面的规则改写，阴影、背景滤镜与按下时的缩放也不读取
+ * 角色变量
+ */
 .button[data-variant="default"][data-tone="danger"] {
   background-color: var(--vl-color-danger-subtle);
   box-shadow: none;
@@ -126,12 +137,13 @@
   [data-loading]
 ):active {
   background-color: color-mix(in oklch, var(--vl-color-danger-subtle), var(--vl-color-danger) 18%);
+  scale: none;
 }
 
 /* —— 主按钮（强调色实心、轻微凸起阴影） —— */
 
 /*
- * 主按钮（两种色调）是 prominent 表面（data-vl-surface="prominent"）：阴影、按下时的阴影与背景滤镜读取角色变量，
+ * 主按钮（两种色调）是 prominent 表面（data-vl-surface="prominent"）：阴影、按下时的阴影与缩放、背景滤镜读取角色变量，
  * 未设置时取原来的取值（见 src/theme/surfaces.ts）；底色仍是色调本身
  */
 .button[data-variant="primary"] {
@@ -158,6 +170,7 @@
     var(--vl-color-text-primary) 18%
   );
   box-shadow: var(--vl-surface-prominent-active-shadow, var(--vl-shadow-raised-pressed));
+  scale: var(--vl-surface-prominent-press-scale, none);
 }
 
 .button[data-variant="primary"][data-tone="danger"] {

@@ -10,7 +10,7 @@ import { css, page, render } from './render.tsx'
 const filtersRoot = () => document.querySelector('svg[data-vl-glass-filters="liquid-glass"]')
 
 describe('liquidGlassSkin（Chromium）', () => {
-  it('浮层与对话框引用按尺寸生成的折射滤镜，卡片只用毛玻璃；卸载后清理', async () => {
+  it('浮层与对话框引用按尺寸生成的折射滤镜，卡片不加背景滤镜；卸载后清理', async () => {
     const view = await render(
       <>
         <Panel title="Usage">
@@ -39,9 +39,10 @@ describe('liquidGlassSkin（Chromium）', () => {
       expect(filtersRoot()?.querySelector(`filter[id="${id}"]`)).not.toBeNull()
       await expect.poll(() => css(surface).backdropFilter).toContain('url(')
     }
+    // 卡片是不加背景滤镜的半透明层：带背景滤镜的元素会挡住它里面的玻璃看到页面（背景根）
     const panel = document.querySelector('[data-vl-surface="card"]') as HTMLElement
     expect(panel.hasAttribute('data-vl-glass')).toBe(false)
-    expect(css(panel).backdropFilter).toContain('blur(')
+    expect(css(panel).backdropFilter).toBe('none')
     await view.unmount()
     expect(filtersRoot()).toBeNull()
     expect(popover.hasAttribute('data-vl-glass')).toBe(false)
