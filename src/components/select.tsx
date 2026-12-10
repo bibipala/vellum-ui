@@ -671,6 +671,8 @@ const SHOW_CHECKED = { all: 'SHOW_ALL', parent: 'SHOW_PARENT', child: 'SHOW_CHIL
 interface AntTreeNode<V extends SelectValue> {
   readonly value: V
   readonly title: ReactNode
+  /** 文字形式的 label：rc-tree-select 用 `treeNodeFilterProp` 指向的字段决定搜索后键盘的第一个匹配项（回车选中它）。 */
+  readonly searchText: string
   readonly children?: AntTreeNode<V>[]
   readonly disabled?: boolean
   readonly selectable?: boolean
@@ -685,6 +687,7 @@ function mapTreeOptions<V extends SelectValue>(
     return {
       value: node.value,
       title: node.label,
+      searchText: extractNodeText(node.label),
       disabled: node.disabled,
       selectable: node.selectable,
       ...(node.children ? { children: mapTreeOptions(node.children, byValue) } : {}),
@@ -775,6 +778,9 @@ export function TreeSelect<V extends SelectValue = string>(props: TreeSelectProp
       // 静态成员（AntTreeSelect.SHOW_PARENT 等）的值就是这些字符串；不在模块顶层读取它们，以免打包工具保留整个 TreeSelect
       showCheckedStrategy={showChecked ? SHOW_CHECKED[showChecked] : undefined}
       filterTreeNode={antFilterTreeNode as never}
+      // 搜索后哪一项获得键盘焦点（回车选中）由 rc-tree-select 另行按这个字段判断，与上面决定显示哪些节点的
+      // filterTreeNode 无关；默认字段是 value，输入名称时没有匹配项，回车选不中任何节点。用 label 的文字与默认筛选一致
+      treeNodeFilterProp="searchText"
       size={toAntSize(size)}
       className={withInjected(block ? styles.block : undefined, rest)}
     />

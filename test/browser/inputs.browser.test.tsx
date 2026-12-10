@@ -308,6 +308,67 @@ describe('Select / TreeSelect / DatePicker 的焦点外观与搜索筛选', () =
     await expect.element(page.getByTestId('empty-select')).toBeInTheDocument()
   })
 
+  it('TreeSelect：搜索后第一个匹配项获得键盘焦点，回车选中（文字与 JSX label 都可以）', async () => {
+    const onText = vi.fn()
+    const onJsx = vi.fn()
+    await render(
+      <>
+        <TreeSelect
+          aria-label="Text Tree"
+          showSearch
+          defaultExpandAll
+          onChange={onText}
+          options={[
+            {
+              value: 'org',
+              label: 'Northwind',
+              children: [
+                { value: 'design', label: 'Design Systems' },
+                { value: 'eng', label: 'Engineering' },
+              ],
+            },
+          ]}
+        />
+        <TreeSelect
+          aria-label="Jsx Tree"
+          showSearch
+          defaultExpandAll
+          onChange={onJsx}
+          options={[
+            {
+              value: 'org',
+              label: <span>Northwind</span>,
+              children: [{ value: 'eng', label: <span>Engineering</span> }],
+            },
+          ]}
+        />
+      </>,
+    )
+    await userEvent.click(
+      page.getByRole('combobox', { name: 'Text Tree' }).element().closest('.ant-select') as Element,
+    )
+    await userEvent.keyboard('engin')
+    await expect
+      .poll(() => document.querySelector('.ant-select-tree-treenode-active')?.textContent)
+      .toBe('Engineering')
+    await userEvent.keyboard('{Enter}')
+    expect(onText).toHaveBeenLastCalledWith('eng')
+
+    await userEvent.click(
+      page.getByRole('combobox', { name: 'Jsx Tree' }).element().closest('.ant-select') as Element,
+    )
+    await userEvent.keyboard('engin')
+    await expect
+      .poll(() =>
+        [...document.querySelectorAll('.ant-select-tree-treenode-active')].map(
+          (el) => el.textContent,
+        ),
+      )
+      .toContain('Engineering')
+    await userEvent.keyboard('{Enter}')
+    expect(onJsx).toHaveBeenLastCalledWith('eng')
+  })
+
   it('TreeSelect：使用 label 字段；默认 showSearch 支持 JSX label，自定义 filterOption 收到 TreeSelectOption', async () => {
     const onSearch = vi.fn()
     const seenLabels: string[] = []
